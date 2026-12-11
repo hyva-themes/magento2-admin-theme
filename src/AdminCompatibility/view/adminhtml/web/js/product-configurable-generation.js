@@ -188,7 +188,10 @@
             }
             message();
             for (const panel of [attributesPanel, choices, bulkPanel, review]) panel.scrollTop = 0;
-            if (name === 'review') field('count').focus();
+            if (name === 'review') {
+                refreshSetPanel();
+                field('count').focus();
+            }
             else if (name === 'bulk') {
                 bulkLead.textContent = bulkText();
                 renderGroupedDefaults();
@@ -1014,7 +1017,7 @@
             return [...columns.values()];
         }
 
-        function applyVariations() {
+        function applyVariations(attributeSet = config.attributeSet) {
             if (config.conversionProof && [...new FormData(form).keys()].some(name => name.startsWith('product[options]['))) {
                 message(dialog.dataset.optionsError);
                 return;
@@ -1102,7 +1105,7 @@
             const data = {
                 attributes: selected.map(attribute => attribute.id),
                 affect_configurable_product_attributes: '1',
-                'new-variations-attribute-set-id': config.attributeSet,
+                'new-variations-attribute-set-id': attributeSet,
                 'associated_product_ids_serialized': JSON.stringify(edit ? plan.kept.map(row => row.id) : retained.map(({ id }) => id)),
                 'configurable-matrix-serialized': JSON.stringify([...linked, ...matrix]),
                 'product[configurable_attributes_data]': variants,
@@ -1263,7 +1266,122 @@
             rowImageViews.forEach(refresh => refresh());
         });
         preview.addEventListener('click', prepareReview);
-        apply.addEventListener('click', applyVariations);
+        apply.addEventListener('click', applyWithSet);
+
+        // Edit: options outside the product's attribute set. Step one finds them by name; Review asks which attribute
+        // set gets them, as Magento's "Choose Affected Attribute Set" does on Save, and posts what Magento posts.
+        const attributeSearch = field('attribute-search');
+        const attributeFound = field('attribute-found');
+        const attributeNone = field('attribute-none');
+        const setPanel = field('set');
+        const setModes = [...dialog.querySelectorAll('[data-generation-set-mode]')];
+        const setName = field('set-name');
+        const setExisting = field('set-existing');
+        let createdSet = null;
+
+        function filterAttributes() {
+            if (!attributeSearch) return;
+            const query = attributeSearch.value.trim().toLocaleLowerCase();
+            let shown = 0;
+            for (const row of dialog.querySelectorAll('[data-generation-attribute-row]')) {
+                const input = row.querySelector('[data-generation-attribute]');
+                row.hidden = Boolean(query) && !input.checked && !row.dataset.label.toLocaleLowerCase().includes(query);
+                if (!row.hidden) shown++;
+            }
+            attributeFound.textContent = attributeFound.dataset.label.replace('%1', shown).replace('%2', attributeChoices.length);
+            attributeNone.hidden = shown > 0;
+        }
+        attributeSearch?.addEventListener('input', filterAttributes);
+        attributeSearch?.addEventListener('keydown', event => {
+            if (event.key === 'Enter') event.preventDefault();
+        });
+        filterAttributes();
+
+        function outsideChosen() {
+            return attributeChoices.filter(input => input.checked && input.hasAttribute('data-outside'));
+        }
+
+        function setMode() {
+            return setModes.find(radio => radio.checked)?.value ?? 'current';
+        }
+
+        function refreshSetPanel() {
+            if (!setPanel) return;
+            const outside = outsideChosen();
+            setPanel.hidden = !outside.length;
+            const names = field('set-options');
+            names.textContent = names.dataset.label.replace('%1', outside.map(input => input.dataset.name).join(', '))
+                .replace('%2', edit.setName);
+            for (const panel of setPanel.querySelectorAll('[data-generation-set-panel]')) {
+                panel.hidden = panel.dataset.generationSetPanel !== setMode();
+            }
+        }
+        for (const radio of setModes) {
+            radio.addEventListener('change', () => {
+                refreshSetPanel();
+                setPanel.querySelector('[data-generation-set-panel]:not([hidden]) input, [data-generation-set-panel]:not([hidden]) select')
+                    ?.focus();
+            });
+        }
+        setName?.addEventListener('input', () => setName.setCustomValidity(''));
+        setExisting?.addEventListener('change', () => setExisting.setCustomValidity(''));
+
+        // Magento's chooser creates a new set before the product is saved (catalog/product_set/save, as its wizard
+        // posts it); Apply does the same, once per name.
+        async function createSet(name) {
+            if (createdSet?.name === name) return createdSet.id;
+            const body = new URLSearchParams({
+                form_key: window.FORM_KEY ?? form.elements.namedItem('form_key')?.value ?? '',
+                gotoEdit: '1',
+                attribute_set_name: name,
+                skeleton_set: String(config.attributeSet),
+                return_session_messages_only: '1',
+            });
+            const response = await fetch(edit.createSetUrl, {
+                method: 'POST', body, credentials: 'same-origin',
+                headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+            });
+            const result = await response.json();
+            const id = Number(result?.id);
+            if (!response.ok || result?.error || !Number.isInteger(id) || id < 1) {
+                const text = document.createElement('div');
+                text.innerHTML = String(result?.messages ?? '');
+                throw new Error(text.textContent.trim() || dialog.dataset.applyError);
+            }
+            createdSet = { name, id };
+            return id;
+        }
+
+        async function applyWithSet() {
+            if (!setPanel || setPanel.hidden || !outsideChosen().length) {
+                applyVariations();
+                return;
+            }
+            const mode = setMode();
+            if (mode === 'existing') {
+                setExisting.setCustomValidity(setExisting.value ? '' : dialog.dataset.setRequired);
+                if (!setExisting.reportValidity()) return;
+                applyVariations(Number(setExisting.value));
+                return;
+            }
+            if (mode !== 'new') {
+                applyVariations();
+                return;
+            }
+            const name = setName.value.trim();
+            setName.setCustomValidity(name ? '' : dialog.dataset.setNameRequired);
+            if (!setName.reportValidity()) return;
+            apply.disabled = true;
+            try {
+                applyVariations(await createSet(name));
+            } catch (problem) {
+                setName.setCustomValidity(problem.message);
+                setName.reportValidity();
+                message(problem.message);
+            } finally {
+                apply.disabled = false;
+            }
+        }
         back.addEventListener('click', () => {
             if (step === 'review') generated = readRows();
             showStep(steps[Math.max(0, steps.indexOf(step) - 1)]);

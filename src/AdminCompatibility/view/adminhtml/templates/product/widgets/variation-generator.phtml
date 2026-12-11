@@ -67,6 +67,8 @@ $headCell = 'h-9 border-b border-line bg-surface px-3 text-start align-middle te
     . ' text-secondary first:ps-4 last:pe-4';
 $numHead = str_replace('text-start', 'text-end', $headCell);
 $smallInput = $styles->get('control.input') . ' text-end tabular-nums';
+// Edit configurations offers options outside the product's attribute set; choosing one asks where it goes.
+$outsideSet = $edit && array_filter($attributes, static fn (array $attribute): bool => ($attribute['inSet'] ?? true) === false);
 $title = match (true) {
     (bool) $edit => __('Edit configurations'),
     (bool) $expansion => __('Add variants'),
@@ -76,6 +78,8 @@ $title = match (true) {
 <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-wide"
         aria-labelledby="product-variation-generator-title" aria-describedby="product-variation-generator-description"
         data-generation-dialog="<?= $escaper->escapeHtmlAttr(json_encode($generation, JSON_THROW_ON_ERROR)) ?>"
+        data-set-required="<?= $escaper->escapeHtmlAttr(__('Choose the attribute set that gets the new options.')) ?>"
+        data-set-name-required="<?= $escaper->escapeHtmlAttr(__('Name the new attribute set.')) ?>"
         data-count-label="<?= $escaper->escapeHtmlAttr(__('%1 new variants')) ?>"
         data-count-one="<?= $escaper->escapeHtmlAttr(__('1 new variant')) ?>"
         data-review-label="<?= $escaper->escapeHtmlAttr(__('%1 variants: %2 kept, %3 new, %4 removed.')) ?>"
@@ -170,18 +174,42 @@ $title = match (true) {
             <h4 class="<?= $escaper->escapeHtmlAttr($groupHead) ?>" id="product-variation-options-title">
                 <?= $escaper->escapeHtml(__('Options')) ?>
             </h4>
+            <?php if ($outsideSet): ?>
+                <?php // Every option Magento's wizard offers: those in the attribute set first, the rest found by name. ?>
+                <div class="flex min-w-0 flex-wrap items-center gap-2 border-b border-line bg-surface px-5 pb-3">
+                    <label class="relative min-w-0 flex-[1_1_12rem] sm:max-w-60">
+                        <span class="sr-only"><?= $escaper->escapeHtml(__('Find an option')) ?></span>
+                        <span class="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted">
+                            <?= $icons->renderHtml('search/search', 'size-4', ['width' => 16, 'height' => 16]) ?>
+                        </span>
+                        <input type="search" class="<?= $escaper->escapeHtmlAttr($input) ?> ps-9" autocomplete="off"
+                               placeholder="<?= $escaper->escapeHtmlAttr(__('Find an option')) ?>" data-generation-attribute-search>
+                    </label>
+                    <span class="text-small text-secondary" role="status" data-generation-attribute-found
+                          data-label="<?= $escaper->escapeHtmlAttr(__('%1 of %2 options')) ?>"></span>
+                </div>
+                <p class="m-0 px-5 py-3 text-small text-secondary" data-generation-attribute-none hidden>
+                    <?= $escaper->escapeHtml(__('No options match.')) ?>
+                </p>
+            <?php endif; ?>
             <div class="grid ps-5">
                 <?php foreach ($attributes as $attribute): ?>
-                    <label class="<?= $escaper->escapeHtmlAttr($groupRow) ?>">
+                    <label class="<?= $escaper->escapeHtmlAttr($groupRow) ?>" data-generation-attribute-row
+                           data-label="<?= $escaper->escapeHtmlAttr($attribute['label'] . ' ' . $attribute['code']) ?>">
                         <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0"
                                value="<?= (int) $attribute['id'] ?>" data-generation-attribute
                                <?= $expansion ? 'checked disabled' : '' ?>
-                               <?= $edit && in_array((int) $attribute['id'], $edit['current'], true) ? 'data-current' : '' ?>>
+                               <?= $edit && in_array((int) $attribute['id'], $edit['current'], true) ? 'data-current' : '' ?>
+                               <?= ($attribute['inSet'] ?? true) === false ? 'data-outside' : '' ?>
+                               data-name="<?= $escaper->escapeHtmlAttr($attribute['label']) ?>">
                         <span class="grid min-w-0">
                             <span class="wrap-anywhere"><?= $escaper->escapeHtml($attribute['label']) ?></span>
                             <small class="text-small text-secondary">
                                 <?= $escaper->escapeHtml(count($attribute['options']) === 1
                                     ? __('1 value') : __('%1 values', count($attribute['options']))) ?>
+                                <?php if (($attribute['inSet'] ?? true) === false): ?>
+                                    <?= $escaper->escapeHtml(__('· not in %1 yet', $edit['setName'] ?? '')) ?>
+                                <?php endif; ?>
                             </small>
                         </span>
                     </label>
@@ -530,6 +558,62 @@ $title = match (true) {
                 <tbody data-generation-rows></tbody>
             </table>
         </div>
+        <?php if ($outsideSet): ?>
+            <?php // Magento's "Choose Affected Attribute Set", asked here instead of on Save. ?>
+            <fieldset class="<?= $escaper->escapeHtmlAttr($group) ?> m-0 mt-4 p-0" data-generation-set hidden>
+                <legend class="sr-only"><?= $escaper->escapeHtml(__('Which attribute set gets the new options?')) ?></legend>
+                <p class="<?= $escaper->escapeHtmlAttr($groupHead) ?> grid justify-items-start gap-0.5" aria-hidden="true">
+                    <span><?= $escaper->escapeHtml(__('Which attribute set gets the new options?')) ?></span>
+                    <span class="text-small font-normal text-secondary" data-generation-set-options
+                          data-label="<?= $escaper->escapeHtmlAttr(__('%1 is not in %2. The product and its variants need it in their attribute set.')) ?>"></span>
+                </p>
+                <div class="grid ps-5">
+                    <div class="<?= $escaper->escapeHtmlAttr($modeRow) ?>">
+                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> min-h-6 items-center">
+                            <?php // Grouped by name in no form (as step three's radios): nothing of the wizard is posted. ?>
+                            <input type="radio" name="hyva_generation_set" form="product-variation-set-modes" value="current" checked
+                                   class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0" data-generation-set-mode>
+                            <span><?= $escaper->escapeHtml(__('Add them to %1, this product’s attribute set', $edit['setName'] ?? '')) ?></span>
+                        </label>
+                    </div>
+                    <?php if (!empty($edit['createSetUrl'])): ?>
+                        <div class="<?= $escaper->escapeHtmlAttr($modeRow) ?>">
+                            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> min-h-6 items-center">
+                                <input type="radio" name="hyva_generation_set" form="product-variation-set-modes" value="new"
+                                       class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0" data-generation-set-mode>
+                                <span><?= $escaper->escapeHtml(__('A new attribute set, based on %1', $edit['setName'] ?? '')) ?></span>
+                            </label>
+                            <label class="<?= $escaper->escapeHtmlAttr($modePanel . ' ' . $styles->get('control.field')) ?>" data-generation-set-panel="new" hidden>
+                                <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-label')) ?>"><?= $escaper->escapeHtml(__('Name of the new attribute set')) ?></span>
+                                <input type="text" maxlength="255" class="<?= $escaper->escapeHtmlAttr($input) ?> max-w-80"
+                                       data-generation-set-name>
+                            </label>
+                        </div>
+                    <?php endif; ?>
+                    <div class="<?= $escaper->escapeHtmlAttr($modeRow) ?>">
+                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> min-h-6 items-center">
+                            <input type="radio" name="hyva_generation_set" form="product-variation-set-modes" value="existing"
+                                   class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0" data-generation-set-mode>
+                            <span><?= $escaper->escapeHtml(__('Another attribute set')) ?></span>
+                        </label>
+                        <label class="<?= $escaper->escapeHtmlAttr($modePanel . ' ' . $styles->get('control.field')) ?>" data-generation-set-panel="existing" hidden>
+                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-label')) ?>"><?= $escaper->escapeHtml(__('Attribute set')) ?></span>
+                            <select class="<?= $escaper->escapeHtmlAttr($input) ?> max-w-80" data-generation-set-existing>
+                                <option value=""><?= $escaper->escapeHtml(__('Choose an attribute set')) ?></option>
+                                <?php foreach ($edit['attributeSets'] ?? [] as $set): ?>
+                                    <?php if ((int) $set['value'] !== (int) $generation['attributeSet']): ?>
+                                        <option value="<?= (int) $set['value'] ?>"><?= $escaper->escapeHtml($set['label']) ?></option>
+                                    <?php endif; ?>
+                                <?php endforeach; ?>
+                            </select>
+                        </label>
+                    </div>
+                </div>
+                <p class="m-0 border-t border-line bg-surface px-5 py-3 text-small text-secondary">
+                    <?= $escaper->escapeHtml(__('The product moves to the attribute set you choose, as in Magento’s own wizard. A new set is created when you apply.')) ?>
+                </p>
+            </fieldset>
+        <?php endif; ?>
     </div>
     <template data-generation-option-head>
         <th scope="col" class="<?= $escaper->escapeHtmlAttr($headCell) ?>" data-generation-option-column></th>

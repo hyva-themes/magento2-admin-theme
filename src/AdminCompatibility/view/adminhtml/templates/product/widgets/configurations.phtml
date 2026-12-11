@@ -399,7 +399,7 @@ foreach ($columns as $code => $column) {
                                         ? __('Edit added variants') : __('Edit generated variants')) ?>"><?= $escaper->escapeHtml(!empty($generation['expansion']) ? __('Add variants') : __('Create configurations')) ?></button>
                         <?php endif; ?>
                         <?php if ($editing): ?>
-                            <?php // Magento's wizard can also add options from outside this attribute set. ?>
+                            <?php // Magento's wizard can also create a new attribute, or use one that has no values yet. ?>
                             <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($menuItem) ?>"
                                     data-configurations-open data-url="<?= $escaper->escapeUrl($data['url']) ?>"
                                     aria-haspopup="dialog"><?= $escaper->escapeHtml(__('Use Magento’s wizard')) ?></button>

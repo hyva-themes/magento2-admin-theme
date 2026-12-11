@@ -15,6 +15,7 @@ use Hyva\AdminCompatibility\Model\Product\ConfigurableSourceQuantities;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableVariantValues;
 use Hyva\AdminCompatibility\Model\Product\RelationshipDraft;
 use Magento\Catalog\Model\Product;
+use Magento\Catalog\Model\Product\AttributeSet\Options as AttributeSets;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -31,6 +32,16 @@ class ConfigurableDraftWizardTest extends TestCase
         self::assertSame(['fields' => array_map(null, array_keys($fields), array_values($fields)), 'count' => 2], $group['data']['wizardDraft']);
         // Saving again posts exactly these, with the links proof.
         self::assertSame($fields + [ConfigurableLinks::PROOF => 'proof'], $group['data']['preserved']);
+    }
+
+    public function testStagesAChangeThatMovesTheProductToAnotherAttributeSet(): void
+    {
+        // An option outside the product's set, added to another set (Magento's "Choose Affected Attribute Set").
+        $posted = ['new-variations-attribute-set-id' => '12'] + $this->posted();
+        $group = $this->draft([9, 12])->restore($this->product(), $this->group(), $posted);
+        self::assertSame('12', $group['data']['preserved']['new-variations-attribute-set-id']);
+        // Not a product attribute set.
+        self::assertNull($this->draft([9, 12])->restore($this->product(), $this->group(), ['new-variations-attribute-set-id' => '13'] + $posted));
     }
 
     public function testStagesAChangeThatKeepsNoVariant(): void
@@ -104,12 +115,15 @@ class ConfigurableDraftWizardTest extends TestCase
         return $product;
     }
 
-    private function draft(): ConfigurableDraft
+    private function draft(array $sets = [9]): ConfigurableDraft
     {
+        $attributeSets = $this->createStub(AttributeSets::class);
+        $attributeSets->method('toOptionArray')->willReturn(array_map(static fn (int $id): array => ['value' => $id, 'label' => 'Set ' . $id], $sets));
         return new ConfigurableDraft(
             $this->createStub(RelationshipDraft::class),
             $this->createStub(ConfigurableSourceQuantities::class),
-            $this->createStub(ConfigurableVariantValues::class)
+            $this->createStub(ConfigurableVariantValues::class),
+            $attributeSets
         );
     }
 }

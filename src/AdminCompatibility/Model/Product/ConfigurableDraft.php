@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Product;
 
 use Magento\Catalog\Model\Product;
+use Magento\Catalog\Model\Product\AttributeSet\Options as AttributeSets;
 
 class ConfigurableDraft
 {
@@ -21,7 +22,8 @@ class ConfigurableDraft
     public function __construct(
         private readonly RelationshipDraft $relationships,
         private readonly ConfigurableSourceQuantities $sourceQuantities,
-        private readonly ConfigurableVariantValues $variantValues
+        private readonly ConfigurableVariantValues $variantValues,
+        private readonly AttributeSets $attributeSets
     ) {
     }
 
@@ -132,7 +134,7 @@ class ConfigurableDraft
             }
         }
         if ((int) $product->getStoreId() !== 0 || ($fields['affect_configurable_product_attributes'] ?? null) !== '1'
-            || $fields[self::WIZARD_SET] !== (string) $product->getAttributeSetId()
+            || !$this->isWizardSet($fields[self::WIZARD_SET], $product)
             || isset($posted[self::ADDITIONS]) || isset($posted[ConfigurableVariantValues::PROOF])
             || isset($posted[ConfigurableSourceQuantities::FIELD]) || isset($posted[VariationMediaStage::FIELD])
             || isset($posted[GeneratedVariationSources::PROOF])
@@ -203,6 +205,19 @@ class ConfigurableDraft
         ];
         $group['data']['preserved'] = $preserved;
         return $group;
+    }
+
+    /**
+     * The attribute set the change puts the product in: its own, or another product attribute set when an option
+     * outside its set was chosen (Magento's "Choose Affected Attribute Set").
+     */
+    private function isWizardSet(string $set, Product $product): bool
+    {
+        if ($set === (string) $product->getAttributeSetId()) {
+            return true;
+        }
+        return ctype_digit($set)
+            && in_array($set, array_map('strval', array_column($this->attributeSets->toOptionArray(), 'value')), true);
     }
 
     private function restoreAdditions(Product $product, array $data, array $ids, array $removed, mixed $snapshot): ?array

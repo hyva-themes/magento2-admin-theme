@@ -19,6 +19,7 @@ use Magento\Backend\Model\UrlInterface;
 use Magento\Catalog\Model\Locator\LocatorInterface;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Attribute\Backend\Sku;
+use Magento\Catalog\Model\Product\AttributeSet\Options as AttributeSets;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\InventoryCatalogApi\Model\IsSingleSourceModeInterface;
@@ -34,7 +35,8 @@ class ConfigurableGeneration implements ArgumentInterface
         private readonly ConfigurableConversion $conversion,
         private readonly VariationMediaStage $media,
         private readonly ConfigurableExpansion $expansion,
-        private readonly UrlInterface $url
+        private readonly UrlInterface $url,
+        private readonly AttributeSets $attributeSets
     ) {
     }
 
@@ -67,6 +69,8 @@ class ConfigurableGeneration implements ArgumentInterface
         if ($choices && $expand && !$multipleSources) {
             // Single-source sites edit the configurations as Magento's wizard does: options and values can be added
             // and removed. Magento's Save applies the result; the links proof checks the saved links are unchanged.
+            // Every option Magento's wizard offers; one outside the attribute set is added to a set on save.
+            $choices = $this->choices->eligible($attributeSet);
             $product = $this->locator->getProduct();
             $edit = $product instanceof Product && (int) $product->getAttributeSetId() === $attributeSet
                 ? $this->expansion->edit($product, $choices) : null;
@@ -107,7 +111,7 @@ class ConfigurableGeneration implements ArgumentInterface
             'media' => $media,
             'inventory' => $sourceScope ? ['picker' => $sourcePicker, 'proof' => $sourceScope['proof']] : null,
             'expansion' => $expansion ? array_diff_key($expansion, ['attributes' => true]) : null,
-            'edit' => $edit ? ['current' => $edit['current']] : null,
+            'edit' => $edit ? ['current' => $edit['current']] + $this->attributeSetChooser($attributeSet) : null,
             'attributes' => $expansion['attributes'] ?? $choices,
             // Magento's wizard offers "Create New Value" for attributes its attribute list allows, to staff who manage
             // attributes. A new value changes the choices the multi-source proof was issued for, so not there.
@@ -117,5 +121,23 @@ class ConfigurableGeneration implements ArgumentInterface
             'variantLimit' => Configurations::VARIANT_LIMIT,
             'variantWarning' => Configurations::VARIANT_WARNING,
         ] : [];
+    }
+
+    /**
+     * Magento's "Choose Affected Attribute Set": an option outside the product's attribute set goes into this set, a
+     * new set based on it (created as Magento's chooser creates it, before the save), or another existing set.
+     */
+    private function attributeSetChooser(int $attributeSet): array
+    {
+        $sets = [];
+        foreach ($this->attributeSets->toOptionArray() as $option) {
+            $sets[] = ['value' => (int) $option['value'], 'label' => (string) $option['label']];
+        }
+        return [
+            'attributeSets' => $sets,
+            'setName' => (string) (array_column($sets, 'label', 'value')[$attributeSet] ?? ''),
+            'createSetUrl' => $this->authorization->isAllowed('Magento_Catalog::sets')
+                ? $this->url->getUrl('catalog/product_set/save') : null,
+        ];
     }
 }
