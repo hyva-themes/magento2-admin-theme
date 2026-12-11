@@ -153,9 +153,13 @@ $asideInClass = match ($asideIn) {
 };
 // In a narrow field (the side column, a two-column card on a small page) the scope tag must not eat the control: it
 // shrinks to its icon (the tooltip and its label still name the scope) and moves up to the end of the label's line.
-// A field without a visible label keeps the icon inside the control.
-$asideIcon = '@max-[20rem]/field:[&_.ha-aside-word]:hidden @max-[20rem]/field:[&_.ha-aside.is-icon]:bg-transparent'
-    . ' @max-[20rem]/field:[&_.ha-aside]:px-1';
+// A field without a visible label keeps the icon inside the control. A tag without an icon (an inherited value's
+// "Default" or "Settings", an overridden value) keeps its word: hiding it would leave an empty sliver.
+$asideIcon = '@max-[20rem]/field:[&_.ha-aside.is-icon_.ha-aside-word]:hidden @max-[20rem]/field:[&_.ha-aside.is-locked_.ha-aside-word]:hidden'
+    . ' @max-[20rem]/field:[&_.ha-aside.is-icon]:bg-transparent @max-[20rem]/field:[&_.ha-aside.is-icon]:px-1'
+    . ' @max-[20rem]/field:[&_.ha-aside.is-locked]:px-1';
+// The label's line makes room for such a word at the end, where the tag moves up to.
+$asideWordRoom = ' @max-[20rem]/field:[*:has(.ha-aside:not(.is-icon):not(.is-locked))>&]:pe-22';
 $asideUp = $asideIn && empty($field['labelHidden']);
 if ($asideIn) {
     $asideInClass .= ' ' . $asideIcon . ($asideUp
@@ -178,9 +182,12 @@ if ($optional && $type === 'select') {
 $controlBox = match ($asideIn) {
     'select' => 'relative grid min-w-0 @min-[20rem]/field:[&_select.ha-input]:pe-44'
         . ' @min-[20rem]/field:[&_button.ha-input>span:first-child]:me-32 [&_.ha-aside]:max-w-30'
-        . ($asideUp ? '' : ' @max-[20rem]/field:[&_select.ha-input]:pe-16 @max-[20rem]/field:[&_button.ha-input>span:first-child]:me-6'),
+        . ($asideUp ? '' : ' @max-[20rem]/field:[&_select.ha-input]:pe-16 @max-[20rem]/field:[&_button.ha-input>span:first-child]:me-6'
+            . ' @max-[20rem]/field:has-[.ha-aside:not(.is-icon):not(.is-locked)]:[&_select.ha-input]:pe-28'
+            . ' @max-[20rem]/field:has-[.ha-aside:not(.is-icon):not(.is-locked)]:[&_button.ha-input>span:first-child]:me-18'),
     'top', 'input' => 'relative grid min-w-0 @min-[20rem]/field:[&_.ha-input]:pe-36 [&_.ha-aside]:max-w-30'
-        . ($asideUp ? '' : ' @max-[20rem]/field:[&_.ha-input]:pe-10'),
+        . ($asideUp ? '' : ' @max-[20rem]/field:[&_.ha-input]:pe-10'
+            . ' @max-[20rem]/field:has-[.ha-aside:not(.is-icon):not(.is-locked)]:[&_.ha-input]:pe-24'),
     default => '',
 };
 // The URL key's redirect switch hangs under the URL key as one control (I-03), in the design's words.
@@ -234,8 +241,8 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
     <?php endif; ?>
     <?php // A switch's two-line label keeps its second line full width: the narrow scope icon sits by the first. ?>
     <?php $asideBeside = $aside !== '' && !$asideIn && empty($field['categoryCreation']) && !empty($field['sublabel']); ?>
-    <div class="flex min-w-0 items-center gap-1.5<?= $asideUp ? ' @max-[20rem]/field:min-h-5 @max-[20rem]/field:pe-7' : '' ?><?= $asideBeside ? ' @max-[20rem]/field:relative' : '' ?><?= $asideLone ? ' absolute end-0 top-0 h-(--size-field)' : '' ?>">
-        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_LABEL . (empty($field['labelHidden']) ? '' : ' sr-only') . ($asideBeside ? ' @max-[20rem]/field:pe-7' : '')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"
+    <div class="flex min-w-0 items-center gap-1.5<?= $asideUp ? ' @max-[20rem]/field:min-h-5 @max-[20rem]/field:pe-7' . $asideWordRoom : '' ?><?= $asideBeside ? ' @max-[20rem]/field:relative' : '' ?><?= $asideLone ? ' absolute end-0 top-0 h-(--size-field)' : '' ?>">
+        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_LABEL . (empty($field['labelHidden']) ? '' : ' sr-only') . ($asideBeside ? ' @max-[20rem]/field:pe-7 @max-[20rem]/field:[*:has(.ha-aside:not(.is-icon):not(.is-locked))>&]:pe-22' : '')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"
                for="<?= $escaper->escapeHtmlAttr($id) ?>">
             <?= $escaper->escapeHtml($field['label']) ?>
             <?php if ($optional): ?>
