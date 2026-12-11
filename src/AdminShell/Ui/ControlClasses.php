@@ -103,6 +103,10 @@ class ControlClasses
     public const HELP ='ha-help text-small text-muted';
     public const HELP_ERROR = 'ha-help ha-help-error text-small text-danger';
     public const LABEL = 'ha-label text-small font-medium text-secondary';
+    // A record field's label (product/field.phtml): above its control, in the default text colour; an optional field
+    // ends it with OPTIONAL_MARK "(optional)", a required one carries no marker.
+    public const FIELD_LABEL = 'ha-label text-small font-medium text-ink';
+    public const OPTIONAL_MARK = 'font-normal text-muted';
     public const FIELD = 'ha-field grid min-w-0 gap-1.5';
     public const FIELD_GROUP = 'grid min-w-0 grid-cols-1 items-start gap-4';
     public const FIELDSET = 'ha-fieldset grid min-w-0 gap-3 [&>legend]:font-semibold [&>legend]:text-ink';

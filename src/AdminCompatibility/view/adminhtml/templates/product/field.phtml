@@ -115,6 +115,17 @@ $asideInClass = match ($asideIn) {
     'input' => 'pointer-events-none absolute inset-y-0 end-2 flex max-w-[calc(100%-1rem)] items-center [&>*]:pointer-events-auto',
     default => '',
 };
+// Labels carry no asterisk: a field that may stay empty says "(optional)" after its label instead. Switches and
+// short choices always hold a value, so they get no marker; nor do read-only values and the category selector.
+$optional = empty($field['required']) && empty($field['labelHidden']) && empty($field['displayText'])
+    && empty($field['readOnly']) && empty($field['categorySelector']) && empty($field['hideOptional'])
+    && !in_array($type, ['checkbox', 'password'], true);
+if ($optional && $type === 'select') {
+    $optional = (bool) array_filter(
+        array_merge(...array_values(PickerConfig::optionGroups($field['options']) ?: [[]])),
+        static fn ($option): bool => is_array($option) && (string) ($option['value'] ?? '') === '' && empty($option['disabled'])
+    );
+}
 $controlBox = match ($asideIn) {
     'select' => 'relative grid min-w-0 [&_select.ha-input]:pe-44 [&_button.ha-input>span:first-child]:me-32 [&_.ha-aside]:max-w-30',
     'top', 'input' => 'relative grid min-w-0 [&_.ha-input]:pe-36 [&_.ha-aside]:max-w-30',
@@ -141,9 +152,12 @@ $controlBox = match ($asideIn) {
         <fieldset class="<?= $escaper->escapeHtmlAttr('m-0 grid min-w-0 gap-1.5 border-0 p-0' . $switchRow) ?>" data-product-scope-values<?= $inherit['checked'] ? ' disabled' : '' ?>>
     <?php endif; ?>
     <div class="flex min-w-0 items-center gap-1.5">
-        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL . (empty($field['labelHidden']) ? ' text-sm' : ' sr-only')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"
+        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_LABEL . (empty($field['labelHidden']) ? '' : ' sr-only')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"
                for="<?= $escaper->escapeHtmlAttr($id) ?>">
             <?= $escaper->escapeHtml($field['label']) ?>
+            <?php if ($optional): ?>
+                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::OPTIONAL_MARK) ?>"><?= $escaper->escapeHtml(__('(optional)')) ?></span>
+            <?php endif; ?>
             <?php if (!empty($field['sublabel'])): ?>
                 <span class="block text-caption font-normal text-muted"><?= $escaper->escapeHtml($field['sublabel']) ?></span>
             <?php endif; ?>
