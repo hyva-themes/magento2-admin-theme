@@ -38,7 +38,8 @@ $kbd = static fn (string $text): string => '<kbd>' . $text . '</kbd>';
 ?>
 <button type="button" class="ha-side-row ha-menu-find" data-admin-menu-find hidden
         aria-label="<?= $escaper->escapeHtmlAttr(__('Search or jump to')) ?>"
-        aria-haspopup="dialog" aria-keyshortcuts="Control+K" data-admin-shortcut="global.search">
+        aria-haspopup="dialog" aria-keyshortcuts="Control+K" data-admin-shortcut="global.search"
+        data-quick-search-palette="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminImprovements::js/quick-search-palette.js')) ?>">
     <?= $icons->renderHtml('search/search', ControlClasses::SIDE_ICON) ?>
     <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::SIDE_LABEL) ?>"><?= $escaper->escapeHtml(__('Search…')) ?></span>
     <kbd class="<?= $escaper->escapeHtmlAttr(ControlClasses::SIDE_KBD) ?>" data-admin-menu-find-key data-admin-shortcut-keys="global.search" aria-hidden="true">Ctrl K</kbd>
