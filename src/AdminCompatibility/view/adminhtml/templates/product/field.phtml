@@ -173,6 +173,13 @@ if ($redirect) {
     $field['label'] = (string) __('Redirect the old URL when this changes');
     $field['sublabel'] = (string) __('Keeps links and search results working');
 }
+// Magento's date pairs show as one "from – to" field once ui-fields.js joins them (I-12); without it, two fields.
+$dateRanges = [
+    'news_from_date' => ['news_to_date', __('Show as new'), __('Shows the New badge between these dates.')],
+    'special_from_date' => ['special_to_date', __('Special price, from and to'), __('The special price applies from the first day to the last.')],
+    'custom_design_from' => ['custom_design_to', __('Scheduled design, from and to'), ''],
+];
+$dateRange = $type === 'date' && !isset($field['nativeTemplate']) ? ($dateRanges[$field['scope']] ?? null) : null;
 $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($field['nativeTemplate'])
     || !empty($field['displayText']) || $redirect || ($field['scope'] === 'url_key' && $addons['before'] !== '')
     || $countTo > 0;
@@ -189,6 +196,13 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
 <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD . ($inherit ? '' : $switchRow) . ($wide ? ' col-span-full' : '')) ?>"
      data-product-field data-scope-field
      data-product-field-code="<?= $escaper->escapeHtmlAttr($field['scope']) ?>"<?= !empty($field['redirectWhenChanged']) ? ' data-product-url-redirect' : '' ?>
+    <?php if ($dateRange): ?>
+        data-ui-date-range="<?= $escaper->escapeHtmlAttr($dateRange[0]) ?>"
+        data-ui-date-range-label="<?= $escaper->escapeHtmlAttr($dateRange[1]) ?>"
+        data-ui-date-range-hint="<?= $escaper->escapeHtmlAttr($dateRange[2]) ?>"
+        data-ui-date-range-from="<?= $escaper->escapeHtmlAttr(__('%1, first day', $dateRange[1])) ?>"
+        data-ui-date-range-to="<?= $escaper->escapeHtmlAttr(__('%1, last day', $dateRange[1])) ?>"
+    <?php endif; ?>
     <?php if (isset($field['condition'])): ?>
         data-product-condition="<?= $escaper->escapeHtmlAttr($field['condition']) ?>"
     <?php endif; ?><?= isset($field['condition']) || !empty($field['hidden']) ? ' hidden' : '' ?>>

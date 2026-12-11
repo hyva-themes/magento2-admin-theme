@@ -83,6 +83,7 @@
         });
     };
     const mount = () => {
+        joinAllDates();
         document.querySelectorAll('[data-ui-search-preview]').forEach((root) => {
             if (!previews.has(root)) {
                 previews.add(root);
@@ -90,6 +91,65 @@
             }
         });
     };
+    // [data-ui-date-range="<end field code>"] on a date field: Magento's from/to pair (New from/to, Special price
+    // from/to) shown as one field, "first day – last day", under one label. Both real inputs stay in the form with
+    // their names and values; the end field's own wrapper is hidden. Pairs with a scope's Use Default Value, help or
+    // anything else of their own stay two fields.
+    const joinDates = (start) => {
+        if ('uiDateJoined' in start.dataset) {
+            return;
+        }
+        const form = start.closest('form') || document;
+        const end = form.querySelector('[data-product-field-code="' + CSS.escape(start.dataset.uiDateRange) + '"]');
+        const from = start.querySelector('input[type="date"]');
+        const to = end?.querySelector('input[type="date"]');
+        const plain = (field) => !field.querySelector('[data-product-inherit], [data-product-config-flag]');
+        if (!end || !from || !to || !plain(start) || !plain(end) || end.querySelector('.ha-help, [data-scope-aside]')) {
+            return;
+        }
+        start.dataset.uiDateJoined = '';
+        const label = document.getElementById(from.id + '-label');
+        const words = label && [...label.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+        if (words && start.dataset.uiDateRangeLabel) {
+            words.textContent = start.dataset.uiDateRangeLabel + ' ';
+        }
+        const box = from.parentElement !== start ? from.parentElement : null;
+        const pill = box?.querySelector('[data-scope-aside]');
+        if (pill && label?.parentElement) {
+            const slot = document.createElement('span');
+            slot.className = 'ms-auto flex shrink-0 items-center gap-2';
+            slot.append(pill);
+            label.parentElement.append(slot);
+        }
+        const range = document.createElement('div');
+        range.className = 'grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2'
+            + ' max-sm:grid-cols-1';
+        range.dataset.uiDateRangeControl = '';
+        const dash = document.createElement('span');
+        dash.className = 'text-muted max-sm:hidden';
+        dash.setAttribute('aria-hidden', 'true');
+        dash.textContent = '–';
+        (box || from).replaceWith(range);
+        range.append(from, dash, to);
+        from.setAttribute('aria-label', start.dataset.uiDateRangeFrom || '');
+        to.setAttribute('aria-label', start.dataset.uiDateRangeTo || '');
+        if (start.dataset.uiDateRangeHint && !start.querySelector('.ha-help')) {
+            const hint = document.createElement('p');
+            hint.className = 'ha-help text-small text-muted';
+            hint.id = from.id + '-range-help';
+            hint.textContent = start.dataset.uiDateRangeHint;
+            range.after(hint);
+            for (const input of [from, to]) {
+                input.setAttribute('aria-describedby', [input.getAttribute('aria-describedby'), hint.id].filter(Boolean).join(' '));
+            }
+        }
+        start.classList.add('col-span-full');
+        // A class, not [hidden]: the field search and conditions set [hidden] on every field again.
+        end.classList.add('hidden!');
+        end.dataset.uiDateJoinedInto = start.dataset.productFieldCode || '';
+    };
+    const joinAllDates = () => document.querySelectorAll('[data-ui-date-range]').forEach(joinDates);
+
     let queued = 0;
     const schedule = (event) => {
         cancelAnimationFrame(queued);
