@@ -49,12 +49,30 @@ $discard = $presentation['discard'] ?? null;
 ?>
 <header class="<?= $escaper->escapeHtmlAttr($styles->get('editor-toolbar.header')) ?>" data-editor-header>
     <?php if ($back): ?>
-        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.back-link')) ?>" href="<?= $escaper->escapeUrl($back['url']) ?>" data-admin-back
-           data-admin-back-label="<?= $escaper->escapeHtmlAttr(__('Back to %1')) ?>"
-           <?php if (preg_match('/\Adata-[a-z0-9-]+\z/', $backMarker)): ?><?= $escaper->escapeHtmlAttr($backMarker) ?><?php endif; ?>>
-            <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
-            <span data-admin-back-text><?= $escaper->escapeHtml($back['text'] ?? $back['label']) ?></span>
-        </a>
+        <?php // Opened from a grid, back-links.js names the grid's view and shows the record's place on that grid page
+              // ("‹ 3 of 16 ›"); otherwise the record navigation stays hidden. ?>
+        <div class="flex min-w-0 flex-wrap items-center gap-x-1.5">
+            <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.back-link')) ?>" href="<?= $escaper->escapeUrl($back['url']) ?>" data-admin-back
+               data-admin-back-label="<?= $escaper->escapeHtmlAttr(__('Back to %1')) ?>"
+               <?php if (preg_match('/\Adata-[a-z0-9-]+\z/', $backMarker)): ?><?= $escaper->escapeHtmlAttr($backMarker) ?><?php endif; ?>>
+                <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
+                <span data-admin-back-text><?= $escaper->escapeHtml($back['text'] ?? $back['label']) ?></span>
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.back-view')) ?>" data-admin-back-view hidden></span>
+            </a>
+            <nav class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.record-nav')) ?>" data-admin-record-nav data-record-id hidden
+                 data-label="<?= $escaper->escapeHtmlAttr(__('Record %1 of %2')) ?>"
+                 data-count="<?= $escaper->escapeHtmlAttr(__('%1 of %2')) ?>">
+                <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.record-step')) ?>" data-admin-record-step="-1"
+                   aria-label="<?= $escaper->escapeHtmlAttr(__('Previous')) ?>" data-admin-tooltip>
+                    <?= $icons->renderHtml('records/chevron-left', 'size-4 rtl:rotate-180') ?>
+                </a>
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.record-count')) ?>" data-admin-record-count></span>
+                <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.record-step')) ?>" data-admin-record-step="1"
+                   aria-label="<?= $escaper->escapeHtmlAttr(__('Next')) ?>" data-admin-tooltip>
+                    <?= $icons->renderHtml('records/chevron-right', 'size-4 rtl:rotate-180') ?>
+                </a>
+            </nav>
+        </div>
     <?php endif; ?>
     <div class="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <div class="flex min-w-0 items-center gap-3">

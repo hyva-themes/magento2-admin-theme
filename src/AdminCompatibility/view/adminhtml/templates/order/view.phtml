@@ -87,22 +87,31 @@ if ((empty($order['paymentStatus']) || !in_array($order['state'], ['new', 'proce
                     <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.back')) ?>"
                        href="<?= $escaper->escapeUrl($block->getUrl('sales/order/index')) ?>" data-admin-back>
                         <?= $icons->arrowLeftHtml('size-3.5 flex-none rtl:rotate-180') ?>
-                        <span><?= $escaper->escapeHtml(__('Orders')) ?></span>
+                        <span data-admin-back-text><?= $escaper->escapeHtml(__('Orders')) ?></span>
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.back-view')) ?>" data-admin-back-view hidden></span>
                     </a>
+                    <?php // Opened from the grid, back-links.js says where the order is on that grid page and steps
+                          // through it; otherwise the steps go to the neighbouring orders by date. ?>
                     <?php if ($neighbours['previous'] || $neighbours['next']): ?>
                         <nav class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.record-nav')) ?>"
-                             aria-label="<?= $escaper->escapeHtmlAttr(__('Neighbouring orders')) ?>">
+                             aria-label="<?= $escaper->escapeHtmlAttr(__('Neighbouring orders')) ?>"
+                             data-admin-record-nav data-record-id="<?= (int) $order['id'] ?>"
+                             data-label="<?= $escaper->escapeHtmlAttr(__('Order %1 of %2')) ?>"
+                             data-count="<?= $escaper->escapeHtmlAttr(__('%1 of %2')) ?>">
                             <?php foreach ([
-                                'previous' => [__('Previous order'), 'records/chevron-left'],
-                                'next' => [__('Next order'), 'records/chevron-right'],
-                            ] as $key => [$label, $icon]): ?>
+                                'previous' => [__('Previous order'), 'records/chevron-left', -1],
+                                'next' => [__('Next order'), 'records/chevron-right', 1],
+                            ] as $key => [$label, $icon, $step]): ?>
+                                <?php if ($step === 1): ?>
+                                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.record-count')) ?>" data-admin-record-count></span>
+                                <?php endif; ?>
                                 <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.record-step')) ?>"
                                    <?php if ($neighbours[$key]): ?>
                                        href="<?= $escaper->escapeUrl($neighbours[$key]) ?>"
                                    <?php else: ?>
                                        role="link" aria-disabled="true"
                                    <?php endif; ?>
-                                   aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-admin-tooltip>
+                                   aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-admin-record-step="<?= (int) $step ?>" data-admin-tooltip>
                                     <?= $icons->renderHtml($icon, 'size-4 rtl:rotate-180') ?>
                                 </a>
                             <?php endforeach; ?>

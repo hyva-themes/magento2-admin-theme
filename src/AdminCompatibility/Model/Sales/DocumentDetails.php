@@ -134,6 +134,7 @@ class DocumentDetails
         return $this->orders->context($order, $info) + [
             'type' => $type,
             'documentId' => (int) $entity->getId(),
+            'kindLabel' => (string) $label,
             'title' => (string) __('%1 #%2', $label, $entity->getIncrementId()),
             'status' => $shipment ? '' : (string) $entity->getStateName(),
             'state' => $shipment ? null : (int) $entity->getState(),

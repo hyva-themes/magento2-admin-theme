@@ -31,11 +31,29 @@ $tone = match ($document['state']) {
          data-sales-document="<?= $escaper->escapeHtmlAttr($document['type']) ?>" data-sales-document-id="<?= (int) $document['documentId'] ?>">
     <header class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.page-wide')) ?>">
         <div class="min-w-0">
-            <a class="inline-flex min-h-8 items-center gap-1.5 rounded-control text-sm font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
-               href="<?= $escaper->escapeUrl($document['back']['url']) ?>" data-admin-back>
-                <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
-                <?= $escaper->escapeHtml($document['back']['label']) ?>
-            </a>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.lead')) ?>">
+                <a class="inline-flex min-h-8 items-center gap-1.5 rounded-control text-sm font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
+                   href="<?= $escaper->escapeUrl($document['back']['url']) ?>" data-admin-back>
+                    <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
+                    <span data-admin-back-text><?= $escaper->escapeHtml($document['back']['label']) ?></span>
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.back-view')) ?>" data-admin-back-view hidden></span>
+                </a>
+                <?php // Opened from a grid of these documents, back-links.js shows its place there and steps through it. ?>
+                <nav class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.record-nav')) ?>" data-admin-record-nav hidden
+                     data-record-id="<?= (int) $document['documentId'] ?>"
+                     data-label="<?= $escaper->escapeHtmlAttr($document['kindLabel'] . ' ' . __('%1 of %2')) ?>"
+                     data-count="<?= $escaper->escapeHtmlAttr(__('%1 of %2')) ?>">
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.record-step')) ?>" data-admin-record-step="-1"
+                       aria-label="<?= $escaper->escapeHtmlAttr(__('Previous')) ?>" data-admin-tooltip>
+                        <?= $icons->renderHtml('records/chevron-left', 'size-4 rtl:rotate-180') ?>
+                    </a>
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.record-count')) ?>" data-admin-record-count></span>
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.record-step')) ?>" data-admin-record-step="1"
+                       aria-label="<?= $escaper->escapeHtmlAttr(__('Next')) ?>" data-admin-tooltip>
+                        <?= $icons->renderHtml('records/chevron-right', 'size-4 rtl:rotate-180') ?>
+                    </a>
+                </nav>
+            </div>
             <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
                 <h1 id="hyva-sales-document-title" class="wrap-anywhere text-3xl font-semibold tracking-tight text-ink">
                     <?= $escaper->escapeHtml($document['title']) ?>

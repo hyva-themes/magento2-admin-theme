@@ -22,9 +22,12 @@
     const originKey = 'hyva-admin:grid-origin';
     const originLinks = 'a[href][data-grid-customer], a[href][data-admin-return]';
     const recordsKey = 'hyva-admin:grid-records';
-    // A record's page without its ID: /admin/catalog/product/edit/id/5 is /admin/catalog/product/edit/id/*.
-    const recordId = url => url.pathname.match(/\/id\/(\d+)(?=\/|$)/)?.[1] ?? null;
-    const routeOf = url => pageOf(url).replace(/\/id\/\d+(?=\/|$)/, '/id/*');
+    // A record's page without its ID: /admin/catalog/product/edit/id/5 is /admin/catalog/product/edit/id/*, and
+    // /admin/sales/order/view/order_id/9 is /admin/sales/order/view/order_id/*. The ID is the path's first
+    // parameter named id or ending in _id (page_id, invoice_id…), as the grid's row link has it.
+    const idParameter = /\/((?:[a-z0-9]+_)*id)\/(\d+)(?=\/|$)/i;
+    const recordId = url => pageOf(url).match(idParameter)?.[2] ?? null;
+    const routeOf = url => pageOf(url).replace(idParameter, '/$1/*');
     const limit = 20;
 
     // The same page whatever its secret key, query or trailing default action: /admin/sales/order/index/key/ab12/
@@ -116,8 +119,16 @@
         const numbers = (grid.dataset.gridSummary ?? '').match(/\d[\d,.\s]*/g)?.map(value => Number(value.replace(/\D/g, ''))) ?? [];
         // A view other than the grid's first one is named beside the back link.
         const current = grid.querySelector('[data-grid-view][aria-current="page"]');
-        const view = current && current !== grid.querySelector('[data-grid-view]')
-            ? current.textContent.replace(/\s+/g, ' ').trim() : '';
+        // Its name, without the count and the screen reader's "Team view:" (the view's data has the label).
+        let view = '';
+        if (current && current !== grid.querySelector('[data-grid-view]')) {
+            try {
+                view = String(JSON.parse(current.dataset.gridView).label ?? '');
+            } catch {
+                view = '';
+            }
+            view = (view || current.textContent).replace(/\s+/g, ' ').trim();
+        }
         try {
             sessionStorage.setItem(recordsKey, JSON.stringify({
                 route,
