@@ -26,10 +26,13 @@
         return null;
     }
 
-    // Remove saved names, emails and URLs for every account that used this browser.
+    // Remove saved names, emails and URLs for every account that used this browser. Runs once per browser.
     try {
         const prefix = 'hyva-admin:quick-search-pins:';
-        for (const key of Object.keys(window.localStorage).filter(key => key.startsWith(prefix))) {
+        const migrated = 'hyva-admin:quick-search-migrated';
+        const keys = window.localStorage.getItem(migrated) ? []
+            : Object.keys(window.localStorage).filter(key => key.startsWith(prefix));
+        for (const key of keys) {
             const old = window.localStorage.getItem(key);
             window.localStorage.removeItem(key);
             try {
@@ -45,6 +48,7 @@
                 // Ignore malformed or unsupported entries.
             }
         }
+        window.localStorage.setItem(migrated, '1');
     } catch {
         // Search also works with browser storage disabled.
     }
@@ -89,6 +93,7 @@
     const storeLabel = dialog.querySelector('[data-quick-search-store-label]');
     const categories = [...dialog.querySelectorAll('[data-quick-search-category]')];
     const results = dialog.querySelector('[data-quick-search-results]');
+    const scroller = dialog.querySelector('[data-quick-search-scroll]') ?? results;
     const matches = dialog.querySelector('[data-quick-search-matches]');
     const resultsHeading = matches.querySelector('h2');
     const status = dialog.querySelector('[data-quick-search-status]');
@@ -119,6 +124,8 @@
     let running = false;
     let active = null;
     let rowCount = 0;
+    // Suggestions for an empty field, kept for one opening of the dialog per category and store view.
+    const suggestionCache = new Map();
 
     // Results you pin are kept for your account in this browser, beside the menu's own pinned pages.
     const scope = document.querySelector('meta[name="hyva-admin-appearance-scope"]')?.content;
@@ -393,6 +400,8 @@
         } else {
             input.removeAttribute('aria-activedescendant');
         }
+        // The combobox is expanded while the listbox shows options; the review and empty states collapse it.
+        input.setAttribute('aria-expanded', String(rows().length > 0));
     }
 
     function settleActive() {
@@ -463,13 +472,18 @@
         const controller = new AbortController();
         request = controller;
         try {
-            const url = new URL(messages.searchUrl, location.href);
-            const body = new URLSearchParams({
-                q: query, category, store: store.value, form_key: form.elements.namedItem('form_key').value,
-            });
-            const response = await fetch(url, { ...requestOptions, method: 'POST', body, signal: controller.signal });
-            const data = await response.json();
-            if (!response.ok || !Array.isArray(data?.results)) throw new Error('Search failed');
+            const cacheKey = query ? '' : category + '|' + store.value;
+            let data = cacheKey ? suggestionCache.get(cacheKey) : undefined;
+            if (!data) {
+                const url = new URL(messages.searchUrl, location.href);
+                const body = new URLSearchParams({
+                    q: query, category, store: store.value, form_key: form.elements.namedItem('form_key').value,
+                });
+                const response = await fetch(url, { ...requestOptions, method: 'POST', body, signal: controller.signal });
+                data = await response.json();
+                if (!response.ok || !Array.isArray(data?.results)) throw new Error('Search failed');
+                if (cacheKey && !data.partial) suggestionCache.set(cacheKey, data);
+            }
             if (controller.signal.aborted) return;
 
             const records = [...(query ? [] : sectionSuggestions()), ...data.results];
@@ -498,7 +512,7 @@
         closeReview(false);
         stopSearch();
         showResults(matches, []);
-        results.scrollTop = 0;
+        scroller.scrollTop = 0;
         active = null;
         const query = input.value.trim();
         const shortcutUrls = showShortcuts(query);
@@ -587,6 +601,7 @@
     function open(term = '') {
         opener = document.activeElement;
         menuPins = undefined;
+        suggestionCache.clear();
         input.value = term.slice(0, 200);
         const scoped = pageStore();
         if (scoped !== null) store.value = scoped;
@@ -651,7 +666,15 @@
         (opener?.isConnected && opener !== document.body ? opener : trigger).focus({ preventScroll: true });
     });
     dialog.addEventListener('keydown', event => {
-        if (event.isComposing || event.metaKey || event.ctrlKey || !review.hidden || event.target !== input) return;
+        if (event.isComposing || !review.hidden || event.target !== input) return;
+        if (event.metaKey || event.ctrlKey) {
+            // Ctrl+Enter or Cmd+Enter opens the highlighted link in a new tab and keeps the search open.
+            if (event.key === 'Enter' && !event.altKey && !event.shiftKey && active?.tagName === 'A') {
+                event.preventDefault();
+                window.open(active.href, '_blank', 'noopener');
+            }
+            return;
+        }
         if (event.altKey) {
             if (event.code === 'KeyS' && active) {
                 event.preventDefault();
@@ -668,6 +691,9 @@
             const index = all.indexOf(active);
             const step = event.key === 'ArrowDown' ? 1 : -1;
             setActive(all[(index + step + all.length) % all.length]);
+        } else if (['Home', 'End'].includes(event.key) && !event.shiftKey && all.length) {
+            event.preventDefault();
+            setActive(event.key === 'Home' ? all[0] : all[all.length - 1]);
         }
     });
     if (/Mac|iP/.test(navigator.platform)) {

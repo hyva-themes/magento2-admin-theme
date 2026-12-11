@@ -73,7 +73,7 @@ $kbd = static fn (string $text): string => '<kbd>' . $text . '</kbd>';
                 <?= $icons->renderHtml('search/search', 'ha-quick-search-field-icon') ?>
                 <span class="sr-only"><?= $escaper->escapeHtml(__('Search admin')) ?></span>
                 <input type="search" data-quick-search-input autofocus autocomplete="off" spellcheck="false" maxlength="120"
-                       role="combobox" aria-expanded="true" aria-controls="hyva-quick-search-results" aria-autocomplete="list"
+                       role="combobox" aria-expanded="false" aria-controls="hyva-quick-search-results" aria-autocomplete="list"
                        placeholder="<?= $escaper->escapeHtmlAttr(__('Search, jump to or run an action…')) ?>">
             </label>
             <label class="ha-quick-search-scope" title="<?= $escaper->escapeHtmlAttr(__('Select a store view to search')) ?>"
@@ -110,21 +110,24 @@ $kbd = static fn (string $text): string => '<kbd>' . $text . '</kbd>';
                 <?php endforeach; ?>
             </div>
         <?php endif; ?>
-        <div class="ha-quick-search-results" id="hyva-quick-search-results" role="listbox"
-             aria-label="<?= $escaper->escapeHtmlAttr(__('Results')) ?>" data-quick-search-results>
-            <section class="ha-quick-search-group" data-quick-search-shortcuts="pinned" role="group" aria-labelledby="hyva-quick-search-pinned" hidden>
-                <h2 id="hyva-quick-search-pinned"><?= $escaper->escapeHtml(__('Favourites')) ?>
-                    <span><?= $escaper->escapeHtml(__('Star any result to keep it here')) ?></span></h2>
-                <ul role="none"></ul>
-            </section>
-            <section class="ha-quick-search-group" data-quick-search-shortcuts="recent" role="group" aria-labelledby="hyva-quick-search-recent" hidden>
-                <h2 id="hyva-quick-search-recent"><?= $escaper->escapeHtml(__('Recent')) ?></h2>
-                <ul role="none"></ul>
-            </section>
-            <section class="ha-quick-search-group" data-quick-search-matches role="group" aria-labelledby="hyva-quick-search-matches" hidden>
-                <h2 id="hyva-quick-search-matches"></h2>
-                <ul role="none"></ul>
-            </section>
+        <?php // The listbox holds only the result groups; the status and the action review sit beside it in the same scrolling area. ?>
+        <div class="ha-quick-search-results" data-quick-search-scroll>
+            <div id="hyva-quick-search-results" role="listbox"
+                 aria-label="<?= $escaper->escapeHtmlAttr(__('Results')) ?>" data-quick-search-results>
+                <section class="ha-quick-search-group" data-quick-search-shortcuts="pinned" role="group" aria-labelledby="hyva-quick-search-pinned" hidden>
+                    <h2 id="hyva-quick-search-pinned"><?= $escaper->escapeHtml(__('Favourites')) ?>
+                        <span><?= $escaper->escapeHtml(__('Star any result to keep it here')) ?></span></h2>
+                    <ul role="none"></ul>
+                </section>
+                <section class="ha-quick-search-group" data-quick-search-shortcuts="recent" role="group" aria-labelledby="hyva-quick-search-recent" hidden>
+                    <h2 id="hyva-quick-search-recent"><?= $escaper->escapeHtml(__('Recent')) ?></h2>
+                    <ul role="none"></ul>
+                </section>
+                <section class="ha-quick-search-group" data-quick-search-matches role="group" aria-labelledby="hyva-quick-search-matches" hidden>
+                    <h2 id="hyva-quick-search-matches"></h2>
+                    <ul role="none"></ul>
+                </section>
+            </div>
             <p class="ha-quick-search-status sr-only" data-quick-search-status role="status"></p>
             <div class="ha-quick-search-review" data-quick-search-review role="alertdialog" hidden
                  aria-labelledby="hyva-quick-search-action-title" aria-describedby="hyva-quick-search-action-message">
