@@ -75,6 +75,32 @@ class FieldAddons implements ArgumentInterface
     }
 
     /**
+     * What the search result preview shows above the title for a record's meta fields: the storefront host and the
+     * path in front of the URL key, as segments ("next.test › living-room › seating").
+     *
+     * @param array<string, mixed> $field the record's meta description field
+     * @return array{site: string, path: string[], suffix: string}
+     */
+    public function preview(array $field): array
+    {
+        $kind = str_starts_with((string) ($field['name'] ?? ''), 'product[') ? 'product' : 'category';
+        $url = $this->url(['scope' => 'url_key', 'type' => 'input', 'name' => $kind === 'product' ? 'product[url_key]' : 'url_key']);
+        if ($url === null) {
+            try {
+                $store = $this->store();
+                $host = (string) (parse_url((string) $store?->getBaseUrl(UrlInterface::URL_TYPE_LINK), PHP_URL_HOST) ?? '');
+            } catch (Throwable) {
+                $host = '';
+            }
+
+            return ['site' => $host, 'path' => [], 'suffix' => ''];
+        }
+        $segments = array_values(array_filter(explode('/', $url['prefix']), 'strlen'));
+
+        return ['site' => (string) array_shift($segments), 'path' => $segments, 'suffix' => $url['suffix']];
+    }
+
+    /**
      * @return array{site: string, prefix: string, suffix: string}|null
      */
     private function resolve(string $kind): ?array

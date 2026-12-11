@@ -1,0 +1,43 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+// Search result preview (design system SearchPreview): how the record may look in search results, kept up to date
+// by ui-fields.js from the fields of the same form. Block data "search_preview":
+//   site    storefront host ("next.test")
+//   path    segments between the host and the URL key (a category's parents)
+//   title   field codes to read the title from, the first filled one wins (meta_title, then the record's name)
+//   text    field codes for the description (meta_description)
+//   key     field codes for the URL key (url_key, identifier)
+// Fields are found by data-product-field-code inside the closest <form>, so the preview can sit anywhere in it.
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+$preview = (array) $block->getData('search_preview');
+$id = (string) ($preview['id'] ?? 'hyva-admin-search-preview');
+$path = array_map('strval', (array) ($preview['path'] ?? []));
+?>
+<div class="mt-3 grid min-w-0 gap-1.5 col-span-full" data-ui-search-preview
+     data-preview-title="<?= $escaper->escapeHtmlAttr(implode(' ', (array) ($preview['title'] ?? ['meta_title', 'name']))) ?>"
+     data-preview-text="<?= $escaper->escapeHtmlAttr(implode(' ', (array) ($preview['text'] ?? ['meta_description']))) ?>"
+     data-preview-key="<?= $escaper->escapeHtmlAttr(implode(' ', (array) ($preview['key'] ?? ['url_key']))) ?>">
+    <p class="text-small font-medium text-ink" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>">
+        <?= $escaper->escapeHtml(__('How it may look in search results')) ?>
+    </p>
+    <figure class="m-0 grid min-w-0 gap-0.5 rounded-control border border-line bg-surface px-4 py-3.5"
+            aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-label') ?>">
+        <p class="truncate text-small text-success" data-preview-url
+           data-preview-base="<?= $escaper->escapeHtmlAttr(implode(' › ', array_filter([(string) ($preview['site'] ?? ''), ...$path], 'strlen'))) ?>">
+            <?= $escaper->escapeHtml(implode(' › ', array_filter([(string) ($preview['site'] ?? ''), ...$path], 'strlen'))) ?>
+        </p>
+        <p class="truncate text-large font-normal text-accent" data-preview-heading></p>
+        <p class="line-clamp-2 text-small text-secondary" data-preview-description
+           data-preview-empty="<?= $escaper->escapeHtmlAttr(__('Without a meta description, search engines pick text from the page.')) ?>"></p>
+    </figure>
+</div>
