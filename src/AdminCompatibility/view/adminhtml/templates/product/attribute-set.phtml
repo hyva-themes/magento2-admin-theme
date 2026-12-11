@@ -50,4 +50,7 @@ $id = 'hyva-admin-product-set';
     <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-help') ?>">
         <?= $escaper->escapeHtml(__('Decides the fields under Details')) ?>
     </p>
+    <?php // After a switch, the fields the new set leaves out (product-form.js); their saved values do not change. ?>
+    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?> text-warning empty:sr-only" role="status"
+       data-product-set-dropped="<?= $escaper->escapeHtmlAttr(__('Not in this set, so not saved from here: %1. Switch back to edit them.')) ?>"></p>
 </div>

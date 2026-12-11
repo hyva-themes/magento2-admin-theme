@@ -445,6 +445,8 @@
             return target.href;
         };
         const url = withSet(form.dataset.productSetPreview);
+        // The picker's button is disabled while the set loads, so a pick leaves focus nowhere; it goes back there.
+        const trigger = document.getElementById(`${attributeSet.id}-trigger`) ?? attributeSet;
         loadingSet = true;
         attributeSet.disabled = true;
         attributeActions.forEach(button => { button.disabled = true; });
@@ -467,6 +469,15 @@
             editor.dataset.productFieldsUrl = url;
             attributeSetInput.value = set;
             form.dispatchEvent(new Event('product:attribute-set-updated'));
+            // Say which fields the new set leaves out: kept on the page for a switch back, not posted.
+            const dropped = editor.querySelector('[data-product-set-dropped]');
+            if (dropped) {
+                const names = [...retainedFields.values()].filter(field => !field.isConnected)
+                    .map(field => [...(field.querySelector('label, legend, .ha-label')?.childNodes ?? [])]
+                        .filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent).join('').trim())
+                    .filter(Boolean);
+                dropped.textContent = names.length ? dropped.dataset.productSetDropped.replace('%1', names.join(', ')) : '';
+            }
             form.action = withSet(form.action);
             form.dataset.productValidateUrl = withSet(form.dataset.productValidateUrl);
             for (const button of saveButtons) {
@@ -483,6 +494,9 @@
             attributeActions.forEach(button => { button.disabled = false; });
             saveButtons.forEach(button => { button.disabled = false; });
             form.removeAttribute('aria-busy');
+            requestAnimationFrame(() => {
+                if (!document.activeElement || document.activeElement === document.body) trigger.focus();
+            });
         }
     });
     form.addEventListener('submit', event => {
