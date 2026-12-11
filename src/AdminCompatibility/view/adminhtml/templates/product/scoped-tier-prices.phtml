@@ -8,39 +8,57 @@
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
-/** @var Template $block */
-/** @var Escaper $escaper */
+/**
+ * Tier prices in a store view: the prices this scope cannot change, read only under the same column headings as the
+ * Repeating rows editor, then, when prices are per website, the editor for this store view's website.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ */
 $section = $block->getData('section');
 $rows = $section['pricingRows'];
 // The same columns, in the same order, as the row editor.
-$headings = [__('Website'), __('Customer group'), __('Quantity'), __('Price type'), __('Price')];
+$headings = [__('Website'), __('Customer group'), __('From quantity'), __('Price type'), __('Price')];
+$headClass = 'pb-2 pe-3 text-start align-bottom text-small font-medium whitespace-nowrap text-muted last:pe-0';
+$cellClass = 'border-t border-line py-2.5 pe-3 align-middle text-body text-ink last:pe-0';
+// Quantity and price in tabular figures, the price at the end.
+$columnClass = [2 => ' tabular-nums', 4 => ' text-end tabular-nums'];
 ?>
 <?php if ($rows): ?>
-<div class="min-w-0 overflow-x-auto rounded-panel border border-line bg-surface col-span-full">
-    <table class="w-full min-w-max border-collapse text-start text-small">
-        <caption class="sr-only"><?= $escaper->escapeHtml(__('Customer Group Prices')) ?></caption>
-        <thead class="bg-subtle text-caption text-muted">
-            <tr>
-                <?php foreach ($headings as $index => $heading): ?>
-                    <th scope="col" class="<?= $index === 4 ? 'px-3 py-2 text-end font-medium' : 'px-3 py-2 text-start font-medium' ?>"><?= $escaper->escapeHtml($heading) ?></th>
-                <?php endforeach; ?>
-            </tr>
-        </thead>
-        <tbody class="divide-y divide-line">
-            <?php foreach ($rows as $row): ?>
+<div class="grid min-w-0 gap-2 col-span-full">
+    <?php if (isset($section['websiteEditor'])): ?>
+        <p class="m-0 text-small text-secondary"><?= $escaper->escapeHtml(__('For every website')) ?></p>
+    <?php endif; ?>
+    <div class="min-w-0 overflow-x-auto overscroll-x-contain">
+        <table class="w-full min-w-max border-collapse text-start">
+            <caption class="sr-only"><?= $escaper->escapeHtml(__('Tier prices')) ?></caption>
+            <thead>
                 <tr>
-                    <?php foreach (array_values($row) as $index => $value): ?>
-                        <td class="px-3 py-2 text-ink <?= $index === 4 ? 'text-end tabular-nums' : ($index === 2 ? 'tabular-nums' : '') ?>">
-                            <?= $escaper->escapeHtml($value) ?>
-                        </td>
+                    <?php foreach ($headings as $index => $heading): ?>
+                        <th scope="col" class="<?= $escaper->escapeHtmlAttr($headClass . ($index === 4 ? ' text-end' : '')) ?>">
+                            <?= $escaper->escapeHtml($heading) ?>
+                        </th>
                     <?php endforeach; ?>
                 </tr>
-            <?php endforeach; ?>
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                <?php foreach ($rows as $row): ?>
+                    <tr>
+                        <?php foreach (array_values($row) as $index => $value): ?>
+                            <td class="<?= $escaper->escapeHtmlAttr($cellClass . ($columnClass[$index] ?? '')) ?>">
+                                <?= $escaper->escapeHtml($value) ?>
+                            </td>
+                        <?php endforeach; ?>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
 </div>
 <?php endif; ?>
 <?php if (isset($section['websiteEditor']) && ($editor = $block->getChildBlock('websiteTierEditor'))): ?>
-    <p class="text-sm font-medium text-muted col-span-full"><?= $escaper->escapeHtml($section['websiteLabel']) ?></p>
-    <?= $editor->setData('section', $section['websiteEditor'] + ['id' => $section['id']])->toHtml() ?>
+    <div class="grid min-w-0 gap-2 col-span-full<?= $rows ? ' pt-2' : '' ?>">
+        <p class="m-0 text-small text-secondary"><?= $escaper->escapeHtml($section['websiteLabel']) ?></p>
+        <?= $editor->setData('section', $section['websiteEditor'] + ['id' => $section['id']])->toHtml() ?>
+    </div>
 <?php endif; ?>
