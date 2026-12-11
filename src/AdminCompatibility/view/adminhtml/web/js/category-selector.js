@@ -47,6 +47,8 @@
             field: find('category-field'),
             chip: find('category-field-chip'),
             more: find('category-field-more'),
+            tokens: find('category-field-tokens'),
+            token: find('category-field-token'),
         };
     }
 
@@ -720,7 +722,10 @@
             }
         };
 
-        const field = clone(parts.field);
+        // "tokens": the Record inputs token field (a select-looking box, tokens keyed by their path, a summary line).
+        const tokens = config.appearance === 'tokens' && parts.tokens && parts.token;
+        const field = clone(tokens ? parts.tokens : parts.field);
+        const summary = field.querySelector('[data-category-field-summary]');
         const chips = field.querySelector('[data-category-field-chips]');
         const empty = field.querySelector('[data-category-field-empty]');
         const choose = field.querySelector('[data-category-field-choose]');
@@ -754,10 +759,16 @@
             const focusedIndex = chips.contains(document.activeElement)
                 ? [...chips.querySelectorAll('button')].indexOf(document.activeElement) : -1;
             chips.replaceChildren(...shown.map(category => {
-                const chip = clone(parts.chip);
+                const chip = clone(tokens ? parts.token : parts.chip);
                 const path = fullPath(category, text.separator);
                 chip.title = path;
                 chip.querySelector('[data-category-chip-name]').textContent = category.name;
+                const key = chip.querySelector('[data-category-chip-key]');
+                // The key leaves out the root category, which every path shares; the tooltip keeps the full path.
+                if (key && category.path.length > 1) {
+                    key.textContent = category.path.slice(1).join(text.keySeparator || ' › ') + (text.keySeparator || ' › ').trimEnd();
+                    key.hidden = false;
+                }
                 if (!category.active) {
                     chip.dataset.inactive = 'true';
                     chip.querySelector('[data-category-chip-state]').textContent = ' (' + text.inactive + ')';
@@ -789,6 +800,12 @@
                 (buttons[Math.min(focusedIndex, buttons.length - 1)] ?? choose).focus();
             }
             chips.hidden = current.length === 0;
+            if (summary) {
+                const words = config.summary ?? {};
+                const line = current.length === 1 ? words.one : words.many;
+                summary.textContent = current.length && line ? format(line, current.length) : '';
+                summary.hidden = summary.textContent === '';
+            }
             empty.hidden = current.length > 0;
             empty.textContent = multiple ? text.none : text.noneSingle;
             chooseLabel.textContent = config.chooseLabel || (current.length && !multiple ? text.change : multiple ? text.choose : text.chooseSingle);

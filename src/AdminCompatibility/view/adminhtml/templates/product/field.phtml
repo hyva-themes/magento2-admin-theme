@@ -272,6 +272,10 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
                 <?php if ($categories): ?>
                     <?= /* @noEscape */ $categories->fieldAttribute([
                         'store' => (int) $block->getRequest()->getParam('store', 0), 'selected' => $selected,
+                        'appearance' => 'tokens', 'summary' => [
+                            'one' => __('1 category. Shoppers find the product in it.'),
+                            'many' => __('%1 categories. Shoppers find the product in each.'),
+                        ],
                     ]) ?>
                 <?php else: ?>
                     data-config-picker<?= $switch ? ' data-config-yesno' : ($choices ? ' data-config-choices' : '') ?><?= !empty($field['chips']) ? ' data-config-chips' : '' ?>

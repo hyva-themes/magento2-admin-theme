@@ -60,6 +60,7 @@ $labels = [
     'tooMany' => __('This branch has more than %1 categories. Select them in smaller branches.'),
     'branchFailed' => __('The categories inside %1 could not be loaded.'),
     'separator' => ' / ',
+    'keySeparator' => ' › ',
 ];
 $iconButton = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true));
 $smallQuiet = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet'));
@@ -206,6 +207,40 @@ $indent = 'ps-[calc(var(--node-level,0)*1.25rem+.5rem)]';
         <span class="sr-only" data-category-chip-state></span>
         <button type="button" class="grid size-5 flex-none cursor-pointer place-items-center rounded-pill text-muted
                        hover:bg-control-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
+                data-category-chip-remove>
+            <?= $icons->xHtml('size-3', ['stroke-width' => '2']) ?>
+        </button>
+    </li>
+</template>
+<?php /* The token field (appearance "tokens", Record inputs I-19): a select-looking box that opens the dialog, each
+category a token with its path as a quiet key ("Living › Seating"), and a summary line under it. */ ?>
+<template data-category-field-tokens>
+    <div class="grid min-w-0 gap-1.5" role="group" data-category-field-group>
+        <div class="relative flex min-h-(--size-field) w-full min-w-0 flex-wrap items-center gap-1.5 rounded-control border border-line-strong
+                    bg-surface py-1 ps-1.5 pe-10 shadow-(--shadow-control) hover:border-line-hover
+                    has-[[data-category-field-choose]:disabled]:border-line has-[[data-category-field-choose]:disabled]:bg-muted-surface
+                    has-[[data-category-field-choose]:disabled]:shadow-none">
+            <ul class="m-0 flex max-w-full min-w-0 list-none flex-wrap items-center gap-1.5 p-0" data-category-field-chips hidden></ul>
+            <p class="m-0 px-1.5 text-body text-hint max-md:text-large" data-category-field-empty></p>
+            <button type="button" class="absolute inset-0 flex cursor-pointer items-center justify-end rounded-control border-0 bg-transparent
+                           pe-3 text-muted focus-visible:shadow-[0_0_0_1px_var(--color-focus),0_0_0_4px_var(--focus-halo)]
+                           focus-visible:outline-none disabled:cursor-not-allowed"
+                    aria-haspopup="dialog" data-category-field-choose>
+                <span class="sr-only" data-category-field-choose-label></span>
+                <?= $icons->renderHtml('compatibility/chevron-down', 'size-4', ['width' => 16, 'height' => 16]) ?>
+            </button>
+        </div>
+        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" data-category-field-summary hidden></p>
+    </div>
+</template>
+<template data-category-field-token>
+    <li class="relative z-1 inline-flex h-6 max-w-full min-w-0 items-center gap-0.5 rounded-[.375rem] bg-muted-surface ps-2 pe-0.5
+               text-small leading-none font-medium whitespace-nowrap text-ink data-[inactive=true]:text-muted">
+        <span class="me-1 flex-none font-normal text-muted" data-category-chip-key hidden></span>
+        <span class="min-w-0 truncate" data-category-chip-name></span>
+        <span class="sr-only" data-category-chip-state></span>
+        <button type="button" class="grid size-5 flex-none cursor-pointer place-items-center rounded-[.25rem] border-0 bg-transparent p-0
+                       text-muted hover:bg-control-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
                 data-category-chip-remove>
             <?= $icons->xHtml('size-3', ['stroke-width' => '2']) ?>
         </button>

@@ -68,9 +68,11 @@ class CategorySelector implements ArgumentInterface
     /**
      * The data-category-selector-field attribute for a field's control. Options: multiple (default true), store
      * (store view whose names are shown, default 0), selected (IDs whose chips are rendered without a request), title,
-     * description, chooseLabel and chipLimit (chips shown before "+n more", default 8).
+     * description, chooseLabel and chipLimit (chips shown before "+n more", default 8); appearance "tokens" for the
+     * record field (a select-looking box with each category as a token keyed by its path) with summary ['one' =>
+     * '%1 category…', 'many' => '%1 categories…'], the line under it.
      *
-     * @param array{multiple?: bool, store?: int, selected?: list<int|string>, title?: string, description?: string, chooseLabel?: string, chipLimit?: int} $options
+     * @param array{multiple?: bool, store?: int, selected?: list<int|string>, title?: string, description?: string, chooseLabel?: string, chipLimit?: int, appearance?: string, summary?: array{one: string, many: string}} $options
      */
     public function fieldAttribute(array $options = []): string
     {
@@ -83,6 +85,8 @@ class CategorySelector implements ArgumentInterface
             'description' => isset($options['description']) ? (string) $options['description'] : null,
             'chooseLabel' => isset($options['chooseLabel']) ? (string) $options['chooseLabel'] : null,
             'chipLimit' => isset($options['chipLimit']) ? (int) $options['chipLimit'] : null,
+            'appearance' => isset($options['appearance']) ? (string) $options['appearance'] : null,
+            'summary' => isset($options['summary']) ? array_map('strval', (array) $options['summary']) : null,
         ], static fn ($value): bool => $value !== null);
 
         return 'data-category-selector-field="' . $this->escaper->escapeHtmlAttr(
