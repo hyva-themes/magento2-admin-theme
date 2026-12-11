@@ -28,7 +28,7 @@
 /* Reduced motion follows the system unless the person chose Full motion in Appearance, and always applies when
    they chose Reduced. Presets don't play and transitions jump. */
 @media (prefers-reduced-motion: reduce) {
-    :root:not([data-motion="full"]) :is([class*="hm-"], [class*="hm-"] *) {
+    :root:not([data-motion="full"]) :is(.hm-appear, .hm-bounce) {
         animation: none !important;
     }
 }
@@ -44,7 +44,7 @@
         transition-duration: 0.01ms !important;
     }
 
-    & :is([class*="hm-"], [class*="hm-"] *) {
+    & :is(.hm-appear, .hm-bounce) {
         animation: none !important;
     }
 }
