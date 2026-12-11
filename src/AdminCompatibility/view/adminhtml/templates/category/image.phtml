@@ -6,6 +6,8 @@
  */
 
 use Hyva\AdminCompatibility\Model\Category\ProductsSummary;
+use Hyva\AdminCompatibility\Ui\ImageRow;
+use Hyva\AdminCompatibility\Ui\ImageUpload;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
@@ -56,11 +58,10 @@ $sizeText = __('up to %1 MB', rtrim(rtrim(number_format($field['maxSize'] / 1048
 $menuId = 'category-image-replace';
 $zone = 'group/zone relative grid min-h-40 w-full min-w-0 cursor-pointer content-center justify-items-center gap-3 border'
     . ' border-dashed border-line-strong bg-subtle p-6 text-center text-ink motion-safe:transition-colors'
-    . ' hover:border-control-hover hover:bg-muted-surface focus-visible:outline-2 focus-visible:outline-offset-2'
+    . ' hover:border-line-hover hover:bg-muted-surface focus-visible:outline-2 focus-visible:outline-offset-2'
     . ' focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60'
     . ' in-data-dragging:border-solid in-data-dragging:border-accent in-data-dragging:bg-accent-subtle';
-$zoneIcon = 'grid size-10 flex-none place-items-center rounded-control bg-surface text-secondary shadow-xs'
-    . ' ring-1 ring-line ring-inset group-hover/zone:text-ink in-data-dragging:text-accent-strong';
+$zoneIcon = ImageUpload::ICON . ' group-hover/zone:text-ink in-data-dragging:-translate-y-0.5 in-data-dragging:text-accent-strong';
 $thumbButton = 'grid aspect-square w-full max-w-20 cursor-pointer place-items-center overflow-hidden rounded-control border border-line bg-subtle p-0'
     . ' hover:border-control-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
     . ' disabled:cursor-not-allowed disabled:opacity-60';
@@ -89,18 +90,17 @@ $thumbButton = 'grid aspect-square w-full max-w-20 cursor-pointer place-items-ce
               class="m-0 grid min-w-0 gap-3 border-0 p-0"
               <?= $field['inherited'] || $field['readOnly'] ? 'disabled' : '' ?>>
         <input type="file" accept="<?= $escaper->escapeHtmlAttr($accept) ?>" data-category-image-file hidden>
-        <div class="flex min-w-0 flex-wrap items-center gap-3 rounded-control border border-line bg-surface p-2.5
-                    in-data-dragging:border-accent in-data-dragging:bg-accent-subtle"
+        <div class="<?= $escaper->escapeHtmlAttr(ImageRow::ROW) ?> in-data-dragging:bg-accent-subtle in-data-dragging:shadow-[inset_0_0_0_1px_var(--color-accent)]"
              data-category-image-preview <?= $preview ? '' : 'hidden' ?>>
-            <div class="grid size-16 shrink-0 place-items-center overflow-hidden rounded-control border border-line bg-subtle">
-                <img class="size-full object-contain" alt="" data-category-image-thumbnail
+            <div class="<?= $escaper->escapeHtmlAttr(ImageRow::THUMB) ?>">
+                <img class="<?= $escaper->escapeHtmlAttr(ImageRow::IMAGE) ?>" alt="" data-category-image-thumbnail
                     <?php if ($preview): ?>src="<?= $escaper->escapeUrl($preview['url']) ?>"<?php endif; ?>>
             </div>
-            <p class="m-0 grid min-w-0 flex-1 gap-0.5 text-body">
-                <b class="truncate font-medium text-ink" data-category-image-filename><?= $escaper->escapeHtml($preview['name'] ?? '') ?></b>
-                <small class="truncate text-small text-secondary" data-category-image-path><?= $escaper->escapeHtml($preview['mediaPath'] ?? '') ?></small>
+            <p class="<?= $escaper->escapeHtmlAttr(ImageRow::TEXT) ?> m-0 text-body">
+                <b class="<?= $escaper->escapeHtmlAttr(ImageRow::NAME) ?>" data-category-image-filename><?= $escaper->escapeHtml($preview['name'] ?? '') ?></b>
+                <small class="<?= $escaper->escapeHtmlAttr(ImageRow::META) ?>" data-category-image-path><?= $escaper->escapeHtml($preview['mediaPath'] ?? '') ?></small>
             </p>
-            <div class="ms-auto flex flex-none items-center gap-1.5">
+            <div class="<?= $escaper->escapeHtmlAttr(ImageRow::ACTIONS) ?>">
                 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?> gap-1.5"
                         popovertarget="<?= $escaper->escapeHtmlAttr($menuId) ?>" aria-haspopup="menu"
                         data-grid-actions-trigger data-category-image-replace>
@@ -122,7 +122,7 @@ $thumbButton = 'grid aspect-square w-full max-w-20 cursor-pointer place-items-ce
                         </button>
                     <?php endif; ?>
                 </div>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> hover:text-danger"
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ImageRow::removeButton()) ?>"
                         data-category-image-remove data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Remove the image')) ?>">
                     <?= $icons->renderHtml('tree/trash-2', 'size-4') ?>
                 </button>
@@ -137,7 +137,7 @@ $thumbButton = 'grid aspect-square w-full max-w-20 cursor-pointer place-items-ce
                         <span class="grid gap-0.5">
                             <b class="font-medium in-data-dragging:hidden"><?= $escaper->escapeHtml(__('Drag and drop or click to upload')) ?></b>
                             <b class="hidden font-medium text-accent-strong in-data-dragging:block"><?= $escaper->escapeHtml(__('Drop to upload')) ?></b>
-                            <small class="text-small text-hint"><?= $escaper->escapeHtml($typeText . ' · ' . $sizeText) ?></small>
+                            <small class="<?= $escaper->escapeHtmlAttr(ImageUpload::HINT) ?>"><?= $escaper->escapeHtml($typeText . ' · ' . $sizeText) ?></small>
                         </span>
                     </button>
                     <div class="grid min-w-0 content-start gap-3 rounded-b-panel border border-t-0 border-line bg-surface p-4
@@ -176,7 +176,7 @@ $thumbButton = 'grid aspect-square w-full max-w-20 cursor-pointer place-items-ce
                         <span class="grid gap-0.5">
                             <b class="font-medium in-data-dragging:hidden"><?= $escaper->escapeHtml(__('Drag and drop or click to upload')) ?></b>
                             <b class="hidden font-medium text-accent-strong in-data-dragging:block"><?= $escaper->escapeHtml(__('Drop to upload')) ?></b>
-                            <small class="text-small text-hint"><?= $escaper->escapeHtml($typeText . ' · ' . $sizeText) ?></small>
+                            <small class="<?= $escaper->escapeHtmlAttr(ImageUpload::HINT) ?>"><?= $escaper->escapeHtml($typeText . ' · ' . $sizeText) ?></small>
                         </span>
                     </button>
                     <?php if ($media): ?>

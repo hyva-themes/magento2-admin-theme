@@ -65,7 +65,15 @@
         else thumbnail.removeAttribute('src');
         filename.textContent = item?.name || '';
         path.textContent = item?.product ? image.dataset.fromProduct.replace('%1', () => item.product) : item?.mediaPath || '';
+        path.dataset.text = path.textContent;
     }
+
+    // The row's second line starts with the image's size once it has loaded: "2400 × 1800 · catalog/category/…".
+    thumbnail.addEventListener('load', () => {
+        const text = path.dataset.text ?? path.textContent;
+        path.dataset.text = text;
+        path.textContent = [thumbnail.naturalWidth + ' × ' + thumbnail.naturalHeight, text].filter(Boolean).join(' · ');
+    });
 
     // After the image changes, focus what took its place: Replace for a new image, the drop zone when it is gone.
     function settle() {
