@@ -468,7 +468,8 @@
                 const pop = details.querySelector('.ha-side-pop');
                 details.addEventListener('toggle', () => {
                     if (!details.open) {
-                        if (pop?.matches(':popover-open')) pop.hidePopover();
+                        // Asked only where popovers exist: elsewhere the selector itself throws.
+                        if (pop?.hidePopover && pop.matches(':popover-open')) pop.hidePopover();
                         return;
                     }
                     pops.forEach(other => { if (other !== details) other.open = false; });
