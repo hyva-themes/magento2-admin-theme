@@ -24,6 +24,22 @@ The look of the shared parts of the admin (buttons, inputs, labels, panels, dial
 
 Clean the layout cache (`bin/magento cache:clean layout`) after editing the file. The next page uses the new classes, and the stylesheet build compiles them (see [Build](#build)).
 
+## Quick start for an agency theme
+
+Three files and two commands give an installation its own look. This was walked through end to end on a test install with a throwaway theme; the notes below are what that run taught.
+
+1. Create the theme: `app/design/adminhtml/Acme/operations/registration.php` and `theme.xml` with `<parent>Hyva/admin</parent>`, as in [Create an admin child theme](child-theme.md#register-the-theme). In developer mode Magento registers it on the next admin page load (the `theme` table gets its row); in production run `bin/magento setup:upgrade`.
+2. Add the one layout file, `Acme/operations/Hyva_AdminShell/layout/hyva_admin_styles.xml`, with the styles to change (example above). `bin/magento hyva:admin:styles:list --theme Acme/operations --overridden` shows each changed style next to its default before you open a page.
+3. Select and build it: `bin/magento config:set admin/hyva_admin/theme Acme/operations`, `bin/magento cache:clean config layout block_html full_page`, `bin/magento hyva:admin:build --theme Acme/operations`. When **Admin Design** (`admin/system_admin_design/active_theme`) selects a child of `Hyva/admin`, it wins over `admin/hyva_admin/theme`, on every request type: Hyvä pages, original pages in the compatibility shell and AJAX fragments use the same theme, stylesheet and overrides.
+
+What the run taught:
+
+- **Remove what you replace.** Adding `border-accent` to `input` leaves `border-line-strong` in place, and the two colours are settled by stylesheet order, not by the order in the list. Remove the utility you replace: `<item name="remove">border border-line-strong</item>` with `<item name="add">border-2 border-accent</item>`.
+- **Component CSS needs `!`.** A few parts have rules of their own in the admin stylesheet, such as the dialog's border. A plain utility loses to them; write it with Tailwind's important modifier (`border-4! border-accent!`).
+- **Know which part a name is.** `button.primary` is the colour part every primary button is built from; the shape (radius, height, padding) is `button.size` and `button.size.small|large|xl`, and the frame is `button`. Removing `rounded-*` from `button.primary` changes nothing; the list command shows each style's parts.
+- **Clean `layout` after each edit and rebuild** when you add classes the stylesheet has not seen; the build reads the theme's `layout` folder.
+- **To remove the theme**, restore the previous `admin/hyva_admin/theme` (and Admin Design) value, delete the theme folder, its `theme` table row and its built stylesheet under `pub/static/_cache/admin/<hash>` (the `manifest.json` there names the build), then clean the caches.
+
 ## Find a name
 
 ```sh
@@ -49,7 +65,7 @@ Every string constant of a registered class is a style named `<prefix>.<constant
 | `Hyva\AdminCompatibility\Ui\ColourField` | `colour-field` | `PANEL` → `colour-field.panel` |
 | `Hyva\AdminCompatibility\Ui\PickerConfig` | `picker` | `CHIP` → `picker.chip` |
 
-The other AdminCompatibility `Ui` classes follow the same rule: `record-header`, `section-index`, `editor-row`, `choice-cards`, `data-table`, `value-pill`, `product-list`, `repeating-rows`, `sortable-list`, `form-card`, `tree`, `card-empty`, `advanced-card`, `date-picker`, `image-row`, `image-upload`, `image-gallery`, `file-tile`, `editor-toolbar`. A constant added to one of these classes is a style straight away.
+The other AdminCompatibility `Ui` classes follow the same rule: `record-header`, `section-index`, `editor-row`, `choice-cards`, `data-table`, `value-pill`, `product-list`, `repeating-rows`, `sortable-list`, `form-card`, `tree`, `card-empty`, `advanced-card`, `date-picker`, `image-row`, `image-upload`, `image-gallery`, `file-tile`, `editor-toolbar`. A constant added to one of these classes is a style straight away. A string constant that is not classes (an icon name, an id) carries `@not-a-style` in its docblock, as `FileTile::LINK` does, and stays out of the list.
 
 Private constants are styles too. They are the parts other styles are built from, for example `control.button-frame` (the shape every button shares) and `control.primary` (the primary colours). `ControlClasses::button()` adds a few parts no constant holds: `control.button-size-small|large|xl` (height, radius and text size), `control.button-padding[-small|-large|-xl|-link]` and `control.button-width[-small|-large|-xl]` (an icon button's width).
 
@@ -152,9 +168,16 @@ The stylesheet build reads Tailwind classes from the `layout` folders of each ch
 
 The overrides come from the `hyva_admin_styles` handle, which is never part of a page. `Styles` merges it on its own through Magento's layout processor for the admin theme whose stylesheet the request uses, and caches the result with the layout. Native pages, original pages shown in the compatibility shell, AJAX fragments (grid reloads, category tree branches, pickers, dialogs) and the console all get the same result, whatever handles the request loaded. Nothing is added to Magento's original admin pages.
 
-## What layout XML cannot reach
+## What layout XML cannot reach, and what to use instead
 
-- **One-off classes written in a template.** Only named styles can be overridden. Most templates also carry layout utilities of their own (`grid gap-3`, `mt-1`) that are not named. Change those with a template override, or ask for the part to become a named style.
-- **Design tokens.** Colours, radii, shadows, font sizes and densities are CSS custom properties in `Hyva_AdminShell::tailwind/theme.css`, shared by every utility. To change the accent colour or every panel's radius, override the token in the theme's stylesheet rather than each style.
-- **Magento's original pages in the compatibility shell.** Their controls are styled by the hand-written `css/compatibility-*.css`, keyed on Magento's own classes. Add a theme stylesheet (`<head><css src="css/operations.css"/></head>`) for those.
-- **Class strings composed in PHP helpers or scripts that have not moved to `Styles`.** Until a helper takes the `Styles` instance, its output keeps the constants.
+Counted across both packages after the move to `Styles`:
+
+| Not reachable by `hyva_admin_styles.xml` | How much | Use instead |
+| --- | --- | --- |
+| One-off utility classes written in templates (`grid gap-3`, `mt-1`) | 3,698 literal `class` attributes in templates, against 3,128 that print a named style. The repeated component parts among them are named (13 names added, 95 attributes moved); what is left is page layout | A template override in the theme, or ask for the part to become a named style |
+| Class strings written in scripts | About 270 class literals in 41 shared scripts (`className`, `classList.add`, element helpers). The ones that repeat a named style read it (tooltip, help text and the picker's dialog, field, trigger, switch and track); the rest are layout and state classes (`sr-only`, `hidden`, `min-w-0`) | A theme script, or ask for a name |
+| Design tokens: colours, radii, shadows, font sizes, densities | One set, in `Hyva_AdminShell::tailwind/theme.css` | Override the token in the theme's stylesheet, so every style follows |
+| Magento's original pages in the compatibility shell | 1,762 lines of `css/compatibility-*.css`, keyed on Magento's own classes | A theme stylesheet (`<head><css src="css/operations.css"/></head>`) |
+| `htmlClass` on layout containers | 14 in the packages' layout files | Layout XML already: `<referenceContainer name="…" htmlClass="…"/>` in the theme |
+
+Static helpers (`PickerConfig::classes()`, `ColourField::config()`, `DatePicker::config()`, `FileField::attribute()` and `current()`, `ImageRow::removeButton()` and `replaceButton()`) take the `Styles` instance as an optional last argument. Every template in the packages passes it; a module that calls them the old way still gets the default classes, so its markup is unchanged but a theme cannot restyle it until it passes `$styles`.
