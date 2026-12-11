@@ -105,6 +105,12 @@
         return context.parent === words.website ? 'website' : 'default';
     }
 
+    function fromConfig(checkbox, words) {
+        if (/(^|[[_])use_config[[_]/.test(checkbox?.name ?? '')) return true;
+        const text = (checkbox?.closest('label')?.textContent ?? '').trim().toLowerCase();
+        return (words.configLabels ?? []).some(label => text.includes(label.toLowerCase()));
+    }
+
     /* The field's state on this scope: own, inherited, locked, or plain (nothing to override here). */
     function stateOf(aside) {
         const { checkbox, fieldScope } = aside;
@@ -153,7 +159,8 @@
             trigger.classList.add('is-own');
             title = format(words.ownTitle, hereWord());
         } else if (info.state === 'inherited') {
-            text = words[info.from] ?? words.default;
+            // "Use Config Settings" follows Stores › Configuration: the tag says Settings, as in the design.
+            text = (fromConfig(aside.checkbox, words) ? words.config : null) ?? words[info.from] ?? words.default;
             title = format(words.inheritedTitle, levelSentence(info.from));
         } else if (info.state === 'locked') {
             text = words[info.at] ?? words.default;
