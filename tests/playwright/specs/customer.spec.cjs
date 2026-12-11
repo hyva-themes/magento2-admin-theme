@@ -24,7 +24,8 @@ test('a customer opened from the grid saves a changed field natively', async ({ 
     const emailBefore = await email.inputValue();
 
     // Tax/VAT Number on the account (not an address) is a plain text attribute with no side effects.
-    const field = account.getByRole('textbox', { name: 'Tax/VAT Number', exact: true });
+    // It is optional, so "(optional)" after its label is part of its accessible name.
+    const field = account.getByRole('textbox', { name: 'Tax/VAT Number (optional)', exact: true });
     const original = await field.inputValue();
     const changed = uniqueValue('VAT');
     try {
