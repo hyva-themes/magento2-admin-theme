@@ -15,6 +15,7 @@ use Hyva\AdminCompatibility\Model\Grid\View\ViewsRow;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminCompatibility\ViewModel\AssetGridOriginalPage;
 use Hyva\AdminCompatibility\ViewModel\GridNumber;
+use Hyva\AdminCompatibility\ViewModel\GridRecordNoun;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
@@ -137,9 +138,17 @@ $rows = count($grid['items']);
 $first = $rows ? ($current - 1) * $size + 1 : 0;
 $last = $rows ? $first + $rows - 1 : 0;
 $number = $viewModels->require(GridNumber::class);
-$summary = $rows
-    ? __('%1–%2 of %3 results', $number->format($first), $number->format($last), $number->format($total))
-    : __('%1 results', $number->format($total));
+// The listing's own noun ("1–20 of 207 products") when it has one (GridRecordNoun), otherwise "results".
+$noun = $viewModels->require(GridRecordNoun::class)->noun(
+    (string) $label,
+    $block->getData('record_noun') ?? $grid['presentation']['record_noun'] ?? null
+);
+$summary = match (true) {
+    $noun !== null && $rows > 0 => __('%1–%2 of %3 %4', $number->format($first), $number->format($last), $number->format($total), $noun),
+    $noun !== null => __('%1 %2', $number->format($total), $noun),
+    $rows > 0 => __('%1–%2 of %3 results', $number->format($first), $number->format($last), $number->format($total)),
+    default => __('%1 results', $number->format($total)),
+};
 $pagination = $block->getChildBlock('pagination');
 $pagination->setData('grid_pagination', [
     'url' => $getPageUrl,
