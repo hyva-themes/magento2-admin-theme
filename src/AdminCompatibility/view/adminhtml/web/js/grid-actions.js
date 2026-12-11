@@ -184,7 +184,17 @@
         const width = menu.offsetWidth;
         const height = menu.offsetHeight;
         // Menus open towards the page by default (end-aligned); a menu under a heading opens from its trigger's start.
-        const start = menu.dataset.menuAlign === 'start' && document.dir !== 'rtl' ? rect.left : rect.right - width;
+        // A row's "⋯" on the left half of its row (grid rows shown as cards) opens to the right, over its own row.
+        // Only the part of the row in view counts: a wide table scrolls sideways under its sticky actions column.
+        const row = menu.dataset.menuAlign ? null : anchor.closest('tr');
+        const rowRect = row?.getBoundingClientRect();
+        const view = row?.closest('table')?.parentElement?.getBoundingClientRect();
+        const rowLeft = rowRect && view ? Math.max(rowRect.left, view.left) : rowRect?.left;
+        const rowRight = rowRect && view ? Math.min(rowRect.right, view.right) : rowRect?.right;
+        const fromLeft = rowRect
+            ? rect.left + rect.width / 2 < (rowLeft + rowRight) / 2
+            : menu.dataset.menuAlign === 'start' && document.dir !== 'rtl';
+        const start = fromLeft ? rect.left : rect.right - width;
         const left = Math.max(8, Math.min(start, innerWidth - width - 8));
         const below = rect.bottom + 4;
         const top = below + height <= innerHeight - 8 ? below : Math.max(8, rect.top - height - 4);
