@@ -548,3 +548,20 @@ Levels are `all`, `default`, `website`, `group` and `view`; the switcher takes n
 - otherwise, follows the option’s URL. `link_attributes` adds attributes to the links, for example `data-grid-request` for an in-place grid refresh.
 
 Before that, the switcher fires a cancelable `hyva-admin:scope-select` event with `detail.value`, `detail.type` and `detail.label`. Call `preventDefault()` to handle the pick in your own script. Other data: `label` (the menu’s accessible name, “Store view” by default), `variant` (`inline` beside a page’s meta line, or `quiet` among toolbar buttons), `placeholder`, `search` (shown from five store views unless set) and `id`.
+
+## Compact attribute escaping in your templates
+
+Magento’s `escapeHtmlAttr()` writes every space and punctuation mark of a value as an entity, so long class lists can make up a third of a page. On Hyvä Admin pages, the templates of opted-in modules receive an `$escaper` whose `escapeHtmlAttr()` encodes only `"`, `'`, `&`, `<` and `>`. The browser reads the same attribute value either way, but only inside a quoted attribute. Opt a module in once every `$escaper->escapeHtmlAttr()` in its templates is echoed inside `"…"` or `'…'` (or as element text), never in an unquoted attribute, a `<script>` or `<style>` element, or a JavaScript string:
+
+```xml
+<!-- etc/adminhtml/di.xml -->
+<type name="Hyva\AdminFoundation\Plugin\UseCompactEscaper">
+    <arguments>
+        <argument name="modules" xsi:type="array">
+            <item name="Vendor_Module" xsi:type="string">Vendor_Module</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+Templates of other modules and every page rendered by Magento’s own admin theme keep Magento’s escaper. `$block->escapeHtmlAttr()` is not affected.
