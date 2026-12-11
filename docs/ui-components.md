@@ -761,15 +761,17 @@ off (Use Config Settings), the rows show what the configuration gives instead of
 `Model\Category\FormFields` fills it from `Model\Category\InheritedSettings` for the category sort options; the price
 step's placeholder shows the configured step the same way.
 
-## Category picker for one choice: disabled rows
+## Move a category (Move into)
 
-`window.hyvaAdminCategorySelector.open()` (`category-selector.js`) also takes `isDisabled(category)`: rows it returns
-true for show dimmed and can't be chosen. `hyvaAdminCategorySelector.children(parent, store)` resolves with a
-category's subcategories in their order. The category page's "Move to…" (tree row menu and the header's ⋯ menu) uses
-both: the picker titled "Move <name>", "Now in <path>", the category itself, its subcategories and its current
-parent disabled, Move as the confirm label; the category then goes last inside the one chosen, through the tree's
-own move request (`hyva:category-move-apply` on the tree, handled by `category-tree-move.js`). Without the picker
-the tree's Move dialog opens as before; dragging in the tree still uses it.
+`category/tree-move.phtml` with `category-tree-move.js` (D-053): "Move <name>", "Now in <path>", then "Move into"
+with the whole tree as the picker (the tree's own expand-all response, its rows made choices: catalogue headings,
+counts, guides), an Expand or collapse all button, a warning (`ha-alert-warning`) when the new parent is in another
+catalogue, and the footer naming where it goes ("Pick where it goes", "Into <b>Fireplaces</b>"), Cancel and Move. The
+category itself, what is inside it and its current parent can't be picked. Arrows, Home/End, Right/Left to open and
+close, Space to pick, Enter to pick and move; Escape closes and focus goes back where it was. It is the one move flow:
+"Move to…" (row menu and the page header's ⋯ menu, through `hyva:category-move-open` on a row's grip) opens it with
+nothing picked and moves the category last inside the new parent; a drop in the tree opens it with the drop's parent
+picked and keeps the drop's place ("Into Living Room, after Tables") unless another parent is picked.
 
 ## Category page header: slim bar and new categories
 
@@ -777,10 +779,27 @@ The category header scrolls away like the product page's; `RecordHeader::SLIMBAR
 give the bar that slides in (back to the parent category, the name, the unsaved note), and `category.js` moves the
 actions (`[data-category-actions]`) between `[data-category-actions-slot="header"]` and `"slim"`, as
 `product-savebar.js` does. The editor root carries `group/editor`, `data-product-slim` and `data-product-dirty`, so
-the same `group-data-[…]/editor` variants work on both pages. "On this page" sticks under whichever is at the top
-(`--ha-category-toolbar-height`).
+the same `group-data-[…]/editor` variants work on both pages; Discard shows while there are changes (it loads the
+page again, as on the product page) and the scope shows only its icon in the slim bar. "On this page" sticks under
+whichever is at the top (`--ha-category-toolbar-height`).
 
-A category that is not created yet is titled "Untitled category" (it follows the name as it is typed) with a "Not
-created yet" `StatusPill`, "Goes inside <parent>, last" below, and Create as the save label. Only General shows,
+A category that is not created yet is titled "Untitled category" (it follows the name as it is typed, in the
+breadcrumb's last item and in the tree too) with a "Not created yet" `StatusPill`, "Goes inside <parent>, last,
+number N" below, and Create as the save label, unavailable until it has a name. The tree opens to the parent and
+shows the new category as its last row (`Ui\Tree::NEW_ROW`, dashed, with a "New" badge, `NEW_BADGE`;
+`Block\Adminhtml\Category\Tree::getPendingParent()`). The URL key says "(optional)" (`showOptional`) and its
+placeholder shows the key Magento makes from the name. Only General shows,
 with an info `ha-alert` saying more settings come once it exists: the other sections stay in the form, `hidden`, and
 post exactly what they posted before (a section with an empty required field that is switched on stays visible).
+
+## Small additions for the category design
+
+- Primary buttons, disabled, grey out (muted fill, disabled text, no shadow) instead of fading, as every design file
+  draws `.btn[disabled]` (`ControlClasses::PRIMARY`).
+- Search result preview (`ui/search-preview.phtml`): the result reads as both designs draw it (body-size medium title
+  in accent-strong, 16px padding, large radius). `labelHidden` (placement hint `searchPreviewLabelHidden`) drops the
+  visible "How it may look in search results", which the product design shows and the category design does not.
+- Joined date pairs (`field.phtml` `$dateRanges`): placement hints `dateRangeLabel` and `dateRangeHint` word the pair
+  for a page ("Active from and to" on the category's Design schedule); `wide` gives a field the full width.
+- Category products summary: the first four products as a small pile that fans out on hover, without a "+N"; with no
+  products of its own, an empty state naming how many its subcategories show (`ProductsSummary` `inside`).
