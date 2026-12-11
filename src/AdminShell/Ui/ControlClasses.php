@@ -108,6 +108,21 @@ class ControlClasses
     public const FIELD_LABEL = 'ha-label text-small font-medium text-ink';
     public const OPTIONAL_MARK = 'font-normal text-muted';
     public const FIELD = 'ha-field grid min-w-0 gap-1.5';
+    // Input group: a unit or currency joined to its input (€ before a price, kg after a weight, the storefront address
+    // before a URL key). The input keeps its own ring on top (INPUT_IN_GROUP), so focus shows on every side; the input
+    // drops the corners it shares with ADDON_BEFORE (rounded-s-none) or ADDON_AFTER (rounded-e-none).
+    public const INPUT_GROUP = 'flex min-w-0 items-stretch';
+    public const INPUT_IN_GROUP = 'relative z-1 grid min-w-0 flex-1';
+    private const ADDON = 'flex max-w-[45%] shrink-0 cursor-text items-center border border-line-strong bg-subtle px-3'
+        . ' text-body whitespace-nowrap text-muted select-none max-md:text-large [&>span]:truncate';
+    public const ADDON_BEFORE = self::ADDON . ' -me-px rounded-s-control';
+    public const ADDON_AFTER = self::ADDON . ' -ms-px rounded-e-control';
+    // A hint line with a counter at its end ("43 of 60"): the hint on the left, the count in tabular figures; the
+    // count turns to the warning tone past the recommended length (data-over), but never blocks saving.
+    public const FIELD_COUNT = 'ha-help flex justify-between gap-3 text-small text-muted';
+    public const COUNT = 'ms-auto flex-none tabular-nums data-over:text-warning';
+    // Code (layout XML…): the textarea in the mono font, no counter.
+    public const CODE_TEXTAREA = 'font-mono text-small';
     public const FIELD_GROUP = 'grid min-w-0 grid-cols-1 items-start gap-4';
     public const FIELDSET = 'ha-fieldset grid min-w-0 gap-3 [&>legend]:font-semibold [&>legend]:text-ink';
     // Cards separate by tone, not borders: bg-subtle on the white Stage, radius 14, inset-card 20 (16 on phones).

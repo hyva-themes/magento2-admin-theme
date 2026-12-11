@@ -1162,6 +1162,9 @@ class FormFields
             // A short prefix such as the currency symbol of a price, shown as the design's input addon.
             'addBefore' => $element === 'input' && is_string($config['addbefore'] ?? null) && mb_strlen($config['addbefore']) <= 4
                 ? $config['addbefore'] : '',
+            // A short suffix such as the weight unit, shown as an addon after the input.
+            'addAfter' => $element === 'input' && is_string($config['addafter'] ?? null) && mb_strlen($config['addafter']) <= 6
+                ? $config['addafter'] : '',
             'type' => $element,
             'value' => $value,
             'omitUntouched' => $element === 'date'

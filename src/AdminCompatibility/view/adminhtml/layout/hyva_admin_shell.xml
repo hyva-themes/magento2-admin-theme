@@ -21,6 +21,8 @@
         <script src="Hyva_AdminCompatibility::js/file-field.js" defer="defer"/>
         <!-- Lists marked with Hyva\AdminCompatibility\Ui\SortableList reorder by dragging or from the keyboard. -->
         <script src="Hyva_AdminCompatibility::js/sortable-list.js" defer="defer"/>
+        <!-- Record fields: input group addons, length counters, the search result preview (docs/ui-components.md). -->
+        <script src="Hyva_AdminCompatibility::js/ui-fields.js" defer="defer"/>
     </head>
     <body>
         <!-- The media picker image file fields share; it renders only on pages with one (form/file-field-media.phtml). -->

@@ -335,6 +335,7 @@ class FormFields
             'validation' => $validation,
             'omitUntouched' => false,
             'addBefore' => (string) ($config['addbefore'] ?? ''),
+            'addAfter' => is_string($config['addafter'] ?? null) ? $config['addafter'] : '',
         ] + ($config['nativePresentation'] ?? []) + $extensionValidation + ($nativeTemplate !== null ? ['nativeTemplate' => $nativeTemplate] : []);
         if ($inherit) {
             $field['inherit'] = [

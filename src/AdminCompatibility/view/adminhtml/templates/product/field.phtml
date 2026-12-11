@@ -8,6 +8,7 @@
 use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminCompatibility\ViewModel\CategorySelector;
+use Hyva\AdminCompatibility\ViewModel\FieldAddons;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
@@ -41,7 +42,19 @@ if (!empty($field['rejectBlankText'])) {
 }
 $attrs .= !empty($field['readOnly']) ? ' readonly' : '';
 $attrs .= isset($field['placeholder']) ? ' placeholder="' . $escaper->escapeHtmlAttr($field['placeholder']) . '"' : '';
-$attrs .= $notice !== '' ? ' aria-describedby="' . $escaper->escapeHtmlAttr($id . '-help') . '"' : '';
+// A unit, currency or storefront address joined to a text input (input group); it is part of the description, so
+// "Weight, 5, kg" is read in full.
+$addons = ['before' => '', 'after' => ''];
+if (!in_array($type, ['select', 'multiselect', 'checkbox', 'textarea', 'wysiwyg', 'password'], true)
+    && empty($field['displayText']) && !isset($field['nativeTemplate'])) {
+    $addons = $viewModels->require(FieldAddons::class)->addons($field);
+}
+$describedBy = array_keys(array_filter([
+    $id . '-before' => $addons['before'] !== '',
+    $id . '-after' => $addons['after'] !== '',
+    $id . '-help' => $notice !== '',
+]));
+$attrs .= $describedBy ? ' aria-describedby="' . $escaper->escapeHtmlAttr(implode(' ', $describedBy)) . '"' : '';
 if (isset($field['disabledBy'])) {
     $attrs .= ' data-product-disabled-by="' . $escaper->escapeHtmlAttr($field['disabledBy']) . '"';
     if (!$field['disabled'] && $field['initiallyDisabledBy']) {
@@ -109,10 +122,15 @@ if ($aside !== '' && empty($field['displayText']) && !isset($field['nativeTempla
         $asideIn = 'input';
     }
 }
+// With an addon the pill sits inside the input itself, before a trailing addon.
+$grouped = $addons['before'] !== '' || $addons['after'] !== '';
+if ($asideIn === 'input' && $grouped) {
+    $asideIn = 'group';
+}
 $asideInClass = match ($asideIn) {
     'top' => 'pointer-events-none absolute end-2 top-2 flex max-w-[calc(100%-1rem)] [&>*]:pointer-events-auto',
     'select' => 'pointer-events-none absolute inset-y-0 end-9 flex max-w-[calc(100%-3rem)] items-center [&>*]:pointer-events-auto',
-    'input' => 'pointer-events-none absolute inset-y-0 end-2 flex max-w-[calc(100%-1rem)] items-center [&>*]:pointer-events-auto',
+    'input', 'group' => 'pointer-events-none absolute inset-y-0 end-2 flex max-w-[calc(100%-1rem)] items-center [&>*]:pointer-events-auto',
     default => '',
 };
 // Labels carry no asterisk: a field that may stay empty says "(optional)" after its label instead. Switches and
@@ -131,6 +149,14 @@ $controlBox = match ($asideIn) {
     'top', 'input' => 'relative grid min-w-0 [&_.ha-input]:pe-36 [&_.ha-aside]:max-w-30',
     default => '',
 };
+// The URL key's redirect switch hangs under the URL key as one control (I-03), in the design's words.
+$redirect = $field['scope'] === 'url_key_create_redirect' && $type === 'checkbox';
+if ($redirect) {
+    $field['label'] = (string) __('Redirect the old URL when this changes');
+    $field['sublabel'] = (string) __('Keeps links and search results working');
+}
+$wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($field['nativeTemplate'])
+    || !empty($field['displayText']) || $redirect || ($field['scope'] === 'url_key' && $addons['before'] !== '');
 ?>
 <?php // Short fields pair up two to a row; long text, lists and custom controls take the full width.
 // A switch sits at the end of its label's row, as in the design, with any help underneath. A Yes/No select's switch
@@ -141,8 +167,7 @@ $controlBox = match ($asideIn) {
         . ' has-[>.ha-picker>.ha-picker-switch]:gap-x-4 [&>.ha-help]:col-span-full'
         . ' [&>.ha-picker>.ha-picker-switch>.ha-picker-track~span]:hidden'
     : ''; ?>
-<div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD . ($inherit ? '' : $switchRow) . (in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true)
-    || isset($field['nativeTemplate']) || !empty($field['displayText']) ? ' col-span-full' : '')) ?>"
+<div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD . ($inherit ? '' : $switchRow) . ($wide ? ' col-span-full' : '')) ?>"
      data-product-field data-scope-field
      data-product-field-code="<?= $escaper->escapeHtmlAttr($field['scope']) ?>"<?= !empty($field['redirectWhenChanged']) ? ' data-product-url-redirect' : '' ?>
     <?php if (isset($field['condition'])): ?>
@@ -174,7 +199,7 @@ $controlBox = match ($asideIn) {
             </span>
         <?php endif; ?>
     </div>
-    <?php if ($asideIn): ?>
+    <?php if ($controlBox !== ''): ?>
         <div class="<?= $escaper->escapeHtmlAttr($controlBox) ?>">
     <?php endif; ?>
     <?php if ((!empty($field['displayText']) && !$inherit) || !empty($field['preserveDisabled'])): ?>
@@ -289,13 +314,16 @@ $controlBox = match ($asideIn) {
         <?php $inputType = in_array($type, ['date', 'datetime-local', 'email', 'password'], true)
             ? $type
             : ($number ? 'number' : ($url ? 'url' : 'text')); ?>
-        <?php $addon = (string) ($field['addBefore'] ?? ''); ?>
-        <?php if ($addon !== ''): ?>
-            <div class="flex min-w-0">
-                <span class="grid shrink-0 place-items-center rounded-s-control border border-e-0 border-line-strong bg-subtle px-3 text-body text-secondary"
-                      aria-hidden="true"><?= $escaper->escapeHtml($addon) ?></span>
+        <?php if ($grouped): ?>
+            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT_GROUP) ?>">
+            <?php if ($addons['before'] !== ''): ?>
+                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::ADDON_BEFORE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-before') ?>"
+                      data-input-addon><span><?= $escaper->escapeHtml($addons['before']) ?></span></span>
+            <?php endif; ?>
+            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT_IN_GROUP . ($asideIn === 'group' ? ' [&_.ha-input]:pe-36 [&_.ha-aside]:max-w-30' : '')) ?>">
         <?php endif; ?>
-        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT . ($addon !== '' ? ' rounded-s-none tabular-nums' : '')) ?>"
+        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT . ($number || $addons['before'] !== '' && $addons['after'] === '' && $field['scope'] !== 'url_key' ? ' tabular-nums' : '')
+            . ($addons['before'] !== '' ? ' rounded-s-none' : '') . ($addons['after'] !== '' ? ' rounded-e-none' : '')) ?>"
                type="<?= $escaper->escapeHtmlAttr($inputType) ?>"
                <?php if (!$inventory): ?>name="<?= $escaper->escapeHtmlAttr($name) ?>"<?php endif; ?>
                <?= $type === 'password' ? '' : 'value="' . $escaper->escapeHtmlAttr($value) . '"' ?><?= /* @noEscape */ $attrs ?>
@@ -323,11 +351,19 @@ $controlBox = match ($asideIn) {
             <?= isset($rules['min_text_length']) ? 'minlength="' . (int) $rules['min_text_length'] . '"' : '' ?>
             <?= isset($rules['max_text_length']) ? 'maxlength="' . (int) $rules['max_text_length'] . '"' : '' ?>
             <?= isset($rules['no-marginal-whitespace']) ? 'data-product-no-marginal-whitespace' : '' ?>>
-        <?php if ($addon !== ''): ?>
+        <?php if ($grouped): ?>
+            <?php if ($asideIn === 'group'): ?>
+                <span class="<?= $escaper->escapeHtmlAttr($asideInClass) ?>"><?= /* @noEscape */ $aside ?></span>
+            <?php endif; ?>
+            </span>
+            <?php if ($addons['after'] !== ''): ?>
+                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::ADDON_AFTER) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-after') ?>"
+                      data-input-addon><span><?= $escaper->escapeHtml($addons['after']) ?></span></span>
+            <?php endif; ?>
             </div>
         <?php endif; ?>
     <?php endif; ?>
-    <?php if ($asideIn): ?>
+    <?php if ($controlBox !== ''): ?>
             <span class="<?= $escaper->escapeHtmlAttr($asideInClass) ?>"><?= /* @noEscape */ $aside ?></span>
         </div>
     <?php endif; ?>
