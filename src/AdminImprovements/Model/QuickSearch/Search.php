@@ -33,6 +33,8 @@ class Search
      * @param list<string> $hiddenCategories
      * @param array<string, int|string> $sortOrders Provider code => sort order. A provider without one sorts at
      *     ten times its position in $providers (10, 20, 30…), so the declared order holds by default.
+     * @param int $timeBudgetMs Once a search has taken this long, the providers not yet run are skipped and the
+     *     response is marked partial. 0 or less runs every provider. Favourites are always resolved in full.
      */
     public function __construct(
         private readonly Actions $actions,
@@ -40,7 +42,8 @@ class Search
         private readonly StoreScope $scope,
         private readonly array $providers = [],
         private readonly array $hiddenCategories = [],
-        array $sortOrders = []
+        array $sortOrders = [],
+        private readonly int $timeBudgetMs = 800
     ) {
         $this->ordered = $this->sort($providers, $sortOrders);
     }
@@ -111,12 +114,18 @@ class Search
         );
         $results = [];
         $partial = false;
+        $deadline = $this->timeBudgetMs > 0 ? hrtime(true) + $this->timeBudgetMs * 1000000 : null;
 
         foreach ($this->ordered as $code => $provider) {
             try {
                 $providerCategory = $provider->getCategory();
                 if (($deep && $providerCategory !== $category) || !$provider->isAllowed()) {
                     continue;
+                }
+                // Slow providers must not hold up the rest: what has been found so far is returned as partial.
+                if ($deadline !== null && hrtime(true) >= $deadline) {
+                    $partial = true;
+                    break;
                 }
 
                 foreach (array_slice($provider->search($context), 0, $context->limit) as $match) {
