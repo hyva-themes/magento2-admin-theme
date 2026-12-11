@@ -512,10 +512,102 @@
         });
     }
 
+    // The editor row (ui/editor-row.phtml): its meta line and Edit/Add content follow the value; ⋯ opens the HTML
+    // source or clears the value; another editor that takes the field over (Hyvä CMS) folds the row away, and a
+    // [data-editor-fallback-toggle] (aria-controls = the fallback's id) shows it again.
+    function editorRow(widget, input) {
+        const fallback = widget.querySelector('[data-editor-fallback]');
+        const source = widget.querySelector('[data-page-builder-source]');
+        const meta = fallback?.querySelector('[data-editor-row-meta]');
+        const open = fallback?.querySelector('[data-page-builder-open]');
+        const clear = fallback?.querySelector('[data-page-builder-clear]');
+        const more = fallback?.querySelector('[data-grid-actions-trigger]');
+        const badge = fallback?.querySelector('[data-editor-row-badge]');
+        let labels = {};
+        try { labels = JSON.parse(widget.dataset.rowLabels || '{}'); } catch { labels = {}; }
+        const saved = input.defaultValue.replace(/^\n/, '');
+
+        function describe() {
+            const value = input.value.trim();
+            const rows = (value.match(/data-content-type="row"/g) || []).length;
+            let text = !value ? labels.empty : rows === 0 ? labels.text : (rows === 1 ? labels.one : labels.many)?.replace('%1', rows);
+            if (input.value.replace(/^\n/, '') !== saved && labels.unsaved) text = value ? text + ' · ' + labels.unsaved : labels.unsaved;
+            if (meta && text) meta.textContent = text;
+            if (open && labels.add && labels.edit) {
+                open.textContent = value ? labels.edit : labels.add;
+            }
+            badge?.classList.toggle('hidden', !value);
+            if (clear) {
+                clear.hidden = !value;
+                const rule = clear.previousElementSibling;
+                if (rule?.tagName === 'HR') rule.hidden = !value;
+            }
+        }
+
+        function setToggles(expanded) {
+            if (!fallback?.id) return;
+            document.querySelectorAll('[data-editor-fallback-toggle][aria-controls="' + CSS.escape(fallback.id) + '"]').forEach(toggle => {
+                toggle.setAttribute('aria-expanded', String(expanded));
+                const text = expanded ? toggle.dataset.labelExpanded : toggle.dataset.labelCollapsed;
+                if (text) toggle.textContent = text;
+            });
+        }
+
+        function reveal() {
+            if (fallback?.hidden) {
+                fallback.hidden = false;
+                setToggles(true);
+            }
+        }
+
+        input.addEventListener('invalid', () => {
+            reveal();
+            source.hidden = false;
+            source.open = true;
+        });
+        input.addEventListener('input', describe);
+        input.form?.addEventListener('reset', () => setTimeout(describe));
+        source.addEventListener('toggle', () => {
+            if (source.open) return;
+            source.hidden = true;
+            if (source.contains(document.activeElement) || document.activeElement === document.body) more?.focus();
+        });
+        fallback?.querySelector('[data-page-builder-source-open]')?.addEventListener('click', event => {
+            event.currentTarget.closest('[popover]')?.hidePopover();
+            source.hidden = false;
+            source.open = true;
+            input.focus();
+        });
+        clear?.addEventListener('click', () => {
+            clear.closest('[popover]')?.hidePopover();
+            input.value = '';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+            (open || more)?.focus();
+        });
+        widget.addEventListener('click', event => {
+            const toggle = event.target.closest('[data-editor-fallback-toggle]');
+            if (!toggle || !fallback || toggle.getAttribute('aria-controls') !== fallback.id) return;
+            fallback.hidden = !fallback.hidden;
+            setToggles(!fallback.hidden);
+        });
+        // Another editor took the field over or gave it back (detail.active).
+        widget.addEventListener('hyva:admin-editor-row:takeover', event => {
+            if (!fallback) return;
+            const active = Boolean(event.detail?.active);
+            fallback.hidden = active;
+            setToggles(!fallback.hidden);
+            if (badge && labels.live && labels.fallback) {
+                badge.textContent = active ? labels.fallback : labels.live;
+                badge.dataset.gridTone = active ? 'neutral' : 'success';
+            }
+        });
+    }
+
     function mount(widget) {
         const button = widget.querySelector('[data-page-builder-open]');
         const input = widget.querySelector('[data-page-builder-value]');
-        input.addEventListener('invalid', () => { input.closest('details').open = true; });
+        editorRow(widget, input);
         if (!button) return;
 
         const dialog = widget.querySelector('[data-page-builder-dialog]');

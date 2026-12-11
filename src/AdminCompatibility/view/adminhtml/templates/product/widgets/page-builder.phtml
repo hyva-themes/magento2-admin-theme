@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\EditorRow;
 use Hyva\AdminCompatibility\ViewModel\MediaPicker;
 use Hyva\AdminCompatibility\ViewModel\PageBuilderField;
 use Hyva\AdminCompatibility\ViewModel\VariablePicker;
@@ -35,28 +36,78 @@ $variablePicker = $richText ? $richText->getChildBlock('variablePicker') : null;
 $variables = $variablePicker ? $richText->getData('variablePicker') : null;
 $variableUrl = $variables instanceof VariablePicker && ($field['allowDirectives'] ?? true) && ($field['allowVariables'] ?? true)
     ? $variables->getUrl() : '';
+$editable = $url !== '' && !$field['disabled'];
+$value = (string) $field['value'];
+$rows = substr_count($value, 'data-content-type="row"');
+$empty = trim($value) === '';
+$labels = [
+    'one' => __('%1 row', '%1'), 'many' => __('%1 rows', '%1'), 'text' => __('Plain HTML'),
+    'empty' => __('No content yet'), 'unsaved' => __('Changed, not saved yet'),
+    'edit' => __('Edit'), 'add' => __('Add content'), 'live' => __('Live'), 'fallback' => __('Fallback'),
+];
+$meta = static fn (): string => (string) ($empty ? $labels['empty']
+    : ($rows === 0 ? $labels['text'] : ($rows === 1 ? __('%1 row', $rows) : __('%1 rows', $rows))));
+
+// Other editors of this field (Hyvä CMS): each child block is asked for a row above Page Builder's ('above') and for a
+// strip under it ('strip'). A child that takes the field over sets the block data takeover; Page Builder's row then
+// folds away (still posted) until a "Show" control opens it (data-editor-fallback-toggle, aria-controls).
+$above = '';
+$strip = '';
+$takeover = false;
+foreach ($block->getChildNames() as $childName) {
+    $child = $block->getLayout()->getBlock($childName);
+    if (!$child) {
+        continue;
+    }
+    $child->unsetData('takeover');
+    $above .= $child->addData(['field' => $field, 'slot' => 'above', 'fallback' => $id . '-editor'])->toHtml();
+    $takeover = $takeover || (bool) $child->getData('takeover');
+    $strip .= $child->addData(['field' => $field, 'slot' => 'strip', 'fallback' => $id . '-editor'])->toHtml();
+}
+$source = '<details class="group/source mt-2 min-w-0 overflow-hidden rounded-control border border-line bg-surface"'
+    . ' data-page-builder-source hidden>'
+    . '<summary class="flex min-h-(--size-control) cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium'
+    . ' text-ink hover:bg-control-hover [&::-webkit-details-marker]:hidden">'
+    . $icons->renderHtml('chevron-down', 'size-4 shrink-0 -rotate-90 text-muted motion-safe:transition-transform group-open/source:rotate-0')
+    . $escaper->escapeHtml(__('HTML source')) . '</summary>'
+    . '<textarea rows="6" class="' . $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA
+        . ' block rounded-none border-0 border-t border-line shadow-none') . '"'
+    . ' name="' . $escaper->escapeHtmlAttr($field['name']) . '" data-page-builder-value data-rich-source'
+    . $block->getData('attributes') . '>' . $escaper->escapeHtml("\n" . str_replace('&', '&amp;', $value)) . '</textarea>'
+    . '</details>';
 ?>
 <div class="grid min-w-0 gap-3" data-product-page-builder data-admin-rich-text
      <?php if ($mediaConfig): ?>data-page-builder-media="<?= empty($mediaConfig['filesystem']) ? 'gallery' : 'filesystem' ?>"<?php endif; ?>
      data-unicode-rule="<?= empty($field['validation']['validate-wysiwyg-content-characters']) ? '' : ($field['allowUtf8mb4'] ? 'utf8mb4' : 'utf8') ?>"
-     data-invalid-characters="<?= $escaper->escapeHtmlAttr(__('Please remove invalid characters: %1.', '{characters}')) ?>">
-    <?php if ($url !== '' && !$field['disabled']): ?>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start"
-                data-page-builder-open data-url="<?= $escaper->escapeUrl($url) ?>">
-            <?= $escaper->escapeHtml(__('Edit with Page Builder')) ?>
-        </button>
-    <?php endif; ?>
-    <details class="group/source min-w-0 overflow-hidden rounded-control border border-line bg-surface">
-        <summary class="flex min-h-(--size-control) cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium text-ink
-                        hover:bg-control-hover [&::-webkit-details-marker]:hidden">
-            <?= $icons->renderHtml('chevron-down', 'size-4 shrink-0 -rotate-90 text-muted motion-safe:transition-transform group-open/source:rotate-0') ?>
-            <?= $escaper->escapeHtml(__('HTML source')) ?>
-        </summary>
-        <textarea rows="6" class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?> block rounded-none border-0 border-t border-line shadow-none"
-                  name="<?= $escaper->escapeHtmlAttr($field['name']) ?>" data-page-builder-value data-rich-source<?= /* @noEscape */ $block->getData('attributes') ?>><?= $escaper->escapeHtml(
-                      "\n" . str_replace('&', '&amp;', (string) $field['value'])
-                  ) ?></textarea>
-    </details>
+     data-invalid-characters="<?= $escaper->escapeHtmlAttr(__('Please remove invalid characters: %1.', '{characters}')) ?>"
+     data-row-labels="<?= $escaper->escapeHtmlAttr(json_encode(array_map('strval', $labels))) ?>">
+    <?= /* @noEscape */ $above ?>
+    <div class="grid min-w-0" id="<?= $escaper->escapeHtmlAttr($id . '-editor') ?>" data-editor-fallback <?= $takeover ? 'hidden' : '' ?>>
+        <?= /* @noEscape */ EditorRow::render($block, [
+            'id' => $id . '-row',
+            'name' => __('Page Builder'),
+            'icon' => 'content/blocks',
+            // Live, or Fallback while another editor's content shows instead (hidden while there is none).
+            'badge' => ['label' => $takeover ? $labels['fallback'] : $labels['live'], 'tone' => $takeover ? 'neutral' : 'success',
+                'hidden' => $empty],
+            'meta' => $meta(),
+            'action' => $editable ? [
+                'label' => $empty ? $labels['add'] : $labels['edit'],
+                'ariaLabel' => $empty ? __('Add %1 content with Page Builder', $field['label'])
+                    : __('Edit %1 with Page Builder', $field['label']),
+                'data' => ['page-builder-open' => null, 'url' => $url],
+            ] : null,
+            'menuLabel' => __('More for %1', $field['label']),
+            'menu' => [
+                ['label' => __('Edit HTML source'), 'icon' => 'content/code', 'data' => ['page-builder-source-open' => null]],
+                $editable ? ['label' => __('Remove content'), 'icon' => 'content/trash-2', 'destructive' => true,
+                    'note' => __('Undo by leaving without saving.'), 'hidden' => $empty,
+                    'data' => ['page-builder-clear' => null]] : null,
+            ],
+            'after' => $strip,
+        ]) ?>
+        <?= /* @noEscape */ $source ?>
+    </div>
     <?php if ($url !== '' && !$field['disabled']): ?>
         <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> h-[min(65rem,calc(100dvh-2rem))] w-[min(100rem,calc(100%-2rem))] max-w-none"
                 data-page-builder-dialog aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-stage-title') ?>">
