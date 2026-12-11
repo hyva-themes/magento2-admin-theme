@@ -6,6 +6,7 @@
  */
 
 use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
+use Hyva\AdminCompatibility\Ui\ChoiceCards;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminCompatibility\ViewModel\CategorySelector;
 use Hyva\AdminCompatibility\ViewModel\FieldAddons;
@@ -132,7 +133,7 @@ if ($aside !== '' && empty($field['displayText']) && !isset($field['nativeTempla
         // Two or three plain choices show as buttons (picker.js); the pill then stays beside the label.
         $flat = PickerConfig::optionGroups($field['options']);
         $plain = count($flat) === 1 ? $flat[''] ?? [] : [];
-        $inline = count($plain) >= 2 && count($plain) <= 3 && !array_filter(
+        $inline = count($plain) >= 2 && count($plain) <= 3 && empty($field['dropdown']) && !array_filter(
             $plain,
             static fn ($option): bool => !is_array($option) || (string) ($option['value'] ?? '') === '' || !empty($option['disabled'])
         );
@@ -314,7 +315,8 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
         $flatOptionCount = count($options) === 1 ? count($options[''] ?? []) : 0;
         $switch = $type === 'select' && $flatOptionCount === 2 && $yesNo === [];
         // Up to five short options become choice chips; picker.js keeps the select for long labels.
-        $choices = $type === 'select' && $flatOptionCount >= 2 && $flatOptionCount <= 5;
+        // A field with `dropdown` (one of many, I-08: tax classes a store adds to) keeps the dropdown however few.
+        $choices = $type === 'select' && $flatOptionCount >= 2 && $flatOptionCount <= 5 && empty($field['dropdown']);
         $selectedValues = array_flip($selected);
         // Categories open the shared category selector; the select only carries the selection it posts.
         $categories = $type === 'multiselect' && !empty($field['categorySelector'])
@@ -335,6 +337,9 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
                             'many' => __('%1 categories. Shoppers find the product in each.'),
                         ],
                     ]) ?>
+                <?php elseif (!empty($field['choiceCards'])): ?>
+                    <?php // The choice cards below drive this select (picker.js); other scripts keep reading it. ?>
+                    hidden
                 <?php else: ?>
                     data-config-picker<?= $switch ? ' data-config-yesno' : ($choices ? ' data-config-choices' : '') ?><?= !empty($field['chips']) ? ' data-config-chips' : '' ?>
                     <?php if ($choices && isset($field['emptyChoice'])): ?>
@@ -369,6 +374,28 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
                 <?php if ($group !== ''): ?></optgroup><?php endif; ?>
             <?php endforeach; ?>
         </select>
+        <?php if (!empty($field['choiceCards']) && $type === 'select'): ?>
+            <?php
+            // A presentation hint: one of a few options that each need a line of explanation (record inputs I-11).
+            // `choiceCards` maps an option value to its description and icon; options without one keep their label.
+            $cardOptions = [];
+            foreach ($options[''] ?? [] as $option) {
+                $optionValue = (string) ($option['value'] ?? '');
+                $cardOptions[] = (array) ($field['choiceCards'][$optionValue] ?? [])
+                    + ['value' => $optionValue, 'label' => (string) ($option['label'] ?? '')];
+            }
+            ?>
+            <?= /* @noEscape */ ChoiceCards::render($block, [
+                'id' => $id . '-cards',
+                'label' => $field['label'],
+                'labelHidden' => true,
+                'select' => $id,
+                'value' => (string) ($selected[0] ?? ''),
+                'columns' => 2,
+                'disabled' => $disabled !== '',
+                'options' => $cardOptions,
+            ]) ?>
+        <?php endif; ?>
     <?php elseif ($type === 'checkbox'): ?>
         <?php if (!$inventory && empty($field['omitUnchecked'])): ?>
             <?php // A stored value matching neither mapped value posts unchanged until the switch is toggled. ?>
