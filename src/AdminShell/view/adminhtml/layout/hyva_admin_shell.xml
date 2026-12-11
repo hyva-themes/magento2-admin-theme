@@ -13,6 +13,7 @@
     <head>
         <meta name="viewport" content="width=device-width, initial-scale=1"/>
         <script src="Hyva_AdminShell::js/notifications.js" defer="defer"/>
+        <script src="Hyva_AdminShell::js/style-classes.js" defer="defer"/>
     </head>
     <body>
         <referenceBlock name="theme-optimization.view-transitions" remove="true"/>
@@ -28,6 +29,19 @@
             <block class="Hyva\AdminShell\Block\UserSettings" name="hyva.admin.user.settings" as="user_settings"/>
         </block>
         <referenceContainer name="after.body.start">
+            <!-- Named styles for scripts (window.hyvaAdminStyles, docs/theme-styles.md). Add the names your script
+                 uses to "names": a style name, "prefix.*" or "button(size,variant[,icon])". -->
+            <block name="hyva.admin.style.classes" template="Hyva_AdminShell::admin/style-classes.phtml">
+                <arguments>
+                    <argument name="names" xsi:type="array">
+                        <item name="input" xsi:type="string">control.input</item>
+                        <item name="button" xsi:type="string">control.button</item>
+                        <item name="primary-button" xsi:type="string">control.primary-button</item>
+                        <item name="icon-button" xsi:type="string">control.icon-button</item>
+                        <item name="help-error" xsi:type="string">control.help-error</item>
+                    </argument>
+                </arguments>
+            </block>
             <block name="hyva.admin.building" template="Hyva_AdminShell::admin/building.phtml" before="-">
                 <arguments>
                     <argument name="view_model" xsi:type="object">Hyva\AdminFoundation\ViewModel\Styles</argument>

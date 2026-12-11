@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+<!--
+    Theme styles: the class lists of the admin's named styles (docs/theme-styles.md). This handle is never added to a
+    page; Hyva\AdminShell\Ui\Styles merges it on its own for the request's Hyvä admin theme. An admin theme overrides
+    a style in <Theme>/Hyva_AdminShell/layout/hyva_admin_styles.xml, a module in view/adminhtml/layout/hyva_admin_styles.xml:
+
+    <referenceBlock name="hyva.admin.styles">
+        <arguments>
+            <argument name="styles" xsi:type="array">
+                <item name="panel" xsi:type="string">rounded-none border-2 border-black bg-white p-6</item>
+            </argument>
+        </arguments>
+    </referenceBlock>
+
+    List the names with bin/magento hyva:admin:styles:list.
+-->
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <block class="Magento\Framework\View\Element\Text" name="hyva.admin.styles">
+            <arguments>
+                <argument name="styles" xsi:type="array"/>
+            </arguments>
+        </block>
+    </body>
+</page>

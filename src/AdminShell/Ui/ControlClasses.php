@@ -17,7 +17,9 @@ class ControlClasses
         . ' disabled:cursor-not-allowed disabled:opacity-65 aria-disabled:cursor-not-allowed aria-disabled:opacity-65';
 
     private const BUTTON_SIZE = 'min-h-(--size-control) rounded-control py-1.5 text-body';
-    private const BUTTON_BASE = self::BUTTON_FRAME . ' ' . self::BUTTON_SIZE . ' px-4';
+    // A default-size text button's inline padding (a named part, so a theme style override reaches every button).
+    private const BUTTON_PADDING = 'px-4';
+    private const BUTTON_BASE = self::BUTTON_FRAME . ' ' . self::BUTTON_SIZE . ' ' . self::BUTTON_PADDING;
     // Secondary: white with a neutral edge and shadow-xs; it follows the surface it sits on (ha-tone-brand).
     private const SECONDARY = 'ha-button-secondary border-line-strong bg-surface text-ink shadow-(--shadow-control) ha-accent-hover'
         . ' hover:border-line-hover';
@@ -35,7 +37,7 @@ class ControlClasses
 
     private const SIZES = [
         'small' => ['min-h-(--size-control-sm) rounded-control-sm text-small', 'px-3 py-1', 'w-(--size-control-sm)'],
-        'default' => [self::BUTTON_SIZE, 'px-4', 'w-(--size-control)'],
+        'default' => [self::BUTTON_SIZE, self::BUTTON_PADDING, 'w-(--size-control)'],
         'large' => ['min-h-(--size-control-lg) rounded-control-lg text-body', 'px-5 py-2', 'w-(--size-control-lg)'],
         'xl' => ['min-h-13 rounded-control-lg text-large', 'px-5 py-2.5', 'w-13'],
     ];

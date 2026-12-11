@@ -31,4 +31,42 @@
             </argument>
         </arguments>
     </type>
+    <!-- Theme styles (docs/theme-styles.md): the shared components' class strings, named "<prefix>.<constant>". -->
+    <type name="Hyva\AdminShell\Model\Styles\Catalog">
+        <arguments>
+            <argument name="holders" xsi:type="array">
+                <item name="advanced-card" xsi:type="string">Hyva\AdminCompatibility\Ui\AdvancedCard</item>
+                <item name="card-empty" xsi:type="string">Hyva\AdminCompatibility\Ui\CardEmpty</item>
+                <item name="choice-cards" xsi:type="string">Hyva\AdminCompatibility\Ui\ChoiceCards</item>
+                <item name="colour-field" xsi:type="string">Hyva\AdminCompatibility\Ui\ColourField</item>
+                <item name="data-table" xsi:type="string">Hyva\AdminCompatibility\Ui\DataTable</item>
+                <item name="date-picker" xsi:type="string">Hyva\AdminCompatibility\Ui\DatePicker</item>
+                <item name="editor-row" xsi:type="string">Hyva\AdminCompatibility\Ui\EditorRow</item>
+                <item name="editor-toolbar" xsi:type="string">Hyva\AdminCompatibility\Ui\EditorToolbar</item>
+                <item name="file-tile" xsi:type="string">Hyva\AdminCompatibility\Ui\FileTile</item>
+                <item name="form-card" xsi:type="string">Hyva\AdminCompatibility\Ui\FormCard</item>
+                <item name="image-gallery" xsi:type="string">Hyva\AdminCompatibility\Ui\ImageGallery</item>
+                <item name="image-row" xsi:type="string">Hyva\AdminCompatibility\Ui\ImageRow</item>
+                <item name="image-upload" xsi:type="string">Hyva\AdminCompatibility\Ui\ImageUpload</item>
+                <item name="picker" xsi:type="string">Hyva\AdminCompatibility\Ui\PickerConfig</item>
+                <item name="product-list" xsi:type="string">Hyva\AdminCompatibility\Ui\ProductList</item>
+                <item name="record-header" xsi:type="string">Hyva\AdminCompatibility\Ui\RecordHeader</item>
+                <item name="repeating-rows" xsi:type="string">Hyva\AdminCompatibility\Ui\RepeatingRows</item>
+                <item name="section-frame" xsi:type="string">Hyva\AdminCompatibility\Ui\SectionFrame</item>
+                <item name="section-index" xsi:type="string">Hyva\AdminCompatibility\Ui\SectionIndex</item>
+                <item name="sortable-list" xsi:type="string">Hyva\AdminCompatibility\Ui\SortableList</item>
+                <item name="tree" xsi:type="string">Hyva\AdminCompatibility\Ui\Tree</item>
+                <item name="value-pill" xsi:type="string">Hyva\AdminCompatibility\Ui\ValuePill</item>
+            </argument>
+            <argument name="aliases" xsi:type="array">
+                <item name="section" xsi:type="string">section-frame.frame</item>
+                <item name="section.title" xsi:type="string">section-frame.title</item>
+                <item name="section.cards" xsi:type="string">section-frame.cards</item>
+                <item name="card" xsi:type="string">section-frame.card</item>
+                <item name="card.head" xsi:type="string">section-frame.card-head</item>
+                <item name="card.title" xsi:type="string">section-frame.card-title</item>
+                <item name="card.body" xsi:type="string">section-frame.card-body</item>
+            </argument>
+        </arguments>
+    </type>
 </config>
