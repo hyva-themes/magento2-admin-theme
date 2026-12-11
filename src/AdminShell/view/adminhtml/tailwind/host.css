@@ -346,6 +346,23 @@ dialog[open]::backdrop {
     }
 }
 
+/* The tooltip (tooltips.js) fades in after a short pause, so passing over a row of icons doesn't flash their
+   tooltips; moving on to the next trigger changes the open tooltip's words at once, and keyboard focus
+   (data-focus) shows it without the pause. It goes at once. */
+.ha-tooltip:not([hidden]) {
+    transition: opacity var(--duration-fast) var(--ease-out) var(--delay-tooltip);
+}
+
+.ha-tooltip[data-focus]:not([hidden]) {
+    transition-delay: 0s;
+}
+
+@starting-style {
+    .ha-tooltip:not([hidden]) {
+        opacity: 0;
+    }
+}
+
 /* Without the overlay property (Safari, Firefox) a closing dialog leaves the top layer at once, so it would drop
    into the page for the length of the fade: there it closes at once and only opening animates. */
 @supports not (overlay: auto) {
@@ -361,19 +378,21 @@ dialog[open]::backdrop {
     }
 }
 
-/* Reduced motion (the system setting unless Appearance says Full, or Appearance says Reduced): dialogs and ha-pop
-   menus appear and go at once. */
+/* Reduced motion (the system setting unless Appearance says Full, or Appearance says Reduced): dialogs, ha-pop
+   menus and the tooltip appear and go at once. */
 @media (prefers-reduced-motion: reduce) {
     :root:not([data-motion="full"]) dialog,
     :root:not([data-motion="full"]) dialog::backdrop,
-    :root:not([data-motion="full"]) .ha-pop[popover] {
+    :root:not([data-motion="full"]) .ha-pop[popover],
+    :root:not([data-motion="full"]) .ha-tooltip {
         transition: none;
     }
 }
 
 :root[data-motion="reduced"] dialog,
 :root[data-motion="reduced"] dialog::backdrop,
-:root[data-motion="reduced"] .ha-pop[popover] {
+:root[data-motion="reduced"] .ha-pop[popover],
+:root[data-motion="reduced"] .ha-tooltip {
     transition: none;
 }
 
