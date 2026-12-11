@@ -74,17 +74,22 @@ class SaveGeneratedVariationMedia
     }
 
     /**
-     * The generated rows of an expanded matrix. Every linked variation must be listed once, unchanged.
+     * The generated rows of a saved product's matrix. Every linked variation must be listed once, first, in the order
+     * of the associated IDs: unchanged (expansion), or as Magento's wizard lists the variants it keeps (Edit
+     * configurations: the full row, marked changed). Edit configurations may keep none of them.
      */
     private function newRows(mixed $rows, mixed $associated): ?array
     {
         $ids = is_string($associated) ? json_decode($associated, true, 2) : null;
-        if (!is_array($rows) || !array_is_list($rows) || !is_array($ids) || !array_is_list($ids) || !$ids) {
+        if (!is_array($rows) || !array_is_list($rows) || !is_array($ids) || !array_is_list($ids)) {
             return null;
         }
         $linked = array_slice($rows, 0, count($ids));
         foreach ($ids as $index => $id) {
-            if (!is_int($id) || ($linked[$index] ?? null) !== ['id' => $id, 'newProduct' => 0, 'was_changed' => false]) {
+            $row = $linked[$index] ?? null;
+            $kept = is_string($id) && ctype_digit($id) && is_array($row) && ($row['id'] ?? null) === $id
+                && ($row['newProduct'] ?? 0) === 0 && ($row['was_changed'] ?? null) === true;
+            if (!$kept && (!is_int($id) || $row !== ['id' => $id, 'newProduct' => 0, 'was_changed' => false])) {
                 return null;
             }
         }

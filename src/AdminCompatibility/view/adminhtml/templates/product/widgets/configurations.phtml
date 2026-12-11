@@ -51,6 +51,8 @@ $generation = !empty($data['generationSet']) && $generator && !isset($data['draf
 if (!empty($data['conversionId']) && empty($generation['conversionProof'])) {
     $generation = [];
 }
+// Edit configurations is the native four-step wizard; Magento's own wizard stays one click away in "⋯".
+$editing = !empty($generation['edit']);
 $canEditAll = $rowActions && !empty($data['configurable']);
 $visibleRows = array_filter($rows, static fn (array $row): bool => !in_array((int) ($row['id'] ?? 0), $removedIds, true));
 $editable = count(array_filter($visibleRows, static fn (array $row): bool =>
@@ -296,6 +298,12 @@ foreach ($columns as $code => $column) {
          data-variant-value-editors="<?= $escaper->escapeHtmlAttr(json_encode($valueEditors, JSON_THROW_ON_ERROR)) ?>"
          data-variant-value-label="<?= $escaper->escapeHtmlAttr($editValueLabel) ?>"
      <?php endif; ?>
+     <?php if ($editing): ?>
+         data-configurations-matrix="<?= $escaper->escapeHtmlAttr(json_encode(array_map(
+             static fn (array $row): array => array_diff_key($row, ['url' => true, 'variant' => true]),
+             array_values($data['rows'] ?? [])
+         ), JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)) ?>"
+     <?php endif; ?>
      <?php if ($addedRows): ?>
          data-added-variations="<?= $escaper->escapeHtmlAttr(json_encode($addedRows, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)) ?>"
      <?php endif; ?>
@@ -316,7 +324,7 @@ foreach ($columns as $code => $column) {
     // The head, as in the design: Add existing products (quiet) and Edit configurations (outlined) beside the title;
     // the other real actions (Edit all n, Add variants) stay one click away in "⋯". Without variants the action
     // that creates them is the card's main button instead.
-    $generationButton = $generation && $hasRows;
+    $generationButton = $generation && $hasRows && !$editing;
     $menuId = 'hyva-product-variants-more';
     ?>
     <section class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD) ?>" aria-labelledby="hyva-product-variants-title" data-section-card>
@@ -341,19 +349,27 @@ foreach ($columns as $code => $column) {
                         <?= $escaper->escapeHtml(!empty($generation['expansion']) ? __('Add variants') : __('Create configurations')) ?>
                     </button>
                 <?php endif; ?>
-                <button class="<?= $escaper->escapeHtmlAttr($generation && !$hasRows
-                    ? ControlClasses::button('small', 'quiet') : ControlClasses::button('small')) ?> gap-1.5" type="button"
-                        data-configurations-open data-url="<?= $escaper->escapeUrl($data['url']) ?>" aria-haspopup="dialog">
-                    <?php if (!$generation || $hasRows): ?>
+                <?php if ($editing): ?>
+                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?> gap-1.5" type="button"
+                            data-generation-open aria-haspopup="dialog">
                         <?= $icons->renderHtml('compatibility/sliders-horizontal', 'size-4 text-secondary') ?>
-                    <?php endif; ?>
-                    <?= $escaper->escapeHtml(match (true) {
-                        $generation && !$hasRows => __('Open Magento variation wizard'),
-                        !empty($data['new']) || !$hasRows => __('Create configurations'),
-                        default => __('Edit configurations'),
-                    }) ?>
-                </button>
-                <?php if ($canEditAll || $generationButton): ?>
+                        <?= $escaper->escapeHtml(__('Edit configurations')) ?>
+                    </button>
+                <?php else: ?>
+                    <button class="<?= $escaper->escapeHtmlAttr($generation && !$hasRows
+                        ? ControlClasses::button('small', 'quiet') : ControlClasses::button('small')) ?> gap-1.5" type="button"
+                            data-configurations-open data-url="<?= $escaper->escapeUrl($data['url']) ?>" aria-haspopup="dialog">
+                        <?php if (!$generation || $hasRows): ?>
+                            <?= $icons->renderHtml('compatibility/sliders-horizontal', 'size-4 text-secondary') ?>
+                        <?php endif; ?>
+                        <?= $escaper->escapeHtml(match (true) {
+                            $generation && !$hasRows => __('Open Magento variation wizard'),
+                            !empty($data['new']) || !$hasRows => __('Create configurations'),
+                            default => __('Edit configurations'),
+                        }) ?>
+                    </button>
+                <?php endif; ?>
+                <?php if ($canEditAll || $generationButton || $editing): ?>
                     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
                             aria-haspopup="menu" aria-expanded="false" popovertarget="<?= $escaper->escapeHtmlAttr($menuId) ?>"
                             aria-label="<?= $escaper->escapeHtmlAttr(__('More for the variants')) ?>"
@@ -373,6 +389,12 @@ foreach ($columns as $code => $column) {
                                     data-generation-open aria-haspopup="dialog"
                                     data-edit-label="<?= $escaper->escapeHtmlAttr(!empty($generation['expansion'])
                                         ? __('Edit added variants') : __('Edit generated variants')) ?>"><?= $escaper->escapeHtml(!empty($generation['expansion']) ? __('Add variants') : __('Create configurations')) ?></button>
+                        <?php endif; ?>
+                        <?php if ($editing): ?>
+                            <?php // Magento's wizard can also add options from outside this attribute set. ?>
+                            <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($menuItem) ?>"
+                                    data-configurations-open data-url="<?= $escaper->escapeUrl($data['url']) ?>"
+                                    aria-haspopup="dialog"><?= $escaper->escapeHtml(__('Use Magento’s wizard')) ?></button>
                         <?php endif; ?>
                     </div>
                 <?php endif; ?>

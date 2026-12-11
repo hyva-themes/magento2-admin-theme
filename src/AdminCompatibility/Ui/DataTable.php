@@ -61,4 +61,8 @@ class DataTable
 
     public const BADGE_INFO = 'inline-flex h-4.5 flex-none items-center rounded-full bg-info-subtle px-1.5 text-micro'
         . ' font-medium leading-none text-info shadow-[inset_0_0_0_1px_var(--color-info-line)]';
+
+    /** A danger badge (Removed): for a row that goes away when the record is saved. */
+    public const BADGE_DANGER = 'inline-flex h-4.5 flex-none items-center rounded-full bg-danger-subtle px-1.5 text-micro'
+        . ' font-medium leading-none text-danger shadow-[inset_0_0_0_1px_var(--color-danger-line)]';
 }

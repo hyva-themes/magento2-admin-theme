@@ -4,6 +4,14 @@
  * See COPYING.txt for license details.
  */
 
+/*
+ * The four-step variation wizard: Options, Values, Price (quantity, sources, images), Review.
+ *
+ * It creates the variations of a new product (or of a simple product it converts), adds variations to a saved one on
+ * multi-source sites (expansion: the options are locked) and, on a saved Configurable product, edits them as Magento's
+ * own wizard does (edit): options and values can be added and removed, Review says which variants are kept, new or
+ * removed, and Apply stages the same fields Magento's wizard posts. Nothing is saved until the product is.
+ */
 (() => {
     const sharedImageMode = '*';
 
@@ -13,10 +21,12 @@
         const config = JSON.parse(dialog.dataset.generationDialog);
         const inventory = config.inventory;
         const expansion = config.expansion;
+        const edit = config.edit;
         const retained = expansion?.retained ?? [];
         const retainedKeys = new Set(retained.map(row => row.key));
         const rowFields = inventory ? ['sku', 'price'] : ['sku', 'price', 'qty'];
-        const bulkFields = inventory ? ['price', 'weight'] : ['price', 'qty', 'weight'];
+        const bulkFields = inventory ? ['price'] : ['price', 'qty'];
+        const numberFormat = JSON.parse(widget.dataset.numberFormat ?? '{}');
         const field = name => dialog.querySelector('[data-generation-' + name + ']');
         const open = widget.querySelector('[data-generation-open]');
         const createLabel = open.textContent.trim();
@@ -39,14 +49,22 @@
         const clear = field('clear');
         const error = field('error');
         const rows = field('rows');
+        const head = field('head');
+        const priceHead = field('price-head');
         const rowTemplate = field('row').content.firstElementChild;
+        const optionHead = field('option-head').content.firstElementChild;
+        const optionCell = field('option-cell').content.firstElementChild;
+        const currencyAddon = field('currency');
         const sourceTemplate = field('source-row')?.content.firstElementChild;
         const sourceMode = field('source-mode');
         const sourceAll = field('source-all');
         const sourceGroups = field('source-groups');
         const sourceGroupTemplate = field('source-group')?.content.firstElementChild;
         const imageGroup = field('image-group');
-        const imageMode = field('image-attribute');
+        const imageModes = [...dialog.querySelectorAll('[data-generation-image-mode]')];
+        const imageSelect = field('image-attribute');
+        const imagePick = field('image-pick');
+        const imagePer = field('image-per');
         const imageOptions = field('image-options');
         const sharedPanel = field('shared-images');
         const sharedEditor = field('image-set');
@@ -59,15 +77,28 @@
         const groups = {};
         for (const group of dialog.querySelectorAll('[data-generation-group]')) {
             const name = group.dataset.generationGroup;
-            const mode = group.querySelector('[data-generation-group-mode]');
-            const values = group.querySelector('[data-generation-group-values]');
-            if (groupOption && ['price', 'qty'].includes(name) && mode && values) groups[name] = { mode, values };
+            if (!bulkFields.includes(name)) continue;
+            groups[name] = {
+                radios: [...group.querySelectorAll('[data-generation-mode]')],
+                panels: Object.fromEntries([...group.querySelectorAll('[data-generation-mode-panel]')]
+                    .map(panel => [panel.dataset.generationModePanel, panel])),
+                mode: group.querySelector('[data-generation-group-mode]'),
+                pick: group.querySelector('[data-generation-group-pick]'),
+                values: group.querySelector('[data-generation-group-values]'),
+                perLabel: group.querySelector('[data-generation-per-label]'),
+            };
         }
         const groupedFields = Object.keys(groups);
         const productValue = name => form.elements.namedItem('product[' + name + ']')?.value ?? '';
         const sameSet = () => productValue('attribute_set_id') === String(config.attributeSet);
+        // New variations weigh what the product weighs, as in Magento's wizard; without a weight they are virtual.
+        const productWeight = () => {
+            const input = form.elements.namedItem('product[weight]');
+            return input instanceof HTMLInputElement && !input.disabled ? input.value : '';
+        };
         let applied = null;
         let generated = [];
+        let generatedViews = [];
         let selected = [];
         let defaults = {};
         let groupValues = {};
@@ -81,6 +112,11 @@
         let sourcesByOption = new Map();
         let activeSources;
         let openSourcePicker;
+        // Edit: the variants on the page when the wizard opened (Magento matrix rows) and the order options were chosen in.
+        let current = [];
+        let order = [];
+        let plan = null;
+        let currency = '';
 
         function message(text = '') {
             error.textContent = text;
@@ -88,9 +124,45 @@
         }
 
         function updateButton() {
-            open.textContent = applied ? open.dataset.editLabel : createLabel;
-            open.disabled = !sameSet() || !expansion && !applied && widget.dataset.hasVariants === '1';
+            if (!edit) open.textContent = applied ? open.dataset.editLabel : createLabel;
+            open.disabled = !sameSet() || widget.hasAttribute('data-sources-pending')
+                || !edit && !expansion && !applied && widget.dataset.hasVariants === '1';
         }
+
+        function formatNumber(value, options = {}) {
+            const number = Number(value);
+            if (value === '' || value == null || !Number.isFinite(number)) return '';
+            try {
+                return new Intl.NumberFormat(numberFormat.locale || undefined, { maximumFractionDigits: 4, ...options })
+                    .format(number);
+            } catch {
+                return String(number);
+            }
+        }
+
+        function money(value, symbol = currency) {
+            const number = formatNumber(value, { minimumFractionDigits: 2 });
+            return number ? symbol + number : '—';
+        }
+
+        // A plain number for an input: Magento's "100.000000" becomes "100".
+        function plain(value) {
+            const number = Number(value);
+            return value === '' || value == null || !Number.isFinite(number) ? '' : String(number);
+        }
+
+        function parseValues(json) {
+            try {
+                const values = JSON.parse(json ?? '{}');
+                return values && typeof values === 'object' ? values : {};
+            } catch {
+                return {};
+            }
+        }
+
+        // Magento's variation key: the value IDs, sorted as text, joined with "-".
+        const keyOf = values => Object.values(values).map(String).sort().join('-');
+        const isSaved = row => row.id != null && row.id !== '' && !Number(row.newProduct);
 
         let step = 'options';
 
@@ -106,7 +178,7 @@
             preview.hidden = name !== 'bulk';
             apply.hidden = name !== 'review';
             back.disabled = name === 'options' || uploading;
-            clear.hidden = name !== 'options' || !applied;
+            clear.hidden = edit || name !== 'options' || !applied;
             stepText.textContent = stepText.dataset.label.replace('%1', index + 1).replace('%2', steps.length);
             for (const label of dialog.querySelectorAll('[data-generation-step-label]')) {
                 const position = steps.indexOf(label.dataset.generationStepLabel);
@@ -118,8 +190,8 @@
             for (const panel of [attributesPanel, choices, bulkPanel, review]) panel.scrollTop = 0;
             if (name === 'review') field('count').focus();
             else if (name === 'bulk') {
-                bulkLead.textContent = expansion && retained.length
-                    ? dialog.dataset.bulkKept.replace('%1', retained.length) : dialog.dataset.bulkNew;
+                bulkLead.textContent = bulkText();
+                renderGroupedDefaults();
                 renderImageOptions();
                 [...bulkPanel.querySelectorAll('input, select')].find(input => !input.disabled && input.checkVisibility())?.focus();
             } else if (name === 'values') {
@@ -127,6 +199,18 @@
             } else {
                 (attributeChoices.find(input => !input.disabled) ?? dialog.querySelector('h3')).focus();
             }
+        }
+
+        function bulkText() {
+            if (!edit) {
+                return expansion && retained.length ? dialog.dataset.bulkKept.replace('%1', retained.length) : dialog.dataset.bulkNew;
+            }
+            const { kept, added } = classify();
+            const made = !added ? dialog.dataset.bulkNone
+                : added === 1 ? dialog.dataset.bulkAddedOne : dialog.dataset.bulkAdded.replace('%1', added);
+            const stay = !kept.length ? (added ? dialog.dataset.bulkRebuilt : '')
+                : kept.length === 1 ? dialog.dataset.bulkKeptOne : dialog.dataset.bulkKeptMany.replace('%1', kept.length);
+            return (made + ' ' + stay).trim();
         }
 
         // Only the options chosen in the first step offer their values.
@@ -143,6 +227,36 @@
             return attributes.length ? attributes.reduce((count, attribute) => count * attribute.options.length, 1) : 0;
         }
 
+        function variantsOf(attributes) {
+            return attributes.reduce((matrix, attribute) =>
+                matrix.flatMap(group => attribute.options.map(option => [...group, { attribute, option }])), [[]]);
+        }
+
+        const variantKey = variant => variant.map(({ option }) => option.value).sort().join('-');
+
+        /*
+         * Edit: which of the current variants the chosen values keep, which they remove and how many they add. A
+         * variant is kept when it has exactly the chosen options and its values are all chosen, as Magento matches
+         * variations by their key; adding or removing an option therefore rebuilds every variant.
+         */
+        function classify(attributes = selection()) {
+            const codes = attributes.map(attribute => attribute.code).sort().join(',');
+            const keys = new Set(variantsOf(attributes).map(variantKey));
+            const kept = [];
+            const removed = [];
+            const pending = new Map();
+            for (const row of current) {
+                const values = parseValues(row.configurable_attribute);
+                const match = attributes.length > 0 && Object.keys(values).sort().join(',') === codes && keys.has(keyOf(values));
+                if (!isSaved(row)) {
+                    if (match) pending.set(keyOf(values), row);
+                } else if (match) kept.push(row);
+                else removed.push(row);
+            }
+            const keptKeys = new Set(kept.map(row => keyOf(parseValues(row.configurable_attribute))));
+            return { kept, removed, pending, keptKeys, added: attributes.length ? keys.size - keptKeys.size : 0 };
+        }
+
         function updateCounts() {
             for (const group of dimensions) {
                 const options = [...group.querySelectorAll('[data-generation-option]')];
@@ -151,9 +265,9 @@
                     .replace('%1', checked).replace('%2', options.length);
             }
             const count = combinations();
-            const added = count - (expansion ? retained.length : 0);
+            const added = edit ? classify().added : count - (expansion ? retained.length : 0);
             total.textContent = !count ? dialog.dataset.totalNone
-                : expansion ? dialog.dataset.totalNew.replace('%1', count).replace('%2', Math.max(added, 0))
+                : expansion || edit ? dialog.dataset.totalNew.replace('%1', count).replace('%2', Math.max(added, 0))
                     : count === 1 ? dialog.dataset.totalOne : dialog.dataset.totalLabel.replace('%1', count);
             total.dataset.tone = added > config.variantLimit ? 'danger' : added > config.variantWarning ? 'warning' : '';
             if (added > config.variantWarning && added <= config.variantLimit) {
@@ -176,7 +290,6 @@
 
         function changedSelection() {
             updateCounts();
-            renderGroupedDefaults();
             renderInventory();
         }
 
@@ -277,6 +390,12 @@
         }
 
         function checkSelection() {
+            const empty = dimensions.find(group => !group.hidden
+                && !group.querySelector('[data-generation-option]:checked'));
+            if (empty) {
+                message(dialog.dataset.optionEmptyError.replace('%1', () => empty.dataset.label));
+                return false;
+            }
             selected = selection();
             if (!selected.length) {
                 message(dialog.dataset.emptyError);
@@ -287,7 +406,8 @@
                 message(dialog.dataset.expansionEmpty);
                 return false;
             }
-            if (count - (expansion ? retained.length : 0) > config.variantLimit) {
+            const added = edit ? classify(selected).added : count - (expansion ? retained.length : 0);
+            if (added > config.variantLimit) {
                 message(dialog.dataset.limitError.replace('%1', config.variantLimit));
                 return false;
             }
@@ -302,7 +422,8 @@
 
         function readRows() {
             return generated.map((row, index) => {
-                const fields = rows.children[index];
+                const fields = generatedViews[index];
+                if (!fields) return row;
                 const current = {
                     ...row,
                     ...Object.fromEntries(rowFields.map(name => [
@@ -406,42 +527,66 @@
             pickSources(sourceAll, bulkSources);
         });
 
+        // The chosen options with their chosen values, in the order Magento's wizard keeps: the options already in use
+        // first, then the others in the order they were chosen.
         function selection() {
             const chosen = chosenAttributes();
-            return dimensions.filter(group => chosen.has(group.dataset.id)).map(group => ({
-                ...group.dataset,
-                options: [...group.querySelectorAll('[data-generation-option]:checked')].map(input => ({
-                    value: input.value,
-                    label: input.dataset.generationOption,
-                })),
-            })).filter(attribute => attribute.options.length);
+            const position = id => {
+                const index = order.indexOf(id);
+                return index === -1 ? order.length + dimensions.findIndex(group => group.dataset.id === id) : index;
+            };
+            return dimensions.filter(group => chosen.has(group.dataset.id))
+                .sort((a, b) => position(a.dataset.id) - position(b.dataset.id))
+                .map(group => ({
+                    ...group.dataset,
+                    options: [...group.querySelectorAll('[data-generation-option]:checked')].map(input => ({
+                        value: input.value,
+                        label: input.dataset.generationOption,
+                    })),
+                })).filter(attribute => attribute.options.length);
         }
 
-        function renderGroupedDefaults(rules = {}) {
+        const checkedMode = radios => radios.find(radio => radio.checked)?.value ?? radios[0]?.value ?? '';
+
+        function perLabel(element, attributes) {
+            if (!element) return;
+            const name = attributes.length === 1 ? attributes[0].label : dialog.dataset.perOption;
+            element.textContent = element.dataset.generationPerLabel.replace('%1', () => name);
+        }
+
+        // Step three for price and quantity: one value for every new variant, one per value of an option, or later.
+        function renderGroupedDefaults() {
             const attributes = selection();
             for (const name of groupedFields) {
-                const { mode, values } = groups[name];
-                const attribute = attributes.find(item => item.code === (rules[name]?.code ?? mode.value));
-                mode.replaceChildren(mode.options[0], ...attributes.map(item => new Option(item.label, item.code)));
-                mode.value = attribute?.code ?? '';
-                mode.closest('label').hidden = !attributes.length;
-                controls[name].disabled = !!attribute;
-                controls[name].closest('label').hidden = !!attribute;
-                values.hidden = !attribute;
-                values.replaceChildren(...(attribute?.options ?? []).map(option => {
-                    const label = groupOption.cloneNode(true);
-                    label.querySelector('span').textContent = option.label;
-                    const input = label.querySelector('input');
+                const { radios, panels, mode, pick, values, perLabel: label } = groups[name];
+                const chosen = checkedMode(radios);
+                const code = attributes.find(item => item.code === mode.value)?.code ?? attributes[0]?.code ?? '';
+                const attribute = attributes.find(item => item.code === code);
+                perLabel(label, attributes);
+                mode.replaceChildren(...attributes.map(item => new Option(item.label, item.code)));
+                mode.value = code;
+                pick.hidden = attributes.length < 2;
+                for (const [key, panel] of Object.entries(panels)) panel.hidden = key !== chosen;
+                controls[name].disabled = chosen !== 'single';
+                values.replaceChildren(...(chosen === 'option' ? attribute?.options ?? [] : []).map(option => {
+                    const item = groupOption.cloneNode(true);
+                    item.querySelector('span').textContent = option.label;
+                    const input = item.querySelector('input');
                     input.value = groupValues[name][option.value] ?? '';
                     input.addEventListener('input', () => { groupValues[name][option.value] = input.value; });
-                    return label;
+                    return item;
                 }));
             }
         }
 
         function defaultValue(preset, name, attributes) {
-            const rule = preset.groups?.[name];
-            return rule?.code ? rule.values[attributes[rule.code]] : preset[name];
+            const mode = preset.modes?.[name] ?? 'single';
+            if (mode === 'later') return '';
+            if (mode === 'option') {
+                const rule = preset.groups?.[name];
+                return rule?.values[attributes[rule.code]] ?? '';
+            }
+            return preset[name] ?? '';
         }
 
         function stage(data, count) {
@@ -466,17 +611,25 @@
             };
         }
 
+        // Images for the new variants: the same set for all, one set per value of an option, or later (per variant).
         function renderImageOptions() {
-            if (!imageMode || !imageOptions) return;
-
-            const attribute = selected.find(item => item.code === imageAttribute);
+            if (!imageGroup) return;
+            const attributes = selected.length ? selected : selection();
             const shared = imageAttribute === sharedImageMode;
+            // imageAttribute is '' (later), '*' (the same set for all) or the code of the option the sets follow.
+            const attribute = !shared && imageAttribute
+                ? attributes.find(item => item.code === imageAttribute) ?? attributes[0] : null;
             if (!shared) imageAttribute = attribute?.code ?? '';
-            const baseOptions = [...imageMode.options].filter(item => !item.value || item.value === sharedImageMode);
-            imageMode.replaceChildren(...baseOptions, ...selected.map(item => new Option(item.label, item.code)));
-            imageMode.value = imageAttribute;
-            if (sharedPanel) sharedPanel.hidden = !shared;
-            imageOptions.hidden = !attribute;
+            const mode = shared ? sharedImageMode : attribute ? 'option' : '';
+            for (const radio of imageModes) {
+                radio.checked = radio.value === mode;
+                perLabel(radio.closest('label').querySelector('[data-generation-per-label]'), attributes);
+            }
+            imageSelect.replaceChildren(...attributes.map(item => new Option(item.label, item.code)));
+            imageSelect.value = attribute?.code ?? '';
+            imagePick.hidden = attributes.length < 2;
+            sharedPanel.hidden = imageAttribute !== sharedImageMode;
+            imagePer.hidden = !attribute;
             imageOptions.replaceChildren(...(attribute?.options ?? []).map(({ value, label }) => {
                 const container = imageOptionTemplate.cloneNode(true);
                 container.querySelector('[data-generation-image-label]').textContent = label;
@@ -594,7 +747,8 @@
                 input.value = '';
                 if (uploading || !files.length) return;
                 uploading = apply.disabled = back.disabled = preview.disabled = field('close').disabled = true;
-                if (imageMode) imageMode.disabled = true;
+                for (const radio of imageModes) radio.disabled = true;
+                if (imageSelect) imageSelect.disabled = true;
                 status.textContent = dialog.dataset.uploadLabel;
                 try {
                     for (const file of files) write(await uploadImage(file));
@@ -605,7 +759,8 @@
                     status.textContent = dialog.dataset.uploadError;
                 } finally {
                     uploading = apply.disabled = back.disabled = preview.disabled = field('close').disabled = false;
-                    if (imageMode) imageMode.disabled = false;
+                    for (const radio of imageModes) radio.disabled = false;
+                    if (imageSelect) imageSelect.disabled = false;
                 }
             });
         }
@@ -632,6 +787,80 @@
             return { file: result.file, url: url.href, name: file.name };
         }
 
+        function readBulk(groupedSources) {
+            return {
+                ...Object.fromEntries(bulkFields.map(key => [key, controls[key].value])),
+                modes: Object.fromEntries(groupedFields.map(name => [name, checkedMode(groups[name].radios)])),
+                sources: sourceValues(bulkSources),
+                sourceAttribute: groupedSources?.code ?? '',
+                sourcesByOption: Object.fromEntries((groupedSources?.options ?? []).map(option =>
+                    [option.value, sourceValues(sourcesByOption.get(option.value))])),
+                groups: Object.fromEntries(groupedFields.map(name => [name, {
+                    code: groups[name].mode.value, values: { ...groupValues[name] },
+                }])),
+            };
+        }
+
+        // A new variation as Magento's wizard writes it into the matrix (edit), or as this wizard always has (create,
+        // expansion: the multi-source proof checks those fields).
+        function newRow(variant, index, bulk, previous) {
+            const name = productValue('name');
+            const sku = productValue('sku');
+            const suffix = variant.map(({ option }) => '-' + option.label).join('');
+            const variationKey = variantKey(variant);
+            const attributes = Object.fromEntries(variant.map(({ attribute, option }) => [attribute.code, option.value]));
+            const label = variant.map(({ attribute, option }) => attribute.label + ': ' + option.label).join(', ');
+            const price = defaultValue(bulk, 'price', attributes);
+            const qty = defaultValue(bulk, 'qty', attributes);
+            const sameDefault = key => previous && defaultValue(defaults, key, attributes) === defaultValue(bulk, key, attributes);
+            if (edit) {
+                const rowPrice = sameDefault('price') ? previous.price : price;
+                return {
+                    id: null,
+                    name: name + suffix,
+                    sku: previous?.sku ?? sku + suffix,
+                    status: 1,
+                    price: rowPrice,
+                    price_currency: currency,
+                    price_string: currency + rowPrice,
+                    weight: productWeight(),
+                    qty: sameDefault('qty') ? previous.qty : qty,
+                    variationKey,
+                    configurable_attribute: JSON.stringify(attributes),
+                    media_gallery: { images: {} },
+                    attributes: label,
+                    was_changed: true,
+                    canEdit: 1,
+                    newProduct: 1,
+                };
+            }
+            const previousSources = new Map(Array.isArray(previous?.quantity_per_source)
+                ? previous.quantity_per_source.map(source => [source.source_code, source.quantity_per_source])
+                : []);
+            const previousDefaults = new Map(sourcesFor(defaults, attributes).map(source => [source.source_code, source.quantity_per_source]));
+            const sources = sourcesFor(bulk, attributes).map(source => ({
+                ...source,
+                quantity_per_source: source.quantity_per_source === previousDefaults.get(source.source_code)
+                    ? previousSources.get(source.source_code) ?? source.quantity_per_source : source.quantity_per_source,
+            }));
+            return {
+                id: null,
+                newProduct: 1,
+                status: 1,
+                was_changed: true,
+                record_id: index,
+                variationKey,
+                name: name + suffix,
+                sku: previous?.sku ?? sku + suffix,
+                price: sameDefault('price') ? previous.price : price,
+                ...(!inventory ? { qty: sameDefault('qty') ? previous.qty : qty } : {}),
+                ...(inventory ? { quantity_per_source: sources.length ? sources : '' } : {}),
+                weight: productWeight(),
+                configurable_attribute: JSON.stringify(attributes),
+                attributes: label,
+            };
+        }
+
         function prepareReview() {
             if (!checkSelection()) {
                 const text = error.textContent;
@@ -639,7 +868,6 @@
                 message(text);
                 return;
             }
-            const name = productValue('name');
             const sku = productValue('sku');
             const groupedSources = selected.find(attribute => attribute.code === sourceMode?.value);
             const missing = groupedSources?.options.findIndex(option => !sourcesByOption.get(option.value)?.size) ?? -1;
@@ -650,94 +878,140 @@
             }
             const sourcePanel = groupedSources ? sourceGroups : sourceAll;
             const inputs = [
-                ...Object.values(controls), ...bulkPanel.querySelectorAll('[data-generation-group-values] input'),
+                ...Object.values(controls).filter(input => !input.disabled),
+                ...bulkPanel.querySelectorAll('[data-generation-group-values] input'),
                 ...(sourcePanel?.querySelectorAll('[data-generation-source-defaults] input') ?? []),
             ];
             if (inputs.some(input => !input.reportValidity())) return;
 
-            const bulk = {
-                ...Object.fromEntries(bulkFields.map(key => [key, controls[key].value])),
-                sources: sourceValues(bulkSources),
-                sourceAttribute: groupedSources?.code ?? '',
-                sourcesByOption: Object.fromEntries((groupedSources?.options ?? []).map(option =>
-                    [option.value, sourceValues(sourcesByOption.get(option.value))])),
-                groups: Object.fromEntries(groupedFields.map(name => [name, {
-                    code: groups[name].mode.value, values: { ...groupValues[name] },
-                }])),
-            };
-            const prior = new Map(generated.map(row => [row.variationKey, row]));
-            const variants = selected.reduce((matrix, attribute) =>
-                matrix.flatMap(group => attribute.options.map(option => [...group, { attribute, option }])), [[]]);
-            const keyFor = variant => variant.map(({ option }) => option.value).sort().join('-');
-            generated = variants.filter(variant => !retainedKeys.has(keyFor(variant))).map((variant, index) => {
-                const suffix = variant.map(({ option }) => '-' + option.label).join('');
-                const variationKey = keyFor(variant);
-                const previous = prior.get(variationKey);
-                const attributes = Object.fromEntries(variant.map(({ attribute, option }) => [attribute.code, option.value]));
-                const price = defaultValue(bulk, 'price', attributes);
-                const qty = defaultValue(bulk, 'qty', attributes);
-                const previousSources = new Map(Array.isArray(previous?.quantity_per_source)
-                    ? previous.quantity_per_source.map(source => [source.source_code, source.quantity_per_source])
-                    : []);
-                const previousDefaults = new Map(sourcesFor(defaults, attributes).map(source => [source.source_code, source.quantity_per_source]));
-                const sources = sourcesFor(bulk, attributes).map(source => ({
-                    ...source,
-                    quantity_per_source: source.quantity_per_source === previousDefaults.get(source.source_code)
-                        ? previousSources.get(source.source_code) ?? source.quantity_per_source : source.quantity_per_source,
-                }));
-                return {
-                    id: null,
-                    newProduct: 1,
-                    status: 1,
-                    was_changed: true,
-                    record_id: index,
-                    variationKey,
-                    name: name + suffix,
-                    sku: previous?.sku ?? sku + suffix,
-                    price: previous && defaultValue(defaults, 'price', attributes) === price ? previous.price : price,
-                    ...(!inventory ? { qty: previous && defaultValue(defaults, 'qty', attributes) === qty ? previous.qty : qty } : {}),
-                    ...(inventory ? { quantity_per_source: sources.length ? sources : '' } : {}),
-                    weight: bulk.weight,
-                    configurable_attribute: JSON.stringify(attributes),
-                    attributes: variant.map(({ attribute, option }) => attribute.label + ': ' + option.label).join(', '),
-                };
-            });
+            const bulk = readBulk(groupedSources);
+            plan = edit ? classify(selected) : null;
+            const prior = new Map([...(plan?.pending ?? new Map()), ...generated.map(row => [row.variationKey, row])]);
+            const skip = plan?.keptKeys ?? retainedKeys;
+            generated = variantsOf(selected).filter(variant => !skip.has(variantKey(variant)))
+                .map((variant, index) => newRow(variant, index, bulk, prior.get(variantKey(variant))));
             defaults = bulk;
             rowImageViews = [];
             renderImageOptions();
             refreshSharedSet?.();
-            rows.replaceChildren(...generated.map(variant => {
-                const row = rowTemplate.cloneNode(true);
-                const values = JSON.parse(variant.configurable_attribute);
-                const label = selected.map(attribute => attribute.options.find(option => option.value === values[attribute.code])?.label)
-                    .filter(Boolean).join(' · ');
-                const heading = row.querySelector('[data-generation-label]');
-                heading.textContent = label || variant.attributes;
-                heading.title = variant.attributes;
-                for (const name of rowFields) {
-                    const input = row.querySelector('[data-generation-value="' + name + '"]');
-                    input.value = variant[name];
-                    input.setAttribute('aria-label', input.dataset.label.replace('%1', () => heading.textContent));
-                }
-                if (variant.quantity_per_source) {
-                    row.querySelector('[data-generation-source-quantities]').replaceChildren(...variant.quantity_per_source.map(sourceRow));
-                }
-                const media = row.querySelector('[data-generation-media]');
-                if (media) {
-                    const key = variant.variationKey;
-                    rowImageViews.push(bindImage(media, () => variationImage(variant),
-                        attachment => images.set(key, attachment), () => images.delete(key)));
-                }
-                return row;
-            }));
-            field('count').textContent = generated.length === 1 ? dialog.dataset.countOne
-                : dialog.dataset.countLabel.replace('%1', generated.length);
-            const kept = field('retained');
-            kept.textContent = dialog.dataset.retainedLabel.replace('%1', retained.length);
-            kept.hidden = !retained.length;
+            renderReview();
             field('sku-pattern').textContent = generated.length
                 ? dialog.dataset.skuPattern.replace('%1', () => sku + selected.map(attribute => '-' + attribute.label).join('')) : '';
             showStep('review');
+        }
+
+        function optionText(attribute, value) {
+            return attribute.options.find(option => option.value === String(value))?.label
+                ?? [...dimensions.find(group => group.dataset.code === attribute.code)?.querySelectorAll('[data-generation-option]') ?? []]
+                    .find(input => input.value === String(value))?.dataset.generationOption ?? String(value ?? '');
+        }
+
+        // Review: every variant with what happens to it. Kept and removed ones read as they are; new ones can still be
+        // changed (SKU, price, quantity, image).
+        function renderReview() {
+            head.querySelectorAll('[data-generation-option-column]').forEach(cell => cell.remove());
+            const columns = edit && plan.removed.length && !plan.kept.length
+                ? [...selected, ...removedColumns()] : selected;
+            for (const attribute of columns) {
+                const cell = optionHead.cloneNode(true);
+                cell.dataset.generationOptionColumn = attribute.code;
+                cell.textContent = attribute.label;
+                priceHead.before(cell);
+            }
+            generatedViews = [];
+            const view = (data, change) => {
+                const row = rowTemplate.cloneNode(true);
+                const values = parseValues(data.configurable_attribute);
+                const isNew = change === 'new';
+                row.querySelector('[data-generation-label]').textContent = data.name ?? '';
+                row.querySelector('[data-generation-label]').title = data.attributes ?? '';
+                const skuText = row.querySelector('[data-generation-sku-text]');
+                skuText.textContent = data.sku ?? '';
+                skuText.hidden = isNew;
+                const badge = row.querySelector('[data-generation-change]');
+                if (badge) {
+                    badge.className = badge.dataset[change];
+                    badge.textContent = JSON.parse(badge.dataset.labels)[change];
+                }
+                row.toggleAttribute('data-off', change === 'removed');
+                const price = row.querySelector('[data-generation-price-cell]');
+                for (const attribute of columns) {
+                    const cell = optionCell.cloneNode(true);
+                    cell.textContent = values[attribute.code] != null ? optionText(attribute, values[attribute.code]) : '';
+                    price.before(cell);
+                }
+                row.querySelector('[data-generation-price-text]').textContent = isNew ? '' : money(data.price, data.price_currency ?? currency);
+                const qtyText = row.querySelector('[data-generation-qty-text]');
+                if (qtyText) qtyText.textContent = isNew ? '' : formatNumber(data.qty) || '—';
+                const still = row.querySelector('[data-generation-still]');
+                const media = row.querySelector('[data-generation-media]');
+                if (!isNew || !media) {
+                    media?.remove();
+                    still.hidden = false;
+                    const image = still.querySelector('img');
+                    try {
+                        const url = new URL(data.thumbnail_image ?? '', location.href);
+                        if (typeof data.thumbnail_image === 'string' && ['http:', 'https:'].includes(url.protocol)) {
+                            image.src = url.href;
+                            image.hidden = false;
+                        }
+                    } catch {
+                        image.hidden = true;
+                    }
+                }
+                if (!isNew) return row;
+                const heading = data.name || data.attributes;
+                for (const name of rowFields) {
+                    const input = row.querySelector('[data-generation-value="' + name + '"]');
+                    input.hidden = false;
+                    input.value = name === 'sku' ? data.sku : plain(data[name]) || data[name] || '';
+                    input.setAttribute('aria-label', input.dataset.label.replace('%1', () => heading));
+                }
+                if (data.quantity_per_source) {
+                    row.querySelector('[data-generation-source-quantities]').replaceChildren(...data.quantity_per_source.map(sourceRow));
+                }
+                if (media) {
+                    const choose = media.querySelector('[data-generation-choose-image]');
+                    choose.setAttribute('aria-label', choose.dataset.label.replace('%1', () => heading));
+                    rowImageViews.push(bindImage(media, () => variationImage(data),
+                        attachment => images.set(data.variationKey, attachment), () => images.delete(data.variationKey)));
+                }
+                generatedViews.push(row);
+                return row;
+            };
+            rows.replaceChildren(
+                ...(plan?.kept ?? []).map(row => view(row, 'kept')),
+                ...generated.map(row => view(row, 'new')),
+                ...(plan?.removed ?? []).map(row => view(row, 'removed'))
+            );
+            const count = field('count');
+            if (edit) {
+                const totalCount = plan.kept.length + generated.length;
+                const text = !totalCount ? dialog.dataset.reviewNone : totalCount === 1 ? dialog.dataset.reviewOne : dialog.dataset.reviewLabel;
+                count.textContent = text.replace('%1', totalCount).replace('%2', plan.kept.length)
+                    .replace('%3', generated.length).replace('%4', plan.removed.length);
+            } else {
+                count.textContent = generated.length === 1 ? dialog.dataset.countOne
+                    : dialog.dataset.countLabel.replace('%1', generated.length);
+            }
+            const kept = field('retained');
+            kept.textContent = edit ? (plan.removed.length ? dialog.dataset.removedLabel : '')
+                : dialog.dataset.retainedLabel.replace('%1', retained.length);
+            kept.hidden = edit ? !plan.removed.length : !retained.length;
+        }
+
+        // When every variant is rebuilt, the removed ones still show the options they had.
+        function removedColumns() {
+            const codes = new Set(selected.map(attribute => attribute.code));
+            const columns = new Map();
+            for (const row of plan.removed) {
+                for (const code of Object.keys(parseValues(row.configurable_attribute))) {
+                    if (codes.has(code) || columns.has(code)) continue;
+                    const group = dimensions.find(item => item.dataset.code === code);
+                    columns.set(code, { code, label: group?.dataset.label ?? code, options: [] });
+                }
+            }
+            return [...columns.values()];
         }
 
         function applyVariations() {
@@ -750,7 +1024,6 @@
                 generated = readRows();
                 showStep('bulk');
                 message(dialog.dataset.sharedImageError);
-                imageGroup.open = true;
                 (sharedSet.files.size ? sharedPanel.querySelector('[data-generation-shared-role="thumbnail"]')
                     : sharedPanel.querySelector('[data-generation-choose-image]')).focus();
                 return;
@@ -764,7 +1037,6 @@
                 generated = readRows();
                 showStep('bulk');
                 message(dialog.dataset.groupImageError.replace('%1', () => missing.label));
-                imageGroup.open = true;
                 const panel = imageOptions.querySelector('[data-option="' + missing.value + '"]');
                 const selector = imagesByOption.get(missing.value)?.files.size
                     ? '[data-generation-shared-role="thumbnail"], [data-generation-shared-role="image"]'
@@ -773,18 +1045,20 @@
                 return;
             }
             const matrix = readRows();
-            const skus = new Set([productValue('sku'), ...retained.map(row => row.sku)].map(sku => sku.toLowerCase()));
+            // A new SKU may not repeat the product's, another new one's or one of a current variant (kept or removed).
+            const taken = [productValue('sku'), ...retained.map(row => row.sku), ...current.filter(isSaved).map(row => row.sku)];
+            const skus = new Set(taken.map(sku => String(sku ?? '').toLowerCase()));
             for (const [index, row] of matrix.entries()) {
                 const sku = row.sku.trim().toLowerCase();
                 const invalid = !sku || row.sku !== row.sku.trim() || [...row.sku].length > config.skuLimit;
                 if (invalid || skus.has(sku)) {
                     message(invalid ? dialog.dataset.invalidSkuError : dialog.dataset.skuError);
-                    rows.children[index].querySelector('[data-generation-value="sku"]').focus();
+                    generatedViews[index].querySelector('[data-generation-value="sku"]').focus();
                     return;
                 }
                 skus.add(sku);
             }
-            if ([...rows.querySelectorAll('input')].some(input => !input.reportValidity())) return;
+            if (generatedViews.flatMap(row => [...row.querySelectorAll('input')]).some(input => !input.reportValidity())) return;
 
             let hasImages = false;
             for (const row of matrix) {
@@ -813,19 +1087,30 @@
                     values: Object.fromEntries(options.map(({ value }) => [value, { include: '1', value_index: value }])),
                 },
             ]));
-            const linked = retained.map(({ id }) => ({ id, newProduct: 0, was_changed: false }));
+            // Edit: what Magento's wizard posts. The variants kept are listed in full and marked changed, as Magento
+            // does; the removed ones are left out, which unlinks them and keeps their products.
+            const linked = edit ? plan.kept.map(row => ({
+                ...row,
+                status: Number.isFinite(Number(row.status)) ? Number(row.status) : row.status,
+                price_string: (row.price_currency ?? '') + row.price,
+                media_gallery: row.media_gallery ?? { images: {} },
+                was_changed: true,
+                canEdit: 1,
+                newProduct: 0,
+            }))
+                : retained.map(({ id }) => ({ id, newProduct: 0, was_changed: false }));
             const data = {
                 attributes: selected.map(attribute => attribute.id),
                 affect_configurable_product_attributes: '1',
                 'new-variations-attribute-set-id': config.attributeSet,
-                'associated_product_ids_serialized': JSON.stringify(retained.map(({ id }) => id)),
+                'associated_product_ids_serialized': JSON.stringify(edit ? plan.kept.map(row => row.id) : retained.map(({ id }) => id)),
                 'configurable-matrix-serialized': JSON.stringify([...linked, ...matrix]),
                 'product[configurable_attributes_data]': variants,
             };
             if (config.conversionProof) data.hyva_admin_configurable_conversion = config.conversionProof;
             if (inventory) data.hyva_admin_generated_variation_sources = inventory.proof;
             if (hasImages) data.hyva_admin_variation_media = config.media.reference;
-            if (!stage(data, matrix.length)) {
+            if (!stage(data, linked.length + matrix.length)) {
                 message(expansion ? dialog.dataset.expansionConflict : dialog.dataset.applyError);
                 return;
             }
@@ -838,20 +1123,59 @@
             dialog.close();
         }
 
+        // Edit: the variants the page shows now, with their pending changes, from the Variants table's script.
+        function readCurrent() {
+            const state = { rows: null, attributes: [] };
+            widget.dispatchEvent(new CustomEvent('hyva:admin-product:configurations-state', { detail: state }));
+            return state;
+        }
+
         open.addEventListener('click', () => {
+            let state = null;
+            if (edit) {
+                state = readCurrent();
+                if (!Array.isArray(state.rows)) {
+                    // The table holds a variant this wizard cannot account for: Magento's own wizard edits it.
+                    widget.querySelector('[data-configurations-open]')?.click();
+                    return;
+                }
+                // After an Apply the table shows its result; the variants it removed still count as removed.
+                const shown = new Set(state.rows.filter(isSaved).map(row => String(row.id)));
+                current = [
+                    ...state.rows,
+                    ...(applied ? current.filter(row => isSaved(row) && !shown.has(String(row.id))) : []),
+                ];
+                currency = current.find(row => typeof row.price_currency === 'string')?.price_currency ?? '';
+            }
             generated = applied?.rows ?? [];
             images = new Map(applied?.images);
             imagesByOption = new Map(applied?.imagesByOption);
             sharedSet = applied?.sharedSet ?? emptyImageSet;
             imageAttribute = applied?.imageAttribute ?? '';
-            if (imageGroup) imageGroup.open = Boolean(imageAttribute);
-            defaults = applied?.defaults ?? { price: productValue('price'), qty: '', weight: productValue('weight') };
+            const first = current.find(isSaved);
+            defaults = applied?.defaults ?? {
+                price: edit ? plain(first?.price) : productValue('price'),
+                qty: edit ? plain(first?.qty) : '',
+                modes: {},
+            };
             groupValues = Object.fromEntries(groupedFields.map(name => [name, { ...defaults.groups?.[name]?.values }]));
             bulkSources = restoreSources(defaults.sources);
             sourcesByOption = new Map(Object.entries(defaults.sourcesByOption ?? {}).map(
                 ([value, sources]) => [value, restoreSources(sources)]
             ));
-            const previous = new Map(applied?.selected.map(({ id, options }) => [id, options.map(option => option.value)]));
+            let previous = new Map(applied?.selected.map(({ id, options }) => [id, options.map(option => option.value)]));
+            order = applied ? applied.selected.map(({ id }) => id) : [];
+            if (edit && !applied) {
+                // The options of the current variants, in the order the page posts them, with the values they use.
+                const known = new Set(attributeChoices.map(input => input.value));
+                const ids = state.attributes.map(String).filter(id => known.has(id));
+                order = ids.length ? ids : attributeChoices.filter(input => input.hasAttribute('data-current')).map(input => input.value);
+                previous = new Map(order.map(id => {
+                    const code = dimensions.find(group => group.dataset.id === id)?.dataset.code;
+                    return [id, [...new Set(current.map(row => parseValues(row.configurable_attribute)[code])
+                        .filter(value => value != null).map(String))]];
+                }));
+            }
             for (const input of attributeChoices) input.checked = input.disabled || previous.has(input.value);
             showChosenDimensions();
             for (const group of dimensions) {
@@ -866,21 +1190,37 @@
                 filterOptions(group);
             }
             const name = productValue('name').trim();
-            const kept = retained.length === 1 ? dialog.dataset.variantOne
-                : retained.length ? dialog.dataset.variantMany.replace('%1', retained.length) : '';
+            const count = edit ? current.length : retained.length;
+            const kept = count === 1 ? dialog.dataset.variantOne : count ? dialog.dataset.variantMany.replace('%1', count) : '';
             description.textContent = name && kept
                 ? dialog.dataset.description.replace('%1', () => name).replace('%2', kept) : name || kept;
+            selected = selection();
             updateCounts();
-            for (const name of bulkFields) controls[name].value = defaults[name];
-            for (const name of groupedFields) groups[name].mode.value = '';
-            renderGroupedDefaults(defaults.groups);
+            for (const name of bulkFields) controls[name].value = defaults[name] ?? '';
+            for (const name of groupedFields) {
+                const mode = defaults.modes?.[name] ?? 'single';
+                for (const radio of groups[name].radios) radio.checked = radio.value === mode;
+                groups[name].mode.value = defaults.groups?.[name]?.code ?? '';
+            }
+            if (currencyAddon) {
+                currencyAddon.textContent = currency;
+                currencyAddon.hidden = !currency;
+                controls.price.toggleAttribute('data-addon', Boolean(currency));
+            }
+            for (const radio of imageModes) {
+                radio.checked = radio.value === (imageAttribute === sharedImageMode ? sharedImageMode : imageAttribute ? 'option' : '');
+            }
             renderInventory(defaults.sourceAttribute);
             rows.replaceChildren();
+            generatedViews = [];
             dialog.showModal();
             showStep('options');
         });
         attributesPanel.addEventListener('change', event => {
-            if (!event.target.matches('[data-generation-attribute]')) return;
+            const input = event.target.closest('[data-generation-attribute]');
+            if (!input) return;
+            order = order.filter(id => id !== input.value);
+            if (input.checked) order.push(input.value);
             showChosenDimensions();
             changedSelection();
         });
@@ -888,7 +1228,14 @@
             if (event.target.matches('[data-generation-option]')) changedSelection();
         });
         bulkPanel.addEventListener('change', event => {
-            if (event.target.matches('[data-generation-group-mode]')) renderGroupedDefaults();
+            if (event.target.matches('[data-generation-mode], [data-generation-group-mode]')) {
+                renderGroupedDefaults();
+                const panel = event.target.closest('[data-generation-group]')
+                    ?.querySelector('[data-generation-mode-panel]:not([hidden])');
+                if (event.target.matches('[data-generation-mode]')) {
+                    panel?.querySelector('input:not(:disabled), select')?.focus({ preventScroll: true });
+                }
+            }
         });
         next.addEventListener('click', () => {
             if (step === 'options') {
@@ -903,8 +1250,15 @@
             if (!checkSelection()) return;
             showStep('bulk');
         });
-        imageMode?.addEventListener('change', () => {
-            imageAttribute = imageMode.value;
+        for (const radio of imageModes) {
+            radio.addEventListener('change', () => {
+                imageAttribute = radio.value === 'option' ? imageSelect.value || selected[0]?.code || '' : radio.value;
+                renderImageOptions();
+                rowImageViews.forEach(refresh => refresh());
+            });
+        }
+        imageSelect?.addEventListener('change', () => {
+            imageAttribute = imageSelect.value;
             renderImageOptions();
             rowImageViews.forEach(refresh => refresh());
         });
@@ -931,6 +1285,7 @@
             applied = null;
             updateButton();
         });
+        widget.addEventListener('hyva:admin-product:sources-pending', updateButton);
         form.addEventListener('product:attribute-set-updated', updateButton);
         updateButton();
     }

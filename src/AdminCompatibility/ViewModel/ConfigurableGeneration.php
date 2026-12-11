@@ -63,15 +63,17 @@ class ConfigurableGeneration implements ArgumentInterface
 
         $choices = $this->choices->forAttributeSet($attributeSet);
         $expansion = null;
+        $edit = null;
         if ($choices && $expand && !$multipleSources) {
-            // Single-source sites need no source proof: the links proof and Magento's Save cover added variations.
+            // Single-source sites edit the configurations as Magento's wizard does: options and values can be added
+            // and removed. Magento's Save applies the result; the links proof checks the saved links are unchanged.
             $product = $this->locator->getProduct();
-            $expansion = $product instanceof Product && (int) $product->getAttributeSetId() === $attributeSet
-                ? $this->expansion->prepare($product, $choices) : null;
-            if (!$expansion) {
+            $edit = $product instanceof Product && (int) $product->getAttributeSetId() === $attributeSet
+                ? $this->expansion->edit($product, $choices) : null;
+            if (!$edit) {
                 return [];
             }
-            $choices = $expansion['attributes'];
+            $choices = $edit['attributes'];
         }
         $media = null;
         if ($choices && $uploadUrl && !$multipleSources) {
@@ -81,7 +83,7 @@ class ConfigurableGeneration implements ArgumentInterface
                     'url' => $uploadUrl,
                     'reference' => $this->media->reference(
                         $attributeSet,
-                        $productId ?: (int) ($expansion ? $this->locator->getProduct()->getId() : 0)
+                        $productId ?: (int) ($edit ? $this->locator->getProduct()->getId() : 0)
                     ),
                     'roles' => $roles,
                 ];
@@ -105,6 +107,7 @@ class ConfigurableGeneration implements ArgumentInterface
             'media' => $media,
             'inventory' => $sourceScope ? ['picker' => $sourcePicker, 'proof' => $sourceScope['proof']] : null,
             'expansion' => $expansion ? array_diff_key($expansion, ['attributes' => true]) : null,
+            'edit' => $edit ? ['current' => $edit['current']] : null,
             'attributes' => $expansion['attributes'] ?? $choices,
             // Magento's wizard offers "Create New Value" for attributes its attribute list allows, to staff who manage
             // attributes. A new value changes the choices the multi-source proof was issued for, so not there.

@@ -97,6 +97,13 @@
         const attributeCodes = pickerConfig ? Object.keys(pickerConfig.attributes).sort() : [];
         const variantLinks = new Map([...rows.children].map(row =>
             [row.dataset.variationId, row.querySelector('[data-variation-link]').getAttribute('href')]));
+        // Each row's variation as Magento's matrix holds it, for the native Edit configurations wizard.
+        const variationData = new WeakMap();
+        const savedMatrix = new Map(JSON.parse(widget.dataset.configurationsMatrix ?? '[]').map(row => [String(row.id), row]));
+        for (const row of rows.children) {
+            const variation = savedMatrix.get(row.dataset.variationId) ?? added.get(Number(row.dataset.variationId));
+            if (variation) variationData.set(row, variation);
+        }
         const dialogTitle = dialog.querySelector('[data-configurations-dialog-description]');
         const weight = form.elements.namedItem('product[product_has_weight]');
         const editablePrice = form.elements.namedItem('product[price]');
@@ -168,6 +175,10 @@
         function syncSourceControls() {
             if (!sourceDialog) return;
             widget.querySelector('[data-variation-source-pending]').hidden = !sourceDraft;
+            if (widget.hasAttribute('data-sources-pending') !== Boolean(sourceDraft)) {
+                widget.toggleAttribute('data-sources-pending', Boolean(sourceDraft));
+                widget.dispatchEvent(new CustomEvent('hyva:admin-product:sources-pending'));
+            }
             for (const control of [open, pickerOpen, ...rows.querySelectorAll('[data-variation-remove], [data-variation-replace]')]) {
                 if (control) control.disabled = Boolean(sourceDraft) || expansionPending;
             }
@@ -823,6 +834,23 @@
             if (!accept(data, count, expansion)) event.preventDefault();
         });
 
+        // The native Edit configurations wizard starts from what the table shows: the visible variations as Magento's
+        // matrix rows, with their pending status and price or quantity changes, and the options the page posts. A row
+        // without its matrix data leaves rows null, so the wizard hands over to Magento's.
+        widget.addEventListener('hyva:admin-product:configurations-state', ({ detail }) => {
+            const visible = [...rows.children].filter(row => !row.hidden);
+            const matrix = visible.map(row => {
+                const variation = variationData.get(row);
+                if (!variation) return null;
+                const id = row.dataset.variationId;
+                const status = statuses.get(id);
+                return { ...variation, ...valueEdits.get(id), ...(status === undefined ? {} : { status }) };
+            });
+            detail.rows = matrix.includes(null) ? null : matrix;
+            detail.attributes = [...inputs.querySelectorAll('input')].filter(input => /^attributes\[[0-9]+\]$/.test(input.name))
+                .map(input => input.value);
+        });
+
         function optionLabel(code, value) {
             const generated = widget.querySelector('[data-generation-dimension][data-code="' + CSS.escape(code)
                 + '"] [data-generation-option][value="' + CSS.escape(value) + '"]');
@@ -863,6 +891,7 @@
 
         function renderVariation(variation) {
             const row = rowTemplate.cloneNode(true);
+            variationData.set(row, variation);
             const name = variation.name ?? '';
             for (const [key, value] of Object.entries({
                 name, sku: variation.sku, qty: variation.qty ?? '—',

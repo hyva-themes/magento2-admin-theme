@@ -17,6 +17,9 @@ use Magento\InventoryApi\Api\SourceItemRepositoryInterface;
 
 class ConfigurableExpansion
 {
+    // Above this many linked variations, Edit configurations stays with Magento's own wizard.
+    public const EDIT_LIMIT = 1000;
+
     public function __construct(
         private readonly CollectionFactory $products,
         private readonly SourceItemRepositoryInterface $sourceItems,
@@ -24,7 +27,42 @@ class ConfigurableExpansion
     ) {
     }
 
-    public function prepare(Product $parent, array $choices): ?array
+    /**
+     * The choices for editing the configurations of a saved product, as Magento's wizard edits them: every option of
+     * the attribute set can be added or removed and every value chosen or un-chosen.
+     *
+     * The options in use come first, in their saved order, with their values marked 'current'; the other options
+     * follow in the order of the choices. Null when the saved variations do not match their options (Magento's own
+     * wizard handles those).
+     */
+    public function edit(Product $parent, array $choices): ?array
+    {
+        $prepared = $this->prepare($parent, $choices, self::EDIT_LIMIT);
+        if ($prepared === null) {
+            return null;
+        }
+        $labels = array_column($choices, 'label', 'id');
+        $current = [];
+        foreach ($prepared['attributes'] as $attribute) {
+            foreach ($attribute['options'] as &$option) {
+                $option['current'] = $option['locked'];
+                unset($option['locked']);
+            }
+            unset($option);
+            // Magento's wizard posts the attribute's own label, as its attribute grid shows it.
+            $attribute['label'] = (string) ($labels[$attribute['id']] ?? $attribute['label']);
+            $current[$attribute['id']] = $attribute;
+        }
+        $others = array_values(array_filter($choices, static fn (array $choice): bool => !isset($current[$choice['id']])));
+
+        return [
+            'attributes' => [...array_values($current), ...$others],
+            'current' => array_keys($current),
+            'retained' => $prepared['retained'],
+        ];
+    }
+
+    public function prepare(Product $parent, array $choices, int $limit = Configurations::VARIANT_LIMIT): ?array
     {
         $type = $parent->getTypeInstance();
         if (!$type instanceof Configurable || !$parent->getId()) {
@@ -32,7 +70,7 @@ class ConfigurableExpansion
         }
         $ids = array_map('intval', array_merge(...array_values($type->getChildrenIds((int) $parent->getId(), false))));
         sort($ids, SORT_NUMERIC);
-        if (!$ids || count($ids) >= Configurations::VARIANT_LIMIT || count(array_unique($ids)) !== count($ids)) {
+        if (!$ids || count($ids) >= $limit || count(array_unique($ids)) !== count($ids)) {
             return null;
         }
 
