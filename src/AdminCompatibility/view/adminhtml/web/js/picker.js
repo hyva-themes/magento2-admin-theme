@@ -96,8 +96,10 @@
             this.searchArea = element('div', 'shrink-0 px-5 pt-4 pb-1 in-data-[mode=popover]:border-b'
                 + ' in-data-[mode=popover]:border-line in-data-[mode=popover]:p-1.5');
             this.searchArea.append(this.search);
+            // A plain list (anchored, no search, one choice: the design system's Select listbox) has no inset: the
+            // options run edge to edge, the first and last taking the panel's corners (data-plain, see open()).
             this.list = element('div', 'grid min-h-0 grow content-start gap-px overflow-auto overscroll-contain px-4 pt-3 pb-4'
-                + ' [scrollbar-width:thin] in-data-[mode=popover]:p-1.5');
+                + ' [scrollbar-width:thin] in-data-[mode=popover]:p-1.5 in-data-[mode=popover]:in-data-plain:p-0!');
             this.list.setAttribute('role', 'listbox');
             this.list.setAttribute('aria-labelledby', this.title.id);
             this.empty = element('p', classes.help + ' p-2', labels.empty);
@@ -178,6 +180,7 @@
             this.search.hidden = !many;
             this.views.hidden = !control.select.multiple;
             this.searchArea.hidden = !many && !control.select.multiple;
+            this.dialog.toggleAttribute('data-plain', this.searchArea.hidden);
             this.searchArea.classList.toggle('grid', control.select.multiple);
             this.searchArea.classList.toggle('gap-1.5', control.select.multiple);
             this.footer.hidden = !control.select.multiple;
@@ -192,7 +195,8 @@
                     const group = element('div', 'grid gap-px');
                     group.setAttribute('role', 'group');
                     group.setAttribute('aria-label', node.label);
-                    const heading = element('div', 'px-2 pt-2 pb-1 text-caption font-medium text-muted wrap-anywhere', node.label);
+                    const heading = element('div', 'px-2 pt-2 pb-1 text-caption font-medium text-muted wrap-anywhere'
+                        + ' in-data-[mode=popover]:in-data-plain:px-3', node.label);
                     heading.setAttribute('aria-hidden', 'true');
                     group.append(heading);
                     const rows = [...node.children].filter(child => child.tagName === 'OPTION')
@@ -238,6 +242,9 @@
         addOption(option, container, groupLabel = '') {
             const button = element('button', 'group flex min-h-(--size-control) w-full cursor-pointer items-center gap-2'
                 + ' rounded-tile px-2 py-1.5 text-start font-normal wrap-anywhere text-ink focus-visible:-outline-offset-2'
+                + ' in-data-[mode=popover]:in-data-plain:rounded-none in-data-[mode=popover]:in-data-plain:px-3'
+                + ' in-data-[mode=popover]:in-data-plain:first:rounded-t-panel'
+                + ' in-data-[mode=popover]:in-data-plain:last:rounded-b-panel'
                 + ' focus-visible:bg-muted-surface enabled:hover:bg-muted-surface disabled:cursor-default'
                 + ' disabled:text-disabled aria-selected:font-medium');
             // Several of many: a checkbox in the check column (white with a hairline, the action colour when on).
