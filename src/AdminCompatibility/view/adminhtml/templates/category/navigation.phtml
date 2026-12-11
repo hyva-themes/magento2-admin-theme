@@ -20,8 +20,11 @@ use Magento\Framework\Escaper;
  */
 $icons = $viewModels->require(Icons::class);
 ?>
-<div class="sticky top-[calc(var(--ha-category-toolbar-height,7rem)+.75rem)] z-3 row-start-1 grid min-w-0 gap-2
-            @min-[64rem]/category:col-start-2 @min-[64rem]/category:pt-1" data-category-index>
+<?php // Below 64rem the picker sits on a strip of page background, so the content doesn't show between it and the header. ?>
+<div class="sticky top-(--ha-category-toolbar-height,7rem) z-3 row-start-1 -my-3 grid min-w-0 gap-2 bg-canvas py-3
+            @min-[64rem]/category:top-[calc(var(--ha-category-toolbar-height,7rem)+.75rem)] @min-[64rem]/category:col-start-2
+            @min-[64rem]/category:my-0 @min-[64rem]/category:bg-transparent @min-[64rem]/category:pt-1 @min-[64rem]/category:pb-0"
+     data-category-index>
     <details class="group/category-sections relative min-w-0" data-category-section-menu open hidden>
         <summary class="flex min-h-(--size-control) cursor-pointer list-none items-center justify-between gap-2 rounded-control
                         border border-line-strong bg-surface px-3 text-start text-small font-medium text-ink shadow-(--shadow-control)

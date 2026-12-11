@@ -34,7 +34,7 @@ $form = $presentation['form'];
 $editor = $block->getEditor();
 /** @var Header $header */
 $header = $block->getData('header');
-$facts = $header->describe($form);
+$facts = $presentation['facts'] ?? $header->describe($form);
 $isNew = !empty($form['parent']);
 $stores = $presentation['stores'] ?? [];
 $storeId = 'hyva-admin-category-store';
@@ -152,7 +152,7 @@ $hasMenu = $links || $canDelete || !empty($form['recoveryToken']);
                 </p>
             <?php endif; ?>
         </div>
-        <div class="ms-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-1.5">
+        <div class="ms-auto flex max-w-full min-w-0 items-center justify-end gap-1.5">
             <?php if ($facts['storefront']): ?>
                 <a class="<?= $escaper->escapeHtmlAttr($iconButton) ?>" href="<?= $escaper->escapeUrl($facts['storefront']) ?>"
                    target="_blank" rel="noopener" aria-label="<?= $escaper->escapeHtmlAttr(__('View on storefront')) ?>" data-admin-tooltip>
@@ -160,9 +160,9 @@ $hasMenu = $links || $canDelete || !empty($form['recoveryToken']);
                 </a>
             <?php endif; ?>
             <?php if ($options): ?>
-                <span class="inline-flex h-(--size-control) min-w-0 items-center rounded-control border border-line-strong bg-surface ps-2.5
+                <span class="inline-flex h-(--size-control) min-w-0 shrink items-center overflow-hidden rounded-control border border-line-strong bg-surface ps-2.5
                              text-[.8125rem] shadow-(--shadow-control) has-[[data-sv-trigger][aria-expanded=true]]:border-focus">
-                    <span class="text-secondary"><?= $escaper->escapeHtml(__('Scope:')) ?></span>
+                    <span class="shrink-0 text-secondary @max-[36rem]/category:sr-only"><?= $escaper->escapeHtml(__('Scope:')) ?></span>
                     <?= $block->getLayout()->createBlock(ScopeSwitcher::class)->setData([
                         'id' => $storeId . '-menu',
                         'options' => $options,

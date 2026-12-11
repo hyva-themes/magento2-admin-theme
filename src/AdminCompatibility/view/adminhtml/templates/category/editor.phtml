@@ -185,7 +185,7 @@ foreach ($form['groups'] as $group) {
                             $visible = array_filter($card['fields'], static fn (array $field): bool => $field['type'] !== 'hidden');
                             if (!$visible && $card['fields'] && !in_array($card['id'], ['image', 'description', 'in_category'], true)) {
                                 foreach ($card['fields'] as $field) {
-                                    echo $renderField($field);
+                                    echo /* @noEscape */ $renderField($field);
                                 }
                                 continue;
                             }
