@@ -327,6 +327,16 @@
         }, { passive: true });
     }
 
+    // More › Go to section lists the sections the page shows: one out of sight (Free previews while there are no
+    // files, a section of a type the product is not) is left out, one the index search hid is not.
+    document.getElementById('hyva-admin-product-more')?.addEventListener('beforetoggle', event => {
+        if (event.newState !== 'open') return;
+        for (const link of editor.querySelectorAll('[data-product-toolbar-link]')) {
+            const target = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+            link.hidden = !target || (target.hidden && !('productSearchHidden' in target.dataset));
+        }
+    });
+
     // More › Add variants (or files): the section of a type the product can still become comes into the page and
     // the index, and the page goes to it.
     editor.addEventListener('click', event => {

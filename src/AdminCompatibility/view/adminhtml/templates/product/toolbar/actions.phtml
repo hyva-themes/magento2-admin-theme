@@ -30,6 +30,7 @@ $form = $presentation['form'];
 $attributeAssignment = $presentation['attributeAssignment'] ?? null;
 $sections = (array) ($presentation['sections'] ?? []);
 $dormant = (array) ($presentation['dormant'] ?? []);
+$menuLinks = (array) ($presentation['menuLinks'] ?? []);
 $storefront = $native ? $block->getData('header')?->getStorefrontUrl() : null;
 $context = $native && !empty($presentation['hasContext']) ? $toolbar->getChildBlock('context')?->setData('toolbar', $toolbar)->toHtml() : '';
 $duplicate = null;
@@ -98,6 +99,13 @@ $actionsClass = str_replace('@max-[35rem]/header:flex-nowrap', '@max-[35rem]/hea
                 <span class="min-w-0 flex-1 truncate"><?= $escaper->escapeHtml(__('Add attribute')) ?></span>
             </button>
         <?php endif; ?>
+        <?php // Pages of their own the placement map links to instead of a section (Product reviews). ?>
+        <?php foreach ($menuLinks as $link): ?>
+            <a class="<?= $escaper->escapeHtmlAttr($item) ?>" role="menuitem" href="<?= $escaper->escapeUrl($link['url']) ?>">
+                <?= $icons->renderHtml($link['icon'], $styles->get('control.menu-icon')) ?>
+                <span class="min-w-0 flex-1 truncate"><?= $escaper->escapeHtml($link['label']) ?></span>
+            </a>
+        <?php endforeach; ?>
         <?php // Sections of another type the product can still become (variants, files): out of the page until asked for. ?>
         <?php foreach ($dormant as $offer): ?>
             <button type="button" class="<?= $escaper->escapeHtmlAttr($item) ?>" role="menuitem"

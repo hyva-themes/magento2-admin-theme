@@ -79,6 +79,20 @@ class ProductSectionsTest extends TestCase
         self::assertSame('Stock status', $stock['cards'][0]['fields'][0]['label']);
     }
 
+    public function testAListingGroupMappedToAMenuLinkLeavesThePageUnlessItPostsSomething(): void
+    {
+        $listing = ['id' => 'review', 'label' => 'Product Reviews', 'fields' => [], 'template' => 'x.phtml'];
+        $result = (new ProductSections())->arrange([$listing], 'simple');
+        self::assertSame([], $result[ProductSections::MAIN]);
+        self::assertSame('review', $result[ProductSections::LINKS][0]['id']);
+        self::assertSame('Magento_Review::reviews_all', $result[ProductSections::LINKS][0]['resource']);
+
+        $posting = $listing + ['inputCount' => 1];
+        $result = (new ProductSections())->arrange([$posting], 'simple');
+        self::assertSame([], $result[ProductSections::LINKS]);
+        self::assertSame('review', $result[ProductSections::MAIN][0]['id']);
+    }
+
     private function group(string $id, array $fields): array
     {
         return ['id' => $id, 'label' => $id, 'fields' => $fields];

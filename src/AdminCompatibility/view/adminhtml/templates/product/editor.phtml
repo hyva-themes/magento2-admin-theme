@@ -261,8 +261,21 @@ foreach ($formGroups as $index => $group) {
 }
 
 $arranged = $native ? $placement->arrange($formGroups, $type)
-    : [ProductSections::MAIN => [], ProductSections::ASIDE => []];
+    : [ProductSections::MAIN => [], ProductSections::ASIDE => [], ProductSections::LINKS => []];
 $mainSections = $arranged[ProductSections::MAIN];
+// Groups the placement map shows as a link in More (Product reviews): to their own page for this product, for those
+// allowed to open it.
+$menuLinks = [];
+foreach ((array) ($arranged[ProductSections::LINKS] ?? []) as $link) {
+    if (empty($form['id']) || ($link['resource'] !== '' && !$block->getAuthorization()->isAllowed($link['resource']))) {
+        continue;
+    }
+    $menuLinks[] = [
+        'label' => __($link['label']),
+        'url' => $block->getUrl($link['route'], [$link['idParam'] => (int) $form['id']]),
+        'icon' => $link['icon'],
+    ];
+}
 $asideSections = $arranged[ProductSections::ASIDE];
 // The Details card says which attribute set its fields come from.
 foreach ($mainSections as $sectionIndex => $section) {
@@ -594,6 +607,7 @@ $renderSection = static function (array $section, string $column) use ($styles, 
             'facts' => $facts,
             'status' => $status,
             'dormant' => array_values($dormant),
+            'menuLinks' => $menuLinks,
         ]); ?>
         <?= $block->getChildHtml('toolbar') ?>
     <?php endif; ?>

@@ -45,6 +45,20 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
  *         <item name="label" xsi:type="string">Fabric care</item>
  *     </item>
  *
+ * A group entry may instead be `['menuLink' => [...]]`: the group leaves the page for a link in the header's More menu
+ * that opens its own admin page (`label`, `route`, `idParam` naming the route parameter that takes the product ID,
+ * `resource` the ACL resource the link needs, optional `icon`). Only a group that posts nothing (a listing, no fields)
+ * goes; one with fields or inputs stays a section, so nothing a save needs leaves the form.
+ *
+ *     <item name="my-listing" xsi:type="array">
+ *         <item name="menuLink" xsi:type="array">
+ *             <item name="label" xsi:type="string">Stock movements</item>
+ *             <item name="route" xsi:type="string">vendor/movements/index</item>
+ *             <item name="idParam" xsi:type="string">product_id</item>
+ *             <item name="resource" xsi:type="string">Vendor_Module::movements</item>
+ *         </item>
+ *     </item>
+ *
  * A card with `advanced` folds behind an "Advanced" disclosure ("Show 9 fields"): settings few people change. It
  * opens by itself while one of its fields holds a value other than the default or has an error.
  */
@@ -52,6 +66,7 @@ class ProductSections implements ArgumentInterface
 {
     public const MAIN = 'main';
     public const ASIDE = 'aside';
+    public const LINKS = 'links';
 
     /** The card a section without a declared card puts everything in. */
     private const DEFAULT_CARD = 'main';
@@ -144,6 +159,9 @@ class ProductSections implements ArgumentInterface
         'bundle-items' => 'bundle',
         'grouped' => 'grouped',
         'downloadable' => 'downloads',
+        // Magento_Review's own tab, a listing of this product's reviews (design: "a link in ⋯ to the reviews list").
+        'review' => ['menuLink' => ['label' => 'Product reviews', 'route' => 'review/product/index',
+            'idParam' => 'productId', 'resource' => 'Magento_Review::reviews_all', 'icon' => 'records/message']],
     ];
 
     /**
@@ -222,7 +240,8 @@ class ProductSections implements ArgumentInterface
      *
      * @param array<int, array> $groups the product form's groups (Form::prepare())
      * @param string $type the product type
-     * @return array{main: array<int, array>, aside: array<int, array>} sections in page order, each
+     * @return array{main: array<int, array>, aside: array<int, array>, links: array<int, array>} sections in page
+     *     order, and the groups shown as a More menu link (`menuLink`, with the group's `id`), each
      *     ['id', 'label', 'join', 'cards' => [['id', 'label', 'fields' => [], 'groups' => [], 'salable' => ?]]]; a
      *     card's `groups` are the groups whose template it shows, in form order
      */
@@ -231,10 +250,15 @@ class ProductSections implements ArgumentInterface
         $definitions = $this->definitions();
         $fieldMap = array_merge(self::FIELDS, $this->fields);
         $groupMap = array_merge(self::GROUPS, $this->groups);
-        $placed = [];
+        $placed = $links = [];
         $unplacedOrder = self::UNPLACED_ORDER;
         foreach ($groups as $group) {
             $groupId = (string) ($group['id'] ?? '');
+            $link = $this->menuLink($groupMap[$groupId] ?? null, $group);
+            if ($link !== null) {
+                $links[] = $link + ['id' => $groupId];
+                continue;
+            }
             $home = $this->target($groupMap[$groupId] ?? null, $definitions);
             if ($home === null) {
                 // A section of its own, with the group's title, in form order among the other unplaced ones.
@@ -272,7 +296,7 @@ class ProductSections implements ArgumentInterface
             }
         }
 
-        $result = [self::MAIN => [], self::ASIDE => []];
+        $result = [self::MAIN => [], self::ASIDE => [], self::LINKS => $links];
         foreach ($definitions as $sectionId => $definition) {
             if (empty($placed[$sectionId]) && $this->filledBy($definition, $placed)) {
                 $placed[$sectionId] = [];
@@ -312,7 +336,8 @@ class ProductSections implements ArgumentInterface
                 'cards' => $cards,
             ];
         }
-        foreach ($result as $column => $sections) {
+        foreach ([self::MAIN, self::ASIDE] as $column) {
+            $sections = $result[$column];
             usort($sections, static fn (array $a, array $b): int => $a['sortOrder'] <=> $b['sortOrder']);
             $result[$column] = $sections;
         }
@@ -336,6 +361,31 @@ class ProductSections implements ArgumentInterface
         uasort($definitions, static fn ($a, $b): int => (int) ($a['sortOrder'] ?? 0) <=> (int) ($b['sortOrder'] ?? 0));
 
         return $definitions;
+    }
+
+    /**
+     * The More menu link a group entry asks for, when the group posts nothing; null otherwise.
+     *
+     * @param mixed $entry the group's entry in the map
+     * @param array $group the translated group
+     * @return array{label: string, route: string, idParam: string, resource: string, icon: string}|null
+     */
+    private function menuLink(mixed $entry, array $group): ?array
+    {
+        $link = is_array($entry) ? ($entry['menuLink'] ?? null) : null;
+        if (!is_array($link) || trim((string) ($link['route'] ?? '')) === '' || trim((string) ($link['label'] ?? '')) === ''
+            || !empty($group['fields']) || (int) ($group['inputCount'] ?? 0) > 0 || !empty($group['data']['preserved'])
+        ) {
+            return null;
+        }
+
+        return [
+            'label' => (string) $link['label'],
+            'route' => (string) $link['route'],
+            'idParam' => (string) ($link['idParam'] ?? 'id'),
+            'resource' => (string) ($link['resource'] ?? ''),
+            'icon' => (string) ($link['icon'] ?? 'records/square-arrow-out-up-right'),
+        ];
     }
 
     /** Whether the section named by the definition's `with` shows a group's template, which then fills it. */
