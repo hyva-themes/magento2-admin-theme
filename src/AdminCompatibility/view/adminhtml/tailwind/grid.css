@@ -279,9 +279,10 @@
 }
 
 @media (width >= 64rem) {
-    /* Carry the space between the page header and footer through Magento's layout containers. */
+    /* Carry the space between the page header and footer through Magento's layout containers. The grid's own
+       divs are left out first, so they never have to look inside themselves. */
     .ha-main-content:has([data-grid-fill]),
-    .ha-main-content div:has([data-grid-fill]),
+    .ha-main-content div:not([data-grid-fill] *):has([data-grid-fill]),
     .ha-main-content [data-grid-fill],
     .ha-main-content [data-grid-fill] > [data-grid-card] {
         display: flex;
