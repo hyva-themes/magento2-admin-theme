@@ -29,6 +29,19 @@ $id = $field['id'];
 $name = $field['name'];
 $value = $field['value'];
 $notice = $field['notice'];
+// Text with a recommended length (I-02, I-05): a counter on the hint line, "43 of 60". Search engines cut longer
+// meta text, so it is advice and never blocks saving. A field may bring its own (recommendedLength, recommendedHint).
+$recommended = [
+    'meta_title' => [60, __('Search engines show about 60 characters')],
+    'meta_description' => [160, __('About 160 characters show in search results')],
+];
+$countTo = (int) ($field['recommendedLength'] ?? $recommended[$field['scope'] ?? ''][0] ?? 0);
+if ($countTo > 0 && in_array($field['type'], ['input', 'text', 'textarea'], true) && empty($field['displayText'])
+    && !isset($field['nativeTemplate'])) {
+    $notice = (string) ($field['recommendedHint'] ?? $recommended[$field['scope'] ?? ''][1] ?? $notice);
+} else {
+    $countTo = 0;
+}
 $rules = $field['validation'];
 $url = isset($rules['validate-url']);
 $inherit = $field['inherit'] ?? null;
@@ -52,9 +65,14 @@ if (!in_array($type, ['select', 'multiselect', 'checkbox', 'textarea', 'wysiwyg'
 $describedBy = array_keys(array_filter([
     $id . '-before' => $addons['before'] !== '',
     $id . '-after' => $addons['after'] !== '',
-    $id . '-help' => $notice !== '',
+    $id . '-help' => $notice !== '' || $countTo > 0,
 ]));
 $attrs .= $describedBy ? ' aria-describedby="' . $escaper->escapeHtmlAttr(implode(' ', $describedBy)) . '"' : '';
+if ($countTo > 0) {
+    $attrs .= ' data-ui-count="' . $countTo . '"'
+        . ' data-ui-count-text="' . $escaper->escapeHtmlAttr(__('%1 of %2')) . '"'
+        . ' data-ui-count-over="' . $escaper->escapeHtmlAttr(__('%1 of %2 characters: search engines may cut the rest.')) . '"';
+}
 if (isset($field['disabledBy'])) {
     $attrs .= ' data-product-disabled-by="' . $escaper->escapeHtmlAttr($field['disabledBy']) . '"';
     if (!$field['disabled'] && $field['initiallyDisabledBy']) {
@@ -156,7 +174,8 @@ if ($redirect) {
     $field['sublabel'] = (string) __('Keeps links and search results working');
 }
 $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($field['nativeTemplate'])
-    || !empty($field['displayText']) || $redirect || ($field['scope'] === 'url_key' && $addons['before'] !== '');
+    || !empty($field['displayText']) || $redirect || ($field['scope'] === 'url_key' && $addons['before'] !== '')
+    || $countTo > 0;
 ?>
 <?php // Short fields pair up two to a row; long text, lists and custom controls take the full width.
 // A switch sits at the end of its label's row, as in the design, with any help underneath. A Yes/No select's switch
@@ -256,6 +275,10 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
                     ]) ?>
                 <?php else: ?>
                     data-config-picker<?= $switch ? ' data-config-yesno' : ($choices ? ' data-config-choices' : '') ?><?= !empty($field['chips']) ? ' data-config-chips' : '' ?>
+                    <?php if (!empty($field['toggles'])): ?>
+                        <?php // A presentation hint (FieldPresentationInterface): picker.js shows the Default choice. ?>
+                        data-picker-toggles="<?= $escaper->escapeHtmlAttr(json_encode($field['toggles'], JSON_THROW_ON_ERROR)) ?>"
+                    <?php endif; ?>
                 <?php endif; ?>
                 <?php if (!empty($field['preserveMultiselectOrder'])): ?>
                     data-ui-multiselect-order="<?= $escaper->escapeHtmlAttr(json_encode($selected, JSON_THROW_ON_ERROR)) ?>"
@@ -379,7 +402,14 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
             <span><?= $escaper->escapeHtml($configFlag['label']) ?></span>
         </label>
     <?php endif; ?>
-    <?php if ($notice !== ''): ?>
+    <?php if ($countTo > 0): ?>
+        <?php $length = mb_strlen((string) $value); ?>
+        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_COUNT) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-help') ?>">
+            <span><?= $escaper->escapeHtml($notice) ?></span>
+            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::COUNT) ?>" data-ui-count-for="<?= $escaper->escapeHtmlAttr($id) ?>"<?= $length > $countTo ? ' data-over' : '' ?>><?= $escaper->escapeHtml(__('%1 of %2', $length, $countTo)) ?></span>
+            <span class="sr-only" role="status" data-ui-count-status="<?= $escaper->escapeHtmlAttr($id) ?>"></span>
+        </p>
+    <?php elseif ($notice !== ''): ?>
         <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-help') ?>">
             <?= $escaper->escapeHtml($notice) ?>
         </p>
