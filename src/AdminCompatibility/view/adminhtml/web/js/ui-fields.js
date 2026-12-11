@@ -143,7 +143,8 @@
                 input.setAttribute('aria-describedby', [input.getAttribute('aria-describedby'), hint.id].filter(Boolean).join(' '));
             }
         }
-        start.classList.add('col-span-full');
+        // The joined field keeps the start field's column, as the design's date fields do (half a card beside
+        // another short field); a narrow card's single column still gives it the full width.
         // A class, not [hidden]: the field search and conditions set [hidden] on every field again.
         end.classList.add('hidden!');
         end.dataset.uiDateJoinedInto = start.dataset.productFieldCode || '';
