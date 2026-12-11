@@ -99,7 +99,7 @@ $tile = static function (string $value, string $icon, string $title, string $des
                     <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_LABEL) ?>" for="<?= $escaper->escapeHtmlAttr($id . '-name') ?>">
                         <?= $escaper->escapeHtml(__('Name')) ?>
                     </label>
-                    <input type="text" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-name') ?>"
+                    <input type="text" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT . ' aria-invalid:border-danger') ?>" id="<?= $escaper->escapeHtmlAttr($id . '-name') ?>"
                            autocomplete="off" required data-bundle-option-name
                            placeholder="<?= $escaper->escapeHtmlAttr(__('For example: Mattress')) ?>"
                            aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-name-hint ' . $id . '-name-error') ?>">

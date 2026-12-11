@@ -125,7 +125,8 @@
             event.preventDefault();
             const value = name.value.trim();
             nameError.hidden = Boolean(value);
-            name.toggleAttribute('aria-invalid', !value);
+            if (value) name.removeAttribute('aria-invalid');
+            else name.setAttribute('aria-invalid', 'true');
             if (!value) {
                 name.focus();
                 return;
@@ -252,7 +253,7 @@
         const footAdd = !readonly && addButton(labels.addOption, classes.addOption, () => addOption(footAdd));
         if (footAdd) foot.append(footAdd);
 
-        const empty = make('div', 'ha-empty is-compact border-t border-line');
+        const empty = make('div', 'ha-empty is-compact');
         const emptyIcon = make('span', 'ha-empty-icon');
         emptyIcon.append(icon('empty'));
         empty.append(emptyIcon, make('p', 'ha-empty-title', labels.emptyTitle), make('p', 'ha-empty-text', labels.emptyText));
@@ -800,7 +801,11 @@
                     if (select && id && shipment) {
                         select.id = id;
                         wrapper.querySelector('label')?.setAttribute('for', id);
-                        wrapper.hidden = true;
+                        // In a hidden box of its own: the page's field conditions may show the field itself again.
+                        const stash = api.make('div');
+                        stash.hidden = true;
+                        wrapper.before(stash);
+                        stash.append(wrapper);
                         shipment.dispatchEvent(new CustomEvent('hyva:admin-picker:mounted', { bubbles: true }));
                     }
                     // Other fields (or the select when its cards are missing) sit at the top of the Options card.

@@ -578,7 +578,7 @@ the posted hidden inputs (`[data-collection-payload]`) in step. The section's **
 | --- | --- | --- | --- |
 | `grouped` | `links[associated]` | `grouped.phtml` (prints the card) | `product-collection-grouped.js` (count, “Starting at” price, columns, grips, row actions) |
 | `related` | every `links[…]` list with no settings per row (related, up-sell, cross-sell, Linked Products, a module's link mode) | `related.phtml` (prints a card per list) | `product-collection-related.js` (count, Related list, Add field, Manage products past 10; Linked Products keeps the generic rows, restyled) |
-| `bundle` | `bundle_options[bundle_options]` | `bundle.phtml` | — (generic) |
+| `bundle` | `bundle_options[bundle_options]` | `bundle.phtml` (the Ship the items cards, the Options card, the Edit option dialog) | `product-collection-bundle.js` (options as cards with their items in columns, the price range, Edit option, Manage products; the generic rows when the option or item fields differ) |
 | `downloadable` | a section with `data.downloadable` | `downloadable.phtml` | `product-collection-downloadable.js` (the "downloadable product" switch) |
 | `options` | `product[options]` | `options.phtml` | — (generic) |
 | `list` | anything else (tier prices, listing pickers, unknown) | `list.phtml` | — (generic) |

@@ -109,7 +109,7 @@ $classes = [
     // The default star leads the item: filled and in the accent while the item is a default.
     'star' => ControlClasses::button('small', 'quiet', true) . ' -mx-1 text-hint hover:text-secondary'
         . ' aria-pressed:text-accent aria-pressed:hover:text-accent-strong aria-pressed:[&>svg]:fill-current',
-    'cellLabel' => 'text-small text-muted @min-[38rem]/card:sr-only',
+    'cellLabel' => ControlClasses::LABEL . ' whitespace-nowrap @min-[38rem]/card:sr-only',
     'rowField' => 'flex min-w-0 items-center gap-2 [&>.ha-input]:w-16 [&>.ha-input]:tabular-nums'
         . ' @min-[38rem]/card:justify-end',
     'rowLabel' => ControlClasses::LABEL . ' whitespace-nowrap @min-[38rem]/card:sr-only',
@@ -117,8 +117,8 @@ $classes = [
     'priceGroup' => ControlClasses::INPUT_GROUP . ' w-full max-w-36 [&_.ha-input]:min-w-0 [&_.ha-input]:tabular-nums'
         . ' @min-[38rem]/card:ms-auto',
     'priceType' => 'ha-input relative z-1 w-auto flex-none cursor-pointer rounded-e-none border border-line-strong'
-        . ' bg-subtle ps-2 pe-6 text-small text-secondary',
-    'priceInput' => 'rounded-s-none! -ms-px',
+        . ' bg-subtle ps-2 pe-5 text-small text-secondary',
+    'priceInput' => 'rounded-s-none! -ms-px px-2!',
     'none' => 'cursor-help rounded-[2px] text-hint focus-visible:outline-2 focus-visible:outline-offset-2'
         . ' focus-visible:outline-focus',
     'tip' => ProductList::TIP,
