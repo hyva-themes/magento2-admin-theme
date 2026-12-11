@@ -130,7 +130,11 @@ if ((empty($order['paymentStatus']) || !in_array($order['state'], ['new', 'proce
                             <?php if ($index > 0): ?>
                                 <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.separator')) ?>" aria-hidden="true">·</span>
                             <?php endif; ?>
-                            <span><?= $escaper->escapeHtml($fact) ?></span>
+                            <?php if ($index === 0 && !empty($order['dateIso']) && $fact === ($order['placed'] ?? null)): ?>
+                                <time datetime="<?= $escaper->escapeHtmlAttr($order['dateIso']) ?>" title="<?= $escaper->escapeHtmlAttr($order['dateTitle']) ?>"><?= $escaper->escapeHtml($fact) ?></time>
+                            <?php else: ?>
+                                <span><?= $escaper->escapeHtml($fact) ?></span>
+                            <?php endif; ?>
                         <?php endforeach; ?>
                         <?php if ($storeView !== ''): ?>
                             <?php if ($meta): ?>

@@ -37,7 +37,8 @@ class OrderOverview
         private readonly Image $images,
         private readonly OrderCollectionFactory $orders,
         private readonly TaxConfig $tax,
-        private readonly StockSalesLayout $salesLayout
+        private readonly StockSalesLayout $salesLayout,
+        private readonly OrderDate $dates
     ) {
     }
 
@@ -241,8 +242,7 @@ class OrderOverview
                         : $order->formatPriceTxt((float) $entity->getGrandTotal()),
                     'tracking' => $tracking,
                     'time' => (string) $entity->getCreatedAt(),
-                    'date' => $info->formatDate($entity->getCreatedAt(), \IntlDateFormatter::MEDIUM, true),
-                ];
+                ] + $this->dates->fields($entity->getCreatedAt());
             }
         }
 
@@ -270,8 +270,7 @@ class OrderOverview
                     $entry->getIsVisibleOnFront() ? (string) __('Visible on storefront') : '',
                 ])),
                 'time' => (string) $entry->getCreatedAt(),
-                'date' => $history->formatDate($entry->getCreatedAt(), \IntlDateFormatter::MEDIUM, true),
-            ];
+            ] + $this->dates->fields($entry->getCreatedAt());
         }
         foreach ($documents as $document) {
             $entries[] = [
@@ -285,6 +284,8 @@ class OrderOverview
                 'meta' => [],
                 'time' => $document['time'],
                 'date' => $document['date'],
+                'dateTitle' => $document['dateTitle'],
+                'dateIso' => $document['dateIso'],
             ];
         }
         $entries[] = [
@@ -296,8 +297,7 @@ class OrderOverview
             ))),
             'meta' => [],
             'time' => (string) $order->getCreatedAt(),
-            'date' => $info->formatDate($order->getCreatedAt(), \IntlDateFormatter::MEDIUM, true),
-        ];
+        ] + $this->dates->fields($order->getCreatedAt());
         // Newest first; for equal times, keep the order they were added in (notes, then documents, then placed).
         $positions = array_keys($entries);
         array_multisort(array_column($entries, 'time'), SORT_DESC, $positions, SORT_ASC, $entries);

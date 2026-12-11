@@ -27,7 +27,7 @@ $order = $block->getData('order');
                     <li class="flex flex-wrap items-center justify-between gap-2 py-1.5">
                         <a class="wrap-anywhere font-medium text-ink underline-offset-3 hover:text-accent hover:underline focus-visible:outline-2 focus-visible:outline-focus"
                            href="<?= $escaper->escapeUrl($document['url']) ?>"><?= $escaper->escapeHtml($document['label']) ?></a>
-                        <span class="text-xs text-muted"><?= $escaper->escapeHtml($document['date']) ?></span>
+                        <time class="text-xs text-muted" datetime="<?= $escaper->escapeHtmlAttr($document['dateIso']) ?>" title="<?= $escaper->escapeHtmlAttr($document['dateTitle']) ?>"><?= $escaper->escapeHtml($document['date']) ?></time>
                     </li>
                 <?php endforeach; ?>
             </ul>
@@ -53,7 +53,7 @@ $order = $block->getData('order');
                             <?php if (!empty($entry['status'])): ?>
                                 <span class="font-medium text-ink"><?= $escaper->escapeHtml($entry['status']) ?></span>
                             <?php endif; ?>
-                            <span class="text-xs text-muted"><?= $escaper->escapeHtml($entry['date']) ?></span>
+                            <time class="text-xs text-muted" datetime="<?= $escaper->escapeHtmlAttr($entry['dateIso']) ?>" title="<?= $escaper->escapeHtmlAttr($entry['dateTitle']) ?>"><?= $escaper->escapeHtml($entry['date']) ?></time>
                             <?php if (!empty($entry['editId'])): ?>
                                 <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?>"
                                         aria-label="<?= $escaper->escapeHtmlAttr(__('Edit comment')) ?>" data-admin-tooltip hidden

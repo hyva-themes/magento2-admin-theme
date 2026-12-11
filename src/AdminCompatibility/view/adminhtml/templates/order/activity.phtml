@@ -108,7 +108,7 @@ $filter = 'hyva-order-activity-' . (int) $order['id'];
                                 <?php endif; ?>
                             </p>
                             <p class="m-0 text-xs text-muted">
-                                <time><?= $escaper->escapeHtml($entry['date']) ?></time><?php foreach ($entry['meta'] as $meta): ?> · <?= $escaper->escapeHtml($meta) ?><?php endforeach; ?>
+                                <time datetime="<?= $escaper->escapeHtmlAttr($entry['dateIso']) ?>" title="<?= $escaper->escapeHtmlAttr($entry['dateTitle']) ?>"><?= $escaper->escapeHtml($entry['date']) ?></time><?php foreach ($entry['meta'] as $meta): ?> · <?= $escaper->escapeHtml($meta) ?><?php endforeach; ?>
                             </p>
                         </div>
                     </li>

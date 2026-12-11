@@ -63,7 +63,8 @@ class OrderDetails
         private readonly OrderOverview $overview,
         private readonly StockSalesLayout $salesLayout,
         private readonly StockSalesItem $salesItem,
-        private readonly FallbackDiagnostics $diagnostics
+        private readonly FallbackDiagnostics $diagnostics,
+        private readonly OrderDate $dates
     ) {
     }
 
@@ -121,12 +122,10 @@ class OrderDetails
             'number' => (string) $order->getIncrementId(),
             'status' => (string) $order->getStatusLabel(),
             'state' => (string) $order->getState(),
-            'date' => $info->formatDate($order->getCreatedAt(), \IntlDateFormatter::MEDIUM, true),
-            // The page header reads "Placed 22 Nov 2026, 14:08": the date and the time, without seconds.
-            'placed' => $info->formatDate($order->getCreatedAt(), \IntlDateFormatter::MEDIUM) . ', '
-                . $info->formatTime($order->getCreatedAt(), \IntlDateFormatter::SHORT),
+            // The page header reads "22 Nov 2026, 14:08": the date and the time, without seconds.
+            'placed' => $this->dates->fields($order->getCreatedAt())['date'],
             'actions' => $actions,
-        ];
+        ] + $this->dates->fields($order->getCreatedAt());
         if (!$includeOverview) {
             return $heading;
         }
@@ -661,7 +660,7 @@ class OrderDetails
             $history[] = [
                 'status' => (string) $entry->getStatusLabel(),
                 'note' => $this->text((string) $entry->getComment()),
-                'date' => $block->formatDate($entry->getCreatedAt(), \IntlDateFormatter::MEDIUM, true),
+                ...$this->dates->fields($entry->getCreatedAt()),
                 'notified' => $block->isCustomerNotificationNotApplicable($entry) ? null : (bool) $entry->getIsCustomerNotified(),
                 'visible' => (bool) $entry->getIsVisibleOnFront(),
             ];
@@ -685,7 +684,7 @@ class OrderDetails
             foreach ($order->{$collection}() as $entity) {
                 $documents[] = [
                     'label' => (string) __('%1 #%2', $label, $entity->getIncrementId()),
-                    'date' => $info->formatDate($entity->getCreatedAt(), \IntlDateFormatter::MEDIUM, true),
+                    ...$this->dates->fields($entity->getCreatedAt()),
                     'url' => $info->getUrl($route, [$idParam => $entity->getId()]),
                 ];
             }

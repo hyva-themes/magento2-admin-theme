@@ -78,10 +78,10 @@ $headNum = $head . ' ' . $num . ' text-end!';
                                 <a class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.name-link')) ?> w-fit"
                                    href="<?= $escaper->escapeUrl($document['url']) ?>"
                                    aria-label="<?= $escaper->escapeHtmlAttr($document['label']) ?>"><?= $escaper->escapeHtml($document['number']) ?></a>
-                                <span class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.sub')) ?> sm:hidden"><?= $escaper->escapeHtml($document['date']) ?></span>
+                                <time class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.sub')) ?> sm:hidden" datetime="<?= $escaper->escapeHtmlAttr($document['dateIso']) ?>" title="<?= $escaper->escapeHtmlAttr($document['dateTitle']) ?>"><?= $escaper->escapeHtml($document['date']) ?></time>
                             </span>
                         </th>
-                        <td class="<?= $escaper->escapeHtmlAttr($cell) ?> whitespace-nowrap text-secondary max-sm:hidden"><?= $escaper->escapeHtml($document['date']) ?></td>
+                        <td class="<?= $escaper->escapeHtmlAttr($cell) ?> whitespace-nowrap text-secondary max-sm:hidden"><time datetime="<?= $escaper->escapeHtmlAttr($document['dateIso']) ?>" title="<?= $escaper->escapeHtmlAttr($document['dateTitle']) ?>"><?= $escaper->escapeHtml($document['date']) ?></time></td>
                         <?php if ($kind === 'shipment'): ?>
                             <td class="<?= $escaper->escapeHtmlAttr($cell) ?> text-secondary">
                                 <?= $escaper->escapeHtml($document['tracking'] ? implode(', ', $document['tracking']) : '—') ?>

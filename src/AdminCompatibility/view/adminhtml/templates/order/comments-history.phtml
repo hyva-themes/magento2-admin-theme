@@ -21,8 +21,9 @@ $events = $block->getFullHistory();
                 <li class="grid gap-1.5 py-3">
                     <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                         <span class="wrap-anywhere font-medium text-ink"><?= /* @noEscape */ $block->getItemTitle($event) ?></span>
-                        <span class="text-xs text-muted">
-                            <?= $escaper->escapeHtml($block->getItemCreatedAt($event) . ' ' . $block->getItemCreatedAt($event, 'time')) ?>
+                        <span class="text-xs text-muted"
+                              title="<?= $escaper->escapeHtmlAttr($block->getItemCreatedAt($event) . ' ' . $block->getItemCreatedAt($event, 'time')) ?>">
+                            <?= $escaper->escapeHtml($block->getItemCreatedAt($event) . ', ' . $block->getItemCreatedAt($event, 'time', \IntlDateFormatter::SHORT)) ?>
                         </span>
                     </div>
                     <?php if ($comment = $block->getItemComment($event)): ?>

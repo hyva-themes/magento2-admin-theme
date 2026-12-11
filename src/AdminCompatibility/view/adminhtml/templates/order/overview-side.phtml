@@ -162,7 +162,7 @@ $iconNames = [
                     <li class="flex min-w-0 items-center gap-2.5 py-1">
                         <?= $icons->renderHtml($iconNames[$document['kind']], 'size-4 flex-none text-muted') ?>
                         <a class="<?= /* @noEscape */ $link ?> min-w-0 truncate" href="<?= $escaper->escapeUrl($document['url']) ?>"
-                           title="<?= $escaper->escapeHtmlAttr($document['date']) ?>"><?= $escaper->escapeHtml($document['label']) ?></a>
+                           title="<?= $escaper->escapeHtmlAttr($document['dateTitle']) ?>"><?= $escaper->escapeHtml($document['label']) ?></a>
                         <span class="ms-auto flex-none text-muted tabular-nums"><?= $escaper->escapeHtml($document['detail']) ?></span>
                     </li>
                 <?php endforeach; ?>
