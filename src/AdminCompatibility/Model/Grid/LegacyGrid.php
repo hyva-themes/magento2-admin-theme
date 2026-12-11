@@ -13,6 +13,7 @@ use Magento\Backend\Block\Widget\Grid;
 use Magento\Backend\Model\Session;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Data\Collection;
+use Magento\Framework\DataObject;
 use Magento\Framework\Event\ManagerInterface;
 use Magento\Framework\Interception\InterceptorInterface;
 
@@ -28,7 +29,8 @@ class LegacyGrid
         private readonly CustomerLinks $customerLinks,
         private readonly ?LegacyExports $exports = null,
         private readonly array $additionalChildren = [],
-        private readonly array $rowClickCallbacks = []
+        private readonly array $rowClickCallbacks = [],
+        private readonly array $rowDeletes = []
     ) {
     }
 
@@ -192,6 +194,10 @@ class LegacyGrid
             }
             if ($url && $url !== '#') {
                 $row['native_actions'] = ['edit' => ['href' => $url, 'label' => $rowLinkLabel]];
+                $delete = $this->rowDelete($grid, $item);
+                if ($delete !== null) {
+                    $row['native_actions']['delete'] = $delete;
+                }
                 $hasRowLinks = true;
             }
             if ($bulk) {
@@ -243,6 +249,38 @@ class LegacyGrid
             'hasPostActions' => $prepared['hasPostActions'],
             'hasConfirmedLinks' => $prepared['hasConfirmedLinks'],
             'exports' => $this->exports?->withLinks($grid, $metadata['exports'], $routeParams) ?? [],
+        ];
+    }
+
+    /**
+     * The Delete of a grid whose rows only link to their edit page, where that page's Delete posts the record's id to
+     * a delete controller (rowDeletes in di.xml, keyed by the grid's layout name): route, param (the request parameter),
+     * id (the row field), name (the row field that names it) and optionally when (row field => required value). The
+     * route also needs its ACL resource in RowActions' postResources, or the action is dropped.
+     */
+    private function rowDelete(Grid $grid, DataObject $item): ?array
+    {
+        $declared = $this->rowDeletes[(string) $grid->getNameInLayout()] ?? null;
+        $id = is_array($declared) ? $item->getData((string) $declared['id']) : null;
+        if (!is_array($declared) || !is_scalar($id) || (string) $id === '') {
+            return null;
+        }
+        foreach ((array) ($declared['when'] ?? []) as $field => $value) {
+            if ((string) $item->getData((string) $field) !== (string) $value) {
+                return null;
+            }
+        }
+        $name = $item->getData((string) ($declared['name'] ?? ''));
+        $name = is_scalar($name) ? trim((string) $name) : '';
+
+        return [
+            'href' => $grid->getUrl((string) $declared['route'], [(string) $declared['param'] => (string) $id]),
+            'label' => (string) __('Delete'),
+            'post' => true,
+            'confirm' => [
+                'title' => $name === '' ? (string) __('Delete this record?') : (string) __('Delete %1?', $name),
+                'message' => (string) __('This can’t be undone.'),
+            ],
         ];
     }
 

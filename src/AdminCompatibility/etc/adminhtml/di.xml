@@ -829,6 +829,48 @@
             <argument name="rowClickCallbacks" xsi:type="array">
                 <item name="Magento\Integration\Block\Adminhtml\Integration\Grid" xsi:type="string"/>
             </argument>
+            <!--
+                Grids whose rows only link to an edit page that has a Delete: the row's "⋯" menu offers it too (route,
+                request param, row id field, row name field). Each route also needs its ACL in RowActions' postResources.
+            -->
+            <argument name="rowDeletes" xsi:type="array">
+                <item name="promo.catalog.grid" xsi:type="array">
+                    <item name="route" xsi:type="string">catalog_rule/promo_catalog/delete</item>
+                    <item name="param" xsi:type="string">id</item>
+                    <item name="id" xsi:type="string">rule_id</item>
+                    <item name="name" xsi:type="string">name</item>
+                </item>
+                <item name="adminhtml.block.promo.quote.grid" xsi:type="array">
+                    <item name="route" xsi:type="string">sales_rule/promo_quote/delete</item>
+                    <item name="param" xsi:type="string">id</item>
+                    <item name="id" xsi:type="string">rule_id</item>
+                    <item name="name" xsi:type="string">name</item>
+                </item>
+                <item name="adminhtml.block.tax.rule.grid" xsi:type="array">
+                    <item name="route" xsi:type="string">tax/rule/delete</item>
+                    <item name="param" xsi:type="string">rule</item>
+                    <item name="id" xsi:type="string">tax_calculation_rule_id</item>
+                    <item name="name" xsi:type="string">code</item>
+                </item>
+                <item name="adminhtml.rating.grid" xsi:type="array">
+                    <item name="route" xsi:type="string">review/rating/delete</item>
+                    <item name="param" xsi:type="string">id</item>
+                    <item name="id" xsi:type="string">rating_id</item>
+                    <item name="name" xsi:type="string">rating_code</item>
+                </item>
+                <item name="adminhtml.catalog.product.set.grid" xsi:type="array">
+                    <item name="route" xsi:type="string">catalog/product_set/delete</item>
+                    <item name="param" xsi:type="string">id</item>
+                    <item name="id" xsi:type="string">attribute_set_id</item>
+                    <item name="name" xsi:type="string">attribute_set_name</item>
+                </item>
+                <item name="adminhtml.role.grid" xsi:type="array">
+                    <item name="route" xsi:type="string">adminhtml/user_role/delete</item>
+                    <item name="param" xsi:type="string">rid</item>
+                    <item name="id" xsi:type="string">role_id</item>
+                    <item name="name" xsi:type="string">role_name</item>
+                </item>
+            </argument>
         </arguments>
     </type>
     <!--
@@ -1015,6 +1057,12 @@
                 <item name="customer/group/delete" xsi:type="string">Magento_Customer::group</item>
                 <item name="search/synonyms/delete" xsi:type="string">Magento_Search::synonyms</item>
                 <item name="admin/url_rewrite/delete" xsi:type="string">Magento_UrlRewrite::urlrewrite</item>
+                <item name="catalog_rule/promo_catalog/delete" xsi:type="string">Magento_CatalogRule::promo_catalog</item>
+                <item name="sales_rule/promo_quote/delete" xsi:type="string">Magento_SalesRule::quote</item>
+                <item name="tax/rule/delete" xsi:type="string">Magento_Tax::manage_tax</item>
+                <item name="review/rating/delete" xsi:type="string">Magento_Review::ratings</item>
+                <item name="catalog/product_set/delete" xsi:type="string">Magento_Catalog::sets</item>
+                <item name="admin/user_role/delete" xsi:type="string">Magento_User::acl_roles</item>
             </argument>
             <argument name="linkResources" xsi:type="array">
                 <item name="inventory/source/edit" xsi:type="string">Magento_InventoryApi::source_edit</item>
