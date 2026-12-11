@@ -64,6 +64,12 @@
     [x-cloak] {
         display: none !important;
     }
+
+    /* Selected text takes a soft tint of the accent, in every palette and in dark mode; Magento's original pages keep
+       their own. */
+    :not(.hyva-admin-original-content, .hyva-admin-original-content *)::selection {
+        background-color: color-mix(in oklab, var(--color-accent) 24%, transparent);
+    }
 }
 
 @layer components {
