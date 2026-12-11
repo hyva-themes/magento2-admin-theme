@@ -162,45 +162,67 @@
         background-color: color-mix(in oklab, var(--color-action) 35%, var(--color-surface));
     }
 
-    @media (prefers-reduced-motion: no-preference) {
-        .ha-switch,
-        .ha-picker-track {
-            transition: background-color var(--duration-base) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+    /* Transitions only: a switch that appears (a dialog opens, a script builds a row) is already in its state. */
+    .ha-switch,
+    .ha-picker-track {
+        transition: background-color var(--duration-base) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+    }
+
+    .ha-switch::after,
+    .ha-picker-track::after {
+        transition: translate var(--duration-slow) var(--ease-spring), width var(--duration-slow) var(--ease-spring);
+    }
+
+    :root[data-switch-icons] :is(.ha-switch, .ha-picker-track)::before {
+        transition: translate var(--duration-slow) var(--ease-spring), rotate var(--duration-slow) var(--ease-spring),
+            scale var(--duration-slow) var(--ease-spring), background-color var(--duration-base) var(--ease-out);
+    }
+
+    /* Squish: the knob stretches while pressed; the glyph stays centred on it. */
+    .ha-switch:active:not(:disabled)::after,
+    .ha-picker-switch:active:not(:disabled, :has(> :disabled)) .ha-picker-track::after {
+        width: calc(var(--switch-knob) + var(--switch-squish));
+    }
+
+    .ha-switch:checked:active:not(:disabled)::after,
+    .ha-picker-switch:active:not(:disabled, :has(> :disabled)) :checked ~ .ha-picker-track::after,
+    .ha-picker-switch[aria-checked='true']:active:not(:disabled) > .ha-picker-track::after {
+        translate: calc(var(--switch-travel) - var(--switch-squish) * var(--switch-direction, 1)) 0;
+    }
+
+    :root[data-switch-icons] .ha-switch:active:not(:disabled)::before,
+    :root[data-switch-icons] .ha-picker-switch:active:not(:disabled, :has(> :disabled)) .ha-picker-track::before {
+        translate: calc(var(--switch-squish) / 2 * var(--switch-direction, 1)) 0;
+    }
+
+    :root[data-switch-icons] .ha-switch:checked:active:not(:disabled)::before,
+    :root[data-switch-icons] .ha-picker-switch:active:not(:disabled, :has(> :disabled)) :checked ~ .ha-picker-track::before,
+    :root[data-switch-icons] .ha-picker-switch[aria-checked='true']:active:not(:disabled) > .ha-picker-track::before {
+        translate: calc(var(--switch-travel) - var(--switch-squish) / 2 * var(--switch-direction, 1)) 0;
+    }
+
+    /* Reduced motion (the system setting unless Appearance says Full, or Appearance says Reduced): the switch changes at
+       once and the knob doesn't squish. */
+    @media (prefers-reduced-motion: reduce) {
+        :root:not([data-motion="full"]) :is(.ha-switch, .ha-picker-track) {
+            --switch-squish: 0px;
+            transition: none;
         }
 
-        .ha-switch::after,
-        .ha-picker-track::after {
-            transition: translate var(--duration-slow) var(--ease-spring), width var(--duration-slow) var(--ease-spring);
+        :root:not([data-motion="full"]) :is(.ha-switch, .ha-picker-track)::after,
+        :root:not([data-motion="full"]) :is(.ha-switch, .ha-picker-track)::before {
+            transition: none;
         }
+    }
 
-        :root[data-switch-icons] :is(.ha-switch, .ha-picker-track)::before {
-            transition: translate var(--duration-slow) var(--ease-spring), rotate var(--duration-slow) var(--ease-spring),
-                scale var(--duration-slow) var(--ease-spring), background-color var(--duration-base) var(--ease-out);
-            animation: ha-switch-glyph-in var(--duration-slow) var(--ease-out) backwards;
-        }
+    :root[data-motion="reduced"] :is(.ha-switch, .ha-picker-track) {
+        --switch-squish: 0px;
+        transition: none;
+    }
 
-        /* Squish: the knob stretches while pressed; the glyph stays centred on it. */
-        .ha-switch:active:not(:disabled)::after,
-        .ha-picker-switch:active:not(:disabled, :has(> :disabled)) .ha-picker-track::after {
-            width: calc(var(--switch-knob) + var(--switch-squish));
-        }
-
-        .ha-switch:checked:active:not(:disabled)::after,
-        .ha-picker-switch:active:not(:disabled, :has(> :disabled)) :checked ~ .ha-picker-track::after,
-        .ha-picker-switch[aria-checked='true']:active:not(:disabled) > .ha-picker-track::after {
-            translate: calc(var(--switch-travel) - var(--switch-squish) * var(--switch-direction, 1)) 0;
-        }
-
-        :root[data-switch-icons] .ha-switch:active:not(:disabled)::before,
-        :root[data-switch-icons] .ha-picker-switch:active:not(:disabled, :has(> :disabled)) .ha-picker-track::before {
-            translate: calc(var(--switch-squish) / 2 * var(--switch-direction, 1)) 0;
-        }
-
-        :root[data-switch-icons] .ha-switch:checked:active:not(:disabled)::before,
-        :root[data-switch-icons] .ha-picker-switch:active:not(:disabled, :has(> :disabled)) :checked ~ .ha-picker-track::before,
-        :root[data-switch-icons] .ha-picker-switch[aria-checked='true']:active:not(:disabled) > .ha-picker-track::before {
-            translate: calc(var(--switch-travel) - var(--switch-squish) / 2 * var(--switch-direction, 1)) 0;
-        }
+    :root[data-motion="reduced"] :is(.ha-switch, .ha-picker-track)::after,
+    :root[data-motion="reduced"] :is(.ha-switch, .ha-picker-track)::before {
+        transition: none;
     }
 
     :root[dir='rtl'] {
@@ -222,8 +244,4 @@
             display: none;
         }
     }
-}
-
-@keyframes ha-switch-glyph-in {
-    from { opacity: 0; }
 }
