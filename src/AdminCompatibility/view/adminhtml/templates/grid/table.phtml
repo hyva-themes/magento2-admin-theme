@@ -47,6 +47,18 @@ $extra = array_diff_key($ordered, array_fill_keys(array_filter([$primary, $photo
 $sortField = $grid['query']['sorting']['field'] ?? null;
 $ascending = ($grid['query']['sorting']['direction'] ?? null) === 'asc';
 $position = 0;
+// The first line of an HTML cell's text (cell/html.phtml), for a record named by such a column.
+$htmlLabel = static function (array $nodes) use (&$htmlLabel): string {
+    $text = '';
+    foreach ($nodes as $node) {
+        if (in_array($node['tag'] ?? '', ['br', 'p', 'div'], true) && trim($text) !== '') {
+            break;
+        }
+        $text .= isset($node['text']) ? (string) $node['text'] : $htmlLabel((array) ($node['children'] ?? []));
+    }
+
+    return trim((string) preg_replace('/\s+/u', ' ', $text));
+};
 // A row with no row delete offers the listing's bulk delete for that one record (GridRowMenu), unless the listing
 // has row deletes of its own: then a row without one is a record that cannot be deleted.
 $bulkDelete = $actions && !$rowMenu->rowsHaveDelete($grid['items'] ?? [], array_keys($actions))
@@ -181,7 +193,7 @@ foreach ($ordered as $key => $column) {
                 <?php
                 $rowId = $id . '-row-' . ++$position;
                 $primaryValue = $row[$primary] ?? '';
-                $rowLabel = is_array($primaryValue) ? ($primaryValue['label'] ?? '') : $primaryValue;
+                $rowLabel = is_array($primaryValue) ? ($primaryValue['label'] ?? $htmlLabel($primaryValue['nodes'] ?? [])) : $primaryValue;
                 $hasPhoto = $photo !== null && !empty($row[$photo . '_src']);
                 $detailIds = array_map(static fn ($key): string => $rowId . '-' . $key, array_keys($extra));
                 $rowHref = $actions ? $openHref($row) : null;

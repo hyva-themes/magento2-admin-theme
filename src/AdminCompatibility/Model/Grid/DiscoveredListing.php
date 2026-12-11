@@ -129,6 +129,12 @@ class DiscoveredListing implements SourceInterface
 
     private function primaryColumn(array $columns): string
     {
+        // The record's title or name leads, even when the module renders it as HTML (a name with a note under it).
+        foreach (['title', 'name'] as $name) {
+            if (($columns[$name]['visible'] ?? true) && in_array($columns[$name]['cell'] ?? null, ['text', 'link', 'html'], true)) {
+                return $name;
+            }
+        }
         $names = array_keys(array_filter($columns, static fn (array $column): bool =>
             ($column['visible'] ?? true) && in_array($column['cell'], ['text', 'link'], true)));
         foreach (['title', 'name', 'increment_id', 'username', 'email', 'identifier', ...$names] as $name) {
