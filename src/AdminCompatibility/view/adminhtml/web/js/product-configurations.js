@@ -846,7 +846,8 @@
             const row = rowTemplate.cloneNode(true);
             const name = variation.name ?? '';
             for (const [key, value] of Object.entries({
-                name, sku: variation.sku, price: variation.price_string ?? variation.price, qty: variation.qty ?? '—',
+                name, sku: variation.sku, qty: variation.qty ?? '—',
+                price: variation.price_string ?? formatNumber(variation.price, { minimumFractionDigits: 2 }),
                 weight: formatWeight(variation.weight),
             })) {
                 const text = row.querySelector('[data-variation-' + key + ']');

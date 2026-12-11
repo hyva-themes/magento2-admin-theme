@@ -59,6 +59,13 @@ $values = $viewModels->require(VariantValues::class);
 $columns = (array) ($data['optionColumns'] ?? []);
 $optionLabels = (array) ($data['variantLabels'] ?? []);
 $swatches = (array) ($data['swatches'] ?? []);
+if (!empty($generation['attributes'])) {
+    // Values chosen in the generator show their swatch in the table too.
+    $swatches += $viewModels->require(VariantValues::class)->getSwatches(array_merge(...array_map(
+        static fn (array $attribute): array => array_column((array) ($attribute['options'] ?? []), 'value'),
+        $generation['attributes']
+    )));
+}
 $perPage = 20;
 $cell = DataTable::CELL;
 $stateLabels = ['new' => __('New'), 'disabled' => __('Disabled')];
@@ -268,7 +275,7 @@ foreach ($columns as $code => $column) {
     }
 }
 ?>
-<div class="col-span-full grid min-w-0 divide-y divide-line" data-product-configurations data-pager-scope
+<div class="col-span-full grid min-w-0" data-product-configurations data-pager-scope
      <?= isset($generation['conversionProof']) ? 'data-configurable-conversion' : '' ?>
      <?php if ($sourceEditors): ?>
          data-variant-source-field="<?= $escaper->escapeHtmlAttr(ConfigurableSourceQuantities::FIELD) ?>"
@@ -315,7 +322,7 @@ foreach ($columns as $code => $column) {
                     <?= $escaper->escapeHtml(__('Shoppers pick a variant with the options below. Each variant is its own simple product, with its own SKU, price and stock.')) ?>
                 </p>
             </div>
-            <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_ACTIONS) ?>">
+            <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_ACTIONS) ?> max-w-full shrink">
                 <?php if ($canEditAll): ?>
                     <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'menu')) ?> gap-1.5" type="button"
                             data-variation-bulk-open aria-haspopup="dialog"
@@ -396,7 +403,7 @@ foreach ($columns as $code => $column) {
         </div>
         <?php if ($generation): ?><?= $generator->setData('generation', $generation)->toHtml() ?><?php endif; ?>
     </section>
-    <section class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD) ?>" aria-label="<?= $escaper->escapeHtmlAttr($tableLabel) ?>"
+    <section class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD) ?> border-t border-line" aria-label="<?= $escaper->escapeHtmlAttr($tableLabel) ?>"
              data-configurations-table<?= $hasRows ? '' : ' hidden' ?>>
         <div class="<?= $escaper->escapeHtmlAttr(DataTable::SCROLL) ?>">
             <table class="<?= $escaper->escapeHtmlAttr(DataTable::TABLE) ?>">

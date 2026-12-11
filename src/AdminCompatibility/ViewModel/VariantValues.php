@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\ViewModel;
 
+use Hyva\AdminCompatibility\Model\Product\ConfigurableSwatches;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Locale\ResolverInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
@@ -24,8 +25,20 @@ class VariantValues implements ArgumentInterface
 
     public function __construct(
         private readonly ResolverInterface $locale,
-        private readonly ScopeConfigInterface $config
+        private readonly ScopeConfigInterface $config,
+        private readonly ConfigurableSwatches $swatches
     ) {
+    }
+
+    /**
+     * The visual swatches of option values, by option ID.
+     *
+     * @param list<int|string> $optionIds
+     * @return array<string, array{color: string}|array{image: string}>
+     */
+    public function getSwatches(array $optionIds): array
+    {
+        return $this->swatches->forOptions(array_map('intval', array_slice($optionIds, 0, 2000)));
     }
 
     public function formatWeight(mixed $weight): string

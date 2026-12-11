@@ -295,18 +295,13 @@ class Configurations implements SectionTranslatorInterface
         $sourceLabel = $usesSourceMatrix && ($sourceQuantity->getData('config/visible') ?? true)
             && !$sourceQuantity->getData('config/componentDisabled')
             ? (string) ($sourceQuantity->getData('config/label') ?: __('Quantity per source')) : '';
-        $usedValues = [];
-        foreach ($rows as $row) {
-            $values = json_decode((string) ($row['configurable_attribute'] ?? ''), true);
-            foreach (is_array($values) ? $values : [] as $value) {
-                $usedValues[] = (int) $value;
-            }
-        }
+        // Every value of the options, so variants added later (generator, picker) show their swatch too.
+        $optionValues = array_slice(array_merge(...array_map('array_keys', array_values($variantLabels ?: [[]]))), 0, 2000);
         return [
             'rows' => $rows,
             'variantLabels' => $variantLabels,
             'optionColumns' => $this->optionColumns($storedOptions),
-            'swatches' => $this->swatches->forOptions($usedValues, (int) $product->getStoreId()),
+            'swatches' => $this->swatches->forOptions(array_map('intval', $optionValues), (int) $product->getStoreId()),
             'inputs' => $inputs,
             'sourceMatrix' => $usesSourceMatrix,
             'sourceLabel' => $sourceLabel,

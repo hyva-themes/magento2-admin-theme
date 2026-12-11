@@ -21,8 +21,14 @@
         const open = widget.querySelector('[data-generation-open]');
         const createLabel = open.textContent.trim();
         const dimensions = [...dialog.querySelectorAll('[data-generation-dimension]')];
-        const tabs = [...dialog.querySelectorAll('[data-generation-tab]')];
+        const attributeChoices = [...dialog.querySelectorAll('[data-generation-attribute]')];
+        const attributesPanel = field('attributes');
         const choices = field('choices');
+        const stepText = field('step');
+        const cancel = field('cancel');
+        const description = field('description');
+        const bulkLead = field('bulk-lead');
+        const steps = ['options', 'values', 'bulk', 'review'];
         const bulkPanel = field('bulk');
         const review = field('review');
         const next = field('next');
@@ -86,41 +92,51 @@
             open.disabled = !sameSet() || !expansion && !applied && widget.dataset.hasVariants === '1';
         }
 
-        let step = 'values';
+        let step = 'options';
 
+        // Four steps: Options, Values, Price (quantity, sources, images), Review.
         function showStep(name) {
             step = name;
+            const index = steps.indexOf(name);
+            attributesPanel.hidden = name !== 'options';
             choices.hidden = name !== 'values';
             bulkPanel.hidden = name !== 'bulk';
             review.hidden = name !== 'review';
-            next.hidden = name !== 'values';
+            next.hidden = !['options', 'values'].includes(name);
             preview.hidden = name !== 'bulk';
             apply.hidden = name !== 'review';
-            back.hidden = name === 'values';
-            clear.hidden = name !== 'values' || !applied;
-            total.hidden = name === 'review';
+            back.disabled = name === 'options' || uploading;
+            clear.hidden = name !== 'options' || !applied;
+            stepText.textContent = stepText.dataset.label.replace('%1', index + 1).replace('%2', steps.length);
             for (const label of dialog.querySelectorAll('[data-generation-step-label]')) {
-                if (label.dataset.generationStepLabel === name) label.setAttribute('aria-current', 'step');
+                const position = steps.indexOf(label.dataset.generationStepLabel);
+                if (position === index) label.setAttribute('aria-current', 'step');
                 else label.removeAttribute('aria-current');
+                label.toggleAttribute('data-done', position < index);
             }
             message();
-            for (const panel of [choices, bulkPanel, review]) panel.scrollTop = 0;
+            for (const panel of [attributesPanel, choices, bulkPanel, review]) panel.scrollTop = 0;
             if (name === 'review') field('count').focus();
             else if (name === 'bulk') {
+                bulkLead.textContent = expansion && retained.length
+                    ? dialog.dataset.bulkKept.replace('%1', retained.length) : dialog.dataset.bulkNew;
+                renderImageOptions();
                 [...bulkPanel.querySelectorAll('input, select')].find(input => !input.disabled && input.checkVisibility())?.focus();
+            } else if (name === 'values') {
+                dimensions.find(group => !group.hidden)?.querySelector('[data-generation-search]').focus();
+            } else {
+                (attributeChoices.find(input => !input.disabled) ?? dialog.querySelector('h3')).focus();
             }
-            else dialog.querySelector('h3').focus();
         }
 
-        // The attribute rail: one tab per attribute, arrow keys move between them, the panel lists its values.
-        function selectTab(tab, focus = false) {
-            for (const item of tabs) {
-                const selected = item === tab;
-                item.setAttribute('aria-selected', String(selected));
-                item.tabIndex = selected ? 0 : -1;
-                dialog.querySelector('#' + CSS.escape(item.getAttribute('aria-controls'))).hidden = !selected;
-            }
-            if (focus) tab.focus();
+        // Only the options chosen in the first step offer their values.
+        function chosenAttributes() {
+            return new Set(attributeChoices.filter(input => input.checked).map(input => input.value));
+        }
+
+        function showChosenDimensions() {
+            const chosen = chosenAttributes();
+            for (const group of dimensions) group.hidden = !chosen.has(group.dataset.id);
         }
 
         function combinations(attributes = selection()) {
@@ -131,12 +147,6 @@
             for (const group of dimensions) {
                 const options = [...group.querySelectorAll('[data-generation-option]')];
                 const checked = options.filter(input => input.checked).length;
-                const tab = tabs.find(item => item.dataset.generationTab === group.dataset.id);
-                const badge = tab?.querySelector('[data-generation-tab-count]');
-                if (badge) {
-                    badge.textContent = checked;
-                    badge.hidden = !checked;
-                }
                 group.querySelector('[data-generation-selected]').textContent = dialog.dataset.selectedLabel
                     .replace('%1', checked).replace('%2', options.length);
             }
@@ -153,9 +163,11 @@
 
         function filterOptions(group) {
             const query = group.querySelector('[data-generation-search]').value.trim().toLocaleLowerCase();
+            const chosenOnly = group.querySelector('[data-generation-show="chosen"]').getAttribute('aria-pressed') === 'true';
             let visible = 0;
             for (const input of group.querySelectorAll('[data-generation-option]')) {
-                const match = !query || input.dataset.generationOption.toLocaleLowerCase().includes(query);
+                const match = (!query || input.dataset.generationOption.toLocaleLowerCase().includes(query))
+                    && (!chosenOnly || input.checked);
                 input.closest('label').hidden = !match;
                 visible += Number(match);
             }
@@ -168,22 +180,14 @@
             renderInventory();
         }
 
-        for (const tab of tabs) {
-            tab.addEventListener('click', () => selectTab(tab));
-            tab.addEventListener('keydown', event => {
-                const index = tabs.indexOf(tab);
-                const target = {
-                    ArrowDown: tabs[index + 1] ?? tabs[0], ArrowRight: tabs[index + 1] ?? tabs[0],
-                    ArrowUp: tabs[index - 1] ?? tabs.at(-1), ArrowLeft: tabs[index - 1] ?? tabs.at(-1),
-                    Home: tabs[0], End: tabs.at(-1),
-                }[event.key];
-                if (!target) return;
-                event.preventDefault();
-                selectTab(target, true);
-            });
-        }
-
         for (const group of dimensions) {
+            const show = [...group.querySelectorAll('[data-generation-show]')];
+            for (const button of show) {
+                button.addEventListener('click', () => {
+                    for (const item of show) item.setAttribute('aria-pressed', String(item === button));
+                    filterOptions(group);
+                });
+            }
             const search = group.querySelector('[data-generation-search]');
             search.addEventListener('input', () => filterOptions(group));
             search.addEventListener('keydown', event => {
@@ -403,7 +407,8 @@
         });
 
         function selection() {
-            return dimensions.map(group => ({
+            const chosen = chosenAttributes();
+            return dimensions.filter(group => chosen.has(group.dataset.id)).map(group => ({
                 ...group.dataset,
                 options: [...group.querySelectorAll('[data-generation-option]:checked')].map(input => ({
                     value: input.value,
@@ -588,7 +593,7 @@
                 const files = [...input.files];
                 input.value = '';
                 if (uploading || !files.length) return;
-                uploading = apply.disabled = back.disabled = field('close').disabled = true;
+                uploading = apply.disabled = back.disabled = preview.disabled = field('close').disabled = true;
                 if (imageMode) imageMode.disabled = true;
                 status.textContent = dialog.dataset.uploadLabel;
                 try {
@@ -599,7 +604,7 @@
                     refresh();
                     status.textContent = dialog.dataset.uploadError;
                 } finally {
-                    uploading = apply.disabled = back.disabled = field('close').disabled = false;
+                    uploading = apply.disabled = back.disabled = preview.disabled = field('close').disabled = false;
                     if (imageMode) imageMode.disabled = false;
                 }
             });
@@ -742,6 +747,8 @@
             }
             const shared = imageAttribute === sharedImageMode;
             if (shared && (!sharedSet.files.size || (config.media.roles.includes('thumbnail') && !sharedSet.roles.thumbnail))) {
+                generated = readRows();
+                showStep('bulk');
                 message(dialog.dataset.sharedImageError);
                 imageGroup.open = true;
                 (sharedSet.files.size ? sharedPanel.querySelector('[data-generation-shared-role="thumbnail"]')
@@ -754,6 +761,8 @@
                 return !set?.files.size || (!set.roles.image && !set.roles.thumbnail);
             });
             if (missing) {
+                generated = readRows();
+                showStep('bulk');
                 message(dialog.dataset.groupImageError.replace('%1', () => missing.label));
                 imageGroup.open = true;
                 const panel = imageOptions.querySelector('[data-option="' + missing.value + '"]');
@@ -843,15 +852,24 @@
                 ([value, sources]) => [value, restoreSources(sources)]
             ));
             const previous = new Map(applied?.selected.map(({ id, options }) => [id, options.map(option => option.value)]));
+            for (const input of attributeChoices) input.checked = input.disabled || previous.has(input.value);
+            showChosenDimensions();
             for (const group of dimensions) {
                 const values = previous.get(group.dataset.id) ?? [];
                 group.querySelector('[data-generation-search]').value = '';
+                for (const button of group.querySelectorAll('[data-generation-show]')) {
+                    button.setAttribute('aria-pressed', String(button.dataset.generationShow === 'all'));
+                }
                 for (const input of group.querySelectorAll('[data-generation-option]')) {
                     input.checked = input.disabled || values.includes(input.value);
                 }
                 filterOptions(group);
             }
-            selectTab(tabs.find(tab => previous.has(tab.dataset.generationTab)) ?? tabs[0]);
+            const name = productValue('name').trim();
+            const kept = retained.length === 1 ? dialog.dataset.variantOne
+                : retained.length ? dialog.dataset.variantMany.replace('%1', retained.length) : '';
+            description.textContent = name && kept
+                ? dialog.dataset.description.replace('%1', () => name).replace('%2', kept) : name || kept;
             updateCounts();
             for (const name of bulkFields) controls[name].value = defaults[name];
             for (const name of groupedFields) groups[name].mode.value = '';
@@ -859,7 +877,12 @@
             renderInventory(defaults.sourceAttribute);
             rows.replaceChildren();
             dialog.showModal();
-            showStep('values');
+            showStep('options');
+        });
+        attributesPanel.addEventListener('change', event => {
+            if (!event.target.matches('[data-generation-attribute]')) return;
+            showChosenDimensions();
+            changedSelection();
         });
         choices.addEventListener('change', event => {
             if (event.target.matches('[data-generation-option]')) changedSelection();
@@ -868,6 +891,15 @@
             if (event.target.matches('[data-generation-group-mode]')) renderGroupedDefaults();
         });
         next.addEventListener('click', () => {
+            if (step === 'options') {
+                if (!chosenAttributes().size) {
+                    message(dialog.dataset.attributesError);
+                    attributeChoices[0]?.focus();
+                    return;
+                }
+                showStep('values');
+                return;
+            }
             if (!checkSelection()) return;
             showStep('bulk');
         });
@@ -880,13 +912,14 @@
         apply.addEventListener('click', applyVariations);
         back.addEventListener('click', () => {
             if (step === 'review') generated = readRows();
-            showStep(step === 'review' ? 'bulk' : 'values');
+            showStep(steps[Math.max(0, steps.indexOf(step) - 1)]);
         });
         clear.addEventListener('click', () => {
             if (stage({}, 0)) dialog.close();
             else message(dialog.dataset.applyError);
         });
         field('close').addEventListener('click', () => dialog.close());
+        cancel.addEventListener('click', () => { if (!uploading) dialog.close(); });
         dialog.addEventListener('cancel', event => { if (uploading) event.preventDefault(); });
         dialog.addEventListener('close', () => open.focus({ preventScroll: true }));
         dialog.addEventListener('keydown', event => {
