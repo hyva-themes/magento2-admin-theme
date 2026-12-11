@@ -31,6 +31,20 @@
         --ha-grid-row-color: var(--color-accent-subtle);
     }
 
+    /* While grid.js fetches the next page, sort or filter the table dims, but only once the wait is long enough to
+       notice, so quick responses don't flash. The refreshed grid arrives undimmed. */
+    [data-admin-grid][aria-busy="true"] [data-grid-table] {
+        opacity: 0.6;
+        cursor: progress;
+        transition: opacity var(--duration-base) var(--ease-out) var(--delay-skeleton);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        :root:not([data-motion="full"]) [data-admin-grid][aria-busy="true"] [data-grid-table] {
+            transition-duration: 0s;
+        }
+    }
+
     /* grid.js opens the row's own link when the row is clicked. */
     [data-grid-ready] [data-grid-row]:has(a[data-grid-open][href]) {
         cursor: pointer;
