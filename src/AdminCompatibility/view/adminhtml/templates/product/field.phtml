@@ -388,8 +388,11 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
         <?php if ($grouped): ?>
             <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT_GROUP) ?>">
             <?php if ($addons['before'] !== ''): ?>
-                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::ADDON_BEFORE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-before') ?>"
-                      data-input-addon><span><?= $escaper->escapeHtml($addons['before']) ?></span></span>
+                <?php // A long storefront address gives way from its start, so its last folder stays next to the key. ?>
+                <?php $fromStart = $field['scope'] === 'url_key'; ?>
+                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::ADDON_BEFORE . ($fromStart ? ' [&>span]:[direction:rtl]' : '')) ?>"
+                      id="<?= $escaper->escapeHtmlAttr($id . '-before') ?>" data-input-addon
+                      <?= $fromStart ? 'title="' . $escaper->escapeHtmlAttr($addons['before']) . '"' : '' ?>><span><?php if ($fromStart): ?><bdi dir="ltr"><?= $escaper->escapeHtml($addons['before']) ?></bdi><?php else: ?><?= $escaper->escapeHtml($addons['before']) ?><?php endif; ?></span></span>
             <?php endif; ?>
             <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT_IN_GROUP . ($asideIn === 'group' ? ' @min-[20rem]/field:[&_.ha-input]:pe-36 [&_.ha-aside]:max-w-30' : '')) ?>">
         <?php endif; ?>
