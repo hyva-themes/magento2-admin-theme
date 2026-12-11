@@ -103,4 +103,18 @@ class GridRowMenuTest extends TestCase
         ]]));
         self::assertNull($menu->bulkDelete(null));
     }
+
+    public function testRowsWithTheirOwnDeleteKeepTheBulkDeleteAwayFromTheOthers(): void
+    {
+        $menu = new GridRowMenu();
+        $rows = [
+            ['actions' => ['edit' => ['href' => '/admin/e/1', 'label' => 'Edit']]],
+            ['actions' => ['edit' => ['href' => '/admin/e/2', 'label' => 'Edit'],
+                'delete' => ['href' => '/admin/d/2', 'label' => 'Delete', 'post' => true]]],
+        ];
+
+        self::assertTrue($menu->rowsHaveDelete($rows, ['actions']));
+        self::assertFalse($menu->rowsHaveDelete([$rows[0]], ['actions']));
+        self::assertFalse($menu->rowsHaveDelete($rows, ['other']));
+    }
 }

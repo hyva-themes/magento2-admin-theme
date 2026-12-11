@@ -118,6 +118,31 @@ class GridRowMenu implements ArgumentInterface
     }
 
     /**
+     * Whether any of the rows has its own delete in one of the given action columns. A listing that offers delete
+     * per row and leaves it out for some rows (default groups, system statuses…) means those rows cannot be deleted,
+     * so the bulk delete must not be offered for them either.
+     *
+     * @param iterable<array> $rows
+     * @param list<int|string> $columns the keys of the listing's action columns
+     */
+    public function rowsHaveDelete(iterable $rows, array $columns): bool
+    {
+        foreach ($rows as $row) {
+            foreach ($columns as $column) {
+                foreach (is_array($row[$column] ?? null) ? $row[$column] : [] as $key => $action) {
+                    if (is_array($action) && !empty($action['href']) && empty($action['hidden'])
+                        && $this->hasDelete([['key' => $key, 'label' => (string) ($action['label'] ?? '')]])
+                    ) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * A row action that runs the bulk delete for one record: the bulk action's URL and fields plus this record as
      * the whole selection (never an exclusion list). It asks about this one record ("Delete Atlas Pouf?"), not with
      * the bulk action's wording for a selection, which the bulk action itself keeps.
