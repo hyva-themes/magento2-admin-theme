@@ -3943,6 +3943,8 @@
                             <item name="grouped" xsi:type="string">catalog/layers</item>
                             <item name="virtual" xsi:type="string">catalog/calendar-check</item>
                             <item name="downloadable" xsi:type="string">catalog/download</item>
+                            <!-- Adobe Commerce -->
+                            <item name="giftcard" xsi:type="string">catalog/gift</item>
                         </item>
                         <item name="visibility" xsi:type="array">
                             <item name="1" xsi:type="array">

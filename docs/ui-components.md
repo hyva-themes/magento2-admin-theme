@@ -174,7 +174,8 @@ missing icon show the text as before; sorting, filtering, column choice and expo
 </item>
 ```
 
-Products ships Type (`catalog/package`, `boxes`, `package-open`, `layers`, `calendar-check`, `download`) and
+Products ships Type (`catalog/package`, `boxes`, `package-open`, `layers`, `calendar-check`, `download`, and `gift` for
+Adobe Commerce gift cards) and
 Visibility (`catalog/eye`, `layout-grid`, `search`, `eye-off`). A module adds its own product type by adding an item
 under `type_id` with a `Vendor_Module::name` icon.
 
