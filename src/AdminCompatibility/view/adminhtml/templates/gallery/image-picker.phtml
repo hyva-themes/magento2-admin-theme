@@ -8,6 +8,7 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminCompatibility\ViewModel\SharedTemplates;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
@@ -365,8 +366,16 @@ $sortOptions = [
     </template>
     <?= /* @noEscape */ $extensionTemplates ?>
     <?php if ($details): ?>
-        <template data-media-picker-details-template>
-            <?= $details->setData('picker_dialog_id', $detailsId)->toHtml() ?>
+        <?php
+        // Pickers whose details dialogs differ only in their IDs share one copy; media-picker.js puts each picker's
+        // IDs into the clone it opens.
+        $detailsHtml = $details->setData('picker_dialog_id', $detailsId)->toHtml();
+        $detailsHtml = str_replace($detailsId, SharedTemplates::ID, $detailsHtml);
+        $detailsKey = sha1($detailsHtml);
+        ?>
+        <template data-media-picker-details-template data-details-id="<?= $escaper->escapeHtmlAttr($detailsId) ?>"
+                  data-details-key="<?= /* @noEscape */ $detailsKey ?>">
+            <?= /* @noEscape */ $viewModels->require(SharedTemplates::class)->claim('media-details-' . $detailsKey) ? $detailsHtml : '' ?>
         </template>
     <?php endif; ?>
     <?php if ($details || $delete): ?>
