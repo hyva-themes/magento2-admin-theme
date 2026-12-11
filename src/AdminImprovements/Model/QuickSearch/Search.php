@@ -18,6 +18,8 @@ use Psr\Log\LoggerInterface;
 class Search
 {
     public const PIN_LIMIT = 12;
+    /** Version of the JSON returned by the Quick Search endpoints. Keys are only ever added within a version. */
+    public const RESPONSE_VERSION = 1;
     /** A category ID the search endpoint accepts; a provider with any other category gets no tab. */
     public const CATEGORY_PATTERN = '/\A[a-z][a-z0-9_-]{0,63}\z/';
     private const ALL = 'all';
@@ -130,7 +132,7 @@ class Search
             }
         }
 
-        return ['results' => array_values($results), 'partial' => $partial];
+        return ['version' => self::RESPONSE_VERSION, 'results' => array_values($results), 'partial' => $partial];
     }
 
     public function resolvePins(array $references, ?StoreInterface $store): array
@@ -187,6 +189,7 @@ class Search
             'context' => $result->context,
             'category' => $category,
             'type' => $result->type ?? $provider->getLabel(),
+            'provider' => $code,
         ];
         $reference = $code . '|' . $result->pinId;
         if ($result->pinId !== null && preg_match(self::PIN_REFERENCE, $reference)) {

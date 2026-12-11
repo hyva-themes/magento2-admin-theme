@@ -49,17 +49,23 @@ class Index extends Action implements HttpPostActionInterface
         try {
             $store = $this->scope->resolve($request->getPostValue('store'));
         } catch (\InvalidArgumentException) {
-            return $result->setHttpResponseCode(400)->setData(['results' => [], 'partial' => false]);
+            return $this->invalid($result);
         }
         if (!is_string($query) || !mb_check_encoding($query, 'UTF-8') || mb_strlen($query, 'UTF-8') > 120
             || !is_string($category) || !preg_match(Search::CATEGORY_PATTERN, $category)
             || ($request->getParam(PaymentSection::COUNTRY) !== null && !PaymentSection::getCountryParameters($request))
         ) {
-            return $result->setHttpResponseCode(400)->setData(['results' => [], 'partial' => false]);
+            return $this->invalid($result);
         }
         // Searching only reads the session, so a result clicked meanwhile need not wait behind this request.
         $this->readOnlySession->release();
 
         return $result->setData($this->search->find(trim($query), $category, $store));
+    }
+
+    private function invalid(Json $result): Json
+    {
+        return $result->setHttpResponseCode(400)
+            ->setData(['version' => Search::RESPONSE_VERSION, 'results' => [], 'partial' => false]);
     }
 }

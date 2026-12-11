@@ -44,16 +44,24 @@ class Pins extends Action implements HttpPostActionInterface
         $request = $this->getRequest();
         $pins = $request->getPostValue('pins');
         if (!is_array($pins) || !array_is_list($pins) || count($pins) > Search::PIN_LIMIT) {
-            return $result->setHttpResponseCode(400)->setData(['results' => []]);
+            return $this->invalid($result);
         }
 
         try {
             $store = $this->scope->resolve($request->getPostValue('store'));
             // Resolving favourites only reads the session, like a search.
             $this->readOnlySession->release();
-            return $result->setData(['results' => $this->search->resolvePins($pins, $store)]);
+            return $result->setData([
+                'version' => Search::RESPONSE_VERSION,
+                'results' => $this->search->resolvePins($pins, $store),
+            ]);
         } catch (\InvalidArgumentException) {
-            return $result->setHttpResponseCode(400)->setData(['results' => []]);
+            return $this->invalid($result);
         }
+    }
+
+    private function invalid(Json $result): Json
+    {
+        return $result->setHttpResponseCode(400)->setData(['version' => Search::RESPONSE_VERSION, 'results' => []]);
     }
 }
