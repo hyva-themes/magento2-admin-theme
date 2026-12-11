@@ -3880,6 +3880,25 @@
                     <item name="quantity_columns" xsi:type="array">
                         <item name="qty" xsi:type="string">qty</item>
                     </item>
+                    <item name="icon_columns" xsi:type="array">
+                        <item name="type_id" xsi:type="array">
+                            <item name="simple" xsi:type="string">catalog/package</item>
+                            <item name="configurable" xsi:type="string">catalog/boxes</item>
+                            <item name="bundle" xsi:type="string">catalog/package-open</item>
+                            <item name="grouped" xsi:type="string">catalog/layers</item>
+                            <item name="virtual" xsi:type="string">catalog/calendar-check</item>
+                            <item name="downloadable" xsi:type="string">catalog/download</item>
+                        </item>
+                        <item name="visibility" xsi:type="array">
+                            <item name="1" xsi:type="array">
+                                <item name="icon" xsi:type="string">catalog/eye-off</item>
+                                <item name="muted" xsi:type="boolean">true</item>
+                            </item>
+                            <item name="2" xsi:type="string">catalog/layout-grid</item>
+                            <item name="3" xsi:type="string">catalog/search</item>
+                            <item name="4" xsi:type="string">catalog/eye</item>
+                        </item>
+                    </item>
                     <item name="status_tones" xsi:type="array">
                         <item name="status" xsi:type="array">
                             <item name="1" xsi:type="string">success</item>

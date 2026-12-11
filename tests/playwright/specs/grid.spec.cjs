@@ -70,3 +70,42 @@ test('Catalog > Products is native and searches, sorts, pages and opens a produc
         await page.goto(gridUrl + '?' + query, { waitUntil: 'domcontentloaded' });
     }
 });
+
+test('Catalog > Products shows each row\'s actions in one menu and the type as an icon', async ({ adminPage: page }) => {
+    await openFromMenu(page, 'catalog/product/');
+    await expectNative(page);
+    const table = page.getByRole('region', { name: 'Products', exact: true }).getByRole('table', { name: 'Products' });
+    const row = table.getByRole('row').nth(1);
+    const name = (await row.getByRole('rowheader').getByRole('link').innerText()).trim();
+
+    // The type reads as an icon whose name is the type's label.
+    await expect(row.getByRole('img', { name: /Product$/ }).first()).toBeVisible();
+
+    // One "⋯" per row opens a menu: the record's own page first, Delete (the bulk delete for this row) last.
+    await row.hover();
+    const trigger = row.getByRole('button', { name: `Actions for ${name}` });
+    await expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
+    await trigger.click();
+    const menu = page.getByRole('menu', { name: `Actions for ${name}` });
+    const items = menu.getByRole('menuitem');
+    await expect(items.first()).toHaveText('Edit');
+    await expect(items.last()).toHaveText('Delete');
+    await expect(items.first()).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(items.last()).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(items.first()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    // Delete asks first, with the bulk action's own confirmation; cancelling returns to the trigger.
+    await trigger.click();
+    await items.last().click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText(`Delete ${name}`);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+});

@@ -57,8 +57,10 @@ class ControlClasses
     // Entries in menus and lists of sections: plain until hovered, like menu items.
     public const MENU_ITEM = self::BUTTON_BASE . ' ' . self::QUIET;
     // A view's menu, opened beside its tab by a right-click, Shift+F10 or a button (grid views, dashboard views).
-    public const VIEW_MENU = 'ha-pop fixed inset-auto m-0 grid min-w-52 max-w-[calc(100vw-1rem)] gap-px rounded-panel border'
-        . ' border-line bg-surface p-1 text-ink shadow-(--shadow-overlay)';
+    // Hum Backstage Menu: 224px at least, 6px inside, radius-lg. Laid out as a grid only while open, so a closed
+    // popover keeps the browser's display: none instead of sitting invisible (and clickable) in the page.
+    public const VIEW_MENU = 'ha-pop fixed inset-auto m-0 hidden open:grid min-w-56 max-w-[calc(100vw-1rem)] gap-px'
+        . ' rounded-panel border border-line bg-surface p-1.5 text-ink shadow-(--shadow-overlay)';
     public const VIEW_MENU_ITEM = self::MENU_ITEM . ' w-full justify-start gap-2.5 px-2.5 text-start font-normal';
     public const VIEW_MENU_LABEL = 'px-2.5 pt-1.5 pb-1 text-caption font-medium text-muted truncate';
     // A destructive entry (Delete, Cancel order…): red at rest, a red tint on hover and focus; it comes last, after a
@@ -67,8 +69,8 @@ class ControlClasses
         . ' ha-button-quiet w-full justify-start gap-2.5 border-transparent bg-transparent px-2.5 text-start font-normal'
         . ' text-danger hover:bg-danger-subtle focus-visible:bg-danger-subtle'
         . ' motion-safe:transition-colors motion-safe:duration-(--duration-fast)';
-    // A full-bleed rule between groups of menu items (inside a p-1 VIEW_MENU).
-    public const VIEW_MENU_SEPARATOR = '-mx-1 my-1 h-px border-0 bg-line';
+    // A full-bleed rule between groups of menu items (inside a VIEW_MENU).
+    public const VIEW_MENU_SEPARATOR = '-mx-1.5 my-1.5 h-px border-0 bg-line';
     // A menu item's 16px leading icon: tertiary at rest, secondary while its item is hovered or focused.
     public const MENU_ICON = 'size-4 flex-none text-muted group-hover/item:text-secondary group-focus-visible/item:text-secondary';
     public const MENU_ICON_DESTRUCTIVE = 'size-4 flex-none text-current';

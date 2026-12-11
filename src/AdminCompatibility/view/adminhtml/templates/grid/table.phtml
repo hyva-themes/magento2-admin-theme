@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\ViewModel\GridRowMenu;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
@@ -38,29 +39,10 @@ $extra = array_diff_key($ordered, array_fill_keys(array_filter([$primary, $photo
 $sortField = $grid['query']['sorting']['field'] ?? null;
 $ascending = ($grid['query']['sorting']['direction'] ?? null) === 'asc';
 $position = 0;
-// Count the icon buttons in the busiest row so the actions column is only as wide as it needs to be.
-// A text action (anything but Edit or View) keeps the default width. CSP blocks inline styles, so CSS maps the count.
-$actionSlots = 0;
-foreach ($actions as $key => $column) {
-    foreach ($grid['items'] as $row) {
-        $choices = array_filter($row[$key] ?? [], static fn ($action): bool =>
-            is_array($action) && !empty($action['href']) && empty($action['hidden']));
-        $first = isset($choices['edit']) ? 'edit' : array_key_first($choices);
-        $slots = 0;
-        if ($first !== null && empty($choices[$first]['confirm'])) {
-            $text = (string) ($choices[$first]['label'] ?? __('Open'));
-            if (!in_array($text, [(string) __('Edit'), (string) __('View')], true)) {
-                $actionSlots = null;
-                break 2;
-            }
-            $slots++;
-            unset($choices[$first]);
-        }
-        $slots += ($choices ? 1 : 0) + ($inlineEdit ? 1 : 0);
-        $actionSlots = max($actionSlots, $slots);
-    }
-}
-$actionSlots = $actionSlots >= 1 && $actionSlots <= 3 ? $actionSlots : null;
+// A row with no row delete offers the listing's bulk delete for that one record (GridRowMenu).
+$bulkDelete = $actions ? $viewModels->require(GridRowMenu::class)->bulkDelete($grid['bulk'] ?? null) : null;
+// Per-column icons for option values: column => [value => icon name, or [icon, 'muted' => true]] (cell/text.phtml).
+$iconColumns = (array) ($listing->getData('icon_columns') ?? $grid['presentation']['icon_columns'] ?? []);
 // The record's own page (the pencil's Edit or View link), so the ID and primary cells can open it directly.
 $openLabels = [(string) __('Edit'), (string) __('View')];
 $openHref = static function (array $row) use ($actions, $openLabels): ?string {
@@ -87,7 +69,8 @@ foreach ($ordered as $key => $column) {
             $key === $primary => ' col-span-full min-w-0 text-start font-medium'
                 . ($hasPhoto ? ' max-lg:min-h-10 max-lg:ps-13' : ''),
             $key === $photo => ' max-lg:absolute max-lg:start-3 max-lg:top-3' . ($hasPhoto ? '' : ' max-lg:hidden'),
-            isset($actions[$key]) => ' col-span-full min-w-0',
+            // The "⋯" floats over the row's end on wide screens (grid.css), so its column takes no room.
+            isset($actions[$key]) => ' col-span-full min-w-0 lg:p-0!',
             isset($extra[$key]) => ' col-span-full min-w-0 max-lg:group-data-[grid-ready]/table:group-not-data-[grid-expanded]/row:hidden',
             default => ' min-w-0',
         });
@@ -112,16 +95,16 @@ foreach ($ordered as $key => $column) {
                     // A record number (an order's increment ID) needs room for itself and the select box, not a name's width.
                     $key === $primary => (in_array($key, $identifiers, true) || $key === 'id' || str_ends_with($key, '_id')
                         ? 'primary-identifier' : 'primary'),
-                    isset($actions[$key]) => ($inlineEdit ? 'actions-wide' : 'actions'),
+                    isset($actions[$key]) => 'actions',
                     $column['cell'] === 'image' => 'image',
+                    isset($iconColumns[$key]) => 'icon',
                     in_array($key, $identifiers, true) => 'identifier',
                     // Room for a short localised date and time ("Dec 12, 2026, 10:30 AM"), see cell/text.phtml.
                     ($column['date'] ?? null) === 'datetime' => 'datetime',
                     isset($quantities[$key]) || in_array($column['filter']['type'] ?? '', ['textRange', 'dateRange'], true) => 'compact',
                     default => 'text',
                 }; ?>
-                <col data-grid-col="<?= $escaper->escapeHtmlAttr($key) ?>" data-grid-size="<?= $escaper->escapeHtmlAttr($size) ?>"
-                    <?php if (isset($actions[$key]) && $actionSlots): ?>data-grid-actions-slots="<?= (int) $actionSlots ?>"<?php endif; ?>>
+                <col data-grid-col="<?= $escaper->escapeHtmlAttr($key) ?>" data-grid-size="<?= $escaper->escapeHtmlAttr($size) ?>">
             <?php endforeach; ?>
         </colgroup>
         <thead class="max-lg:sr-only" role="rowgroup">
@@ -135,7 +118,7 @@ foreach ($ordered as $key => $column) {
                         default => null,
                     }; ?>
                     <th scope="col" role="columnheader" id="<?= $escaper->escapeHtmlAttr($id . '-column-' . $key) ?>"
-                        class="<?= $escaper->escapeHtmlAttr($classes['heading'] ?? '') ?>"
+                        class="<?= $escaper->escapeHtmlAttr(($classes['heading'] ?? '') . (isset($actions[$key]) ? ' lg:p-0!' : '')) ?>"
                         data-grid-header="<?= $escaper->escapeHtmlAttr($key) ?>"
                         <?php if ($pinned): ?>data-grid-pin="<?= $escaper->escapeHtmlAttr($pinned) ?>"<?php endif; ?>
                         <?= $active ? 'aria-sort="' . ($ascending ? 'ascending' : 'descending') . '"' : '' ?>>
@@ -206,6 +189,8 @@ foreach ($ordered as $key => $column) {
                             $cell->setData('column', $column)->setData('row', $row)->setData('cell_id', $rowId . '-' . $key)
                                 ->setData('is_quantity', isset($quantities[$key]))
                                 ->setData('status_tones', $statuses[$key] ?? [])
+                                ->setData('value_icons', (array) ($iconColumns[$key] ?? []))
+                                ->setData('bulk_delete', $bulkDelete)
                                 ->setData('inline_edit', $inlineEdit)
                                 ->setData('row_label', $rowLabel)
                                 ->setData('row_href', $key === $primary || in_array($key, $identifiers, true)

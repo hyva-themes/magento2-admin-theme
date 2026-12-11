@@ -149,38 +149,56 @@
             width: var(--ha-grid-column-width, 7rem);
         }
 
-        /* The table counts the icon buttons in its busiest row: 1.75rem each plus .125rem gaps,
-           .75rem before and 1.125rem after. Text actions keep the fixed fallbacks. */
+        /* The row's "⋯" (grid/cell/actions.phtml) floats over the end of the row, so its sticky column takes no
+           room; behind it a fade in the row's colour lets the last column run under it. Touch screens have no hover,
+           so there the column gets room for an always visible 44px button. */
         [data-grid-size="actions"] {
-            width: 7rem;
-            --ha-grid-action-button: 1.75rem;
+            width: 0;
         }
 
-        [data-grid-size="actions-wide"] {
-            width: 8rem;
-            --ha-grid-action-button: 1.75rem;
+        [data-grid-row-actions]::before {
+            content: "";
+            position: absolute;
+            inset-block: 0;
+            inset-inline-end: -.5rem;
+            width: 4rem;
+            background: linear-gradient(to right, transparent, var(--ha-grid-row-color) 45%);
+            opacity: 0;
+            pointer-events: none;
         }
 
-        [data-grid-actions-slots="1"] {
-            width: calc(var(--ha-grid-action-button) + 1.875rem);
+        [data-grid-row-actions]:dir(rtl)::before {
+            background: linear-gradient(to left, transparent, var(--ha-grid-row-color) 45%);
         }
 
-        [data-grid-actions-slots="2"] {
-            width: calc(var(--ha-grid-action-button) * 2 + 2rem);
+        [data-grid-row]:is(:hover, :focus-within) [data-grid-row-actions]::before,
+        [data-grid-row-actions]:has([aria-expanded="true"])::before {
+            opacity: 1;
         }
 
-        [data-grid-actions-slots="3"] {
-            width: calc(var(--ha-grid-action-button) * 3 + 2.125rem);
+        [data-grid-row-actions] > [data-grid-actions-trigger] {
+            position: relative;
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            [data-grid-row-actions]::before {
+                transition: opacity var(--duration-fast) var(--ease-out);
+            }
         }
 
         @media (pointer: coarse) {
-            [data-grid-size^="actions"] {
-                --ha-grid-action-button: 2.75rem;
+            [data-grid-size="actions"] {
+                width: 3.25rem;
             }
 
-            [data-grid-size="actions-wide"]:not([data-grid-actions-slots]) {
-                width: 11rem;
+            [data-grid-row-actions]::before {
+                display: none;
             }
+        }
+
+        /* An option shown as an icon (icon_columns): room for the 30px icon and the header's label. */
+        [data-grid-size="icon"] {
+            width: var(--ha-grid-column-width, 7.5rem);
         }
 
         [data-grid-size="compact"] {
@@ -200,9 +218,16 @@
             border-inline-end-width: 1px;
         }
 
+        /* The end column holds only the row's "⋯", which has its own plate: no edge line or scroll shadow, except
+           on touch screens, where it is a real column. */
         [data-grid-pin="end"] {
             inset-inline-end: var(--ha-grid-sticky-end, 0px);
-            border-inline-start-width: 1px;
+        }
+
+        @media (pointer: coarse) {
+            [data-grid-pin="end"] {
+                border-inline-start-width: 1px;
+            }
         }
 
         /* Pinned headers sit above the other sticky headers with data-[grid-pin]:z-30 in their class list
@@ -215,8 +240,10 @@
 
         /* A soft edge on a pinned column while columns are scrolled under it, so a cut-off column reads as
            scrollable rather than clipped. grid-columns.js keeps data-grid-overflow on the viewport. */
-        [data-grid-overflow~="end"] [data-grid-pin="end"] {
-            box-shadow: -.5rem 0 .5rem -.5rem light-dark(color-mix(in srgb, var(--color-tint-ink) 18%, transparent), rgb(0 0 0 / .65));
+        @media (pointer: coarse) {
+            [data-grid-overflow~="end"] [data-grid-pin="end"] {
+                box-shadow: -.5rem 0 .5rem -.5rem light-dark(color-mix(in srgb, var(--color-tint-ink) 18%, transparent), rgb(0 0 0 / .65));
+            }
         }
 
         [data-grid-overflow~="start"] [data-grid-pin="start"] {

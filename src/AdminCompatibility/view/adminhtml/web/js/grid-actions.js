@@ -203,12 +203,14 @@
     document.addEventListener('toggle', event => {
         const menu = event.target;
         if (!menu.matches?.(menuSelector)) return;
+        const anchor = menu.previousElementSibling;
+        const trigger = anchor?.matches('[data-grid-actions-trigger]') ? anchor : null;
+        if (trigger?.hasAttribute('aria-expanded')) trigger.setAttribute('aria-expanded', String(event.newState === 'open'));
         if (event.newState === 'closed') {
             clearPosition(menu);
             return;
         }
-        const anchor = menu.previousElementSibling;
-        if (!anchor?.matches('[data-grid-actions-trigger]')) return;
+        if (!trigger) return;
         openMenu?.observer.disconnect();
         const observer = new IntersectionObserver(([entry]) => {
             if (openMenu?.observer !== observer || entry.isIntersecting) return;
@@ -219,7 +221,56 @@
         observer.observe(anchor);
         position(menu, anchor);
         menu.dataset.positioned = '';
-        menu.querySelector('a,button')?.focus({ preventScroll: true });
+        const items = menuItems(menu);
+        (menu.dataset.focusLast !== undefined ? items.at(-1) : items[0])?.focus({ preventScroll: true });
+        delete menu.dataset.focusLast;
+    }, true);
+
+    // Menus with role="menu" (the row "⋯" menu): arrow keys move and wrap, Home and End jump, a letter jumps to the
+    // next item starting with it, Tab closes the menu; Escape closes it (popover) and focus returns to the trigger.
+    function menuItems(menu) {
+        return [...menu.querySelectorAll('a,button')].filter(item => !item.hidden && item.getClientRects().length);
+    }
+
+    document.addEventListener('keydown', event => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        const trigger = event.target.closest?.('[data-grid-actions-trigger][aria-haspopup="menu"]');
+        const triggered = trigger?.nextElementSibling;
+        if (trigger && triggered?.matches(menuSelector) && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
+            event.preventDefault();
+            if (event.key === 'ArrowUp') triggered.dataset.focusLast = '';
+            if (!triggered.matches(':popover-open')) triggered.showPopover();
+            return;
+        }
+        const menu = event.target.closest?.(menuSelector + '[role="menu"]');
+        if (!menu) return;
+        const items = menuItems(menu);
+        const index = items.indexOf(event.target.closest('a,button'));
+        let next = null;
+        if (event.key === 'ArrowDown') next = items[(index + 1) % items.length];
+        else if (event.key === 'ArrowUp') next = items[(index - 1 + items.length) % items.length];
+        else if (event.key === 'Home') next = items[0];
+        else if (event.key === 'End') next = items.at(-1);
+        else if (event.key === 'Tab') {
+            event.preventDefault();
+            menu.hidePopover();
+            menu.previousElementSibling?.focus({ preventScroll: true });
+            return;
+        } else if (event.key.length === 1 && event.key.trim()) {
+            const letter = event.key.toLocaleLowerCase();
+            const order = [...items.slice(index + 1), ...items.slice(0, index + 1)];
+            next = order.find(item => item.textContent.trim().toLocaleLowerCase().startsWith(letter)) ?? null;
+        } else return;
+        event.preventDefault();
+        next?.focus({ preventScroll: true });
+    });
+
+    // The row "⋯" buttons stay visible while the grid is used from the keyboard (ControlClasses::ROW_MORE).
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Tab') event.target.closest?.('[data-admin-grid]')?.setAttribute('data-grid-keys', '');
+    }, true);
+    document.addEventListener('pointerdown', event => {
+        event.target.closest?.('[data-admin-grid][data-grid-keys]')?.removeAttribute('data-grid-keys');
     }, true);
 
     function queuePosition(event) {

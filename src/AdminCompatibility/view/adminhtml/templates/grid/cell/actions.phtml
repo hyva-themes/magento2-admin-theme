@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\ViewModel\GridRowMenu;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
@@ -15,80 +16,92 @@ use Magento\Framework\View\Element\Template;
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
 $icons = $viewModels->require(Icons::class);
+$rowMenu = $viewModels->require(GridRowMenu::class);
 $key = $block->getData('column')['key'];
 $row = $block->getData('row');
-$actions = array_filter($row[$key] ?? [], static fn (array $action): bool =>
-    !empty($action['href']) && empty($action['hidden']));
-$primary = isset($actions['edit']) ? 'edit' : array_key_first($actions);
-$action = $primary !== null && empty($actions[$primary]['confirm']) ? $actions[$primary] : null;
-if ($action) {
-    unset($actions[$primary]);
+$rowLabel = (string) $block->getData('row_label');
+// Every row action sits in one "⋯" menu: the record's own page first, then the other actions Magento or a module
+// declared, then destructive ones in red after a rule. A listing with only a bulk delete offers it for this row.
+$bulkDelete = $block->getData('bulk_delete');
+$rowDelete = $bulkDelete && isset($row['massaction_id']) && is_scalar($row['massaction_id'])
+    ? $rowMenu->deleteFromBulk($bulkDelete, $row['massaction_id'], $rowLabel) : null;
+$items = $rowMenu->items(is_array($row[$key] ?? null) ? $row[$key] : [], $rowDelete);
+$inline = $block->getChildBlock('inline_edit_button');
+$inlineHtml = $inline && $block->getData('inline_edit') ? $inline->addData([
+    'inline_edit' => $block->getData('inline_edit'), 'row' => $row, 'row_label' => $rowLabel, 'menu_item' => true,
+])->toHtml() : '';
+if (!$items && trim($inlineHtml) === '') {
+    return;
 }
 $menu = $block->getData('cell_id') . '-actions';
-$rowLabel = (string) $block->getData('row_label');
-$moreLabel = $rowLabel === '' ? __('More actions') : __('More actions for %1', $rowLabel);
-$button = ControlClasses::button('small', 'quiet', true);
-$menuItem = 'block w-full rounded-control px-2.5 py-2 text-start text-sm wrap-anywhere hover:bg-control-hover';
-$inline = $block->getChildBlock('inline_edit_button');
+$moreLabel = $rowLabel === '' ? __('Actions') : __('Actions for %1', $rowLabel);
+$item = ControlClasses::VIEW_MENU_ITEM . ' group/item';
+$danger = ControlClasses::VIEW_MENU_ITEM_DESTRUCTIVE;
+// Quick edit (the inline editor) follows the action that opens the record.
+if (trim($inlineHtml) !== '') {
+    $at = $items && !$items[0]['destructive'] ? 1 : 0;
+    array_splice($items, $at, 0, [['inline' => true, 'destructive' => false, 'action' => [], 'label' => '', 'icon' => '']]);
+}
 ?>
-<div class="flex min-w-0 items-center gap-0.5">
-    <?php if ($action): ?>
-        <?php
-        $label = $action['label'] ?? __('Open');
-        // Opening a record reads the same whether Magento calls it View or Edit, so both use the pencil.
-        $edit = in_array((string) $label, [(string) __('Edit'), (string) __('View')], true);
-        $ariaLabel = $action['ariaLabel'] ?? ($rowLabel === '' ? $label : __('%1 %2', $label, $rowLabel));
-        ?>
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', $edit)) ?>"
-           href="<?= $escaper->escapeUrl($action['href']) ?>"
-           aria-label="<?= $escaper->escapeHtmlAttr($ariaLabel) ?>"
-           <?= ($action['target'] ?? '') === '_blank' ? 'target="_blank" rel="noopener noreferrer"' : '' ?>
-           <?= $edit ? 'data-admin-tooltip' : '' ?>>
-            <?php if ($edit): ?>
-                <?= $icons->renderHtml('compatibility/pencil', 'size-4') ?>
-            <?php else: ?>
-                <?= $escaper->escapeHtml($label) ?>
+<div class="flex min-w-0 items-center lg:absolute lg:inset-y-0 lg:end-2 lg:pointer-coarse:static lg:pointer-coarse:justify-center"
+     data-grid-row-actions>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ROW_MORE) ?> max-lg:opacity-100"
+            aria-label="<?= $escaper->escapeHtmlAttr($moreLabel) ?>" aria-haspopup="menu" aria-expanded="false"
+            popovertarget="<?= $escaper->escapeHtmlAttr($menu) ?>" data-grid-actions-trigger data-admin-tooltip>
+        <?= $icons->ellipsisHtml('size-4') ?>
+    </button>
+    <div id="<?= $escaper->escapeHtmlAttr($menu) ?>" popover="auto" role="menu" data-grid-actions-menu
+         aria-label="<?= $escaper->escapeHtmlAttr($moreLabel) ?>"
+         class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU) ?> max-h-[calc(100dvh-1rem)] w-max overflow-auto">
+        <?php if ($rowLabel !== ''): ?>
+            <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU_LABEL) ?> m-0 max-w-72" aria-hidden="true">
+                <?= $escaper->escapeHtml($rowLabel) ?>
+            </p>
+        <?php endif; ?>
+        <?php foreach ($items as $index => $choice): ?>
+            <?php
+            $action = $choice['action'];
+            $destructive = $choice['destructive'];
+            $label = $choice['label'];
+            $icon = empty($choice['inline']) ? $icons->renderHtml(
+                $choice['icon'],
+                $destructive ? ControlClasses::MENU_ICON_DESTRUCTIVE : ControlClasses::MENU_ICON
+            ) : '';
+            ?>
+            <?php if ($destructive && $index > 0 && !$items[$index - 1]['destructive']): ?>
+                <hr class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU_SEPARATOR) ?>">
             <?php endif; ?>
-        </a>
-    <?php endif; ?>
-    <?php if ($inline && $block->getData('inline_edit')): ?>
-        <?= $inline->addData([
-            'inline_edit' => $block->getData('inline_edit'), 'row' => $row, 'row_label' => $rowLabel,
-        ])->toHtml() ?>
-    <?php endif; ?>
-    <?php if ($actions): ?>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>"
-                aria-label="<?= $escaper->escapeHtmlAttr($moreLabel) ?>"
-                popovertarget="<?= $escaper->escapeHtmlAttr($menu) ?>" data-grid-actions-trigger data-admin-tooltip>
-            <?= $icons->ellipsisHtml('size-4') ?>
-        </button>
-        <div id="<?= $escaper->escapeHtmlAttr($menu) ?>" popover="auto" data-grid-actions-menu
-             class="ha-pop fixed inset-auto m-0 max-h-[calc(100dvh-1rem)] w-48 max-w-[calc(100vw-1rem)]
-                    overflow-auto rounded-control border border-line bg-surface p-1 text-ink shadow-(--shadow-overlay)">
-            <?php foreach ($actions as $choice): ?>
-                <?php $label = $choice['label'] ?? __('Open'); ?>
-                <?php if (!empty($choice['confirm'])):
-                    // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento's confirmation text before passing it to JS.
-                    $title = html_entity_decode((string) $choice['confirm']['title'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
-                    // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento's confirmation text before passing it to JS.
-                    $message = html_entity_decode((string) $choice['confirm']['message'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
-                    ?>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr($menuItem . ' text-danger') ?>"
-                            <?= !empty($choice['post']) ? 'data-grid-action-post' : 'data-grid-action-get' ?>="<?= $escaper->escapeUrl($choice['href']) ?>"
-                            <?php if (!empty($choice['data'])): ?>
-                                data-grid-action-data="<?= $escaper->escapeHtmlAttr(json_encode($choice['data'], JSON_THROW_ON_ERROR)) ?>"
-                            <?php endif; ?>
-                            data-grid-action-title="<?= $escaper->escapeHtmlAttr($title) ?>"
-                            data-grid-action-message="<?= $escaper->escapeHtmlAttr($message) ?>">
-                        <?= $escaper->escapeHtml($label) ?>
-                    </button>
-                <?php else: ?>
-                    <a class="<?= $escaper->escapeHtmlAttr($menuItem) ?>" href="<?= $escaper->escapeUrl($choice['href']) ?>"
-                        <?= ($choice['target'] ?? '') === '_blank' ? 'target="_blank" rel="noopener noreferrer"' : '' ?>>
-                        <?= $escaper->escapeHtml($label) ?>
-                    </a>
-                <?php endif; ?>
-            <?php endforeach; ?>
-        </div>
-    <?php endif; ?>
+            <?php if (!empty($choice['inline'])): ?>
+                <?= /* @noEscape */ $inlineHtml ?>
+                <?php continue; ?>
+            <?php endif; ?>
+            <?php if (!empty($action['confirm'])):
+                // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento's confirmation text before passing it to JS.
+                $title = html_entity_decode((string) $action['confirm']['title'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento's confirmation text before passing it to JS.
+                $message = html_entity_decode((string) $action['confirm']['message'], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                ?>
+                <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($destructive ? $danger : $item) ?>"
+                        <?= !empty($action['post']) ? 'data-grid-action-post' : 'data-grid-action-get' ?>="<?= $escaper->escapeUrl($action['href']) ?>"
+                        <?php if (!empty($action['data'])): ?>
+                            data-grid-action-data="<?= $escaper->escapeHtmlAttr(json_encode($action['data'], JSON_THROW_ON_ERROR)) ?>"
+                        <?php endif; ?>
+                        data-grid-action-title="<?= $escaper->escapeHtmlAttr($title) ?>"
+                        data-grid-action-message="<?= $escaper->escapeHtmlAttr($message) ?>">
+                    <?= /* @noEscape */ $icon ?>
+                    <span class="min-w-0 flex-1 truncate"><?= $escaper->escapeHtml($label) ?></span>
+                </button>
+            <?php else: ?>
+                <a role="menuitem" class="<?= $escaper->escapeHtmlAttr($destructive ? $danger : $item) ?>"
+                   href="<?= $escaper->escapeUrl($action['href']) ?>"
+                    <?php if (!empty($action['ariaLabel'])): ?>
+                        aria-label="<?= $escaper->escapeHtmlAttr($action['ariaLabel']) ?>"
+                    <?php endif; ?>
+                    <?= ($action['target'] ?? '') === '_blank' ? 'target="_blank" rel="noopener noreferrer"' : '' ?>>
+                    <?= /* @noEscape */ $icon ?>
+                    <span class="min-w-0 flex-1 truncate"><?= $escaper->escapeHtml($label) ?></span>
+                </a>
+            <?php endif; ?>
+        <?php endforeach; ?>
+    </div>
 </div>

@@ -25,6 +25,19 @@ if ($values === null) {
 $label = (string) ($block->getData('row_label') ?: $id);
 $buttonId = str_replace('.', '-', $block->getNameInLayout()) . '-' . $id;
 ?>
+<?php if ($block->getData('menu_item')): ?>
+    <?php // Inside the row's "⋯" menu (grid/cell/actions.phtml): a menu item that names what it does. ?>
+    <button type="button" role="menuitem"
+            class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU_ITEM) ?> group/item"
+            id="<?= $escaper->escapeHtmlAttr($buttonId) ?>" aria-haspopup="dialog"
+            data-grid-inline-open data-grid-inline-id="<?= $escaper->escapeHtmlAttr($id) ?>"
+            data-grid-inline-label="<?= $escaper->escapeHtmlAttr($label) ?>"
+            data-grid-inline-values="<?= $escaper->escapeHtmlAttr(json_encode($values, JSON_THROW_ON_ERROR)) ?>">
+        <?= $icons->renderHtml('compatibility/sliders-horizontal', ControlClasses::MENU_ICON) ?>
+        <span class="min-w-0 flex-1 truncate"><?= $escaper->escapeHtml(__('Quick edit')) ?></span>
+    </button>
+    <?php return; ?>
+<?php endif; ?>
 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
         id="<?= $escaper->escapeHtmlAttr($buttonId) ?>"
         aria-label="<?= $escaper->escapeHtmlAttr(__('Quick edit %1', $label)) ?>" aria-haspopup="dialog"

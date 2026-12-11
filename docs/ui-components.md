@@ -99,3 +99,183 @@ a script, and what is posted stays Magento's:
 tiles), use the class constants directly: `GROUP`, `LEGEND`, `CARDS` / `CARDS_2`, `CARD` (the `<label>`), `INPUT`
 (the radio, `sr-only`), `ICON`, `TEXT`, `TITLE`, `DESC`, `MARK` with `MARK_ICON` (Icons `compatibility/check`,
 `stroke-width` 3). `ChoiceCards::options($options, $value)` returns the normalised option list the template prints.
+
+## Menu
+
+A short list of actions that opens from a button (the actions of a record, a row's "⋯", a card's overflow). Classes
+in `Hyva\AdminShell\Ui\ControlClasses`:
+
+| Constant | Use |
+| --- | --- |
+| `VIEW_MENU` | the menu surface (`popover`): at least 224px, 6px inside, laid out only while open |
+| `VIEW_MENU_LABEL` | an optional first line naming the record ("Order #D1047"), `aria-hidden` when it repeats the menu's label |
+| `VIEW_MENU_ITEM` | an item; add `group/item` so its icon follows the hover |
+| `MENU_ICON` | the item's 16px leading icon (every item in the menu has one, or none has) |
+| `VIEW_MENU_SEPARATOR` | an `<hr>` before the destructive group |
+| `VIEW_MENU_ITEM_DESTRUCTIVE` | Delete, Cancel…: red, last, after the separator; its icon takes `MENU_ICON_DESTRUCTIVE` |
+| `ROW_MORE` | the row "⋯" trigger: a 30px icon button on a white plate, shown while its row (`group/row`) is hovered or has focus, while its menu is open (`aria-expanded`), while the grid is used from the keyboard (`data-grid-keys` on an ancestor) and always on touch screens |
+
+Put the menu right after its trigger and load `Hyva_AdminCompatibility::js/grid-actions.js`, which positions it,
+keeps `aria-expanded` in step and, for `role="menu"`, gives it the keyboard: arrow keys move and wrap, Home and End
+jump, a letter jumps to the next item starting with it, Tab and Escape close it and focus returns to the trigger.
+Items that open the shared confirmation dialog are buttons with `data-grid-action-post` or `data-grid-action-get`,
+`data-grid-action-title` and `data-grid-action-message` (see `grid/cell/actions.phtml`).
+
+```php
+<button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ROW_MORE) ?>" aria-haspopup="menu"
+        aria-expanded="false" aria-label="<?= $escaper->escapeHtmlAttr(__('Actions for %1', $name)) ?>"
+        popovertarget="record-7-actions" data-grid-actions-trigger data-admin-tooltip>
+    <?= $icons->ellipsisHtml('size-4') ?>
+</button>
+<div id="record-7-actions" popover="auto" role="menu" data-grid-actions-menu
+     aria-label="<?= $escaper->escapeHtmlAttr(__('Actions for %1', $name)) ?>"
+     class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU) ?>">
+    <a role="menuitem" class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU_ITEM) ?> group/item" href="…">
+        <?= $icons->renderHtml('compatibility/pencil', ControlClasses::MENU_ICON) ?> <?= $escaper->escapeHtml(__('Edit')) ?>
+    </a>
+    <hr class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU_SEPARATOR) ?>">
+    <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU_ITEM_DESTRUCTIVE) ?>" …>
+        <?= $icons->renderHtml('menu/trash-2', ControlClasses::MENU_ICON_DESTRUCTIVE) ?> <?= $escaper->escapeHtml(__('Delete')) ?>
+    </button>
+</div>
+```
+
+### Grid row actions
+
+Every row of the shared grid has one "⋯" menu (`grid/cell/actions.phtml`, ordered by
+`Hyva\AdminCompatibility\ViewModel\GridRowMenu`): the action that opens the record first, then every other row action
+Magento or a module declares, in their order (Quick edit follows the first), then destructive actions (delete, remove,
+cancel, void…) in red after a rule. Icons come from each action's key and label. When a listing has no row delete
+but a plain bulk delete, the menu offers Delete for the row: it posts the bulk action's own URL, fields and
+confirmation with this record as the whole selection, so the ACL stays Magento's. Clicking the row still opens it.
+
+## Grid icon columns
+
+A listing can show a select column's options as icons, with the option's label as the tooltip and accessible name.
+Declare `icon_columns` with the listing's other presentation options (`DiscoveredListing` `presentation`, or the
+`hyva.admin.grid` block's arguments in a `hyva_<handle>.xml` layout): column → option value → icon name, or an array
+with `icon` and `muted` (hint colour, for "off" values). An option without a mapping, a multi-value cell and a
+missing icon show the text as before; sorting, filtering, column choice and export are unaffected.
+
+```xml
+<item name="product_listing" xsi:type="array">
+    <item name="icon_columns" xsi:type="array">
+        <item name="type_id" xsi:type="array">
+            <item name="simple" xsi:type="string">catalog/package</item>
+            <item name="configurable" xsi:type="string">catalog/boxes</item>
+        </item>
+        <item name="visibility" xsi:type="array">
+            <item name="1" xsi:type="array">
+                <item name="icon" xsi:type="string">catalog/eye-off</item>
+                <item name="muted" xsi:type="boolean">true</item>
+            </item>
+        </item>
+    </item>
+</item>
+```
+
+Products ships Type (`catalog/package`, `boxes`, `package-open`, `layers`, `calendar-check`, `download`) and
+Visibility (`catalog/eye`, `layout-grid`, `search`, `eye-off`). A module adds its own product type by adding an item
+under `type_id` with a `Vendor_Module::name` icon.
+
+## Data table in a card
+
+`Hyva\AdminCompatibility\Ui\DataTable` – a table that fills a section card edge to edge (variants, bundle items,
+linked products…): `SCROLL` (sideways scroll on narrow screens), `TABLE`, `HEAD_CELL`, `ROW` (hover tint, `group/row`
+for `ControlClasses::ROW_MORE`, a row with `data-off` is toned down), `CELL`, `NUM` (right-aligned tabular numbers),
+an identity cell (`IDENTITY`, `THUMB` 48px, `NAME_LINK` – the name as a quiet link to the record – or `NAME`, and `SUB`
+for the SKU line), `MORE_CELL` for the row "⋯" menu and `BADGE` / `BADGE_INFO` for "Disabled" / "New" on the SKU line.
+Give rows `data-off-page:hidden` when the table is paged.
+
+Footer: `templates/ui/table-pager.phtml` with `js/ui-table-pager.js` (load it in the page's layout head). It pages
+rows that are all on the page: put `data-pager-scope` on a common ancestor and `data-pager-rows` on the `<tbody>`;
+rows with `hidden` are not counted, rows on other pages get `data-off-page`. Rows added or hidden later are picked up
+on their own; the page-size select is never posted and never marks the form as changed.
+
+```php
+<?= $block->getLayout()->createBlock(Template::class)->setTemplate('Hyva_AdminCompatibility::ui/table-pager.phtml')
+    ->setData('pager', ['one' => __('1 variant'), 'many' => __('%1 variants'), 'size' => 20,
+        'sizes' => [20, 30, 50, 100], 'label' => $tableLabel, 'count' => $count])->toHtml() ?>
+```
+
+## Value pill
+
+`Hyva\AdminCompatibility\Ui\ValuePill` – an attribute value as a quiet outlined pill (`PILL`), with a 12px swatch
+(`SWATCH`) when it has one: an `<svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="6" fill="#hex"/></svg>` for a colour
+(no inline style needed) or an `<img>` for an image swatch. `OPTION`, `NAME` and `PILLS` lay out an option's name
+followed by its values. `Model\Product\ConfigurableSwatches::forOptions()` returns Magento's visual swatches by
+option ID (none when the attribute has no visual swatches). Used by the variants section
+(`product/widgets/configurations.phtml`).
+
+## Product collections: add or restyle a kind
+
+Custom options, related products / up-sells / cross-sells, grouped products, bundle items, downloadable files, tier
+prices and module link lists (Linked Products) all render through one pipeline: a section translator returns
+`CollectionTranslator::section()` (template `Hyva_AdminCompatibility::product/collection.phtml`, never rename it:
+drafts and rejected-save recovery key on it), and `product-collections.js` draws the rows from the JSON spec and keeps
+the posted hidden inputs (`[data-collection-payload]`) in step. The section's **kind** picks its presentation:
+
+| Kind | Collections | Partial (`templates/product/collection/`) | Script |
+| --- | --- | --- | --- |
+| `grouped` | `links[associated]` | `grouped.phtml` | `product-collection-grouped.js` |
+| `related` | every `links[…]` list with no settings per row (related, up-sell, cross-sell, Linked Products, a module's link mode) | `related.phtml` | `product-collection-related.js` |
+| `bundle` | `bundle_options[bundle_options]` | `bundle.phtml` | — (generic) |
+| `downloadable` | a section with `data.downloadable` | `downloadable.phtml` | `product-collection-downloadable.js` (the "downloadable product" switch) |
+| `options` | `product[options]` | `options.phtml` | — (generic) |
+| `list` | anything else (tier prices, listing pickers, unknown) | `list.phtml` | — (generic) |
+
+`Hyva\AdminCompatibility\ViewModel\ProductCollectionKinds` resolves the kind (`kind($data)`; a translator may set
+`data.kind` itself) and its template. Add a kind, or restyle one from a child theme or module, with its `templates`
+argument in `di.xml` (kind => template).
+
+**The partial** is rendered inside the collection's root (`[data-product-collection][data-collection-kind]`) with the
+block data `section` and `kind`. It may print:
+
+- `<template data-collection-kind-config data-classes="{…}" data-labels="{…}"></template>`: JSON merged over the
+  shared class strings and labels in `collection.phtml`. Restyling the generic rendering needs nothing more.
+- `<template data-collection-icon="name">` icons the script clones with `api.icon('name')`.
+- its script, once per page: `<?php if ($kinds->claim('script:<kind>')): ?><script defer src="…"></script><?php endif; ?>`
+  (see `downloadable.phtml`). `product-collections.js` starts on `DOMContentLoaded`, so a deferred script printed
+  in the page is registered in time; no layout change is needed.
+
+**The script** registers the kind:
+
+```js
+(window.hyvaAdminProductCollectionKinds ??= {}).bundle = {
+    // Optional, once per section, before the lists: build around them. Every key is optional.
+    setup(api) {
+        return {
+            container,            // where the section's fields and lists go (default api.target)
+            payload(append) {},   // append(name, value): extra posted inputs, after the markers
+            posts: () => true,    // false: the section's fields and rows are not posted
+            ready() {},           // after the lists are drawn, before the first sync
+        };
+    },
+    // Optional, for every list, top level and nested (a bundle option's selections): return an element to draw it
+    // yourself, or undefined for the generic list (api.genericList(collection, rows, readonly, parent)).
+    list(api, collection, rows, { readonly, parent }) {},
+};
+```
+
+The `api` holds what the generic rendering uses: `root`, `form`, `config` (the spec), `classes`, `labels`, `target`;
+`make(tag, className, text)`, `button(text, className, onClick)`, `icon(name)`, `read`/`write(object, 'a.b', value)`,
+`string(value)`, `array(value)`; `control(field, value, update, missing, inline)` (one field's input, returns
+`{ wrapper, input }`), `thumbnail(url)`, `sourceReadout(items, label)`; `changed()` (after you change `rows`: syncs
+the payload and tells the page), `sync()` (payload only), `announce(message)` (the section's alert);
+`orderRows(collection, rows)` (renumbers `orderKey` from `orderStart`), `deleteRow(collection, row, rows, index)`;
+`openPicker(collection, rows, afterAdd, opener)` (the collection's product picker); `reorderer({ cards, rows,
+collection, status, help })` (drag and keyboard reordering of rows that are the direct children of `cards`, each
+`[data-collection-product]` in the order of `rows`; returns `handle(card, row, name)` for a row's grab handle and
+`reset()` before you redraw); `list(...)`/`genericList(...)`; `pickers(element, 'mounted' | 'unmounting')` (tell
+picker.js about selects you add or remove); `nextId(name)`.
+
+Rules for a kind:
+
+- Change `rows` (the collection's own array, `collection.rows`) and call `changed()`; never write hidden inputs
+  yourself. What is posted for a row is decided by `rowData()` (`postFields`, or for link rows `id`, the order key and
+  the row's `fields`), so extra keys on a row (a URL, a stock flag) are never posted.
+- Keep input names, values and `inputCount` as the translator made them; compare a save's POST before and after
+  (intercept it, do not save sample products).
+- Print cards, not a section heading: the page shell prints the section frame and title
+  (`Hyva\AdminCompatibility\Ui\SectionFrame`, above).
+- Unknown collections keep the generic rendering; a kind script that is missing must leave the section working.

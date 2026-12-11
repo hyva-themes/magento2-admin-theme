@@ -200,7 +200,10 @@
                 .map(row => row.closest('[data-grid-row]').querySelector('[data-grid-inline-open]')).filter(Boolean) : [opener];
             if (!buttons.length) return;
             if (menu) menu.open = false;
-            openEditor(grid, dialog, menu?.querySelector('summary') ?? opener, buttons, batch);
+            // Quick edit in a row's "⋯" menu: close the menu and give focus back to its trigger afterwards.
+            const rowMenu = opener.closest('[data-grid-actions-menu]');
+            if (rowMenu?.matches(':popover-open')) rowMenu.hidePopover();
+            openEditor(grid, dialog, menu?.querySelector('summary') ?? rowMenu?.previousElementSibling ?? opener, buttons, batch);
             return;
         }
 
