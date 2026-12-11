@@ -27,6 +27,10 @@ class IconsTest extends TestCase
             . '<path d="M5 12h14"/></svg>',
         'Hyva_AdminFoundation::svg/fade.svg' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">'
             . '<defs><linearGradient id="g"/></defs><use href="#g"/><path fill="url(#g)" d="M0 0h1"/></svg>',
+        'Hyva_AdminFoundation::svg/indented.svg' => "<svg xmlns=\"http://www.w3.org/2000/svg\">\n    <path d=\"M0 0\"/>\n"
+            . "    <path d=\"M1 1\"/>\n</svg>\n",
+        'Hyva_AdminFoundation::svg/label.svg' => "<svg xmlns=\"http://www.w3.org/2000/svg\">\n    <text><tspan>A</tspan>"
+            . " <tspan>B</tspan></text>\n</svg>",
     ];
 
     private Repository&MockObject $assets;
@@ -127,6 +131,17 @@ class IconsTest extends TestCase
             $ids[] = $match[1];
         }
         self::assertNotSame($ids[0], $ids[1]);
+    }
+
+    public function testIndentationBetweenElementsIsDroppedUnlessTheIconHasText(): void
+    {
+        $icons = $this->icons();
+
+        self::assertSame(
+            '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0"/><path d="M1 1"/></svg>',
+            $icons->renderHtml('indented')
+        );
+        self::assertStringContainsString('<tspan>A</tspan> <tspan>B</tspan>', $icons->renderHtml('label'));
     }
 
     public function testResetForgetsMissesSoTheNextRequestLooksAgain(): void

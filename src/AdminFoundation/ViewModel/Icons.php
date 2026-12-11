@@ -224,6 +224,8 @@ class Icons implements ArgumentInterface, ResetAfterRequestInterface
         }
 
         $document = new DOMDocument();
+        // Drop the indentation between elements, except where text layout or xml:space could depend on it.
+        $document->preserveWhiteSpace = (bool) preg_match('~<(?:[\w-]+:)?text[\s/>]|xml:space~', $content);
         if (!$document->loadXML($content, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING)
             || $document->doctype !== null || $document->documentElement?->localName !== 'svg'
         ) {
