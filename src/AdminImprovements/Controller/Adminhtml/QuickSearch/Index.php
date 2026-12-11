@@ -10,22 +10,28 @@ declare(strict_types=1);
 namespace Hyva\AdminImprovements\Controller\Adminhtml\QuickSearch;
 
 use Hyva\AdminCompatibility\Model\Config\PaymentSection;
+use Hyva\AdminFoundation\Service\ReadOnlySession;
 use Hyva\AdminImprovements\Model\QuickSearch\Search;
 use Hyva\AdminImprovements\Model\QuickSearch\StoreScope;
 use Magento\Backend\App\Action;
 use Magento\Framework\App\Action\HttpPostActionInterface;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
 
 class Index extends Action implements HttpPostActionInterface
 {
+    private readonly ReadOnlySession $readOnlySession;
+
     public function __construct(
         Action\Context $context,
         private readonly JsonFactory $jsonFactory,
         private readonly Search $search,
-        private readonly StoreScope $scope
+        private readonly StoreScope $scope,
+        ?ReadOnlySession $readOnlySession = null
     ) {
         parent::__construct($context);
+        $this->readOnlySession = $readOnlySession ?? ObjectManager::getInstance()->get(ReadOnlySession::class);
     }
 
     protected function _isAllowed(): bool
@@ -51,6 +57,8 @@ class Index extends Action implements HttpPostActionInterface
         ) {
             return $result->setHttpResponseCode(400)->setData(['results' => [], 'partial' => false]);
         }
+        // Searching only reads the session, so a result clicked meanwhile need not wait behind this request.
+        $this->readOnlySession->release();
 
         return $result->setData($this->search->find(trim($query), $category, $store));
     }
