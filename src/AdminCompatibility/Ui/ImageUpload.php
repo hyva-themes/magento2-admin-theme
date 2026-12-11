@@ -51,8 +51,8 @@ class ImageUpload
 
     public const HINT = 'text-small text-muted [[data-disabled]_&]:text-disabled';
 
-    /** "From the gallery" in the zone's corner. */
-    public const ZONE_CORNER = 'absolute end-2 bottom-2';
+    /** "From the gallery" in the zone's corner once the zone is wide enough (the field wrapper is a container). */
+    public const ZONE_CORNER = '@min-[30rem]:absolute @min-[30rem]:end-2 @min-[30rem]:bottom-2';
 
     /** U3: one compact row. ROW_BUTTON is the part that uploads; "From the gallery" follows it. */
     public const ROW = 'ha-file-zone relative flex min-w-0 items-center gap-2 rounded-control border border-dashed'
