@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
+use Hyva\AdminCompatibility\Model\Product\ConfigurableSourceQuantities;
+use Hyva\AdminCompatibility\Model\Product\ConfigurableVariantValues;
 use Hyva\AdminCompatibility\Model\Product\Configurations;
 use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Backend\Model\View\Result\RedirectFactory;
@@ -21,10 +23,12 @@ use Magento\Framework\Message\MessageInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Magento's save creates the new variations of a configurations change before it saves the product. When the product
- * then fails (a URL key in use, for instance), they would stay behind unlinked, and saving the restored change again
- * would create them a second time with "-1" SKUs. On saves from Hyvä Admin's product page, the variations are saved
- * with their product or not at all.
+ * Magento's save creates the new variations of a configurations change, and saves the changes to existing variations
+ * (enabled or disabled, price, quantity, quantities per source), before it saves the product. When the product then
+ * fails (a URL key in use, for instance), they would stay behind: new variations unlinked, so that saving the restored
+ * change again would create them a second time with "-1" SKUs, and edited variations changed although the page says
+ * the save was rejected. On saves from Hyvä Admin's product page, the variations are saved with their product or not
+ * at all.
  */
 class SaveGeneratedVariationsTogether
 {
@@ -69,12 +73,12 @@ class SaveGeneratedVariationsTogether
             // Fails when a part of the save rolled its own work back: nothing of it may stay.
             $connection->commit();
         } catch (\Exception $error) {
-            $this->logger->error('A product save with new variations was rolled back.', ['exception' => $error]);
+            $this->logger->error('A product save with variation changes was rolled back.', ['exception' => $error]);
             $connection->rollBack();
             return $this->reject($request, $successes);
         }
         // A successful save ends any earlier draft, as Magento's own save does. What waited for the commit (reindexing
-        // the new variations, for instance) runs now: Magento's ExecuteCommitCallbacks plugin on the connection.
+        // the variations, for instance) runs now: Magento's ExecuteCommitCallbacks plugin on the connection.
         return $result;
     }
 
@@ -85,9 +89,18 @@ class SaveGeneratedVariationsTogether
         if (!$request instanceof Http || !$request->isPost() || !$this->currentTheme->isEnabled()) {
             return false;
         }
+        if ($request->getPost(ConfigurableVariantValues::PROOF) !== null
+            || $request->getPost(ConfigurableSourceQuantities::FIELD) !== null
+        ) {
+            return true;
+        }
         $matrix = $request->getPost(Configurations::MATRIX);
         $rows = is_string($matrix) ? json_decode($matrix, true) : null;
-        return is_array($rows) && (bool) array_filter($rows, static fn (mixed $row): bool => is_array($row) && !empty($row['newProduct']));
+        // A new variation, or an existing one Magento saves itself (UpdateConfigurations saves rows with was_changed).
+        return is_array($rows) && (bool) array_filter(
+            $rows,
+            static fn (mixed $row): bool => is_array($row) && (!empty($row['newProduct']) || !empty($row['was_changed']))
+        );
     }
 
     private function keep(mixed $earlier): void

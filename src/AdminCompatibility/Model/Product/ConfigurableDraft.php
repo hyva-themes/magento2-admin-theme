@@ -68,7 +68,8 @@ class ConfigurableDraft
         }
 
         $rows = $this->draftRows($data['rows'], $additions);
-        if (!$this->changesAlreadySaved($matrix, $requested, array_column($rows, null, 'id'), $proofs ?? [], $data['valueEditors'] ?? [])) {
+        $staged = $this->stagedChanges($matrix, $requested, array_column($rows, null, 'id'), $proofs ?? [], $data['valueEditors'] ?? []);
+        if ($staged === null) {
             return null;
         }
         $visible = array_values(array_diff(array_map('intval', array_column($rows, 'id')), $removed));
@@ -105,6 +106,9 @@ class ConfigurableDraft
         $group['data']['removedIds'] = $removed;
         $group['data']['addedRows'] = $additions;
         $group['data']['draftRows'] = $rows;
+        if ($staged['statuses'] || $staged['values']) {
+            $group['data']['variantDraft'] = $staged;
+        }
         $group['data']['preserved'] = $expected;
         return $group;
     }
@@ -320,36 +324,48 @@ class ConfigurableDraft
         ];
     }
 
-    private function changesAlreadySaved(array $matrix, array $ids, array $rows, array $proofs, array $editors): bool
+    /**
+     * The status, price and quantity changes of existing variations in a rejected save. Hyvä Admin's save keeps them
+     * only with their product (SaveGeneratedVariationsTogether), so they come back staged: what differs from the saved
+     * variation, by ID. A change Magento saved anyway (a save without that guard) matches the saved values and is not
+     * staged again. Null when the matrix is not one the page posts.
+     *
+     * @return array{statuses: array<int, int>, values: array<int, array<string, string>>}|null
+     */
+    private function stagedChanges(array $matrix, array $ids, array $rows, array $proofs, array $editors): ?array
     {
         $seen = $values = [];
+        $staged = ['statuses' => [], 'values' => []];
         foreach ($matrix as $row) {
             $id = $row['id'] ?? null;
-            if (!is_array($row) || !in_array($id, $ids, true) || isset($seen[$id])
+            if (!is_array($row) || !in_array($id, $ids, true) || isset($seen[$id]) || !isset($rows[$id])
                 || ($row['newProduct'] ?? null) !== 0 || ($row['was_changed'] ?? null) !== true
-                || (isset($row['status']) && (int) ($rows[$id]['status'] ?? 0) !== $row['status'])
+                || (isset($row['status']) && !in_array($row['status'], [1, 2], true))
             ) {
-                return false;
+                return null;
             }
             $seen[$id] = true;
+            if (isset($row['status']) && (int) ($rows[$id]['status'] ?? 0) !== $row['status']) {
+                $staged['statuses'][$id] = $row['status'];
+            }
             if (!isset($proofs[$id])) {
-                if (count($row) !== 4 || !in_array($row['status'] ?? null, [1, 2], true)) {
-                    return false;
+                if (count($row) !== 4 || !isset($row['status'])) {
+                    return null;
                 }
                 continue;
             }
             $editor = $editors[$id] ?? [];
             $fields = array_intersect(ConfigurableVariantValues::FIELDS, array_keys($editor));
             if (!$this->variantValues->isValueChange($row, $fields)) {
-                return false;
+                return null;
             }
             foreach ($fields as $field) {
                 if (isset($row[$field]) && (float) $row[$field] !== (float) $editor[$field]) {
-                    return false;
+                    $staged['values'][$id][$field] = (string) $row[$field];
                 }
             }
             $values[$id] = true;
         }
-        return !array_diff_key($proofs, $values);
+        return array_diff_key($proofs, $values) ? null : $staged;
     }
 }

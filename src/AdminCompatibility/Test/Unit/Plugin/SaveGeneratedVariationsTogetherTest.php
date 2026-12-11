@@ -30,11 +30,13 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * New variations of a configurations change are kept only when their product is saved, judged by this save alone.
+ * New variations of a configurations change, and edits to existing variations, are kept only when their product is
+ * saved, judged by this save alone.
  */
 class SaveGeneratedVariationsTogetherTest extends TestCase
 {
     private const MATRIX = '[{"id":"11","newProduct":0},{"id":null,"newProduct":1,"sku":"chair-Leather"}]';
+    private const CHANGED = '[{"id":"11","newProduct":0,"was_changed":true,"status":2},{"id":"12","newProduct":0}]';
 
     private array $log = [];
     private int $level = 0;
@@ -169,9 +171,43 @@ class SaveGeneratedVariationsTogetherTest extends TestCase
     {
         // Hyvä Admin switched off, or the original admin's page.
         $this->save(fn () => 'saved', [], enabled: false);
-        // No new variations.
+        $this->save(fn () => 'saved', [], enabled: false, post: ['configurable-matrix-serialized' => self::CHANGED]);
+        // No new or changed variations.
         $this->save(fn () => 'saved', [], post: [EditRevision::FIELD => 'revision', 'configurable-matrix-serialized' => '[{"id":"11","newProduct":0}]']);
+        $this->save(fn () => 'saved', [], post: ['configurable-matrix-serialized' => '[{"id":"11","newProduct":0,"was_changed":false}]']);
+        $this->save(fn () => 'saved', [], post: ['product' => ['name' => 'Chair']]);
         self::assertSame([], $this->log);
+    }
+
+    /**
+     * Edits to existing variations (a variation enabled or disabled, its price or quantity, its quantities per source)
+     * are saved before the product too: they go with the product, or not at all.
+     */
+    #[DataProvider('variantEdits')]
+    public function testEditsToExistingVariationsAreKeptOnlyWithTheirProduct(array $post): void
+    {
+        $result = $this->save(function () {
+            $this->log[] = 'variation saved';
+            $this->draft = ['product' => ['name' => 'Chair']];
+            return 'rejected';
+        }, post: $post);
+        self::assertSame('rejected', $result);
+        self::assertSame(['begin', 'variation saved', 'rollBack'], $this->log);
+        self::assertSame(['product' => ['name' => 'Chair']], $this->draft);
+
+        $this->log = [];
+        $this->draft = null;
+        self::assertSame('saved', $this->save(fn () => 'saved', post: $post));
+        self::assertSame(['begin', 'commit'], $this->log);
+    }
+
+    public static function variantEdits(): array
+    {
+        return [
+            'status' => [['configurable-matrix-serialized' => self::CHANGED]],
+            'price and quantity' => [['configurable-matrix-serialized' => self::CHANGED, 'hyva_admin_configurable_values' => '{"11":"proof"}']],
+            'source quantities' => [['hyva_admin_configurable_source_quantities' => '{"11":{"default":"4"}}']],
+        ];
     }
 
     private function afterCommit(string $entry): void

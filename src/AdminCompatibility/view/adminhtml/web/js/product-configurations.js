@@ -121,6 +121,18 @@
             priceHint.textContent = widget.dataset.variantPriceLabel;
             price.closest('[data-product-field]')?.append(priceHint);
         }
+        // Status, price and quantity changes of a rejected save come back staged: the save kept none of them.
+        const variantDraft = JSON.parse(widget.dataset.variantDraft ?? 'null');
+        for (const [id, status] of Object.entries(variantDraft?.statuses ?? {})) {
+            if ([1, 2].includes(status)) statuses.set(id, status);
+        }
+        for (const [id, values] of Object.entries(variantDraft?.values ?? {})) {
+            if (valueEditors[id]) valueEdits.set(id, values);
+        }
+        for (const row of rows.children) {
+            if (statuses.has(row.dataset.variationId)) paintStatus(row);
+            if (valueEdits.has(row.dataset.variationId)) paintValues(row);
+        }
         let hasVariants = rows.childElementCount > removed.size;
         let ready = false;
         let timer;

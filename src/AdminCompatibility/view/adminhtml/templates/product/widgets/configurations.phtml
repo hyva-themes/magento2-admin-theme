@@ -306,6 +306,9 @@ foreach ($columns as $code => $column) {
              array_values($data['rows'] ?? [])
          ), JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)) ?>"
      <?php endif; ?>
+     <?php if (!empty($data['variantDraft'])): ?>
+         data-variant-draft="<?= $escaper->escapeHtmlAttr(json_encode($data['variantDraft'], JSON_THROW_ON_ERROR)) ?>"
+     <?php endif; ?>
      <?php if (!empty($data['wizardDraft'])): ?>
          data-configurations-draft="<?= $escaper->escapeHtmlAttr(json_encode($data['wizardDraft'], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)) ?>"
      <?php endif; ?>
