@@ -23,24 +23,55 @@ class Search
     private const ALL = 'all';
     private const PIN_REFERENCE = '~\A([a-zA-Z0-9_-]{1,64})\|([a-zA-Z0-9_/.:+-]{1,192})\z~';
 
+    /** @var array<string, SearchProviderInterface> Providers in sort order. */
+    private readonly array $ordered;
+
     /**
      * @param array<string, SearchProviderInterface> $providers
      * @param list<string> $hiddenCategories
+     * @param array<string, int|string> $sortOrders Provider code => sort order. A provider without one sorts at
+     *     ten times its position in $providers (10, 20, 30…), so the declared order holds by default.
      */
     public function __construct(
         private readonly Actions $actions,
         private readonly LoggerInterface $logger,
         private readonly StoreScope $scope,
         private readonly array $providers = [],
-        private readonly array $hiddenCategories = []
+        private readonly array $hiddenCategories = [],
+        array $sortOrders = []
     ) {
+        $this->ordered = $this->sort($providers, $sortOrders);
+    }
+
+    /**
+     * @param array<string, SearchProviderInterface> $providers
+     * @param array<string, int|string> $sortOrders
+     * @return array<string, SearchProviderInterface>
+     */
+    private function sort(array $providers, array $sortOrders): array
+    {
+        $keys = [];
+        $position = 0;
+        foreach (array_keys($providers) as $code) {
+            $position += 10;
+            $order = $sortOrders[$code] ?? null;
+            $keys[$code] = [is_numeric($order) ? (float) $order : (float) $position, $position];
+        }
+        // Equal sort orders keep their declared order.
+        uksort($keys, static fn ($first, $second): int => $keys[$first] <=> $keys[$second]);
+        $sorted = [];
+        foreach (array_keys($keys) as $code) {
+            $sorted[$code] = $providers[$code];
+        }
+
+        return $sorted;
     }
 
     /** @return list<array{id: string, label: string}> */
     public function getCategories(): array
     {
         $categories = [];
-        foreach ($this->providers as $code => $provider) {
+        foreach ($this->ordered as $code => $provider) {
             try {
                 $category = $provider->getCategory();
                 if (!preg_match(self::CATEGORY_PATTERN, $category)) {
@@ -79,7 +110,7 @@ class Search
         $results = [];
         $partial = false;
 
-        foreach ($this->providers as $code => $provider) {
+        foreach ($this->ordered as $code => $provider) {
             try {
                 $providerCategory = $provider->getCategory();
                 if (($deep && $providerCategory !== $category) || !$provider->isAllowed()) {
