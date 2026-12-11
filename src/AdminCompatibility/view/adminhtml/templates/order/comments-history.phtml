@@ -26,9 +26,8 @@ $events = $block->getFullHistory();
                         </span>
                     </div>
                     <?php if ($comment = $block->getItemComment($event)): ?>
-                        <p class="wrap-anywhere whitespace-pre-line text-muted [&_a]:text-accent [&_a]:underline">
-                            <?= /* @noEscape */ $comment ?>
-                        </p>
+                        <?php // pre-line keeps the comment's own line breaks, so nothing else may stand between the tags. ?>
+                        <p class="wrap-anywhere whitespace-pre-line text-muted [&_a]:text-accent [&_a]:underline"><?= /* @noEscape */ trim($comment) ?></p>
                     <?php endif; ?>
                     <?php if ($block->isItemNotified($event, false)): ?>
                         <p class="text-xs text-muted">

@@ -17,6 +17,7 @@
         <remove src="Magento_Sales::js/bootstrap/order-post-action.js"/>
         <script src="Hyva_AdminCompatibility::js/grid-actions.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/order-view.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/order-tabs.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/customer-assistance.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
     </head>
@@ -65,6 +66,12 @@
                            template="Hyva_AdminCompatibility::order/comment.phtml"/>
                 </block>
                 <block name="hyva.admin.order.totals" as="totals" template="Hyva_AdminCompatibility::order/totals.phtml"/>
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.order.tabs" as="tabs"
+                       template="Hyva_AdminCompatibility::order/tabs.phtml"/>
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.order.tab.documents" as="tab_documents"
+                       template="Hyva_AdminCompatibility::order/tab-documents.phtml"/>
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.order.tab.module" as="tab_module"
+                       template="Hyva_AdminCompatibility::order/tab-module.phtml"/>
             </block>
         </referenceContainer>
         <move element="braintree.payment.link" destination="hyva.admin.order.payment.extensions"/>

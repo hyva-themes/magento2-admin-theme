@@ -164,6 +164,27 @@ class StockSalesLayoutTest extends TestCase
         ])]), [], []));
     }
 
+    public function testAcceptsOtherModulesTabsInATabSlotButStillChecksTheTranslatedTabs(): void
+    {
+        $tabs = static fn (string $inside): \SimpleXMLElement => new \SimpleXMLElement(
+            '<layout><referenceBlock name="sales_order_tabs">' . $inside . '</referenceBlock>'
+            . '<block class="Magento\Sales\Block\Adminhtml\Order\View\Tabs" name="sales_order_tabs"/></layout>'
+        );
+        $vendorTab = '<block class="Vendor\Returns\Block\Tab" name="vendor_tab" template="Vendor_Returns::tab.phtml">'
+            . '<block class="Vendor\Returns\Block\Grid" name="vendor_grid"/><uiComponent name="vendor_listing"/></block>';
+        $slots = ['sales_order_tabs' => ['order_tab_info']];
+
+        self::assertFalse($this->layout()->supports($tabs($vendorTab), []));
+        self::assertTrue($this->layout()->supports($tabs($vendorTab), [], tabSlots: $slots));
+        self::assertFalse($this->layout()->supports($tabs(
+            '<block class="Magento\Sales\Block\Adminhtml\Order\View\Tab\Info" name="order_tab_info">'
+            . '<block class="Vendor\Info\Block\Extra" name="vendor_extra" template="Vendor_Info::extra.phtml"/></block>'
+        ), [], tabSlots: $slots));
+        self::assertFalse($this->layout()->supports(new \SimpleXMLElement(
+            '<layout><referenceContainer name="content">' . $vendorTab . '</referenceContainer></layout>'
+        ), [], tabSlots: $slots));
+    }
+
     private function layoutWith(array $buttons): LayoutInterface
     {
         $layout = $this->createStub(LayoutInterface::class);

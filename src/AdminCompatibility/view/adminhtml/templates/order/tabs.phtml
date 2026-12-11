@@ -1,0 +1,45 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminShell\Ui\Styles;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
+// The order's tabs, the header's last row. On the order page they are links to the panels below (#invoices), which
+// order-tabs.js turns into a tab list; on a document list (?active_tab=order_invoices) they lead back to the order.
+$order = $block->getData('order');
+$tabs = $order['tabs'] ?? [];
+$panelsUrl = (string) $block->getData('panels_url');
+if (count($tabs) < 2) {
+    return;
+}
+// A tab list needs a script; links to another page are a navigation landmark.
+$tag = $panelsUrl === '' ? 'div' : 'nav';
+?>
+<<?= /* @noEscape */ $tag ?> class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.tabs')) ?>"
+     aria-label="<?= $escaper->escapeHtmlAttr(__('Order #%1', $order['number'])) ?>"
+     <?= $panelsUrl === '' ? 'data-order-tabs' : '' ?>
+     data-order-tabs-active="<?= $escaper->escapeHtmlAttr($order['activeTab'] ?? 'information') ?>">
+    <?php foreach ($tabs as $tab): ?>
+        <?php $current = $panelsUrl !== '' && ($order['documentTab'] ?? '') === $tab['id']; ?>
+        <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.tab')) ?>"
+           id="hyva-order-tab-<?= $escaper->escapeHtmlAttr($tab['slug']) ?>"
+           href="<?= $escaper->escapeUrl($panelsUrl . '#' . $tab['slug']) ?>"
+           data-order-tab="<?= $escaper->escapeHtmlAttr($tab['slug']) ?>"
+           <?= $current ? 'aria-current="page"' : '' ?>>
+            <?= $escaper->escapeHtml($tab['label']) ?>
+            <?php if ($tab['count'] !== null): ?>
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.tab-count')) ?>"><?= (int) $tab['count'] ?></span>
+            <?php endif; ?>
+        </a>
+    <?php endforeach; ?>
+</<?= /* @noEscape */ $tag ?>>

@@ -116,7 +116,8 @@ $filter = 'hyva-order-activity-' . (int) $order['id'];
             </ol>
             <p class="ha-order-timeline-empty m-0 text-sm text-muted"><?= $escaper->escapeHtml(__('No notes yet.')) ?></p>
         <?php endif; ?>
-        <?php if (!empty($order['timeline'])): ?>
+        <?php // Magento's full history is the Comments tab when the order has one. ?>
+        <?php if (!empty($order['timeline']) && !$block->getData('comments_tab')): ?>
             <details class="rounded-control bg-subtle" data-order-timeline
                      data-order-id="<?= (int) $order['id'] ?>"
                      data-timeline-url="<?= $escaper->escapeUrl($order['timeline']) ?>"

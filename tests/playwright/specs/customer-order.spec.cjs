@@ -71,3 +71,35 @@ test('Create Order for an existing customer reaches the native order screen with
         await expect(remove).toHaveCount(0);
     }
 });
+
+// Read-only: the order is reached from its first invoice, so it has at least one document.
+test('an order shows a tab for each kind of document it has and none for the kinds it has not', async ({ adminPage: page }) => {
+    await openFromMenu(page, 'sales/invoice/');
+    await expectNative(page);
+    const invoice = page.getByRole('table', { name: 'Invoices' }).getByRole('rowheader').getByRole('link').first();
+    await expect(invoice, 'Invoice at least one order').toBeVisible();
+    await invoice.click();
+    await expectNative(page);
+    await page.getByRole('link', { name: /^Order #/ }).first().click();
+    await expect(page).toHaveURL(/\/sales\/order\/view\/order_id\/\d+\//);
+    await expectNative(page);
+
+    const tabs = page.getByRole('tablist', { name: /^Order #/ });
+    await expect(tabs.getByRole('tab', { name: 'Information', exact: true })).toHaveAttribute('aria-selected', 'true');
+    const documents = page.getByRole('region', { name: 'Documents' });
+    for (const [tab, kind] of [['Invoices', 'Invoice'], ['Shipments', 'Shipment'], ['Credit memos', 'Credit memo']]) {
+        const listed = await documents.getByRole('link', { name: new RegExp(`^${kind} `) }).count();
+        const documentTab = tabs.getByRole('tab', { name: new RegExp(`^${tab}\\b`) });
+        if (listed) {
+            await expect(documentTab, `${tab} tab for ${listed} listed`).toHaveAccessibleName(new RegExp(`^${tab}\\s*${listed}$`));
+        } else {
+            await expect(documentTab, `no ${tab} tab without one`).toHaveCount(0);
+        }
+    }
+
+    await tabs.getByRole('tab', { name: /^Invoices\b/ }).click();
+    await expect(page).toHaveURL(/#invoices$/);
+    const panel = page.getByRole('tabpanel', { name: /^Invoices\b/ });
+    await expect(panel.getByRole('table', { name: 'Invoices' }).getByRole('rowheader').getByRole('link').first()).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Items' })).toBeHidden();
+});

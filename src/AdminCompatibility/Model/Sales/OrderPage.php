@@ -36,6 +36,7 @@ use Magento\Sales\Controller\Adminhtml\Order\View;
 use Magento\Sales\Controller\Adminhtml\Transactions\Fetch;
 use Magento\Sales\Controller\Adminhtml\Transactions\View as TransactionView;
 use Magento\Sales\Model\Order;
+use Magento\Sales\Model\ResourceModel\Order\Payment\Transaction\CollectionFactory as TransactionCollectionFactory;
 use Magento\Sales\Model\ResourceModel\Transaction\Grid\Collection as Transactions;
 use Psr\Log\LoggerInterface;
 
@@ -57,6 +58,8 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
         private readonly LegacyGrid $grids,
         private readonly OrderDetails $details,
         private readonly OrderDocuments $documents,
+        private readonly OrderTabs $tabs,
+        private readonly TransactionCollectionFactory $transactionCollections,
         private readonly ManagerInterface $messages,
         private readonly LoggerInterface $logger
     ) {
@@ -135,7 +138,8 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
                 $theme,
                 [self::ACTION, 'hyva_admin_order_transactions_source'],
                 'admin-2columns-left',
-                ['sales_order_view_invoice_grid', 'sales_order_view_creditmemo_grid', 'sales_order_view_shipment_grid']
+                ['sales_order_view_invoice_grid', 'sales_order_view_creditmemo_grid', 'sales_order_view_shipment_grid'],
+                tabSlots: ['sales_order_tabs' => ['order_tab_info']]
             );
             $documents = $layout ? $this->documents->prepare($layout, $order, $request) : null;
             if ($documents !== null) {
@@ -144,7 +148,13 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
                 $transactions = $overview ? $this->prepareTransactions($layout, $order, $request) : [];
                 $timeline = $overview ? $this->prepareTimeline($layout, $order) : '';
                 if ($details !== null && $transactions !== null && $timeline !== null) {
-                    $this->prepared = $details + $documents + ['transactions' => $transactions, 'timeline' => $timeline];
+                    $tabs = $this->tabs->prepare($layout, $order, $this->counts($order), $overview);
+                    $this->prepared = $details + $documents + [
+                        'transactions' => $transactions,
+                        'timeline' => $timeline,
+                        'tabs' => $tabs,
+                        'activeTab' => $this->activeTab($tabs, $documents['documentTab'] ?: $request->getParam('active_tab')),
+                    ];
                 }
             }
         } catch (\Throwable $error) {
@@ -162,6 +172,41 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
     public function getGrid(): array
     {
         return ($this->prepared['documentGrid'] ?? []) ?: ($this->prepared['transactions'] ?? []);
+    }
+
+    /**
+     * What Magento's own order tabs would list: the documents and transactions of this order the admin may see.
+     *
+     * @return array<string, int>
+     */
+    private function counts(Order $order): array
+    {
+        $counts = [];
+        foreach ([
+            'order_invoices' => ['Magento_Sales::sales_invoice', 'getInvoiceCollection'],
+            'order_shipments' => ['Magento_Sales::shipment', 'getShipmentsCollection'],
+            'order_creditmemos' => ['Magento_Sales::sales_creditmemo', 'getCreditmemosCollection'],
+        ] as $tab => [$resource, $collection]) {
+            $counts[$tab] = $this->authorization->isAllowed($resource) ? count($order->{$collection}()) : 0;
+        }
+        $counts['order_transactions'] = $this->authorization->isAllowed(Fetch::ADMIN_RESOURCE)
+            ? $this->transactionCollections->create()->addOrderIdFilter((int) $order->getId())->getSize() : 0;
+
+        return $counts;
+    }
+
+    /**
+     * The tab a link to the order asks for (?active_tab=order_history), by its hash; Information otherwise.
+     */
+    private function activeTab(array $tabs, mixed $requested): string
+    {
+        foreach ($tabs as $tab) {
+            if ($tab['id'] === $requested) {
+                return $tab['slug'];
+            }
+        }
+
+        return 'information';
     }
 
     private function prepareTimeline(LegacyLayout $layout, Order $order): ?string

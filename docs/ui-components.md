@@ -348,6 +348,7 @@ editor presets). The product page uses it in `product/toolbar/frame.phtml`.
 | `STATUS`, `STATUS_LINK` | One line for a dated state, with a View link |
 | `ACTIONS_SLOT`, `ACTIONS` | The actions; one row, right-aligned, left-aligned under the title on phones |
 | `SLIMBAR`, `SLIM`, `SLIM_BACK`, `SLIM_TITLE` | The slim bar that slides in once the header has scrolled away |
+| `TABS`, `TAB`, `TAB_COUNT` | The header's last row of underline tabs ("Information · Invoices 1 · Shipments 1"); the current tab has `aria-selected` (tab panels) or `aria-current="page"` (links); the row scrolls sideways and fades at a hidden end while it has `data-scroll-start` / `data-scroll-end` |
 
 The page wrapper is `group/editor`. The slim bar shows while the wrapper has `data-product-slim`, and the unsaved
 parts while it has `data-product-dirty`. Wrap a button that hides with the state in a `hidden …:contents` span: a
@@ -358,6 +359,38 @@ button's own `inline-flex` would win over `hidden`.
 `[data-admin-record-count]` and, in the back link, a `[data-admin-back-view]`. Opening a record from a grid
 remembers that grid page's records in order. The record shows its place and steps within that page when it was
 reached from the grid or from a neighbouring record. At the page's ends the step is `aria-disabled`.
+
+### Order tabs
+
+The order page (`order/view.phtml`, `Model\Sales\OrderTabs`) builds its tabs from Magento's `sales_order_tabs`
+block, so a tab another module adds there appears without further work:
+
+- Information comes first and holds the order's cards. Invoices, Shipments, Credit memos, Comments and Transactions
+  follow in that order, each only when the admin user may see it (its ACL resource) and the order has at least one;
+  the count shows beside the label. An order with nothing but Information shows no tab row.
+- A module's tab follows, in its `after` order, when its `canShowTab()` is true and `isHidden()` false. A tab block
+  whose class includes `ajax` (or `skip_generate_content`) and has a `getTabUrl()` loads that URL by POST, with the
+  form key, the first time it opens; any other tab renders its block (or a DataObject tab's `content`) in its panel.
+  Loaded markup has its scripts, iframes, objects and embeds removed, so a tab that needs its own scripts should be
+  used through the panel's "Open on the original page" link, which opens the stock page on that tab. Blocks inside
+  `sales_order_tabs` do not make the page fall back (`StockSalesLayout::prepare()` with `tabSlots`).
+- `order-tabs.js` turns the row into a `tablist`: arrow keys (mirrored in RTL), Home and End move between tabs with a
+  roving tabindex; the open tab is in the URL hash (`#invoices`), so it can be linked to and survives a reload.
+  Without scripts the tabs are links to panels shown one after another.
+- The listing view (`?active_tab=order_invoices`) shows the same row as links, the current one `aria-current="page"`.
+
+To add a tab, add a block to `sales_order_tabs` as for the stock page:
+
+```xml
+<referenceBlock name="sales_order_tabs">
+    <action method="addTab">
+        <argument name="name" xsi:type="string">order_vendor_points</argument>
+        <argument name="block" xsi:type="string">vendor_points_tab</argument>
+    </action>
+</referenceBlock>
+```
+
+The tab's id without `order_` becomes its hash (`#vendor-points`).
 
 ## Section index
 

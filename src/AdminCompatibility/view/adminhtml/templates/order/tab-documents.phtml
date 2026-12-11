@@ -1,0 +1,124 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\StatusPill;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\Styles;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
+$icons = $viewModels->require(Icons::class);
+// An order tab listing its invoices, shipments or credit memos: a data table in a card, each row linking to its
+// document, with View and Print in the row's "⋯" menu. "Open full list" leads to Magento's listing of them
+// (search, columns, export).
+$order = $block->getData('order');
+$tab = $block->getData('tab');
+$kind = $tab['kind'];
+$documents = array_values(array_filter(
+    $order['overviewDocuments'] ?? [],
+    static fn (array $document): bool => $document['kind'] === $kind
+));
+$listUrl = $order['documentTabs'][$tab['id']]['url'] ?? '';
+$titleId = 'hyva-order-' . $tab['slug'] . '-title';
+$cell = $styles->get('data-table.cell');
+$head = $styles->get('data-table.head-cell');
+$num = $styles->get('data-table.num');
+$headNum = $head . ' ' . $num . ' text-end!';
+[$numberLabel, $printLabel] = match ($kind) {
+    'invoice' => [__('Invoice'), __('Print invoice')],
+    'shipment' => [__('Shipment'), __('Print packing slip')],
+    default => [__('Credit memo'), __('Print credit memo')],
+};
+?>
+<section class="ha-card" aria-labelledby="<?= $escaper->escapeHtmlAttr($titleId) ?>">
+    <div class="ha-card-head pb-3">
+        <h2 id="<?= $escaper->escapeHtmlAttr($titleId) ?>" class="ha-card-title"><?= $escaper->escapeHtml($tab['label']) ?></h2>
+        <?php if ($listUrl !== ''): ?>
+            <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.text-link')) ?>" href="<?= $escaper->escapeUrl($listUrl) ?>">
+                <?= $escaper->escapeHtml(__('Open full list')) ?>
+            </a>
+        <?php endif; ?>
+    </div>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.cards')) ?> overflow-hidden">
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.scroll')) ?>">
+        <table class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.table')) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($titleId) ?>"
+               data-order-documents-table="<?= $escaper->escapeHtmlAttr($kind) ?>">
+            <thead>
+                <tr>
+                    <th scope="col" class="<?= $escaper->escapeHtmlAttr($head) ?>"><?= $escaper->escapeHtml($numberLabel) ?></th>
+                    <th scope="col" class="<?= $escaper->escapeHtmlAttr($head) ?> max-sm:hidden"><?= $escaper->escapeHtml(__('Date')) ?></th>
+                    <?php if ($kind === 'shipment'): ?>
+                        <th scope="col" class="<?= $escaper->escapeHtmlAttr($head) ?>"><?= $escaper->escapeHtml(__('Tracking')) ?></th>
+                        <th scope="col" class="<?= $escaper->escapeHtmlAttr($headNum) ?>"><?= $escaper->escapeHtml(__('Items')) ?></th>
+                    <?php else: ?>
+                        <th scope="col" class="<?= $escaper->escapeHtmlAttr($head) ?>"><?= $escaper->escapeHtml(__('Status')) ?></th>
+                        <th scope="col" class="<?= $escaper->escapeHtmlAttr($headNum) ?>"><?= $escaper->escapeHtml(__('Amount')) ?></th>
+                    <?php endif; ?>
+                    <th scope="col" class="<?= $escaper->escapeHtmlAttr($head . ' ' . $styles->get('data-table.more-cell')) ?>">
+                        <span class="sr-only"><?= $escaper->escapeHtml(__('Actions')) ?></span>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($documents as $index => $document): ?>
+                    <?php $menuId = 'hyva-order-' . $kind . '-menu-' . $index; ?>
+                    <tr class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.row')) ?>">
+                        <th scope="row" class="<?= $escaper->escapeHtmlAttr($cell) ?> h-12 text-start font-normal">
+                            <?php // The column names the kind; on phones the date moves under the number. ?>
+                            <span class="grid gap-0.5">
+                                <a class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.name-link')) ?> w-fit"
+                                   href="<?= $escaper->escapeUrl($document['url']) ?>"
+                                   aria-label="<?= $escaper->escapeHtmlAttr($document['label']) ?>"><?= $escaper->escapeHtml($document['number']) ?></a>
+                                <span class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.sub')) ?> sm:hidden"><?= $escaper->escapeHtml($document['date']) ?></span>
+                            </span>
+                        </th>
+                        <td class="<?= $escaper->escapeHtmlAttr($cell) ?> whitespace-nowrap text-secondary max-sm:hidden"><?= $escaper->escapeHtml($document['date']) ?></td>
+                        <?php if ($kind === 'shipment'): ?>
+                            <td class="<?= $escaper->escapeHtmlAttr($cell) ?> text-secondary">
+                                <?= $escaper->escapeHtml($document['tracking'] ? implode(', ', $document['tracking']) : '—') ?>
+                            </td>
+                        <?php else: ?>
+                            <td class="<?= $escaper->escapeHtmlAttr($cell) ?>">
+                                <?php if (!empty($document['state']['label'])): ?>
+                                    <?= /* @noEscape */ StatusPill::render($block, $document['state']['label'], $document['state']['tone']) ?>
+                                <?php endif; ?>
+                            </td>
+                        <?php endif; ?>
+                        <td class="<?= $escaper->escapeHtmlAttr($cell . ' ' . $num) ?> text-ink"><?= $escaper->escapeHtml($document['detail']) ?></td>
+                        <td class="<?= $escaper->escapeHtmlAttr($cell . ' ' . $styles->get('data-table.more-cell')) ?>">
+                            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.row-more')) ?>"
+                                    popovertarget="<?= $escaper->escapeHtmlAttr($menuId) ?>" data-grid-actions-trigger aria-haspopup="menu"
+                                    aria-label="<?= $escaper->escapeHtmlAttr(__('Actions for %1', $document['label'])) ?>">
+                                <?= $icons->renderHtml('ellipsis', 'size-4') ?>
+                            </button>
+                            <div id="<?= $escaper->escapeHtmlAttr($menuId) ?>" popover="auto" role="menu" data-grid-actions-menu
+                                 class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu')) ?> text-start"
+                                 aria-label="<?= $escaper->escapeHtmlAttr(__('Actions for %1', $document['label'])) ?>">
+                                <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-item')) ?> group/item" role="menuitem"
+                                   href="<?= $escaper->escapeUrl($document['url']) ?>">
+                                    <?= $icons->renderHtml('menu/eye', $styles->get('control.menu-icon')) ?>
+                                    <?= $escaper->escapeHtml(__('View')) ?>
+                                </a>
+                                <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-item')) ?> group/item" role="menuitem"
+                                   href="<?= $escaper->escapeUrl($document['printUrl']) ?>">
+                                    <?= $icons->renderHtml('menu/printer', $styles->get('control.menu-icon')) ?>
+                                    <?= $escaper->escapeHtml($printLabel) ?>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+    </div>
+</section>

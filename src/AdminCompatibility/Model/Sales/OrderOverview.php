@@ -24,9 +24,12 @@ use Magento\Tax\Model\Config as TaxConfig;
 class OrderOverview
 {
     private const DOCUMENTS = [
-        'invoice' => ['Magento_Sales::sales_invoice', 'getInvoiceCollection', 'sales/order_invoice/view', 'invoice_id'],
-        'shipment' => ['Magento_Sales::shipment', 'getShipmentsCollection', 'adminhtml/order_shipment/view', 'shipment_id'],
-        'creditmemo' => ['Magento_Sales::sales_creditmemo', 'getCreditmemosCollection', 'sales/order_creditmemo/view', 'creditmemo_id'],
+        'invoice' => ['Magento_Sales::sales_invoice', 'getInvoiceCollection', 'sales/order_invoice/view', 'invoice_id',
+            'sales/order_invoice/print'],
+        'shipment' => ['Magento_Sales::shipment', 'getShipmentsCollection', 'adminhtml/order_shipment/view', 'shipment_id',
+            'adminhtml/order_shipment/print'],
+        'creditmemo' => ['Magento_Sales::sales_creditmemo', 'getCreditmemosCollection', 'sales/order_creditmemo/view', 'creditmemo_id',
+            'sales/order_creditmemo/print'],
     ];
 
     public function __construct(
@@ -201,7 +204,7 @@ class OrderOverview
     private function documents(Order $order, Info $info): array
     {
         $documents = [];
-        foreach (self::DOCUMENTS as $kind => [$resource, $collection, $route, $idParam]) {
+        foreach (self::DOCUMENTS as $kind => [$resource, $collection, $route, $idParam, $printRoute]) {
             if (!$this->authorization->isAllowed($resource)) {
                 continue;
             }
@@ -220,7 +223,19 @@ class OrderOverview
                         'shipment' => __('Shipment %1', $entity->getIncrementId()),
                         default => __('Credit memo %1', $entity->getIncrementId()),
                     },
+                    'number' => (string) $entity->getIncrementId(),
                     'url' => $info->getUrl($route, [$idParam => $entity->getId()]),
+                    'printUrl' => $info->getUrl($printRoute, [$idParam => $entity->getId()]),
+                    // Invoices and credit memos: Pending (open), Paid / Refunded, Canceled (an outcome, not an error).
+                    'state' => $kind === 'shipment' ? null : [
+                        'label' => (string) $entity->getStateName(),
+                        'tone' => match ((int) $entity->getState()) {
+                            1 => 'warning',
+                            2 => 'success',
+                            default => 'neutral',
+                        },
+                    ],
+                    'quantity' => $quantity,
                     'detail' => $kind === 'shipment'
                         ? (string) ($quantity === 1.0 ? __('1 item') : __('%1 items', $this->qty($quantity)))
                         : $order->formatPriceTxt((float) $entity->getGrandTotal()),

@@ -154,7 +154,7 @@ $iconNames = [
         </section>
     <?php endif; ?>
 
-    <?php if ($order['overviewDocuments'] || !empty($order['originalTabs'])): ?>
+    <?php if ($order['overviewDocuments']): ?>
         <section class="ha-card" aria-labelledby="hyva-order-documents">
             <div class="ha-card-head"><h2 id="hyva-order-documents" class="ha-card-title"><?= $escaper->escapeHtml(__('Documents')) ?></h2></div>
             <ul class="m-0 grid list-none gap-0.5 px-4.5 pt-2 pb-3.5 text-[.8125rem]" data-order-documents>
@@ -164,12 +164,6 @@ $iconNames = [
                         <a class="<?= /* @noEscape */ $link ?> min-w-0 truncate" href="<?= $escaper->escapeUrl($document['url']) ?>"
                            title="<?= $escaper->escapeHtmlAttr($document['date']) ?>"><?= $escaper->escapeHtml($document['label']) ?></a>
                         <span class="ms-auto flex-none text-muted tabular-nums"><?= $escaper->escapeHtml($document['detail']) ?></span>
-                    </li>
-                <?php endforeach; ?>
-                <?php foreach ($order['originalTabs'] ?? [] as $tab): ?>
-                    <li class="flex min-w-0 items-center gap-2.5 py-1">
-                        <?= $icons->renderHtml('records/file-text', 'size-4 flex-none text-muted') ?>
-                        <a class="<?= /* @noEscape */ $link ?> min-w-0 truncate" href="<?= $escaper->escapeUrl($tab['url']) ?>"><?= $escaper->escapeHtml($tab['label']) ?></a>
                     </li>
                 <?php endforeach; ?>
             </ul>

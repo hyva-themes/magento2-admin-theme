@@ -93,6 +93,35 @@ class RecordHeader
     /** On a phone the actions take the bar; the name gives way. */
     public const SLIM_TITLE = 'm-0 min-w-0 truncate text-large font-semibold text-ink @max-[35rem]/header:sr-only';
 
+    /**
+     * The record's tabs, the header's last row (order: Information, Invoices 1, Shipments 1…): underline tabs on a
+     * 1px line, scrolling sideways on narrow screens, the hidden side fading out (data-scroll-start and
+     * data-scroll-end, set by the page's script). The line is an inset shadow so the tabs' own lines cover it inside
+     * the scroll box. Mark each tab group/tab; the current one has aria-selected or aria-current="page".
+     */
+    public const TABS = 'flex min-w-0 gap-5 overflow-x-auto overscroll-x-contain px-0.5'
+        . ' shadow-[inset_0_-1px_0_var(--color-line)] [scrollbar-width:none]'
+        . ' data-scroll-end:[mask-image:linear-gradient(90deg,#000_calc(100%-2rem),transparent)]'
+        . ' data-scroll-start:[mask-image:linear-gradient(90deg,transparent,#000_2rem)]'
+        // One class: the build finds classes in this file's text, so it is not split.
+        . ' data-scroll-start:data-scroll-end:[mask-image:linear-gradient(90deg,transparent,#000_2rem,#000_calc(100%-2rem),transparent)]';
+
+    public const TAB = 'group/tab relative inline-flex h-(--size-control-touch) flex-none cursor-pointer items-center'
+        . ' gap-2 rounded-control text-body font-medium whitespace-nowrap text-secondary hover:text-ink'
+        . ' after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-bottom after:scale-y-0'
+        . ' after:bg-line-hover hover:after:scale-y-100'
+        . ' aria-selected:text-ink aria-selected:after:scale-y-100 aria-selected:after:bg-accent'
+        . ' aria-[current=page]:text-ink aria-[current=page]:after:scale-y-100 aria-[current=page]:after:bg-accent'
+        . ' focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus'
+        . ' motion-safe:transition-colors motion-safe:after:transition-transform'
+        . ' motion-safe:duration-(--duration-fast)';
+
+    /** The number beside a tab's label; tinted on the current tab. */
+    public const TAB_COUNT = 'inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5'
+        . ' text-caption font-medium text-muted tabular-nums'
+        . ' group-aria-selected/tab:bg-accent-subtle group-aria-selected/tab:text-accent-strong'
+        . ' group-aria-[current=page]/tab:bg-accent-subtle group-aria-[current=page]/tab:text-accent-strong';
+
     /** The header of a step page (order creation): back link and title, actions at the end, a rule below. */
     public const PAGE = 'flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4';
 

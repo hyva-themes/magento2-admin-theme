@@ -261,13 +261,14 @@ class StockSalesLayout
         string $pageLayout,
         array $uiComponents = [],
         array $templates = [],
-        array $deferredBlockSlots = []
+        array $deferredBlockSlots = [],
+        array $tabSlots = []
     ): ?LegacyLayout {
         $args = ['theme' => $theme, 'cacheSuffix' => 'hyva_admin_stock_sales_detail'];
         $handles = (array) $handles;
         $action = $updates->create($args);
         $action->load($handles);
-        if (!$this->supports($action->asSimplexml(), $uiComponents, $templates, $deferredBlockSlots)) {
+        if (!$this->supports($action->asSimplexml(), $uiComponents, $templates, $deferredBlockSlots, $tabSlots)) {
             return null;
         }
 
@@ -279,13 +280,21 @@ class StockSalesLayout
         return $layout;
     }
 
+    /**
+     * @param array<string, string[]> $tabSlots Tab blocks (sales_order_tabs) whose other modules' tabs the page shows
+     *        as Magento renders them, by the names of the tabs inside that the page still translates (order_tab_info).
+     */
     public function supports(
         \SimpleXMLElement $layout,
         array $uiComponents,
         array $templates = [],
-        array $deferredBlockSlots = []
+        array $deferredBlockSlots = [],
+        array $tabSlots = []
     ): bool {
         foreach ($layout->xpath('//block|//referenceBlock[@class or @template]') ?: [] as $element) {
+            if ($tabSlots && $this->inTabSlot($element, $tabSlots)) {
+                continue;
+            }
             $configPath = (string) $element['ifconfig'];
             if ($element->getName() === 'block' && $configPath !== ''
                 && !$this->configCondition->isVisible(['configPath' => $configPath])
@@ -316,12 +325,36 @@ class StockSalesLayout
             }
         }
         foreach ($layout->xpath('//uiComponent') ?: [] as $component) {
-            if (!in_array((string) $component['name'], $uiComponents, true)) {
+            if (!in_array((string) $component['name'], $uiComponents, true)
+                && !($tabSlots && $this->inTabSlot($component, $tabSlots))
+            ) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    /**
+     * Whether the element is (inside) a tab another module declares in one of the tab blocks, outside the tabs the
+     * page translates itself.
+     *
+     * @param array<string, string[]> $tabSlots
+     */
+    private function inTabSlot(\SimpleXMLElement $element, array $tabSlots): bool
+    {
+        $names = array_map(
+            static fn (\SimpleXMLElement $node): string => (string) $node['name'],
+            $element->xpath('ancestor-or-self::*[self::block or self::referenceBlock or self::uiComponent]') ?: []
+        );
+        foreach ($tabSlots as $slot => $translated) {
+            $at = array_search($slot, $names, true);
+            if ($at !== false && $at < count($names) - 1 && !array_intersect(array_slice($names, $at + 1), $translated)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function isDeclaredOptional(string $class, string $template): bool
