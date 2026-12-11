@@ -4,15 +4,23 @@
  * See COPYING.txt for license details.
  */
 
+/*
+ * The product page's section index ("On this page") and its search:
+ * - the section in view is the current entry (aria-current), and its cards show under it as sub-entries;
+ * - an entry carries data-dirty once a field in its section changed, data-error while one is invalid;
+ * - links in the index and in the header's More menu ("Go to section") scroll the section under the slim bar;
+ * - the search narrows the sections to the fields whose label, help, code or value match;
+ * - without room for the side column, its frames' cards join the section named by data-product-join (Availability
+ *   after General's first card, Stock after Stock and shipping's), and go back once there is room.
+ */
 (() => {
     const editor = document.querySelector('[data-product-editor]');
     const form = editor?.querySelector('[data-product-form]');
     const search = editor?.querySelector('[data-product-search]');
     if (!form || !search) return;
 
-    const linkSelector = '[data-product-section-link], [data-product-toolbar-link]';
+    const linkSelector = '[data-product-section-link], [data-product-toolbar-link], [data-product-card-link]';
     const getLinks = () => [...editor.querySelectorAll(linkSelector)];
-    // Keep sidebar cards out of the main column's active section tracking.
     const getSections = () => [...form.querySelectorAll('[data-product-section]')].map(element => ({
         element,
         title: element.querySelector('[data-product-section-title]'),
@@ -24,30 +32,32 @@
 
     const status = editor.querySelector('[data-product-search-status]');
     const noResults = form.querySelector('[data-product-no-results]');
-    const disclosure = editor.querySelector('[data-product-section-nav]');
+    const index = editor.querySelector('[data-product-section-nav]');
     const toolbar = editor.querySelector('[data-product-toolbar]');
-    const toolbarSections = toolbar.querySelectorAll('[data-product-toolbar-section]');
-    const toolbarNavigation = toolbar.querySelector('[data-product-toolbar-navigation]');
     const searchWrap = search.closest('[data-product-search-wrap]');
-    const toolbarSearch = toolbarNavigation?.querySelector('[data-product-toolbar-search]');
-    const sidebarSearch = editor.querySelector('[data-product-sidebar-search]');
-    const defaultSectionLabel = toolbarSections[0]?.textContent.trim() ?? '';
+    const searchToggle = editor.querySelector('[data-product-search-toggle]');
     const pane = form.closest('.ha-main');
     if (!pane) return;
     const content = form.closest('.ha-main-content');
     const workspace = form.closest('[data-product-workspace]');
+    const frames = form.querySelector('[data-product-frames]');
+    const aside = form.querySelector('[data-product-aside]');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    // The page's width, not the window's: a docked second menu level narrows the page (shell.js).
-    const wide = (window.hyvaAdminPageQuery?.('47rem') ?? window.matchMedia('(min-width: 64rem)'));
+    // Matches the form's two columns: @min-[72.5rem]/workspace in the layout's classes.
+    const SIDE_COLUMN = 72.5 * parseFloat(getComputedStyle(document.documentElement).fontSize || '16');
     let scrollUpdate = 0;
     let layoutUpdate = 0;
     let toolbarHeight = 0;
     let endSpace = 0;
     let active;
     let followedSection;
+    const sectionOf = element => sections.find(section => section.element.contains(element))
+        ?? sections.find(section => section.element.id === element.closest('[data-product-joined]')?.dataset.productJoined);
     const sectionForHash = hash => sections.find(({ element }) =>
         `#${element.id}` === hash || `#${element.id.slice('product-section-'.length)}` === hash
     );
+    const cardForHash = hash => (hash?.startsWith('#product-card-') ? document.getElementById(hash.slice(1)) : null);
+    const entriesFor = section => links.filter(link => link.hash === '#' + section?.element.id);
 
     function scrollBoundary() {
         return pane.getBoundingClientRect().top + toolbarHeight + 12;
@@ -56,39 +66,83 @@
     function setActive(section) {
         if (section === active) return;
         active = section;
-        const label = active?.title.textContent.trim() ?? defaultSectionLabel;
-        toolbarSections.forEach(caption => { caption.textContent = label; });
         for (const link of links) {
+            if (link.matches('[data-product-card-link]')) continue;
             if (link.hash === '#' + active?.element.id) {
                 link.setAttribute('aria-current', 'location');
-                if (disclosure.contains(link) && disclosure.scrollHeight > disclosure.clientHeight) {
-                    const bounds = disclosure.getBoundingClientRect();
-                    const target = link.getBoundingClientRect();
-                    if (target.bottom > bounds.bottom) disclosure.scrollTop += target.bottom - bounds.bottom;
-                    if (target.top < bounds.top) disclosure.scrollTop += target.top - bounds.top;
-                }
             } else {
                 link.removeAttribute('aria-current');
             }
+        }
+        for (const cards of editor.querySelectorAll('[data-product-index-cards]')) {
+            cards.hidden = cards.dataset.for !== active?.element.id;
+        }
+        const current = index?.querySelector('[data-product-section-link][aria-current]');
+        if (current && index.scrollHeight > index.clientHeight) {
+            const bounds = index.getBoundingClientRect();
+            const target = (current.nextElementSibling?.matches('[data-product-index-cards]:not([hidden])')
+                ? current.nextElementSibling : current).getBoundingClientRect();
+            if (target.bottom > bounds.bottom) index.scrollTop += target.bottom - bounds.bottom;
+            if (current.getBoundingClientRect().top < bounds.top) index.scrollTop += current.getBoundingClientRect().top - bounds.top;
+        }
+    }
+
+    function syncCards() {
+        if (!active) return;
+        const boundary = scrollBoundary();
+        const cards = [...active.element.querySelectorAll('[data-product-card][id]')].filter(card => !card.hidden);
+        const current = cards.findLast(card => card.getBoundingClientRect().top <= boundary + 2) ?? cards[0];
+        for (const link of editor.querySelectorAll('[data-product-card-link]')) {
+            link.toggleAttribute('data-on', link.hash === '#' + current?.id);
         }
     }
 
     function syncActive() {
         scrollUpdate = 0;
-        const visible = sections.filter(({ element, aside }) => !aside && !element.hidden);
+        const visible = sections.filter(({ element, aside: inAside }) => !inAside && !element.hidden);
         const atEnd = pane.scrollTop > 0 && pane.scrollHeight - pane.clientHeight - pane.scrollTop <= 2;
         const boundary = scrollBoundary();
         const viewportBottom = pane.getBoundingClientRect().bottom;
         const endSection = visible.includes(followedSection) ? followedSection : visible.at(-1);
         if (atEnd && endSection && endSection.element.getBoundingClientRect().top < viewportBottom) {
             setActive(endSection);
-            return;
+        } else {
+            setActive(visible.findLast(({ element }) => element.getBoundingClientRect().top <= boundary + 2) ?? visible[0]);
         }
-        setActive(visible.findLast(({ element }) => element.getBoundingClientRect().top <= boundary + 2) ?? visible[0]);
+        syncCards();
     }
 
     function scheduleSync() {
         if (!scrollUpdate) scrollUpdate = requestAnimationFrame(syncActive);
+    }
+
+    // Unsaved and invalid marks on the index
+    function mark(element, attribute, on) {
+        const section = sectionOf(element);
+        if (!section || section.aside) return;
+        for (const link of entriesFor(section)) {
+            if (link.matches('[data-product-section-link]')) link.toggleAttribute(attribute, on);
+        }
+        const card = element.closest('[data-product-card][id]');
+        const cardLink = card && editor.querySelector(`[data-product-card-link][href="#${CSS.escape(card.id)}"]`);
+        cardLink?.toggleAttribute(attribute, on);
+    }
+
+    function syncErrors(section) {
+        if (!section || section.aside) return;
+        const invalid = section.element.querySelector(':invalid:not(fieldset, form), [aria-invalid="true"]');
+        for (const link of entriesFor(section)) {
+            if (link.matches('[data-product-section-link]')) link.toggleAttribute('data-error', Boolean(invalid));
+        }
+    }
+
+    for (const type of ['input', 'change']) {
+        form.addEventListener(type, ({ target, isTrusted }) => {
+            if (!(target instanceof Element) || target.closest('[data-product-search-wrap]')) return;
+            if (isTrusted) mark(target, 'data-dirty', true);
+            const section = sectionOf(target);
+            if (section && entriesFor(section).some(link => link.hasAttribute('data-error'))) syncErrors(section);
+        });
     }
 
     function values(field) {
@@ -102,8 +156,10 @@
     }
 
     function matchesField(field, title, words) {
+        const card = field.closest('[data-product-card]')?.querySelector('[data-product-card-title]')?.textContent;
         const text = [
             title,
+            card,
             field.querySelector('label')?.textContent,
             field.querySelector('p')?.textContent,
             field.dataset.productFieldCode,
@@ -122,14 +178,22 @@
         let matches = 0;
         for (const section of sections) {
             const title = query ? section.title.textContent.toLocaleLowerCase() : '';
-            const fields = section.element.querySelectorAll('[data-product-field]');
-            let sectionMatches = fields.length === 0 && words.every(word => title.includes(word)) ? 1 : 0;
-            for (const field of fields) {
-                field.hidden = field.dataset.productConditionMet === 'false'
-                    || (query !== '' && !matchesField(field, title, words));
-                if (!field.hidden) sectionMatches++;
+            let sectionMatches = 0;
+            for (const card of section.element.querySelectorAll('[data-product-card]')) {
+                const fields = card.querySelectorAll('[data-product-field]');
+                const cardTitle = query ? (card.querySelector('[data-product-card-title]')?.textContent ?? '').toLocaleLowerCase() : '';
+                let cardMatches = fields.length === 0 && words.every(word => (title + ' ' + cardTitle).includes(word)) ? 1 : 0;
+                for (const field of fields) {
+                    field.hidden = field.dataset.productConditionMet === 'false'
+                        || (query !== '' && !matchesField(field, title, words));
+                    if (!field.hidden) cardMatches++;
+                }
+                // A card is never hidden by its own fields' conditions alone, only by a search.
+                card.hidden = words.length > 0 && cardMatches === 0;
+                sectionMatches += cardMatches;
             }
-            section.element.hidden = words.length > 0 && sectionMatches === 0;
+            section.element.hidden = words.length > 0 && sectionMatches === 0
+                || section.element.hasAttribute('data-product-joined-away');
             matches += sectionMatches;
         }
         status.textContent = words.length > 0 ? status.dataset.matches.replace('%1', matches) : '';
@@ -137,22 +201,26 @@
         scheduleSync();
     }
 
-    function placeSearch() {
-        const destination = wide.matches ? sidebarSearch : toolbarSearch;
-        if (destination && searchWrap.parentElement !== destination) destination.append(searchWrap);
-        if (wide.matches && toolbarNavigation) toolbarNavigation.open = false;
-    }
+    searchToggle?.addEventListener('click', () => {
+        const open = searchWrap.hidden;
+        searchWrap.hidden = !open;
+        searchToggle.setAttribute('aria-expanded', String(open));
+        if (open) {
+            search.focus();
+        } else if (search.value) {
+            search.value = '';
+            render();
+        }
+    });
+    if (!searchToggle && searchWrap && !index) searchWrap.hidden = false;
 
-    placeSearch();
-    wide.addEventListener('change', placeSearch);
-    searchWrap.hidden = false;
     function releaseAnchor() {
         if (!followedSection) return;
         followedSection = null;
         pane.removeAttribute('data-product-following-section');
     }
     form.addEventListener('focusin', ({ target }) => {
-        if (!target.matches('[data-product-section-title]')) releaseAnchor();
+        if (!target.matches('[data-product-section-title], [data-product-card-title]')) releaseAnchor();
     });
     for (const type of ['input', 'change']) {
         form.addEventListener(type, event => { if (event.isTrusted) releaseAnchor(); });
@@ -166,11 +234,13 @@
         const sectionId = followedSection?.element.id;
         links = getLinks();
         sections = getSections();
+        active = undefined;
         if (sectionId) {
             const refreshed = sectionForHash('#' + sectionId);
             if (refreshed) followedSection = refreshed;
             else releaseAnchor();
         }
+        join();
         render();
         scheduleLayout();
     });
@@ -178,10 +248,15 @@
         if (event.target.matches('input[id^="product_website_ids_"]')) render();
     });
     search.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && search.value) {
+        if (event.key === 'Escape') {
             event.stopPropagation();
-            search.value = '';
-            render();
+            if (search.value) {
+                search.value = '';
+                render();
+            } else if (searchToggle) {
+                searchToggle.click();
+                searchToggle.focus();
+            }
         }
         if (event.key === 'Enter' && search.value) {
             event.preventDefault();
@@ -195,7 +270,6 @@
                 ?? fields[0]?.querySelector('[data-product-readout]')
                 ?? form.querySelector('[data-product-section]:not([hidden]) [data-product-section-title]');
             if (target) {
-                toolbarNavigation?.removeAttribute('open');
                 target.focus({ preventScroll: true });
                 const field = target.closest('[data-product-field]') ?? target;
                 pane.scrollTo({ top: pane.scrollTop + field.getBoundingClientRect().top - scrollBoundary() });
@@ -203,31 +277,28 @@
         }
     });
 
-    function alignSection(section, behavior = 'instant') {
-        if (section.element.hidden) return;
+    function align(element, behavior = 'instant') {
+        if (element.hidden) return;
         if (window.scrollX || window.scrollY) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-        const offset = section.element.getBoundingClientRect().top - scrollBoundary();
+        const offset = element.getBoundingClientRect().top - scrollBoundary();
         if (Math.abs(offset) < 1) return;
-        pane.scrollTo({
-            top: pane.scrollTop + offset,
-            behavior,
-        });
+        pane.scrollTo({ top: pane.scrollTop + offset, behavior });
     }
 
-    function goTo(section, focus = false) {
+    function goTo(section, focus = false, card = null) {
         history.scrollRestoration = 'manual';
-        followedSection = section;
-        pane.setAttribute('data-product-following-section', '');
+        followedSection = card ? null : section;
+        if (!card) pane.setAttribute('data-product-following-section', '');
         if (search.value) {
             search.value = '';
             render();
         }
         if (focus) {
-            toolbarNavigation?.removeAttribute('open');
-            if (disclosure.querySelector('summary').getClientRects().length) disclosure.open = false;
-            section.title.focus({ preventScroll: true });
+            const menu = editor.querySelector('[data-product-toolbar-link]')?.closest('[popover]');
+            if (menu?.matches(':popover-open')) menu.hidePopover();
+            (card?.querySelector('[data-product-card-title]') ?? section.title).focus({ preventScroll: true });
         }
-        alignSection(section, focus && !reduceMotion.matches ? 'smooth' : 'instant');
+        align(card ?? section.element, focus && !reduceMotion.matches ? 'smooth' : 'instant');
     }
 
     for (const event of ['wheel', 'touchmove']) {
@@ -235,29 +306,15 @@
     }
     for (const event of ['pointerdown', 'keydown']) {
         pane.addEventListener(event, ({ target }) => {
-            if (!toolbar.contains(target)) releaseAnchor();
+            if (!toolbar?.contains(target) && !target.closest?.('[data-product-actions]')) releaseAnchor();
         }, { passive: true });
     }
-    document.addEventListener('click', ({ target }) => {
-        if (toolbarNavigation?.open && !toolbarNavigation.contains(target)) toolbarNavigation.open = false;
-    });
-    toolbarNavigation?.addEventListener('keydown', event => {
-        if (event.key !== 'Escape' || !toolbarNavigation.open) return;
-        toolbarNavigation.open = false;
-        toolbarNavigation.querySelector('summary').focus({ preventScroll: true });
-        event.stopPropagation();
-    });
-    toolbarNavigation?.addEventListener('toggle', () => {
-        if (!toolbarNavigation.open) return;
-        const item = toolbarNavigation.querySelector('[aria-current="location"]');
-        const list = item?.parentElement;
-        if (list) list.scrollTop = item.offsetTop - list.clientHeight / 2 + item.offsetHeight / 2;
-    });
 
     editor.addEventListener('click', event => {
         const link = event.target.closest(linkSelector);
         if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        const section = sectionForHash(link.hash);
+        const card = link.matches('[data-product-card-link]') ? cardForHash(link.hash) : null;
+        const section = card ? sectionOf(card) : sectionForHash(link.hash);
         if (!section) return;
         event.preventDefault();
         if (window.location.hash !== link.hash) {
@@ -266,13 +323,18 @@
             }
             history.pushState(null, '', link.hash);
         }
-        goTo(section, true);
+        goTo(section, true, card);
     });
 
     function restoreAnchor(restoreScroll = false) {
         const section = sectionForHash(window.location.hash);
         if (section) {
             goTo(section);
+            return;
+        }
+        const card = cardForHash(window.location.hash);
+        if (card && sectionOf(card)) {
+            goTo(sectionOf(card), false, card);
             return;
         }
         history.scrollRestoration = 'auto';
@@ -286,9 +348,43 @@
     window.addEventListener('hashchange', () => restoreAnchor(true));
     pane.addEventListener('scroll', scheduleSync, { passive: true });
 
+    // Side column cards join the main sections when there is no room for the column
+    function join() {
+        if (!aside || !frames || !workspace) return;
+        const together = workspace.clientWidth < SIDE_COLUMN;
+        for (const side of aside.querySelectorAll(':scope > [data-product-section][data-product-join]')) {
+            const target = frames.querySelector(`:scope > [data-product-node="${CSS.escape(side.dataset.productJoin)}"]`);
+            const own = side.querySelector('[data-product-cards]');
+            if (!own) continue;
+            if (together && target) {
+                const cards = target.querySelector('[data-product-cards]');
+                const moving = [...own.children];
+                if (!moving.length) continue;
+                const after = cards.firstElementChild;
+                for (const card of moving.reverse()) {
+                    card.dataset.productJoined = side.id;
+                    (after ? after.after(card) : cards.append(card));
+                }
+                side.setAttribute('data-product-joined-away', '');
+                side.hidden = true;
+            } else if (!together && side.hasAttribute('data-product-joined-away')) {
+                const joined = [...form.querySelectorAll(`[data-product-joined="${CSS.escape(side.id)}"]`)];
+                for (const card of joined) {
+                    delete card.dataset.productJoined;
+                    own.append(card);
+                }
+                side.removeAttribute('data-product-joined-away');
+                side.hidden = false;
+            }
+        }
+        aside.toggleAttribute('data-product-aside-empty',
+            ![...aside.children].some(child => !child.hidden && !child.hasAttribute('data-product-joined-away')));
+    }
+
     function syncLayout() {
         layoutUpdate = 0;
-        const height = toolbar.offsetHeight;
+        join();
+        const height = toolbar?.offsetHeight ?? 0;
         const trailingSpace = content && workspace
             ? Math.max(0, Math.ceil(content.getBoundingClientRect().bottom - workspace.getBoundingClientRect().bottom))
             : 0;
@@ -300,7 +396,7 @@
             endSpace = trailingSpace;
             pane.style.setProperty('--ha-product-workspace-end', endSpace + 'px');
         }
-        if (followedSection) alignSection(followedSection);
+        if (followedSection) align(followedSection.element);
         scheduleSync();
     }
 
@@ -312,14 +408,16 @@
     window.addEventListener('pageshow', scheduleLayout);
     const resize = new ResizeObserver(scheduleLayout);
     resize.observe(form);
-    resize.observe(toolbar);
+    if (toolbar) resize.observe(toolbar);
     resize.observe(pane);
+    if (workspace) resize.observe(workspace);
     if (content) resize.observe(content);
 
     let revealPending = false;
     form.addEventListener('invalid', ({ target }) => {
+        mark(target, 'data-error', true);
         if (revealPending) return;
-        const section = sections.find(({ element }) => element.contains(target));
+        const section = sectionOf(target);
         if (!section) return;
         revealPending = true;
         queueMicrotask(() => { revealPending = false; });

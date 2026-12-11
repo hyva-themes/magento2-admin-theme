@@ -140,19 +140,25 @@
         const existing = new Set([...form.querySelectorAll('[data-product-field-code]')].map(fieldCode));
         const desired = new Set(codes.filter(code => !existing.has(code)));
         const fields = [];
-        for (const source of freshForm.querySelectorAll('[data-product-section]')) {
+        const structure = window.hyvaAdminProductStructure;
+        for (const source of freshForm.querySelectorAll(structure ? '[data-product-fields]' : '[data-product-section]')) {
             const additions = [...source.querySelectorAll('[data-product-field-code]')].filter(field =>
                 desired.has(fieldCode(field)) && !field.matches('[data-product-condition]')
                 && !field.querySelector('[data-product-mask]'),
             );
             if (!additions.length) continue;
-            const section = form.querySelector('#' + CSS.escape(source.id)) ?? insertSection(source, freshEditor);
+            // The product page's section frames: fields go into the matching card's fields (product-form.js).
+            const container = structure ? structure.ensureContainer(source)
+                : (form.querySelector('#' + CSS.escape(source.id)) ?? insertSection(source, freshEditor))
+                    .querySelector('[data-product-section-fields]');
+            if (!container) continue;
             for (const field of additions) {
-                section.querySelector('[data-product-section-fields]').append(field);
+                container.append(field);
                 desired.delete(fieldCode(field));
                 fields.push(field);
             }
         }
+        structure?.syncLists(freshEditor);
         form.dispatchEvent(new CustomEvent('hyva:admin-product:fields-inserted', { bubbles: true, detail: { fields } }));
         return !desired.size;
     }

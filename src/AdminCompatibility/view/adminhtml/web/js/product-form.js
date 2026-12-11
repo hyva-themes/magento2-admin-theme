@@ -232,7 +232,9 @@
         if (attributeSet) attributeSet.disabled = saving || form.hasAttribute('data-product-conversion-pending');
         if (saveMenu) {
             if (saving) saveMenu.open = false;
-            if (saving) saveToggle.setAttribute('aria-disabled', 'true');
+            // Clean, an existing product keeps Save looking disabled (product-savebar.js).
+            const clean = editor.hasAttribute('data-product-save-needs-changes') && !editor.hasAttribute('data-product-dirty');
+            if (saving || clean) saveToggle.setAttribute('aria-disabled', 'true');
             else saveToggle.removeAttribute('aria-disabled');
         }
         editor.toggleAttribute('data-product-saving', saving);
@@ -249,27 +251,75 @@
         error.focus({ preventScroll: true });
     }
 
-    const setSections = root => [...root.querySelectorAll(
-        ':scope > [data-product-section], :scope > [data-product-aside] > [data-product-section]'
-    )];
-    const asideFor = (source, freshForm) => {
-        if (!source.parentElement?.matches('[data-product-aside]')) return null;
-        let aside = form.querySelector(':scope > [data-product-aside]');
-        if (!aside) {
-            aside = freshForm.querySelector(':scope > [data-product-aside]').cloneNode(false);
-            form.insertBefore(aside, form.querySelector(':scope > [data-product-section]'));
-        }
-        return aside;
-    };
-    const sectionFields = section => section.querySelector('[data-product-section-fields]');
-    const setFields = section => [...sectionFields(section).querySelectorAll(':scope > [data-product-field-code]')];
+    // The page's structure, as the attribute-set refresh sees it: sections and cards (data-product-node, in their
+    // column), and in each card one fields container (data-product-fields) whose direct children are the fields.
+    const nodes = root => new Map([...root.querySelectorAll('[data-product-node]')].map(node => [node.dataset.productNode, node]));
+    const containers = root => new Map([...root.querySelectorAll('[data-product-fields]')]
+        .map(container => [container.dataset.productFields, container]));
+    const containerFields = container => [...container.querySelectorAll(':scope > [data-product-field-code]')];
+    const fieldsOnly = node => !node.matches('[data-product-template]') && !node.querySelector('[data-product-template]');
     const retainedFields = new Map();
+    window.hyvaAdminProductStructure = {
+        // The current page's fields container for one from a fresh copy of the page, made (empty) if it is new.
+        ensureContainer(freshContainer) {
+            const key = freshContainer.dataset.productFields;
+            const existing = form.querySelector(`[data-product-fields="${CSS.escape(key)}"]`);
+            if (existing) return existing;
+            const freshNode = freshContainer.closest('[data-product-node]');
+            return placeNode(freshNode) ? form.querySelector(`[data-product-fields="${CSS.escape(key)}"]`) : null;
+        },
+        // The section index and the More menu's sections, from a fresh copy of the page.
+        syncLists(freshEditor) {
+            syncList('[data-product-navigation]', freshEditor);
+            syncList('[data-product-goto]', freshEditor);
+        },
+    };
+
+    // Puts a fresh node (section or card) into the page after the page's copy of its previous fresh sibling, empty of
+    // fields; a card whose section is new comes with it.
+    function placeNode(freshNode) {
+        const key = freshNode.dataset.productNode;
+        const current = nodes(form);
+        if (current.has(key)) return current.get(key);
+        const freshParent = freshNode.parentElement.closest('[data-product-node]');
+        if (freshParent && !current.has(freshParent.dataset.productNode)) return placeNode(freshParent) && nodes(form).get(key);
+        const clone = freshNode.cloneNode(true);
+        clone.querySelectorAll('[data-product-fields]').forEach(container => container.replaceChildren());
+        let previous = freshNode.previousElementSibling;
+        while (previous && !(previous.dataset.productNode && current.has(previous.dataset.productNode))) {
+            previous = previous.previousElementSibling;
+        }
+        if (previous) {
+            current.get(previous.dataset.productNode).after(clone);
+        } else {
+            const host = freshParent
+                ? current.get(freshParent.dataset.productNode).querySelector('[data-product-cards]')
+                : form.querySelector(freshNode.closest('[data-product-aside]') ? '[data-product-aside]' : '[data-product-frames]');
+            host.prepend(clone);
+        }
+        return clone;
+    }
+
+    function syncList(selector, freshEditor) {
+        const host = editor.querySelector(selector);
+        const fresh = freshEditor.querySelector(selector);
+        if (!host || !fresh) return;
+        const marks = new Map([...host.querySelectorAll('a[href^="#"]')].map(link => [link.getAttribute('href'), link]));
+        const copy = fresh.cloneNode(true);
+        for (const link of copy.querySelectorAll('a[href^="#"]')) {
+            const old = marks.get(link.getAttribute('href'));
+            for (const name of ['data-dirty', 'data-error']) link.toggleAttribute(name, Boolean(old?.hasAttribute(name)));
+        }
+        host.replaceChildren(...copy.childNodes);
+    }
 
     function refreshSetFields(freshEditor, freshForm) {
-        const current = new Map(setSections(form).map(section => [section.id, section]));
-        const next = new Map(setSections(freshForm).map(section => [section.id, section]));
-        const currentFields = [...current.values()].flatMap(setFields);
-        const nextFields = [...next.values()].flatMap(setFields);
+        const current = nodes(form);
+        const next = nodes(freshForm);
+        const currentContainers = containers(form);
+        const nextContainers = containers(freshForm);
+        const currentFields = [...currentContainers.values()].flatMap(containerFields);
+        const nextFields = [...nextContainers.values()].flatMap(containerFields);
         const duplicateCodes = new Set();
         for (const fields of [currentFields, nextFields]) {
             const seen = new Set();
@@ -280,23 +330,25 @@
         }
         const fieldKey = field => {
             const code = field.dataset.productFieldCode;
-            return duplicateCodes.has(code) ? `${field.closest('[data-product-section]').id}/${code}` : code;
+            return duplicateCodes.has(code) ? `${field.parentElement.dataset.productFields}/${code}` : code;
         };
         const codes = new Set(nextFields.map(fieldKey));
         const live = new Map(currentFields.map(field => [fieldKey(field), field]));
-        const fieldsOnly = section => sectionFields(section).children.length === setFields(section).length;
         if (!codes.size || codes.size !== nextFields.length || live.size !== currentFields.length
-            || [...current].some(([id, section]) => !next.has(id) && !fieldsOnly(section))
-            || [...next].some(([id, section]) => !current.has(id) && !fieldsOnly(section))
+            || [...current].some(([key, node]) => !next.has(key) && !fieldsOnly(node))
+            || [...next].some(([key, node]) => !current.has(key) && !fieldsOnly(node))
         ) {
             return false;
         }
-        const fieldSignature = field => [...field.querySelectorAll('input[name], select[name], textarea[name]')]
-            .map(control => `${control.tagName}:${control.type}:${control.name}`).join('\n');
+        // A kept field must post the same controls as the fresh one. Compared across the page: a script may have
+        // moved a control into a neighbouring field (a date range's To date joins its From date).
+        const controlsOf = root => [...root.querySelectorAll('input[name], select[name], textarea[name]')]
+            .map(control => `${control.tagName}:${control.type}:${control.name}`);
+        const liveControls = new Set([form, ...retainedFields.values()].flatMap(controlsOf));
         if (nextFields.some(field => {
             const key = fieldKey(field);
             const existing = live.get(key) ?? retainedFields.get(key);
-            return existing ? fieldSignature(field) !== fieldSignature(existing)
+            return existing ? controlsOf(field).some(control => !liveControls.has(control))
                 : field.matches('[data-product-condition], [data-product-url-redirect]')
                     || field.querySelector('[data-product-mask], [data-product-disabled-by]');
         })) {
@@ -308,49 +360,35 @@
             retainedFields.set(code, field);
             field.remove();
         }
+        for (const freshNode of next.values()) placeNode(freshNode);
         const inserted = [];
-        let following = form.querySelector('[data-product-no-results]');
-        for (const [id, source] of [...next].reverse()) {
-            let section = current.get(id);
-            if (!section) {
-                section = source.cloneNode(true);
-                sectionFields(section).replaceChildren();
-                const host = asideFor(source, freshForm) ?? form;
-                const end = host.querySelector(':scope > [data-product-aside-additions]');
-                host.insertBefore(section, following?.parentElement === host ? following : end);
-            }
-            following = section;
-            const parent = sectionFields(section);
+        for (const [key, source] of nextContainers) {
+            const parent = form.querySelector(`[data-product-fields="${CSS.escape(key)}"]`);
+            if (!parent) continue;
             let before = null;
-            for (const field of setFields(source).reverse()) {
-                const key = fieldKey(field);
-                const existing = live.get(key) ?? retainedFields.get(key);
+            for (const field of containerFields(source).reverse()) {
+                const fieldId = fieldKey(field);
+                const existing = live.get(fieldId) ?? retainedFields.get(fieldId);
                 const node = existing ?? field;
                 if (node.parentElement !== parent || node.nextElementSibling !== before) parent.insertBefore(node, before);
                 if (!existing) inserted.push(node);
                 before = node;
             }
         }
-        for (const [id, section] of current) {
-            if (!next.has(id)) section.remove();
+        // Cards before their sections, so a section's own cards go with it.
+        for (const [key, node] of [...current].reverse()) {
+            if (!next.has(key)) node.remove();
         }
-        const aside = form.querySelector(':scope > [data-product-aside]');
-        if (aside && !aside.children.length) aside.remove();
-        for (const selector of ['[data-product-section-link]', '[data-product-toolbar-link]']) {
-            const links = new Map([...editor.querySelectorAll(selector)].map(link => [link.hash, link]));
-            const host = links.values().next().value?.parentElement;
-            if (!host) continue;
-            const nextLinks = [...freshEditor.querySelectorAll(selector)].map(link => links.get(link.hash) ?? link);
-            const hashes = new Set(nextLinks.map(link => link.hash));
-            for (const [hash, link] of links) {
-                if (!hashes.has(hash)) link.remove();
-            }
-            let before = null;
-            for (const link of nextLinks.reverse()) {
-                if (link.parentElement !== host || link.nextElementSibling !== before) host.insertBefore(link, before);
-                before = link;
-            }
+        // Titles that name the attribute set ("From the attribute set Bags").
+        const titleOf = node => node?.querySelector(node.matches('[data-product-card]')
+            ? '[data-product-card-title]' : '[data-product-section-title]');
+        for (const [key, freshNode] of next) {
+            const title = titleOf(nodes(form).get(key));
+            const freshTitle = titleOf(freshNode);
+            if (title && freshTitle && title.textContent !== freshTitle.textContent) title.textContent = freshTitle.textContent;
         }
+        syncList('[data-product-navigation]', freshEditor);
+        syncList('[data-product-goto]', freshEditor);
         form.dispatchEvent(new CustomEvent('hyva:admin-product:fields-inserted', { bubbles: true, detail: { fields: inserted } }));
         return true;
     }

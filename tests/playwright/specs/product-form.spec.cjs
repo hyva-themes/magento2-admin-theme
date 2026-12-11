@@ -1,7 +1,7 @@
 const { test, expect, openFromMenu, expectNative, expectMessage, uniqueValue } = require('../fixtures.cjs');
 
 async function save(page) {
-    await page.getByRole('region', { name: 'Product editor controls' }).getByRole('button', { name: 'Save Product' }).click();
+    await page.getByRole('group', { name: 'Product editor controls' }).getByRole('button', { name: 'Save Product' }).click();
     await expectMessage(page, 'You saved the product.');
     await expectNative(page);
 }
@@ -15,13 +15,21 @@ test('a product saves a changed field natively and keeps it after a reload', asy
     await expectNative(page);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
 
+    // Every section is a frame on the page; its cards are named regions inside it.
+    for (const section of ['General', 'Price', 'Stock and shipping', 'SEO', 'Design']) {
+        await expect(page.getByRole('region', { name: section, exact: true }).first()).toBeVisible();
+    }
+    // Clean, Save says there is nothing to save yet.
+    const saveButton = page.getByRole('group', { name: 'Product editor controls' }).getByRole('button', { name: 'Save Product' });
+    await expect(saveButton).toHaveAttribute('aria-disabled', 'true');
+
     // Meta Keywords is a plain store-view text field that nothing else in the admin depends on.
-    const field = page.getByRole('region', { name: 'Search Engine Optimization' }).getByRole('textbox', { name: 'Meta Keywords', exact: true });
+    const field = page.getByRole('region', { name: 'SEO', exact: true }).getByRole('textbox', { name: /^Meta Keywords\b/ });
     const original = await field.inputValue();
     // Saving one field must not change the others the form posts with it.
-    const details = page.getByRole('region', { name: 'Product Details' });
-    const untouched = ['Product Name', 'SKU'].map((label) => details.getByRole('textbox', { name: label, exact: true }))
-        .concat(details.getByRole('spinbutton', { name: 'Price', exact: true }));
+    const general = page.getByRole('region', { name: 'General', exact: true });
+    const untouched = ['Product Name', 'SKU'].map((label) => general.getByRole('textbox', { name: label, exact: true }))
+        .concat(page.getByRole('region', { name: 'Price', exact: true }).getByRole('spinbutton', { name: 'Price', exact: true }));
     const before = await Promise.all(untouched.map((control) => control.inputValue()));
     const changed = uniqueValue('playwright-keywords');
     try {

@@ -1,0 +1,50 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/**
+ * The stock card's summary: the quantity on hand across the sources, then how much of it shoppers can buy
+ * ("in stock · 11 salable · 2 sources"), per stock when the product is in more than one.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ */
+$rows = (array) $block->getData('rows');
+$sources = [];
+foreach ($rows as $row) {
+    foreach ((array) ($row['sources'] ?? []) as $source) {
+        $sources[(string) ($source['source_name'] ?? '')] = $source;
+    }
+}
+$onHand = null;
+foreach ($sources as $source) {
+    if (is_numeric($source['physical'] ?? null)) {
+        $onHand = ($onHand ?? 0) + (float) $source['physical'];
+    }
+}
+$parts = [];
+foreach ($rows as $row) {
+    $quantity = $row['quantity'] ?? null;
+    $text = $quantity === null ? __('Stock management disabled') : __('%1 salable', $quantity);
+    $parts[] = count($rows) > 1 ? __('%1 in %2', $text, $row['label']) : $text;
+}
+if (count($sources) > 0) {
+    $parts[] = count($sources) === 1 ? __('1 source') : __('%1 sources', count($sources));
+}
+?>
+<div class="grid min-w-0 gap-0.5 tabular-nums" data-product-field data-product-field-code="salable_quantity">
+    <p class="m-0 grid" data-product-readout tabindex="-1">
+        <?php if ($onHand !== null): ?>
+            <span class="text-title-md font-semibold text-ink"><?= $escaper->escapeHtml((string) (0 + $onHand)) ?></span>
+            <span class="text-small text-muted"><?= $escaper->escapeHtml(implode(' · ', array_merge([__('in stock')], $parts))) ?></span>
+        <?php else: ?>
+            <span class="text-small text-muted"><?= $escaper->escapeHtml(implode(' · ', $parts)) ?></span>
+        <?php endif; ?>
+    </p>
+</div>
