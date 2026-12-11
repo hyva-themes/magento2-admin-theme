@@ -863,6 +863,7 @@
                     <item name="param" xsi:type="string">id</item>
                     <item name="id" xsi:type="string">attribute_set_id</item>
                     <item name="name" xsi:type="string">attribute_set_name</item>
+                    <item name="guard" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\RowDelete\NotDefaultAttributeSet</item>
                 </item>
                 <!-- Only attributes a merchant added can be deleted (Magento's edit page shows Delete only for them). -->
                 <item name="Magento\Catalog\Block\Adminhtml\Product\Attribute\Grid" xsi:type="array">
@@ -879,6 +880,7 @@
                     <item name="param" xsi:type="string">rid</item>
                     <item name="id" xsi:type="string">role_id</item>
                     <item name="name" xsi:type="string">role_name</item>
+                    <item name="guard" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\RowDelete\NotOwnRole</item>
                 </item>
             </argument>
         </arguments>

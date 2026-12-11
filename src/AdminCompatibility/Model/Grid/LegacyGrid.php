@@ -256,7 +256,8 @@ class LegacyGrid
      * The Delete of a grid whose rows only link to their edit page, where that page's Delete posts the record's id to
      * a delete controller (rowDeletes in di.xml, keyed by the grid's layout name, or its class for a grid a container
      * creates): route, param (the request parameter), id (the row field), name (the row field that names it) and
-     * optionally when (row field => required value). The route also needs its ACL resource in RowActions'
+     * optionally when (row field => required value) and guard (a RowDelete\GuardInterface that rules out records Magento
+     * always refuses to delete). The route also needs its ACL resource in RowActions'
      * postResources, or the action is dropped.
      */
     private function rowDelete(Grid $grid, DataObject $item): ?array
@@ -265,6 +266,10 @@ class LegacyGrid
             ?? $this->rowDeletes[$grid instanceof InterceptorInterface ? get_parent_class($grid) : $grid::class] ?? null;
         $id = is_array($declared) ? $item->getData((string) $declared['id']) : null;
         if (!is_array($declared) || !is_scalar($id) || (string) $id === '') {
+            return null;
+        }
+        $guard = $declared['guard'] ?? null;
+        if ($guard instanceof RowDelete\GuardInterface && !$guard->allows($item)) {
             return null;
         }
         foreach ((array) ($declared['when'] ?? []) as $field => $value) {
