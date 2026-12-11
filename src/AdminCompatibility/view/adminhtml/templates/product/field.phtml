@@ -205,7 +205,7 @@ $dateRanges = [
 $dateRange = $type === 'date' && !isset($field['nativeTemplate']) ? ($dateRanges[$field['scope']] ?? null) : null;
 $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($field['nativeTemplate'])
     || !empty($field['displayText']) || $redirect || ($field['scope'] === 'url_key' && $addons['before'] !== '')
-    || $countTo > 0;
+    || $countTo > 0 || !empty($field['wide']);
 ?>
 <?php // Short fields pair up two to a row; long text, lists and custom controls take the full width.
 // A switch sits at the end of its label's row, as in the design, with any help underneath. A Yes/No select's switch

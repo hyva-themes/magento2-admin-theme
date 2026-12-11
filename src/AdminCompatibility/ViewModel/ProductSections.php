@@ -38,6 +38,7 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
  * A field entry may also be an array: `place` (the "section/card" above, optional) and `label`, the design's words for
  * a stock field ("Product name" for Magento's "Product Name"). The label is translated; the field keeps Magento's
  * label as `labelOriginal`, so a search finds it by either. Fields the map does not name keep Magento's labels.
+ * `wide` (true) gives a short field the card's full width, as the design does for the product name.
  *
  *     <item name="my_attribute" xsi:type="array">
  *         <item name="place" xsi:type="string">details/attributes</item>
@@ -150,7 +151,7 @@ class ProductSections implements ArgumentInterface
      * fields (as `__()` keys).
      */
     private const FIELDS = [
-        'name' => ['place' => 'general/basics', 'label' => 'Product name'],
+        'name' => ['place' => 'general/basics', 'label' => 'Product name', 'wide' => true],
         'sku' => 'general/basics',
         'sku_type' => ['place' => 'general/basics', 'label' => 'Dynamic SKU'],
         self::ATTRIBUTE_SET => 'general/basics',
@@ -255,6 +256,9 @@ class ProductSections implements ArgumentInterface
                 if ($label !== '' && trim((string) ($field['label'] ?? '')) !== '') {
                     $field['labelOriginal'] = (string) $field['label'];
                     $field['label'] = (string) __($label);
+                }
+                if (is_array($entry) && !empty($entry['wide'])) {
+                    $field['wide'] = true;
                 }
                 $placed[$target[0]][$target[1]]['fields'][] = $field;
             }
