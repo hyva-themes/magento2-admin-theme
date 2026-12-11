@@ -145,6 +145,10 @@ class ProductFormPage implements RouteCapabilityInterface
                 return true;
             }
             $draft = $conflict['post'] ?? $this->draft->get('catalog_product');
+            if (!$conflict && $this->rejectedSave->isMarked($draft) && !$this->rejectedSave->appliesTo($product)) {
+                // Left by the Hyvä editor of another product: Magento's page would not show it either.
+                $draft = null;
+            }
             if ($draft && !$this->rejectedSave->appliesTo($product)) {
                 $this->diagnostics->record('product-editor-original-draft');
                 return true;
@@ -168,6 +172,16 @@ class ProductFormPage implements RouteCapabilityInterface
             }
             if ($prepared !== null && $this->hasInventoryControls($prepared, $productType, true)) {
                 $revision = $conflict['revision'] ?? $this->editRevision->issue($product, $prepared);
+                if ($draft && !$conflict && $this->rejectedSave->isMarked($draft)
+                    && !$this->rejectedSave->matches($product, $draft, $prepared)
+                ) {
+                    // A rejected save of another product, or of an older version of this one: leave it alone.
+                    $draft = null;
+                } elseif ($draft && !$conflict) {
+                    // Magento keeps a rejected save in the session until the next successful save. Once this page
+                    // has shown it, it is the form's unsaved state: reloading or Discard returns to the saved product.
+                    $this->draft->clear('catalog_product');
+                }
                 if ($draft) {
                     $prepared = $this->rejectedSave->restore($product, $prepared, $draft);
                     if ($prepared === null) {
