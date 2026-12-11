@@ -25,9 +25,10 @@ $options = array_values(array_filter(
     (array) $form['saveOptions'],
     static fn (array $option): bool => ($option['back'] ?? null) !== 'duplicate'
 ));
-// Clean, an existing product has nothing to save: Save looks disabled (product-savebar.js keeps it focusable and
-// explains instead of submitting).
-$quiet = ' aria-disabled:cursor-default aria-disabled:opacity-50';
+// Clean, an existing product has nothing to save: Save looks disabled, the design system's grey button
+// (product-savebar.js keeps it focusable and explains instead of submitting).
+$quiet = ' aria-disabled:cursor-default aria-disabled:opacity-100 aria-disabled:border-transparent'
+    . ' aria-disabled:bg-muted-surface aria-disabled:text-disabled aria-disabled:shadow-none';
 ?>
 <div class="flex items-center">
     <button type="submit" form="hyva-admin-product-edit" aria-describedby="hyva-admin-product-status"
@@ -46,7 +47,7 @@ $quiet = ' aria-disabled:cursor-default aria-disabled:opacity-50';
     <?php if ($options): ?>
         <details class="group/save relative" data-product-save-options>
             <summary class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'primary', true) . $quiet) ?>
-                            relative list-none rounded-s-none border-s-accent-ink/25 focus-visible:z-2
+                            relative list-none rounded-s-none border-s-accent-ink/25 aria-disabled:border-s-line focus-visible:z-2
                             group-open/save:brightness-110 [&::-webkit-details-marker]:hidden"
                      aria-label="<?= $escaper->escapeHtmlAttr(__('Save options')) ?>"
                      aria-controls="hyva-admin-product-save-options" data-admin-tooltip>
