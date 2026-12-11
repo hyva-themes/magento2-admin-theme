@@ -75,8 +75,13 @@ class ProductEditSave
         try {
             $checkedRevision = null;
             if ($token !== null) {
-                $request->setPostValue($post);
+                // The saved product is compared as it is stored. Magento's builder plugin would apply the options a
+                // configurations change posts (attributes), and the stored variants have no values for an added one.
+                $stored = $post;
+                unset($stored['attributes']);
+                $request->setPostValue($stored);
                 $product = $this->builder->build($request);
+                $request->setPostValue($post);
                 $revision = is_string($token) ? $this->revisions->read($product, $token) : null;
                 $fresh = $revision && is_array($post['product'] ?? null) ? $this->freshForm($product) : null;
                 if ($fresh === null || $revision['structure'] !== $fresh['structuralRevision']) {
