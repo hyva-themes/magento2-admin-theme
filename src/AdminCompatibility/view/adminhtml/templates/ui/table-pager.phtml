@@ -40,10 +40,11 @@ $iconButton = ControlClasses::button('small', 'quiet', true) . ' disabled:pointe
     <p class="m-0 tabular-nums" data-pager-count role="status">
         <?= $escaper->escapeHtml($count === 1 ? $one : str_replace('%1', (string) $count, $many)) ?>
     </p>
-    <label class="ms-auto flex items-center gap-2 whitespace-nowrap">
+    <?php // The design's small select: the shared picker (picker.js) draws it; the select stays for the script. ?>
+    <label class="ms-auto flex items-center gap-2 whitespace-nowrap [&_.ha-picker-inline]:min-w-0">
         <?= $escaper->escapeHtml(__('Per page')) ?>
         <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?> min-h-(--size-control-sm)! py-0! ps-2.5 text-small!"
-                data-pager-size>
+                id="<?= $escaper->escapeHtmlAttr(uniqid('hyva-pager-size-')) ?>" data-pager-size data-config-picker>
             <?php foreach ($sizes as $option): ?>
                 <option value="<?= (int) $option ?>"<?= $option === $size ? ' selected' : '' ?>><?= (int) $option ?></option>
             <?php endforeach; ?>

@@ -312,8 +312,15 @@ foreach ($columns as $code => $column) {
      data-variant-price-label="<?= $escaper->escapeHtmlAttr(__('Prices are set on the variations.')) ?>"
      data-dialog-description="<?= $escaper->escapeHtmlAttr(__('%1 · %2')) ?>"
      data-selected-message="<?= $escaper->escapeHtmlAttr(__('%1 variants ready to save')) ?>">
-    <section class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD) ?>" aria-labelledby="hyva-product-variants-title">
-        <header class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_HEAD) ?>">
+    <?php
+    // The head, as in the design: Add existing products (quiet) and Edit configurations (outlined) beside the title;
+    // the other real actions (Edit all n, Add variants) stay one click away in "⋯". Without variants the action
+    // that creates them is the card's main button instead.
+    $generationButton = $generation && $hasRows;
+    $menuId = 'hyva-product-variants-more';
+    ?>
+    <section class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD) ?>" aria-labelledby="hyva-product-variants-title" data-section-card>
+        <header class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_HEAD) ?> @min-[40rem]/card:flex-nowrap">
             <div class="min-w-0 max-w-160 flex-[1_1_20rem]">
                 <h3 class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_TITLE) ?>" id="hyva-product-variants-title">
                     <?= $escaper->escapeHtml(__('Variants')) ?>
@@ -322,20 +329,12 @@ foreach ($columns as $code => $column) {
                     <?= $escaper->escapeHtml(__('Shoppers pick a variant with the options below. Each variant is its own simple product, with its own SKU, price and stock.')) ?>
                 </p>
             </div>
-            <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_ACTIONS) ?> max-w-full shrink">
-                <?php if ($canEditAll): ?>
-                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'menu')) ?> gap-1.5" type="button"
-                            data-variation-bulk-open aria-haspopup="dialog"
-                            data-label="<?= $escaper->escapeHtmlAttr(__('Edit all %1')) ?>"<?= $editable ? '' : ' hidden' ?>>
-                        <?= $escaper->escapeHtml(__('Edit all %1', $editable)) ?>
-                    </button>
-                <?php endif; ?>
+            <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_ACTIONS) ?> -mt-1 max-w-full shrink-0">
                 <?php if ($manual && ($picker = $block->getChildBlock('variationPicker'))): ?>
                     <?= $picker->setData('picker', $manual)->toHtml() ?>
                 <?php endif; ?>
-                <?php if ($generation): ?>
-                    <button class="<?= $escaper->escapeHtmlAttr($hasRows
-                        ? ControlClasses::button('small', 'menu') : ControlClasses::button('small', 'primary')) ?> gap-1.5"
+                <?php if ($generation && !$hasRows): ?>
+                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'primary')) ?> gap-1.5"
                             type="button" data-generation-open aria-haspopup="dialog"
                             data-edit-label="<?= $escaper->escapeHtmlAttr(!empty($generation['expansion'])
                                 ? __('Edit added variants') : __('Edit generated variants')) ?>">
@@ -354,6 +353,29 @@ foreach ($columns as $code => $column) {
                         default => __('Edit configurations'),
                     }) ?>
                 </button>
+                <?php if ($canEditAll || $generationButton): ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                            aria-haspopup="menu" aria-expanded="false" popovertarget="<?= $escaper->escapeHtmlAttr($menuId) ?>"
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('More for the variants')) ?>"
+                            data-grid-actions-trigger data-admin-tooltip data-variants-more>
+                        <?= $icons->ellipsisHtml('size-4') ?>
+                    </button>
+                    <div id="<?= $escaper->escapeHtmlAttr($menuId) ?>" popover="auto" role="menu" data-grid-actions-menu
+                         aria-label="<?= $escaper->escapeHtmlAttr(__('More for the variants')) ?>"
+                         class="<?= $escaper->escapeHtmlAttr(ControlClasses::VIEW_MENU) ?>">
+                        <?php if ($canEditAll): ?>
+                            <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($menuItem) ?>"
+                                    data-variation-bulk-open aria-haspopup="dialog"
+                                    data-label="<?= $escaper->escapeHtmlAttr(__('Edit all %1')) ?>"<?= $editable ? '' : ' hidden' ?>><?= $escaper->escapeHtml(__('Edit all %1', $editable)) ?></button>
+                        <?php endif; ?>
+                        <?php if ($generationButton): ?>
+                            <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($menuItem) ?>"
+                                    data-generation-open aria-haspopup="dialog"
+                                    data-edit-label="<?= $escaper->escapeHtmlAttr(!empty($generation['expansion'])
+                                        ? __('Edit added variants') : __('Edit generated variants')) ?>"><?= $escaper->escapeHtml(!empty($generation['expansion']) ? __('Add variants') : __('Create configurations')) ?></button>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
             </div>
         </header>
         <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_BODY) ?> gap-3 pb-5">
@@ -406,7 +428,8 @@ foreach ($columns as $code => $column) {
     <section class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD) ?> border-t border-line" aria-label="<?= $escaper->escapeHtmlAttr($tableLabel) ?>"
              data-configurations-table<?= $hasRows ? '' : ' hidden' ?>>
         <div class="<?= $escaper->escapeHtmlAttr(DataTable::SCROLL) ?>">
-            <table class="<?= $escaper->escapeHtmlAttr(DataTable::TABLE) ?>">
+            <?php // The table fits the card down to 36rem: names wrap first; only a narrower card scrolls it. ?>
+            <table class="<?= $escaper->escapeHtmlAttr(DataTable::TABLE) ?> min-w-[36rem]!">
                 <caption class="sr-only"><?= $escaper->escapeHtml($tableLabel) ?></caption>
                 <thead>
                     <tr data-configurations-head>
@@ -415,11 +438,11 @@ foreach ($columns as $code => $column) {
                             <th scope="col" class="<?= $escaper->escapeHtmlAttr(DataTable::HEAD_CELL) ?>"
                                 data-option-column="<?= $escaper->escapeHtmlAttr($code) ?>"><?= $escaper->escapeHtml($column) ?></th>
                         <?php endforeach; ?>
-                        <th scope="col" class="<?= $escaper->escapeHtmlAttr(DataTable::HEAD_CELL . ' ' . DataTable::NUM) ?>"
+                        <th scope="col" class="<?= $escaper->escapeHtmlAttr(DataTable::HEAD_CELL . ' ' . DataTable::NUM . ' text-end!') ?>"
                             data-price-column><?= $escaper->escapeHtml($data['valueLabels']['price'] ?? __('Price')) ?></th>
-                        <th scope="col" class="<?= $escaper->escapeHtmlAttr(DataTable::HEAD_CELL . ' ' . DataTable::NUM) ?>">
+                        <th scope="col" class="<?= $escaper->escapeHtmlAttr(DataTable::HEAD_CELL . ' ' . DataTable::NUM . ' text-end!') ?>">
                             <?= $escaper->escapeHtml($sourceMatrix ? __('Sources') : ($data['valueLabels']['qty'] ?? __('Quantity'))) ?></th>
-                        <th scope="col" class="<?= $escaper->escapeHtmlAttr(DataTable::HEAD_CELL . ' ' . DataTable::NUM) ?>"><?= $escaper->escapeHtml(__('Weight')) ?></th>
+                        <th scope="col" class="<?= $escaper->escapeHtmlAttr(DataTable::HEAD_CELL . ' ' . DataTable::NUM . ' text-end!') ?>"><?= $escaper->escapeHtml(__('Weight')) ?></th>
                         <th scope="col" class="<?= $escaper->escapeHtmlAttr(DataTable::HEAD_CELL) ?>"><span class="sr-only"><?= $escaper->escapeHtml(__('More')) ?></span></th>
                     </tr>
                 </thead>

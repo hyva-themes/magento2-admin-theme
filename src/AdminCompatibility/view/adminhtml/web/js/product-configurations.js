@@ -55,6 +55,23 @@
         let menuCount = 0;
         const bulkOpen = widget.querySelector('[data-variation-bulk-open]');
         const bulkDialog = widget.querySelector('[data-variation-bulk-dialog]');
+        // The head's "⋯" menu (Edit all n, Add variants): a dialog opened from it gives the focus back to "⋯", as its
+        // item is out of sight once the menu has closed.
+        const more = widget.querySelector('[data-variants-more]');
+        const moreMenu = more && document.getElementById(more.getAttribute('popovertarget'));
+        let openedFromMenu = false;
+        moreMenu?.addEventListener('click', ({ target }) => {
+            openedFromMenu = Boolean(target.closest('[role="menuitem"]'));
+            if (openedFromMenu) queueMicrotask(() => moreMenu.matches(':popover-open') && moreMenu.hidePopover());
+        });
+        document.addEventListener('close', ({ target }) => {
+            if (!openedFromMenu || !(target instanceof HTMLDialogElement)) return;
+            openedFromMenu = false;
+            setTimeout(() => {
+                const active = document.activeElement;
+                if (!active || active === document.body || moreMenu.contains(active)) more.focus({ preventScroll: true });
+            });
+        }, true);
         const initialRows = [...rows.children];
         const initialInputs = [...inputs.children];
         const expansionControls = new Map();
@@ -840,6 +857,8 @@
                 bulkOpen.hidden = !editable;
                 bulkOpen.textContent = bulkOpen.dataset.label.replace('%1', editable);
             }
+            // The head's "⋯" shows while it has an action to offer.
+            if (moreMenu) more.hidden = ![...moreMenu.children].some(item => !item.hidden);
         }
 
         function renderVariation(variation) {
