@@ -56,7 +56,7 @@ $kind = match (mb_strtoupper(trim($scopeText, '[] '))) {
       <?php if ($explain !== ''): ?>data-cue-explain="<?= $escaper->escapeHtmlAttr($explain) ?>"<?php endif; ?>
       <?php if ($path !== ''): ?>data-cue-path="<?= $escaper->escapeHtmlAttr($path) ?>"<?php endif; ?>>
     <span class="ha-aside is-icon" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false"
-          aria-controls="<?= $escaper->escapeHtmlAttr($id) ?>" data-aside-trigger
+          aria-controls="<?= $escaper->escapeHtmlAttr($id) ?>" data-aside-trigger data-admin-tooltip
           aria-label="<?= $escaper->escapeHtmlAttr(__('%1 scope. Where this value comes from', $word)) ?>">
         <span class="ha-aside-icon" data-aside-icon><?= $icons->renderHtml($icon, 'size-3.5') ?></span>
         <span class="ha-aside-lock" hidden data-aside-lock><?= $icons->renderHtml('scope/lock', 'size-3') ?></span>

@@ -151,6 +151,18 @@ $asideInClass = match ($asideIn) {
     'input', 'group' => 'pointer-events-none absolute inset-y-0 end-2 flex max-w-[calc(100%-1rem)] items-center [&>*]:pointer-events-auto',
     default => '',
 };
+// In a narrow field (the side column, a two-column card on a small page) the scope tag must not eat the control: it
+// shrinks to its icon (the tooltip and its label still name the scope) and moves up to the end of the label's line.
+// A field without a visible label keeps the icon inside the control.
+$asideIcon = '@max-[20rem]/field:[&_.ha-aside-word]:hidden @max-[20rem]/field:[&_.ha-aside.is-icon]:bg-transparent'
+    . ' @max-[20rem]/field:[&_.ha-aside]:px-1';
+$asideUp = $asideIn && empty($field['labelHidden']);
+if ($asideIn) {
+    $asideInClass .= ' ' . $asideIcon . ($asideUp
+        ? ' @max-[20rem]/field:inset-y-auto @max-[20rem]/field:top-auto @max-[20rem]/field:bottom-[calc(100%+0.375rem)]'
+            . ' @max-[20rem]/field:end-0 @max-[20rem]/field:max-w-none'
+        : ($asideIn === 'select' ? ' @max-[20rem]/field:end-8' : ''));
+}
 // Labels carry no asterisk: a field that may stay empty says "(optional)" after its label instead. Switches and
 // short choices always hold a value, so they get no marker; nor do read-only values and the category selector.
 $optional = empty($field['required']) && empty($field['labelHidden']) && empty($field['displayText'])
@@ -163,8 +175,11 @@ if ($optional && $type === 'select') {
     );
 }
 $controlBox = match ($asideIn) {
-    'select' => 'relative grid min-w-0 [&_select.ha-input]:pe-44 [&_button.ha-input>span:first-child]:me-32 [&_.ha-aside]:max-w-30',
-    'top', 'input' => 'relative grid min-w-0 [&_.ha-input]:pe-36 [&_.ha-aside]:max-w-30',
+    'select' => 'relative grid min-w-0 @min-[20rem]/field:[&_select.ha-input]:pe-44'
+        . ' @min-[20rem]/field:[&_button.ha-input>span:first-child]:me-32 [&_.ha-aside]:max-w-30'
+        . ($asideUp ? '' : ' @max-[20rem]/field:[&_select.ha-input]:pe-16 @max-[20rem]/field:[&_button.ha-input>span:first-child]:me-6'),
+    'top', 'input' => 'relative grid min-w-0 @min-[20rem]/field:[&_.ha-input]:pe-36 [&_.ha-aside]:max-w-30'
+        . ($asideUp ? '' : ' @max-[20rem]/field:[&_.ha-input]:pe-10'),
     default => '',
 };
 // The URL key's redirect switch hangs under the URL key as one control (I-03), in the design's words.
@@ -193,7 +208,7 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
         . ' has-[>.ha-picker>.ha-picker-switch]:gap-x-4 [&>.ha-help]:col-span-full'
         . ' [&>.ha-picker>.ha-picker-switch>.ha-picker-track~span]:hidden'
     : ''; ?>
-<div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD . ($inherit ? '' : $switchRow) . ($wide ? ' col-span-full' : '')) ?>"
+<div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD . ' @container/field' . ($inherit ? '' : $switchRow) . ($wide ? ' col-span-full' : '')) ?>"
      data-product-field data-scope-field
      data-product-field-code="<?= $escaper->escapeHtmlAttr($field['scope']) ?>"<?= !empty($field['redirectWhenChanged']) ? ' data-product-url-redirect' : '' ?>
     <?php if ($dateRange): ?>
@@ -209,19 +224,22 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
     <?php if ($inherit): ?>
         <fieldset class="<?= $escaper->escapeHtmlAttr('m-0 grid min-w-0 gap-1.5 border-0 p-0' . $switchRow) ?>" data-product-scope-values<?= $inherit['checked'] ? ' disabled' : '' ?>>
     <?php endif; ?>
-    <div class="flex min-w-0 items-center gap-1.5">
-        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_LABEL . (empty($field['labelHidden']) ? '' : ' sr-only')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"
+    <?php // A switch's two-line label keeps its second line full width: the narrow scope icon sits by the first. ?>
+    <?php $asideBeside = $aside !== '' && !$asideIn && empty($field['categoryCreation']) && !empty($field['sublabel']); ?>
+    <div class="flex min-w-0 items-center gap-1.5<?= $asideUp ? ' @max-[20rem]/field:min-h-5 @max-[20rem]/field:pe-7' : '' ?><?= $asideBeside ? ' @max-[20rem]/field:relative' : '' ?>">
+        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_LABEL . (empty($field['labelHidden']) ? '' : ' sr-only') . ($asideBeside ? ' @max-[20rem]/field:pe-7' : '')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"
                for="<?= $escaper->escapeHtmlAttr($id) ?>">
             <?= $escaper->escapeHtml($field['label']) ?>
             <?php if ($optional): ?>
                 <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::OPTIONAL_MARK) ?>"><?= $escaper->escapeHtml(__('(optional)')) ?></span>
             <?php endif; ?>
             <?php if (!empty($field['sublabel'])): ?>
-                <span class="block text-caption font-normal text-muted"><?= $escaper->escapeHtml($field['sublabel']) ?></span>
+                <span class="block text-caption font-normal text-muted<?= $asideBeside ? ' @max-[20rem]/field:-me-7' : '' ?>"><?= $escaper->escapeHtml($field['sublabel']) ?></span>
             <?php endif; ?>
         </label>
         <?php if (($aside !== '' && !$asideIn) || !empty($field['categoryCreation'])): ?>
-            <span class="ms-auto flex shrink-0 items-center gap-2">
+            <span class="<?= $escaper->escapeHtmlAttr('ms-auto flex shrink-0 items-center gap-2 ' . $asideIcon
+                . ($asideBeside ? ' @max-[20rem]/field:absolute @max-[20rem]/field:top-0 @max-[20rem]/field:end-0' : '')) ?>">
                 <?php if (!empty($field['categoryCreation'])): ?>
                     <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
                             aria-haspopup="dialog" aria-controls="hyva-admin-product-category" data-product-category-open>
@@ -365,7 +383,7 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
                 <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::ADDON_BEFORE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-before') ?>"
                       data-input-addon><span><?= $escaper->escapeHtml($addons['before']) ?></span></span>
             <?php endif; ?>
-            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT_IN_GROUP . ($asideIn === 'group' ? ' [&_.ha-input]:pe-36 [&_.ha-aside]:max-w-30' : '')) ?>">
+            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT_IN_GROUP . ($asideIn === 'group' ? ' @min-[20rem]/field:[&_.ha-input]:pe-36 [&_.ha-aside]:max-w-30' : '')) ?>">
         <?php endif; ?>
         <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT . ($number || $addons['before'] !== '' && $addons['after'] === '' && $field['scope'] !== 'url_key' ? ' tabular-nums' : '')
             . ($addons['before'] !== '' ? ' rounded-s-none' : '') . ($addons['after'] !== '' ? ' rounded-e-none' : '')) ?>"
