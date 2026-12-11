@@ -266,6 +266,7 @@ class LegacySections
      * The values Magento's customer form posts for untouched fields of a tab: every field, disabled or not, with a box
      * as 1 or 0 (Magento_Ui/js/form/form collects data-form-part fields that way).
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Preserve the helper API for converting prepared field values.
     public static function posted(array $fields): array
     {
         $values = [];
@@ -393,7 +394,7 @@ class LegacySections
         $layout->prepare($update);
         $tab = $layout->getBlock($name);
 
-        return self::matches($tab, (string) $section['class']) ? [$tab, $layout] : null;
+        return $this->matches($tab, (string) $section['class']) ? [$tab, $layout] : null;
     }
 
     private function shows(AbstractBlock $tab, array $section): bool
@@ -418,7 +419,7 @@ class LegacySections
             $layout = $this->layouts->create(['cacheable' => false, 'structure' => $this->structures->create()]);
             $layout->prepare($update);
             $root = $part['root'] ?? $section['root'] ?? null;
-            if (!is_array($root) || self::rootNames($layout, $update) !== array_values($root)) {
+            if (!is_array($root) || $this->rootNames($layout, $update) !== array_values($root)) {
                 return null;
             }
             $layouts[$handle] = $layout;
@@ -428,7 +429,7 @@ class LegacySections
         $block = $layout->getBlock((string) ($part['block'] ?? ''));
         $wrapper = $part['wrapper'] ?? null;
         if (is_array($wrapper)) {
-            if (!self::matches($block, (string) ($wrapper['class'] ?? ''))
+            if (!$this->matches($block, (string) ($wrapper['class'] ?? ''))
                 || (isset($wrapper['template']) && $block->getTemplate() !== $wrapper['template'])
             ) {
                 return null;
@@ -453,7 +454,7 @@ class LegacySections
             }
         }
 
-        return self::matches($block, (string) ($part['class'] ?? '')) ? $block : null;
+        return $this->matches($block, (string) ($part['class'] ?? '')) ? $block : null;
     }
 
     private function table(AbstractBlock $block, Http $request, array $part): ?array
@@ -567,7 +568,7 @@ class LegacySections
     /**
      * The elements a handle puts on the page: the children of root, or the top-level elements of a generic layout.
      */
-    private static function rootNames(LayoutInterface $layout, ProcessorInterface $update): array
+    private function rootNames(LayoutInterface $layout, ProcessorInterface $update): array
     {
         if ($layout->hasElement('root')) {
             return array_values($layout->getChildNames('root'));
@@ -580,7 +581,7 @@ class LegacySections
         return $names;
     }
 
-    private static function matches(mixed $block, string $class): bool
+    private function matches(mixed $block, string $class): bool
     {
         return $class !== '' && is_object($block) && in_array($block::class, [$class, $class . '\\Interceptor'], true);
     }

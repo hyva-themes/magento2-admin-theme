@@ -164,6 +164,7 @@ class MerchandiserSection implements FormSectionInterface, FormSectionDraftInter
     /**
      * Magento Visual Merchandiser's "Products in Category": one container holding the AssignProducts block.
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- This declaration check needs no Magento services.
     public static function isStockDeclaration(array $section): bool
     {
         $containers = $section['children'] ?? [];

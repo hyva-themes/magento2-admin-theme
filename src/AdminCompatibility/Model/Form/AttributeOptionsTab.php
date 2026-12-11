@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Form;
 
 use Hyva\AdminCompatibility\Model\ProductAttribute\Form as ProductAttributeForm;
+use Magento\Eav\Block\Adminhtml\Attribute\Edit\Options\AbstractOptions;
 use Magento\Framework\View\Element\AbstractBlock;
 
 /**
@@ -33,7 +34,7 @@ class AttributeOptionsTab implements LegacyTabAdapterInterface
     public function translate(AbstractBlock $tab, string $label, LegacyFormElements $elements): array
     {
         $reject = static fn () => new LegacyFormRejected('form.legacy.tab_content', ['tab' => (string) $tab->getNameInLayout()]);
-        if (!is_a($tab, 'Magento\Eav\Block\Adminhtml\Attribute\Edit\Options\AbstractOptions')
+        if (!$tab instanceof AbstractOptions
             || array_diff((array) $tab->getChildNames(), [$tab->getNameInLayout() . '.labels', $tab->getNameInLayout() . '.options'])
         ) {
             throw $reject();

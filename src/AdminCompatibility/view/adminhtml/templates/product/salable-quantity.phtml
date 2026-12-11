@@ -27,7 +27,10 @@ $icons = $viewModels->require(Icons::class);
                 <?php if (!empty($row['sources'])): ?>
                     <dd class="basis-full">
                         <details class="text-sm text-muted">
-                            <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?>"><?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?><?= $escaper->escapeHtml(__('Source breakdown')) ?></summary>
+                            <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?>">
+                                <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
+                                <?= $escaper->escapeHtml(__('Source breakdown')) ?>
+                            </summary>
                             <div class="overflow-x-auto">
                                 <table class="w-full text-left text-xs tabular-nums">
                                     <thead class="border-b border-line">

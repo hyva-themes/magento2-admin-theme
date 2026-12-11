@@ -200,7 +200,8 @@ class LegacyGridTabs implements SourceInterface
         }
         $pairs = array_values(array_filter(explode('/', $match[4]), 'strlen'));
         $params = [];
-        for ($i = 0; $i + 1 < count($pairs); $i += 2) {
+        $pairCount = count($pairs);
+        for ($i = 0; $i + 1 < $pairCount; $i += 2) {
             if ($pairs[$i] !== 'key') {
                 $params[$pairs[$i]] = $pairs[$i + 1];
             }

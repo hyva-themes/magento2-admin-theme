@@ -26,7 +26,7 @@ use Magento\Framework\View\LayoutInterface;
  */
 class ReturnDetails
 {
-    private const CONTAINER = 'Magento\\Rma\\Block\\Adminhtml\\Rma\\Edit';
+    private const CONTAINER = \Magento\Rma\Block\Adminhtml\Rma\Edit::class;
     private const FORM_ID = 'edit_form';
     private const TABS = ['general_section' => 'magento_rma_edit_tab_general', 'items_section' => 'magento_rma_edit_tab_items'];
     private const GENERAL = ['request_details', 'shipping_method', 'shipping_address', 'return_address', 'comments_history'];
@@ -320,6 +320,7 @@ class ReturnDetails
 
     private function address(string $html): string
     {
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento's address markup for plain text.
         $text = html_entity_decode(strip_tags((string) preg_replace('~<br\s*/?>~i', "\n", $html)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         return trim((string) preg_replace(["/[ \t]+/", "/\n\s*\n+/", "/ *\n */"], [' ', "\n", "\n"], $text));
     }

@@ -198,12 +198,12 @@ class SettingSearch
         if (is_string($cached) && $cached !== '') {
             try {
                 $records = json_decode($cached, true, 16, JSON_THROW_ON_ERROR);
-                if (is_array($records)) {
-                    return $records;
-                }
             } catch (\JsonException) {
                 // A damaged entry is rebuilt below.
+                return [];
             }
+
+            return is_array($records) ? $records : [];
         }
 
         return [];

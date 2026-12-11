@@ -50,7 +50,16 @@ class OriginalPage implements ArgumentInterface
             ARRAY_FILTER_USE_KEY
         );
         $query = $this->getQuery();
-        foreach (['key', 'form_key', SelectTheme::LEGACY_PARAM, SelectTheme::COMPATIBILITY_PARAM, 'hyva_admin_config_frame', 'hyva_admin_product_frame', ...array_keys($this->excludedParams)] as $key) {
+        $excluded = [
+            'key',
+            'form_key',
+            SelectTheme::LEGACY_PARAM,
+            SelectTheme::COMPATIBILITY_PARAM,
+            'hyva_admin_config_frame',
+            'hyva_admin_product_frame',
+            ...array_keys($this->excludedParams),
+        ];
+        foreach ($excluded as $key) {
             unset($params[$key], $query[$key]);
         }
         $params['_query'] = [$mode => 1] + $query;

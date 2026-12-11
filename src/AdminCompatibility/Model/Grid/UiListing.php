@@ -40,7 +40,7 @@ use Zend_Db_Statement_Exception;
 class UiListing implements SourceInterface, RouteCapabilityInterface
 {
     // Adobe Commerce sales archive: the stock provider that reads the archive grid table for an archived order.
-    private const SCOPED_PROVIDERS = [DataProvider::class, 'Magento\\SalesArchive\\Ui\\ArchiveDataProvider'];
+    private const SCOPED_PROVIDERS = [DataProvider::class, \Magento\SalesArchive\Ui\ArchiveDataProvider::class];
 
     private array $grid = [];
 

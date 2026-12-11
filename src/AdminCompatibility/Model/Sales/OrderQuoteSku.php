@@ -36,9 +36,9 @@ class OrderQuoteSku
     private const AREA = 'additional_area';
     private const FORM = 'additional_area.sku_add';
     private const ERRORS = 'errors';
-    private const AREA_CLASS = 'Magento\\AdvancedCheckout\\Block\\Adminhtml\\Sales\\Order\\Create\\Sku';
-    private const FORM_CLASS = 'Magento\\AdvancedCheckout\\Block\\Adminhtml\\Sales\\Order\\Create\\Sku\\Add';
-    private const ERRORS_CLASS = 'Magento\\AdvancedCheckout\\Block\\Adminhtml\\Sales\\Order\\Create\\Sku\\Errors';
+    private const AREA_CLASS = \Magento\AdvancedCheckout\Block\Adminhtml\Sales\Order\Create\Sku::class;
+    private const FORM_CLASS = \Magento\AdvancedCheckout\Block\Adminhtml\Sales\Order\Create\Sku\Add::class;
+    private const ERRORS_CLASS = \Magento\AdvancedCheckout\Block\Adminhtml\Sales\Order\Create\Sku\Errors::class;
 
     public function __construct(
         private readonly OrderQuoteProducts $context,

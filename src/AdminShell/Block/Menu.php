@@ -182,6 +182,7 @@ class Menu extends BackendMenu
     private function appendTo(string $html, string $name, string $value, string $addition, int &$count = 0): string
     {
         $count = 0;
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.DiscouragedWithAlternative -- Match the compact HTML5 encoding in cached markup.
         $compact = htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
         foreach (array_unique([$this->escapeHtmlAttr($value), $compact]) as $encoded) {
             $attribute = $name . '="' . $encoded . '"';

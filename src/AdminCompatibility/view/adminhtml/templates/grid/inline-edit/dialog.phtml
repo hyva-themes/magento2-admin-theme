@@ -58,7 +58,10 @@ $id = $block->getData('grid_id') . '-inline-edit';
         <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> gap-0 text-ink">
             <fieldset class="m-0 min-w-0 border-0 p-0" data-grid-inline-fields>
                 <details class="mb-4 border-b border-line pb-3" data-grid-inline-shared hidden>
-                    <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> text-sm font-medium"><?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?><?= $escaper->escapeHtml(__('Change a field for all selected rows')) ?></summary>
+                    <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> text-sm font-medium">
+                        <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
+                        <?= $escaper->escapeHtml(__('Change a field for all selected rows')) ?>
+                    </summary>
                     <div data-grid-inline-shared-fields></div>
                     <div class="pb-1 text-end">
                         <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="button" data-grid-inline-apply disabled>

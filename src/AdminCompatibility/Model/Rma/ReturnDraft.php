@@ -29,7 +29,7 @@ use Magento\Sales\Model\Order;
  */
 class ReturnDraft
 {
-    private const CONTAINER = 'Magento\\Rma\\Block\\Adminhtml\\Rma\\NewRma';
+    private const CONTAINER = \Magento\Rma\Block\Adminhtml\Rma\NewRma::class;
     private const FORM_ID = 'edit_form';
     private const TABS = ['general_section' => 'magento_rma_new_tab_general', 'items_section' => 'magento_rma_new_tab_items'];
     private const GENERAL = ['request_details', 'shipping_address', 'return_address', 'comments_history', 'return_confirmation'];
@@ -89,6 +89,7 @@ class ReturnDraft
         return [
             'type' => 'rma-new',
             'documentId' => (int) $order->getId(),
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento's rendered heading for plain text.
             'heading' => trim(html_entity_decode(strip_tags((string) $container->getHeaderText()), ENT_QUOTES | ENT_HTML5, 'UTF-8')),
             'actions' => $actions,
             'form' => ['id' => self::FORM_ID, 'action' => (string) $dataForm->getAction()],
@@ -269,6 +270,7 @@ class ReturnDraft
 
     private function address(string $html): string
     {
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento's address markup for plain text.
         $text = html_entity_decode(strip_tags((string) preg_replace('~<br\s*/?>~i', "\n", $html)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         return trim((string) preg_replace(["/[ \t]+/", "/\n\s*\n+/", "/ *\n */"], [' ', "\n", "\n"], $text));
     }

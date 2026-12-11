@@ -12,6 +12,8 @@ namespace Hyva\AdminCompatibility\Model\Form;
 use Magento\Framework\Data\Form;
 use Magento\Framework\Interception\InterceptorInterface;
 use Magento\Framework\View\Element\AbstractBlock;
+use Magento\ImportExport\Block\Adminhtml\Form\After;
+use Magento\ImportExport\Block\Adminhtml\Import\Edit\Before;
 
 /**
  * The script block after a scheduled import or export form (Magento\ImportExport\Block\Adminhtml\Form\After with the
@@ -20,9 +22,9 @@ use Magento\Framework\View\Element\AbstractBlock;
  */
 class ScheduledOperationAfterCompanion implements LegacyCompanionInterface
 {
-    private const BLOCK = 'Magento\ImportExport\Block\Adminhtml\Form\After';
+    private const BLOCK = After::class;
     private const TEMPLATE = 'Magento_ScheduledImportExport::scheduled/form/after.phtml';
-    private const BEFORE = 'Magento\ImportExport\Block\Adminhtml\Import\Edit\Before';
+    private const BEFORE = Before::class;
 
     public function __construct(private readonly ImportBehaviourCompanion $behaviours)
     {

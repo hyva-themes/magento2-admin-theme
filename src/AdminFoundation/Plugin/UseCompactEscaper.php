@@ -15,6 +15,7 @@ use Magento\Framework\Component\ComponentRegistrar;
 use Magento\Framework\Component\ComponentRegistrarInterface;
 use Magento\Framework\View\Element\BlockInterface;
 use Magento\Framework\View\TemplateEngine\Php;
+use SplFileInfo;
 
 /**
  * Gives the templates of opted-in modules CompactEscaper as $escaper on pages rendered by Hyvä Admin.
@@ -74,8 +75,7 @@ class UseCompactEscaper
                 if ($path === null || $path === '') {
                     continue;
                 }
-                // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Match templates found through a symlinked module path.
-                foreach (array_unique([$path, (string) realpath($path)]) as $directory) {
+                foreach (array_unique([$path, (string) (new SplFileInfo($path))->getRealPath()]) as $directory) {
                     if ($directory !== '') {
                         $this->prefixes[] = rtrim($directory, '/') . '/';
                     }

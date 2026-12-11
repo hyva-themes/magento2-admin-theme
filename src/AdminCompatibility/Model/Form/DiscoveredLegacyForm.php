@@ -33,6 +33,7 @@ use Magento\Framework\Registry;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\Layout\ProcessorFactory;
+use Magento\Rule\Model\AbstractModel as RuleModel;
 use Psr\Log\LoggerInterface;
 use ReflectionClass;
 use SimpleXMLElement;
@@ -54,7 +55,7 @@ class DiscoveredLegacyForm
     private const TABS_TEMPLATE = 'Magento_Backend::widget/tabs.phtml';
     private const PAGE_LAYOUTS = ['admin-1column', 'admin-2columns-left'];
     private const RENDERING = ['toHtml', '_toHtml', '_afterToHtml', 'getTemplate', 'fetchView'];
-    private const RULE_MODEL = 'Magento\\Rule\\Model\\AbstractModel';
+    private const RULE_MODEL = RuleModel::class;
 
     public function __construct(
         private readonly ProcessorFactory $updates,

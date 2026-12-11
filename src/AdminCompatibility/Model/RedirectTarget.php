@@ -26,6 +26,8 @@ class RedirectTarget
             return (string) $result->getUrl();
         }
 
-        return (string) \Closure::bind(fn (): mixed => $this->url, $result, Redirect::class)();
+        $readUrl = \Closure::bind(static fn (Redirect $redirect): mixed => $redirect->url, null, Redirect::class);
+
+        return (string) $readUrl($result);
     }
 }

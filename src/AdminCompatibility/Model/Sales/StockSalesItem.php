@@ -21,7 +21,7 @@ class StockSalesItem
     public const GROUPED_AND_DOWNLOADABLE = ['grouped', 'downloadable'];
     public const GIFT_CARD = 'giftcard';
     // Adobe Commerce gift cards: the stock name column, which adds the gift card details to the item options.
-    private const GIFT_CARD_NAME = 'Magento\\GiftCard\\Block\\Adminhtml\\Sales\\Items\\Column\\Name\\Giftcard';
+    private const GIFT_CARD_NAME = \Magento\GiftCard\Block\Adminhtml\Sales\Items\Column\Name\Giftcard::class;
 
     public function priceText(string $html): string
     {

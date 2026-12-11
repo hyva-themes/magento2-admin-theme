@@ -91,7 +91,9 @@ $config = [
                  data-rule-values="<?= $escaper->escapeHtmlAttr($encode($section['rules'])) ?>"
                  data-rule-choose="<?= $escaper->escapeHtmlAttr(__('Choose a selection...')) ?>">
                 <p class="rounded-control border border-line bg-surface px-3 py-2 text-sm text-secondary">
-                    <?= $escaper->escapeHtml(__('Only products matched by rule will be present in the category after save. Unmatched products and manual sorting will be removed from the category.')) ?>
+                    <?= $escaper->escapeHtml(
+                        __('Only products matched by rule will be present in the category after save. Unmatched products and manual sorting will be removed from the category.')
+                    ) ?>
                 </p>
                 <label class="grid max-w-xs gap-1.5">
                     <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Automatic Sorting')) ?></span>

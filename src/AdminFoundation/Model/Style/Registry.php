@@ -211,6 +211,7 @@ class Registry implements ResetAfterRequestInterface
     }
 
     /** Whether a scan or exclude path is a glob (`*`, `**` or `{a,b}`) rather than a folder or file. */
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared, stateless path check.
     public static function isGlob(string $path): bool
     {
         return strpbrk($path, '*{') !== false;
@@ -407,7 +408,7 @@ class Registry implements ResetAfterRequestInterface
      * @param Gitignore[] $exclusions
      * @param bool $parents also when a parent folder is excluded (the walk below a scan path checks each folder)
      */
-    private static function isExcluded(array $exclusions, string $path, bool $isDir, bool $parents = false): bool
+    private function isExcluded(array $exclusions, string $path, bool $isDir, bool $parents = false): bool
     {
         foreach ($exclusions as $exclusion) {
             if (str_starts_with($path, rtrim($exclusion->root(), '/') . '/')
@@ -446,7 +447,7 @@ class Registry implements ResetAfterRequestInterface
                 $extensions = $extensions === ['*'] ? [] : $extensions;
             }
             if ($this->file->isFile($path)) {
-                if (!self::isExcluded($exclusions, $path, false, true)) {
+                if (!$this->isExcluded($exclusions, $path, false, true)) {
                     $inputs[$path] = $this->describeFile($path);
                 }
                 continue;
@@ -455,14 +456,14 @@ class Registry implements ResetAfterRequestInterface
                 $inputs[$path] = 'missing';
                 continue;
             }
-            if (self::isExcluded($exclusions, $path, true, true)) {
+            if ($this->isExcluded($exclusions, $path, true, true)) {
                 continue;
             }
             $directory = new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS);
             if ($exclusions !== []) {
                 $directory = new RecursiveCallbackFilterIterator(
                     $directory,
-                    static fn (SplFileInfo $file): bool => !self::isExcluded($exclusions, $file->getPathname(), $file->isDir())
+                    fn (SplFileInfo $file): bool => !$this->isExcluded($exclusions, $file->getPathname(), $file->isDir())
                 );
             }
             foreach (new RecursiveIteratorIterator($directory) as $file) {

@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Model\Form;
 
 use Magento\Framework\Data\Form;
 use Magento\Framework\View\Element\AbstractBlock;
+use Magento\ImportExport\Block\Adminhtml\Import\Edit\Before;
 
 /**
  * The script block before a scheduled import form (Magento\ImportExport\Block\Adminhtml\Import\Edit\Before with the
@@ -20,7 +21,7 @@ use Magento\Framework\View\Element\AbstractBlock;
  */
 class ImportBehaviourCompanion implements LegacyCompanionInterface
 {
-    private const BLOCK = 'Magento\ImportExport\Block\Adminhtml\Import\Edit\Before';
+    private const BLOCK = Before::class;
     private const TEMPLATE = 'Magento_ScheduledImportExport::scheduled/form/before.phtml';
     private const ENTITY = 'entity';
 

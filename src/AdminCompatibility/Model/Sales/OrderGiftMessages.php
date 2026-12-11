@@ -20,7 +20,7 @@ use Magento\Sales\Model\Order;
 
 class OrderGiftMessages
 {
-    private const WRAPPING_INFO = 'Magento\\GiftWrapping\\Block\\Adminhtml\\Order\\View\\Info';
+    private const WRAPPING_INFO = \Magento\GiftWrapping\Block\Adminhtml\Order\View\Info::class;
 
     public function __construct(private readonly StockSalesLayout $salesLayout)
     {
@@ -72,6 +72,7 @@ class OrderGiftMessages
         $lines = [];
         foreach (['price' => $price, 'price_excl_tax' => $excl, 'price_incl_tax' => $incl] as $key => $label) {
             if (isset($data[$key])) {
+                // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento's rendered prices for plain text.
                 $text = trim(html_entity_decode(strip_tags((string) $data[$key]), ENT_QUOTES | ENT_HTML5));
                 $lines[] = ['label' => (string) $label, 'value' => (string) preg_replace('/\\s+/u', ' ', $text)];
             }

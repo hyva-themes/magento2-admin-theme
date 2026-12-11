@@ -21,6 +21,7 @@ use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Media\Config;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Filesystem;
+use Magento\Framework\Filesystem\Io\File;
 use Magento\Framework\Module\Manager;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Ui\Config\DataFactory;
@@ -43,7 +44,8 @@ class MediaGallery implements SectionTranslatorInterface
         private readonly DefaultGalleryDraft $defaultGalleryDraft,
         private readonly Image $images,
         private readonly ProductImageTypes $imageTypes,
-        private readonly Filesystem $filesystem
+        private readonly Filesystem $filesystem,
+        private readonly File $fileIo
     ) {
     }
 
@@ -148,7 +150,7 @@ class MediaGallery implements SectionTranslatorInterface
      */
     private function thumbnailUrl(Product $product, string $file): ?string
     {
-        $extension = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+        $extension = strtolower($this->fileIo->getPathInfo($file)['extension'] ?? '');
         if (!in_array($extension, array_intersect(self::RESIZABLE, $this->imageTypes->getExtensions()), true)
             || !$this->filesystem->getDirectoryRead(DirectoryList::MEDIA)->isFile($this->media->getMediaPath($file))
         ) {

@@ -16,6 +16,7 @@ use Magento\Framework\DB\Select;
 use Magento\Framework\Module\Manager;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
+use Magento\VisualMerchandiser\Model\Rules\Rule;
 
 /**
  * Adobe Commerce Visual Merchandiser data for the native category editor.
@@ -27,17 +28,16 @@ use Magento\Framework\Pricing\PriceCurrencyInterface;
 class VisualMerchandiser
 {
     public const MODULE = 'Magento_VisualMerchandiser';
-    public const ASSIGN_BLOCK = 'Magento\VisualMerchandiser\Block\Adminhtml\Category\AssignProducts';
+    public const ASSIGN_BLOCK = \Magento\VisualMerchandiser\Block\Adminhtml\Category\AssignProducts::class;
     public const CACHE_KEY = 'position_cache_key';
     public const PAGE_SIZES = [20, 30, 50, 100, 200];
     public const LOGIC = ['OR', 'AND'];
     public const MAX_PRODUCTS = 100000;
 
-    private const CACHE = 'Magento\VisualMerchandiser\Model\Position\Cache';
-    private const PRODUCTS = 'Magento\VisualMerchandiser\Model\Category\Products';
-    private const RULES = 'Magento\VisualMerchandiser\Model\Rules';
-    private const RULE = 'Magento\VisualMerchandiser\Model\Rules\Rule';
-    private const SORTING = 'Magento\VisualMerchandiser\Model\Sorting';
+    private const CACHE = \Magento\VisualMerchandiser\Model\Position\Cache::class;
+    private const PRODUCTS = \Magento\VisualMerchandiser\Model\Category\Products::class;
+    private const RULES = \Magento\VisualMerchandiser\Model\Rules::class;
+    private const SORTING = \Magento\VisualMerchandiser\Model\Sorting::class;
     private const RULE_KEYS = ['attribute', 'logic', 'operator', 'value'];
     private const IMAGE_SIZE = 130;
 
@@ -53,9 +53,10 @@ class VisualMerchandiser
     public function isAvailable(): bool
     {
         return $this->modules->isEnabled(self::MODULE) && class_exists(self::CACHE) && class_exists(self::PRODUCTS)
-            && class_exists(self::RULES) && class_exists(self::SORTING) && class_exists(self::RULE);
+            && class_exists(self::RULES) && class_exists(self::SORTING) && class_exists(Rule::class);
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- A pure validation shared with the merchandiser controller.
     public static function isCacheKey(mixed $key): bool
     {
         return is_string($key) && preg_match('/\A[0-9a-f]{13,32}\z/', $key) === 1;
@@ -131,7 +132,7 @@ class VisualMerchandiser
     /** @return array<string, string> */
     public function operators(): array
     {
-        return $this->labels(call_user_func([self::RULE, 'getOperators']));
+        return $this->labels(Rule::getOperators());
     }
 
     /** @return array<string, string> option value => label */

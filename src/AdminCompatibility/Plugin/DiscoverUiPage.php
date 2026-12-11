@@ -288,9 +288,7 @@ class DiscoverUiPage implements ResetAfterRequestInterface
         }
         $fresh = $this->updates->create(['theme' => $theme]);
         $fresh->addHandle($update->getHandles());
-        \Closure::bind(function () use ($fresh): void {
-            $this->_update = $fresh;
-        }, $layout, Layout::class)();
+        (new \ReflectionProperty(Layout::class, '_update'))->setValue($layout, $fresh);
     }
 
     private function bind(Page $page): void

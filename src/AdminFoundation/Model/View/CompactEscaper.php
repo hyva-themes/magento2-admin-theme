@@ -48,6 +48,7 @@ class CompactEscaper extends Escaper
         if (!$escapeSingleQuote || $this->inlineTranslation->isAllowed()) {
             return parent::escapeHtmlAttr($string, $escapeSingleQuote);
         }
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.DiscouragedWithAlternative -- Preserve compact HTML5 attribute encoding.
         $escaped = htmlspecialchars((string) $string, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
         if (strpbrk($escaped, self::CONTROL_BYTES) === false) {
             return $escaped;

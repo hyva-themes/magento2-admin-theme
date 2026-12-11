@@ -98,7 +98,10 @@ $filters = [
                     </a>
                 </div>
                 <details <?= $data['filters'] ? 'open' : '' ?>>
-                    <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> text-sm font-medium hover:text-accent"><?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?><?= $escaper->escapeHtml(__('More filters')) ?></summary>
+                    <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> text-sm font-medium hover:text-accent">
+                        <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
+                        <?= $escaper->escapeHtml(__('More filters')) ?>
+                    </summary>
                     <div class="grid min-w-0 gap-3 pt-3 sm:grid-cols-2">
                         <?php foreach ($filters as $filter): ?>
                             <?= $filterBlock->setData('filter', $filter)->setData('value', $data['filters'][$filter['key']] ?? null)->toHtml() ?>

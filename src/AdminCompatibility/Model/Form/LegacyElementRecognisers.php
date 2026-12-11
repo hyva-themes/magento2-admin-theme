@@ -41,6 +41,7 @@ class LegacyElementRecognisers
     /**
      * Run a translation of the element without the given markup after it, as Magento would print the element alone.
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared by recognisers without dispatcher state.
     public static function without(AbstractElement $element, callable $translate): mixed
     {
         $after = $element->getData('after_element_html');

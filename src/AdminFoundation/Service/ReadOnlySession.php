@@ -34,6 +34,7 @@ class ReadOnlySession
     {
     }
 
+    // phpcs:disable Magento2.Functions.DiscouragedFunction.Discouraged -- Swap the active PHP session to a read-only handler.
     public function release(): void
     {
         if ($this->released || session_status() !== PHP_SESSION_ACTIVE) {
@@ -91,4 +92,5 @@ class ReadOnlySession
         session_start(['use_cookies' => 0, 'cache_limiter' => '']);
         $this->released = true;
     }
+    // phpcs:enable Magento2.Functions.DiscouragedFunction.Discouraged
 }

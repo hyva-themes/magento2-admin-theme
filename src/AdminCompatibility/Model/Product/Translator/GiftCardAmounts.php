@@ -20,7 +20,7 @@ use Magento\Framework\View\Element\UiComponentInterface;
 class GiftCardAmounts implements RowFieldInterface
 {
     public const TEMPLATE = 'Hyva_AdminCompatibility::product/amount-rows.phtml';
-    private const BACKEND = 'Magento\GiftCard\Model\Attribute\Backend\Giftcard\Amount';
+    private const BACKEND = \Magento\GiftCard\Model\Attribute\Backend\Giftcard\Amount::class;
     private const RULES = ['validate-greater-than-zero' => true, 'required-entry' => true, 'validate-number' => true];
     private const SAVED_KEYS = ['value_id', 'attribute_id', 'row_id', 'website_value'];
 

@@ -19,6 +19,7 @@ use Magento\Framework\Interception\InterceptorInterface;
 use Magento\Framework\Locale\ResolverInterface;
 use Magento\Framework\Phrase;
 use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
+use Magento\PageBuilder\Block\Element\Editor as PageBuilderEditor;
 
 /**
  * Reads the elements of a Magento PHP form (Magento\Framework\Data\Form) into the native form's sections and fields.
@@ -42,7 +43,7 @@ class LegacyFormElements
         Element\Note::class => 'note',
         Element\Password::class => 'password',
         Element\Editor::class => 'editor',
-        'Magento\PageBuilder\Block\Element\Editor' => 'editor',
+        PageBuilderEditor::class => 'editor',
         Element\Image::class => 'image',
         Element\Time::class => 'time',
         Element\Imagefile::class => 'upload',
@@ -553,15 +554,17 @@ class LegacyFormElements
         $stored = \Closure::bind(function (): array {
             $value = (string) $this->getEscapedValue();
             if ($value === '') {
-                return ['', '', ''];
+                return ['', ''];
             }
             $url = (string) $this->_getUrl();
             if (!preg_match('/^http\:\/\/|https\:\/\//', $url)) {
                 $url = $this->_urlBuilder->getBaseUrl(['_type' => \Magento\Framework\UrlInterface::URL_TYPE_MEDIA]) . $url;
             }
-            return [$value, $url, (string) parent::getName()];
+            return [$value, $url];
         }, $element, Element\Image::class)();
-        [$value, $url, $base] = $stored;
+        [$value, $url] = $stored;
+        // Magento's hidden and delete inputs use the base element name, including the form's suffix.
+        $base = $value === '' ? '' : (string) (new \ReflectionMethod(AbstractElement::class, 'getName'))->invoke($element);
         if ($value !== '' && !preg_match('/\A[a-zA-Z0-9_]+(?:\[[a-zA-Z0-9_]+\])*\z/', $base)) {
             throw new LegacyFormRejected('form.legacy.element_name', ['element' => (string) $element->getId(), 'name' => $base]);
         }
@@ -573,7 +576,7 @@ class LegacyFormElements
             // The browser posts the attribute value Magento escaped, decoded once.
             'stored' => $value === '' ? null : [
                 'url' => $url,
-                'value' => html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                'value' => $this->decodeHtml($value),
                 'valueName' => $base . '[value]',
                 'deleteName' => $base . '[delete]',
             ],
@@ -635,7 +638,7 @@ class LegacyFormElements
             // A custom element formats the value it prints (a price with two decimals): post what it prints.
             $printed = $element->getEscapedValue();
             return is_scalar($printed) || $printed === null
-                ? html_entity_decode((string) $printed, ENT_QUOTES | ENT_HTML5, 'UTF-8') : $element->getValue();
+                ? $this->decodeHtml((string) $printed) : $element->getValue();
         }
         $value = $element->getValue();
         $filter = $element->getValueFilter();
@@ -789,7 +792,7 @@ class LegacyFormElements
         foreach ($parts as $index => $part) {
             $kind = $index % 3;
             if ($kind === 1) {
-                $url = html_entity_decode($part, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $url = $this->decodeHtml($part);
                 if (!preg_match('~\A(?:https?://|/(?!/))~i', $url)) {
                     return null;
                 }
@@ -834,7 +837,12 @@ class LegacyFormElements
         if (str_contains($value, '<') || str_contains($value, '>')) {
             return null;
         }
-        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento markup before rendering it as plain text.
-        return trim(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        return trim($this->decodeHtml($value));
+    }
+
+    private function decodeHtml(string $value): string
+    {
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento's escaped HTML once, as the browser does.
+        return html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 }

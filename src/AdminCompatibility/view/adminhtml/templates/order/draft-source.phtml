@@ -48,7 +48,10 @@ $link = 'text-accent underline underline-offset-2 hover:text-ink';
         </a>
     <?php elseif ($source && $cancel): ?>
         <details class="max-w-full">
-            <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?>"><?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?><?= $escaper->escapeHtml(__('Cancel Draft')) ?></summary>
+            <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?>">
+                <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
+                <?= $escaper->escapeHtml(__('Cancel Draft')) ?>
+            </summary>
             <p class="mb-0 mt-1">
                 <?= $escaper->escapeHtml(__('Discard this draft?')) ?>
                 <a class="<?= $escaper->escapeHtmlAttr($link) ?>" href="<?= $escaper->escapeUrl($cancel) ?>">
