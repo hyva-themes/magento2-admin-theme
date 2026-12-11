@@ -207,79 +207,6 @@ followed by its values. `Model\Product\ConfigurableSwatches::forOptions()` retur
 option ID (none when the attribute has no visual swatches). Used by the variants section
 (`product/widgets/configurations.phtml`).
 
-## Product collections: add or restyle a kind
-
-Custom options, related products / up-sells / cross-sells, grouped products, bundle items, downloadable files, tier
-prices and module link lists (Linked Products) all render through one pipeline: a section translator returns
-`CollectionTranslator::section()` (template `Hyva_AdminCompatibility::product/collection.phtml`, never rename it:
-drafts and rejected-save recovery key on it), and `product-collections.js` draws the rows from the JSON spec and keeps
-the posted hidden inputs (`[data-collection-payload]`) in step. The section's **kind** picks its presentation:
-
-| Kind | Collections | Partial (`templates/product/collection/`) | Script |
-| --- | --- | --- | --- |
-| `grouped` | `links[associated]` | `grouped.phtml` | `product-collection-grouped.js` |
-| `related` | every `links[…]` list with no settings per row (related, up-sell, cross-sell, Linked Products, a module's link mode) | `related.phtml` | `product-collection-related.js` |
-| `bundle` | `bundle_options[bundle_options]` | `bundle.phtml` | — (generic) |
-| `downloadable` | a section with `data.downloadable` | `downloadable.phtml` | `product-collection-downloadable.js` (the "downloadable product" switch) |
-| `options` | `product[options]` | `options.phtml` | — (generic) |
-| `list` | anything else (tier prices, listing pickers, unknown) | `list.phtml` | — (generic) |
-
-`Hyva\AdminCompatibility\ViewModel\ProductCollectionKinds` resolves the kind (`kind($data)`; a translator may set
-`data.kind` itself) and its template. Add a kind, or restyle one from a child theme or module, with its `templates`
-argument in `di.xml` (kind => template).
-
-**The partial** is rendered inside the collection's root (`[data-product-collection][data-collection-kind]`) with the
-block data `section` and `kind`. It may print:
-
-- `<template data-collection-kind-config data-classes="{…}" data-labels="{…}"></template>`: JSON merged over the
-  shared class strings and labels in `collection.phtml`. Restyling the generic rendering needs nothing more.
-- `<template data-collection-icon="name">` icons the script clones with `api.icon('name')`.
-- its script, once per page: `<?php if ($kinds->claim('script:<kind>')): ?><script defer src="…"></script><?php endif; ?>`
-  (see `downloadable.phtml`). `product-collections.js` starts on `DOMContentLoaded`, so a deferred script printed
-  in the page is registered in time; no layout change is needed.
-
-**The script** registers the kind:
-
-```js
-(window.hyvaAdminProductCollectionKinds ??= {}).bundle = {
-    // Optional, once per section, before the lists: build around them. Every key is optional.
-    setup(api) {
-        return {
-            container,            // where the section's fields and lists go (default api.target)
-            payload(append) {},   // append(name, value): extra posted inputs, after the markers
-            posts: () => true,    // false: the section's fields and rows are not posted
-            ready() {},           // after the lists are drawn, before the first sync
-        };
-    },
-    // Optional, for every list, top level and nested (a bundle option's selections): return an element to draw it
-    // yourself, or undefined for the generic list (api.genericList(collection, rows, readonly, parent)).
-    list(api, collection, rows, { readonly, parent }) {},
-};
-```
-
-The `api` holds what the generic rendering uses: `root`, `form`, `config` (the spec), `classes`, `labels`, `target`;
-`make(tag, className, text)`, `button(text, className, onClick)`, `icon(name)`, `read`/`write(object, 'a.b', value)`,
-`string(value)`, `array(value)`; `control(field, value, update, missing, inline)` (one field's input, returns
-`{ wrapper, input }`), `thumbnail(url)`, `sourceReadout(items, label)`; `changed()` (after you change `rows`: syncs
-the payload and tells the page), `sync()` (payload only), `announce(message)` (the section's alert);
-`orderRows(collection, rows)` (renumbers `orderKey` from `orderStart`), `deleteRow(collection, row, rows, index)`;
-`openPicker(collection, rows, afterAdd, opener)` (the collection's product picker); `reorderer({ cards, rows,
-collection, status, help })` (drag and keyboard reordering of rows that are the direct children of `cards`, each
-`[data-collection-product]` in the order of `rows`; returns `handle(card, row, name)` for a row's grab handle and
-`reset()` before you redraw); `list(...)`/`genericList(...)`; `pickers(element, 'mounted' | 'unmounting')` (tell
-picker.js about selects you add or remove); `nextId(name)`.
-
-Rules for a kind:
-
-- Change `rows` (the collection's own array, `collection.rows`) and call `changed()`; never write hidden inputs
-  yourself. What is posted for a row is decided by `rowData()` (`postFields`, or for link rows `id`, the order key and
-  the row's `fields`), so extra keys on a row (a URL, a stock flag) are never posted.
-- Keep input names, values and `inputCount` as the translator made them; compare a save's POST before and after
-  (intercept it, do not save sample products).
-- Print cards, not a section heading: the page shell prints the section frame and title
-  (`Hyva\AdminCompatibility\Ui\SectionFrame`, above).
-- Unknown collections keep the generic rendering; a kind script that is missing must leave the section working.
-
 ## Record field labels (Text inputs)
 
 `product/field.phtml` (the field renderer of every native form) prints the label above the control in
@@ -357,3 +284,321 @@ line under 35rem), `REMOVE` (icon button, neutral at rest, red on hover; Lucide 
 "+ Add a …" under the rows), `EMPTY`. Every input has a label naming its row ("Price, row 2"), renumbered after
 adds and removes. Used by `product/amount-rows.phtml` (gift card amounts); the tier price table
 (`product/collection*.phtml`) can adopt the same constants.
+
+## Default choice
+
+`Hyva\AdminCompatibility\Model\Form\FieldPresentationInterface` + `picker.js` (`data-picker-toggles`) – a field shown
+as a dropdown of toggles (design system Default choice, record inputs I-10): a head with the question and an "n of m"
+count, one row per option with a Toggle (and a star when one option is the default), and a short note. The stock
+select stays in the form and is the only thing posted; the control writes to it and fires `input` and `change`, so
+scope hints, "Use default value", drafts, reset and save keep working. When the field's options are not the ones the
+hint expects, the field keeps the normal select.
+
+Two modes:
+
+- **Values** (product Visibility): a single select whose option values each stand for a set of rows on. The hint
+  lists the rows and, under `values`, which rows each option value means; the option values must match exactly.
+  `none` is the button text when every row is off.
+- **Default** (category sort options): a multiselect for "which" plus a second select, named in `default`, for "which
+  one first". Each row's star sets the default select; the default's toggle and the last toggle on stay on. The
+  default select's field is hidden, and its "Use Config Settings" follows the list's (both are still posted).
+
+A hint is declarative: add a `FieldPresentationInterface` to `FieldExtensions`' `presentations` in
+`etc/adminhtml/di.xml`. `present()` gets the field's UI component configuration and returns `null` (not this field) or
+hints merged into the field array; `product/field.phtml` prints `toggles` as `data-picker-toggles`.
+
+```php
+public function present(array $configuration): ?array
+{
+    if (($configuration['dataScope'] ?? '') !== 'visibility') {
+        return null;
+    }
+    return ['toggles' => [
+        'heading' => (string) __('Shoppers find it in'),
+        'none' => (string) __('Not visible individually'),
+        'note' => (string) __('Both off: sold only as a variant of another product.'),
+        'rows' => [['key' => 'catalog', 'label' => (string) __('Catalog'), 'description' => (string) __('Category pages')], …],
+        'values' => ['1' => [], '2' => ['catalog'], '3' => ['search'], '4' => ['catalog', 'search']],
+    ]];
+}
+```
+
+For default mode return `'default' => '<name of the default select>'`, with optional `descriptions` by option value
+and `first` ("%1 first", shown in the button). Labels for the star come from `PickerConfig::labels()`.
+
+## Record header
+
+`Hyva\AdminCompatibility\Ui\RecordHeader` holds the parts of a record page header (Page header, Record and Scoped
+editor presets). The product page uses it in `product/toolbar/frame.phtml`.
+
+| Constant | Part |
+| --- | --- |
+| `HEADER`, `TOP`, `LEFT` | The header (`@container/header`), its title side and actions; under 560px the actions drop under the title |
+| `LEAD`, `BACK`, `BACK_VIEW` | "← Products · Seating": the back link and the grid view it returns to |
+| `RECORD_NAV`, `RECORD_STEP`, `RECORD_COUNT` | "‹ 3 of 16 ›"; the count hides under 560px |
+| `TITLE_ROW`, `TITLE` | The h1 and its badges (`StatusPill`) |
+| `META`, `ID`, `ID_VALUE`, `COPY`, `SEPARATOR`, `DIRTY` | "SKU **X** [copy] · € 549 · 12 in stock · Unsaved changes" |
+| `STATUS`, `STATUS_LINK` | One line for a dated state, with a View link |
+| `ACTIONS_SLOT`, `ACTIONS` | The actions; one row, right-aligned, left-aligned under the title on phones |
+| `SLIMBAR`, `SLIM`, `SLIM_BACK`, `SLIM_TITLE` | The slim bar that slides in once the header has scrolled away |
+
+The page wrapper is `group/editor`. The slim bar shows while the wrapper has `data-product-slim`, and the unsaved
+parts while it has `data-product-dirty`. Wrap a button that hides with the state in a `hidden …:contents` span: a
+button's own `inline-flex` would win over `hidden`.
+
+`back-links.js` fills the record navigation. Mark it `[data-admin-record-nav][data-record-id]` with
+`data-count="%1 of %2"` and `data-label`, and give it two `[data-admin-record-step="-1|1"]` links, a
+`[data-admin-record-count]` and, in the back link, a `[data-admin-back-view]`. Opening a record from a grid
+remembers that grid page's records in order. The record shows its place and steps within that page when it was
+reached from the grid or from a neighbouring record. At the page's ends the step is `aria-disabled`.
+
+## Section index
+
+`Hyva\AdminCompatibility\Ui\SectionIndex` holds the "On this page" list beside section frames.
+
+- `ROOT`, `HEAD`, `TITLE`, `SEARCH_BUTTON`: the list and its heading. The search button shows from 12 entries
+  (sections and cards).
+- `LIST`, `ITEM`: one entry per section. The current one has `aria-current="location"` (accent, with a 2px bar). An
+  entry gets `data-dirty` once a field in it changed (`DOT` shows) and `data-error` while one is invalid (red).
+- `SUB_LIST`, `SUB_ITEM`: the current section's cards, indented; the card in view has `data-on`.
+
+On the product page, `product-navigation.js` keeps these states. Under `page-lg` the index hides, and the header's
+More menu lists the sections under "Go to section" (`[data-product-goto]`, `[data-product-toolbar-link]`).
+
+Side-column frames carry `data-product-join="<section id>"`. When the workspace is narrower than the two columns
+(64rem), their cards move into that section after its first card, and move back when there is room.
+
+## Product lists
+
+`Hyva\AdminCompatibility\Ui\ProductList` holds the classes of lists of products on a record page and the controls
+that fill them. Used by grouped products and related products (`product/collection/grouped.phtml`, `related.phtml`)
+and by Manage products.
+
+- Rows: `THUMB_SM` (32px) or `THUMB` (40px) with `IMAGE` over the placeholder icon; `NAME_LINK` (the product's name,
+  a quiet link to its page) or `NAME`; `SUB`, the line under the name, with `BADGE` (Disabled) or `BADGE_WARNING`
+  (Out of stock) before the SKU.
+- Remove: `ControlClasses::button('small', 'quiet', true)` plus `REMOVE`, neutral at rest and red on hover. Removing
+  is undone with Cancel or by not saving, so it asks nothing.
+- Row actions: `ROW_ACTIONS` is a white plate at the end of a `group/row relative` row with icon buttons (Open
+  product, Remove). It shows on hover or focus, and always on touch screens.
+- An ordered list with columns (grouped products): `ORDERED` around `ORDERED_HEAD` and `ORDERED_ROW`, both with the
+  same `COLUMNS_*` grid; `GRIP` for the grab handle, `ORDERED_CELL` and `ORDERED_NUMBER` for the columns after the
+  product. Below 36rem of card width the columns wrap under the product. A row with `data-off` (a disabled product)
+  is toned down. A column heading's explanation is a `TIP` button with `data-admin-tooltip`.
+- `TITLE_ROW` and `COUNT`: a card title with its count ("Related products 2").
+
+## Related list and Add field
+
+A card's short list of products (related products, up-sells, cross-sells): `ProductList::RELATED` with a
+`RELATED_ITEM` per product (a 32px thumbnail, the name as a quiet link, Disabled / Out of stock badges, and remove,
+neutral at rest and red on hover), the card's title with its `COUNT`, then the Add field. Past 10 products the list
+shows the first 10 and a "Show all N in Manage products" button.
+
+The Add field (`templates/ui/add-product-field.phtml`, `js/ui-add-product-field.js`) finds products by name or SKU
+and adds them one at a time. The results show under the field (40px thumbnails, the match in accent, "+ Add" on the
+active row, "Added" for products already in the list, the count and the keys in the foot). ↑ ↓ move, Enter or a click
+adds, Escape closes the results and nothing else. Typing in it does not mark the form as changed.
+
+```js
+const field = window.hyvaAdminAddProductField.create({
+    label: 'Add a related product by name or SKU',
+    source: window.hyvaAdminProductSelector.listingSource({ url, namespace, params }),
+    include: item => item.entity_id !== currentId,
+    isAdded: item => ids.has(String(item.entity_id)),
+    onAdd: item => { /* add a row */ },
+    more: { label: 'Paste SKUs or put the list in order in Manage products', onClick: openManage }, // optional
+});
+card.append(field.element);   // field.refresh() after the list changed elsewhere, field.close()
+```
+
+Print the template once per page (`ProductCollectionKinds::claim('ui:add-product-field')`); Manage products prints it
+for its own search.
+
+## Manage products
+
+The products of a list in one dialog (`templates/ui/manage-products.phtml`, `js/ui-manage-products.js`). Add them by
+name or SKU (a combobox with a results list: ↑ ↓ move, Enter adds, Escape closes the results first), paste a list of
+SKUs (Paste SKUs: found, already in the list and not found, then "Add N products"), put them in order (the
+[Reorder rows](form-extensions.md#reorder-rows) list: drag the grip, or Space and the arrow keys), look at the
+enabled, disabled or out of stock ones (a view shows when it would leave out some rows; the order changes only in
+All), remove some, then Done. Nothing changes on the page until Done; Cancel, Escape and × leave it as it was.
+
+Print the template once per page, after the product selector (`product/selector.phtml`), and load the script:
+
+```php
+<?php if ($kinds->claim('ui:manage-products')): ?>
+    <?= $block->getLayout()->createBlock(Template::class)
+        ->setTemplate('Hyva_AdminCompatibility::ui/manage-products.phtml')->toHtml() ?>
+    <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/ui-manage-products.js')) ?>"></script>
+<?php endif; ?>
+```
+
+```js
+const rows = await window.hyvaAdminManageProducts.open({
+    title: 'Products in Trio Candlesticks',
+    rows,                       // [{ id, name, sku, thumbnail, price, enabled, inStock }]; the same objects come back
+    source: { url, namespace, params },          // a product listing, as for the product selector
+    toRow: item => ({ id: item.entity_id }),     // a listing item as a new row
+    key: row => String(row.id),
+    ordered: true,                               // grips and positions
+    opener,                                      // focus returns here
+});
+// rows: the new list in order, or null when cancelled
+```
+
+It reads the listing through `window.hyvaAdminProductSelector.listingSource(source)`, so load the selector first
+(`api.productSelector()` in a collection kind). Paste SKUs sends the SKUs as `hyva_product_skus`, one per line, at
+most 200; `Model\Product\SelectorFields` filters on them exactly, and the listing items carry `is_in_stock`. Grouped
+products open it from Add products. The category grid variant (Category products) is not part of it yet.
+
+## Category tree
+
+`Hyva\AdminCompatibility\Ui\Tree` holds the classes of the category tree panel (`category/tree.phtml`,
+`category/tree-node.phtml`). Rows are `a[role=treeitem]` inside `ul[role=tree][data-ui-tree]`; `ui-tree.js` gives any
+such tree roving focus, arrow keys, Home/End and Shift+F10 for the row's `[data-ui-tree-more]` menu. The current row
+has `data-current` (style it with `data-current:` variants, not base classes). Counts come from one grouped query
+(`Model\Category\TreeFacts`). Below 64rem the panel is a popover drawer.
+
+## Category placement
+
+`Hyva\AdminCompatibility\Model\Category\Placement` maps category form fields to sections and cards. Extend it in
+`di.xml` through its `sections`, `cards` and `fields` arguments (`section`, `card`, `label`, `sublabel`, `advanced`,
+`sortOrder`). An unmapped field in a stock fieldset gets a card named after the fieldset; a module's own fieldset gets
+its own section after the mapped ones. Field names and values posted are unchanged.
+
+## Image drop zone
+
+`category/image.phtml`: with no image, a dashed zone uploads (click or drop) and, when the category has four product
+images, a Suggested column offers them with Browse all; otherwise From the gallery sits in the zone's corner. With an
+image, a row shows it with a Replace menu (upload, or the Media Gallery) and Remove. The dragging state is
+`data-dragging` on the field; style it with `in-data-dragging:`.
+
+## Editor row
+
+`Hyva\AdminCompatibility\Ui\EditorRow` + `ui/editor-row.phtml` – content edited somewhere else (design system Editor
+row, record inputs I-15 Hyvä CMS and I-16 Page Builder): an icon tile (`brand` tints it for Hyvä CMS), the editor's
+name, a state badge (Live, Draft, Fallback…; a state, never an action), a meta line (the date, "No content yet"), the
+button that opens the editor ("Add content" when there is none; `newTab` adds the external-link icon, and its
+`ariaLabel`/`tooltip` say it opens a new tab), "⋯" for the rest (a `role="menu"` popover on `ControlClasses::VIEW_MENU*`,
+items with an optional second line `note`, a destructive one last after a rule) and an optional strip under it:
+`info` (what shoppers see, in the subtle colour) or `brand` (an offer to move to Hyvä CMS, with its own action). The
+main part gives its bottom corners to a strip that is not `hidden`. Load `grid-actions.js` for the menu.
+
+```php
+<?php use Hyva\AdminCompatibility\Ui\EditorRow; ?>
+<?= /* @noEscape */ EditorRow::render($block, [
+    'id' => 'product-description-cms',
+    'brand' => true, 'icon' => 'content/layout-template', 'name' => __('Hyvä CMS'),
+    'badge' => ['label' => __('Live'), 'tone' => 'success'],        // optional; 'hidden' => true keeps it for a script
+    'meta' => __('Published %1', '2 Dec'),
+    'action' => ['label' => __('Edit'), 'href' => $url, 'newTab' => true,
+        'ariaLabel' => __('Edit in Hyvä CMS, opens a new tab'), 'tooltip' => __('Opens Hyvä CMS in a new tab')],
+    'menuLabel' => __('More for the description'),
+    'menu' => [['label' => __('Stop showing it on the storefront'), 'icon' => 'content/eye-off',
+        'note' => __('Shoppers see the description from Magento again; nothing is deleted.'), 'data' => ['my-hook' => 75]]],
+    'strip' => ['kind' => 'info', 'text' => __('Replaces the description defined in Magento.'),
+        'actions' => [['label' => __('Show Magento’s description'), 'quiet' => true]]],
+    'data' => ['my-row' => 75],                                     // data-* on the row; also on action, items, strip
+    'hidden' => false, 'pending' => false,                          // pending: the dashed draft look
+]) ?>
+```
+
+Controls without `href` are buttons; `data` keys must be plain names (others are dropped). Every Page Builder field
+(`product/widgets/page-builder.phtml`: product, category and CMS page forms) is an editor row: Page Builder, Live and
+the number of rows, Edit (Add content when empty) opening the stage dialog, and "⋯" with Edit HTML source (unfolds the
+posted textarea) and Remove content. The textarea, its name and value are unchanged.
+
+Another editor can take a Page Builder field over without touching the theme: add a child block to the field's
+`pageBuilder` block (`hyva.admin.product.page-builder`, `hyva.admin.category.page-builder`). Each child is rendered
+twice with `field`, `fallback` (the id of Page Builder's part) and `slot`: `above` (its own row, printed above Page
+Builder's) and `strip` (one strip element attached under Page Builder's row). A child that takes the field over sets
+block data `takeover` while rendering `above`; Page Builder's row then starts folded (still posted). A
+`[data-editor-fallback-toggle]` button with `aria-controls` = `fallback` unfolds it (`data-label-collapsed` /
+`data-label-expanded` swap its text), and dispatching `hyva:admin-editor-row:takeover` (`detail.active`) on the
+`[data-product-page-builder]` widget folds or unfolds it later; the badge then reads Fallback or Live. Hyvä CMS does
+this in `module-cms` (`catalog/cms-row.phtml`).
+
+## Bundle option dialog
+
+`product/bundle-option-dialog.phtml` (claimed as `bundle:option-dialog`) prints a `<template data-bundle-option-dialog-template>`
+with a native `<dialog>` (`ControlClasses::DIALOG*`): Name (required, with hint and error), "Shoppers pick" as four
+radio tiles styled like Choice cards in two groups (One item: Radio buttons / Drop-down; Several items: Checkboxes /
+Multi-select), a Required switch, and Cancel / Apply. `product-collection-bundle.js` clones it once into `document.body`
+(outside the product form, so its inputs are never posted) and opens it with `open({ mode: 'edit' | 'add', option,
+typeOptions, opener })`, which resolves `{ title, type, required }` or null. Add mode titles it "Add an option" with
+the button "Add option". An option type Magento offers that is not one of the four gets a tile of its own under
+Other. Focus goes to Name and returns to the opener; Escape, the backdrop and Cancel resolve null.
+
+
+## File tile
+
+`Ui\FileTile`: a file on a small white tile whose icon shows its type, read from the end of its name (`files/*`
+icons: archive, text, image, video, audio, 3D model, spreadsheet, code, font, licence key; a link shows `files/link`,
+anything else `files/file`). `TILE` (32px, list rows) or `TILE_LG` (40px, a file on its own) with `ICON` / `ICON_LG`;
+`FileTile::icon($fileName, $isLink)` picks the icon in a template, and `FileTile::types()` (ending => icon) and
+`FileTile::icons()` hand the same map to a script that names files itself.
+
+## Edit file dialog
+
+`product/downloadable-file-dialog.phtml` (claimed as `ui:downloadable-file`) prints a `<template data-downloadable-dialog>`
+with a native `<dialog>` (`ControlClasses::DIALOG*`, `ha-dialog-form`) for the downloadable Files and Free previews:
+Title, the file as an `ha-segmented` Upload / Link setting (upload through Magento's downloadable upload endpoints, a
+current file shows on a File tile with Replace), a Free sample (Upload / Link, or none), Price (only when files are
+sold separately) and Access (Downloads per purchase Unlimited / Limited with a number, Sharing Store setting / Allowed
+/ Not allowed with a note saying what the store setting means). `product-collection-downloadable.js` clones it once
+into `document.body`, so its inputs are never posted, and opens it with `window.hyvaAdminDownloadableFile.open()`,
+which writes the row only on Apply ("Add file" / "Add preview" when adding) and resolves true, or false on Cancel,
+Escape or the backdrop. Focus goes to Title and returns to the opener. A segmented setting in a dialog is a label row
+with the `ha-segmented` group on its right and the pane it chooses underneath (`[data-dl-pane]`).
+
+## Card empty state
+
+`Hyva\AdminCompatibility\Ui\CardEmpty` – the empty state of a card that is one list (customisable options, tier
+prices), as in the product page design: on one line a 40px icon tile (`ICON`), what is missing in bold (`TITLE`) with
+one sentence under it (`DESC`, both in `TEXT`), and the action that adds the first one at the end (`ACTIONS`, small
+secondary button). Under 35rem of card width the action drops under the words. The card's head keeps its title.
+
+## Repeating rows in product collections
+
+Tier prices (and any translated row editor with `'layout' => 'table'` and `'columns'`) are drawn by
+`product-collection-rows.js` with the `RepeatingRows` constants: column headings, inputs named for their row ("Price,
+row 2"), the currency (the row's website's) or % joined to the amount, a remove that is neutral at rest and red on
+hover, "Add a tier price" under the rows, the row count beside the card's title and the card empty state. A column
+whose only choice is the one every row has (a single website) is left out; its value is still posted. Under 35rem the
+first cell takes a line, the others go two to a line with a caption over each input. Customisable options use the
+same rows for an option's values (`product-collection-options.js`), with a grip before each row.
+
+
+## Image gallery
+
+`Hyva\AdminCompatibility\Ui\ImageGallery` (I-14), used by `product/widgets/gallery.phtml` and `product-gallery.js`:
+tiles in order with the Main badge on the image with Magento's base role (`image`), its label (alt text, or "No
+alt text") under each tile, an Add images tile (Upload, From the gallery, Add a video), and a help line. Each tile
+has a "⋯" menu (Make main, Edit label or Edit video, Hide on the product page, Roles as checkable rows, then Remove
+in red after a separator). Reorder by dragging (touch: long press) or from the keyboard (Space or Enter lifts,
+arrows move, Space drops, Escape cancels), announced in a status region. Uploads show a progress tile with
+Cancel. Removed images leave an Undo tile until saved. The posted fields are unchanged.
+
+## Image upload and image row
+
+`Hyva\AdminCompatibility\Ui\ImageUpload` (I-13a) and `Ui\ImageRow` (I-13b, I-23). `FileField::attribute()` gives
+image fields the U1 zone (icon plate, "Drag and drop or click to upload", a line with the types, size and "or paste
+with ⌘V", From the gallery in the corner when the Media Gallery picker is on the page) and other files the U3 row;
+pass `layout` to choose. A chosen file becomes an Image row: thumbnail (or a tile with the file's type), name,
+"W × H · size", Replace (a menu with Upload and From the gallery, or a button) and Remove (`ImageRow::removeButton()`,
+neutral at rest, red on hover). `FileField::current()` draws the stored file as the same row, with the caller's
+delete control at the end; a single-file field shows it instead of the zone until a new file is chosen or the
+stored one is marked for deletion. The category image uses the same constants.
+
+## Date picker
+
+`Hyva\AdminCompatibility\Ui\DatePicker` and `ui-date-picker.js` (I-12), loaded on every page with
+`ui/date-picker.phtml`. Every `<input type="date">` becomes a text field with the date written out in the admin's
+locale and a calendar button; typing works ("12/12", "dec 12", "2026-12-12", "t"), with errors under the field
+("There’s no November 31."). A pair joined by `ui-fields.js` (Date range) becomes one field with two months, presets
+(Custom range first; Today, Tomorrow, Next 7 or 30 days, This or Next month, This year), a summary and Clear, Cancel,
+Apply. The month and year in the header open month and year grids. Keyboard: arrows, Page Up and Down (Shift for a
+year), Home and End, Enter, Escape. Under 40rem the panel is a sheet at the bottom with presets as chips. The native
+inputs stay in the form, visually hidden, with their names, values, min and max, required, disabled and read-only
+state, and the picker writes them with input and change events. `datetime-local` fields stay native. Opt a field
+out with `data-date-picker="off"` or `[data-date-picker-skip]` around it.
