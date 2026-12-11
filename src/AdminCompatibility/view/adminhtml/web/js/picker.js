@@ -5,7 +5,11 @@
  */
 
 (() => {
-    const searchThreshold = 6;
+    // From about ten options a select can be searched (design system Select / Searchable select).
+    const searchThreshold = 9;
+    // Choice chips only for short labels: longer ones read better in a list.
+    const chipLabelLength = 18;
+    const chipsLength = 48;
     const popover = window.matchMedia('(min-width: 48rem) and (pointer: fine)');
 
     function element(tag, className, text = '') {
@@ -63,6 +67,7 @@
     class OptionsDialog {
         constructor(labels, classes) {
             this.classes = classes;
+            this.labels = labels;
             // The column direction must not hang on [open]: the closing fade keeps the box displayed after `open` goes.
             // Anchored to its field (popover) it is the design system's listbox: no head, a 6px inset, the float
             // shadow (its own hairline, so no border), at least as wide as the field and up to 320px tall. As a sheet
@@ -107,10 +112,39 @@
             this.empty = element('p', classes.help + ' p-2', labels.empty);
             this.empty.setAttribute('role', 'status');
 
+            // Several of many (design system Multi-select): All or only the Chosen ones, Select all (the matches
+            // while searching) or Clear, a count and Done.
+            this.views = element('div', classes.segments);
+            this.views.setAttribute('role', 'radiogroup');
+            this.views.setAttribute('aria-label', labels.show);
+            this.viewButtons = ['all', 'chosen'].map(view => {
+                const button = element('button', classes.segment, labels[view]);
+                button.setAttribute('role', 'radio');
+                button.dataset.view = view;
+                button.addEventListener('click', () => this.setView(view));
+                this.views.append(button);
+                return button;
+            });
+            this.views.addEventListener('keydown', event => {
+                if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+                event.preventDefault();
+                event.stopPropagation();
+                this.setView(this.view === 'all' ? 'chosen' : 'all');
+                this.viewButtons.find(button => button.dataset.view === this.view).focus();
+            });
+            this.searchArea.append(this.views);
+            this.selectAll = element('button', classes.small);
+            this.clear = element('button', classes.small, labels.clear);
+            this.count = element('span', 'me-auto text-small text-muted tabular-nums');
+            this.count.setAttribute('aria-live', 'polite');
             this.done = element('button', classes.primary, labels.done);
-            const footer = element('footer', 'flex shrink-0 items-center justify-end gap-3 border-t border-line px-5 py-3');
-            footer.append(this.done);
+            const footer = element('footer', 'flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line'
+                + ' px-5 py-3 in-data-[mode=popover]:px-3 in-data-[mode=popover]:py-2');
+            footer.append(this.count, this.selectAll, this.clear, this.done);
+            this.footer = footer;
             this.dialog.append(header, this.searchArea, this.list, this.empty, footer);
+            this.selectAll.addEventListener('click', () => this.setAll(true));
+            this.clear.addEventListener('click', () => this.setAll(false));
             document.body.append(this.dialog);
 
             close.addEventListener('click', () => this.dialog.close());
@@ -149,8 +183,14 @@
             this.control = control;
             this.title.textContent = control.label;
             this.search.value = '';
-            this.searchArea.hidden = [...control.select.options].filter(isSelectable).length <= searchThreshold;
-            this.done.parentElement.hidden = !control.select.multiple;
+            const many = [...control.select.options].filter(isSelectable).length > searchThreshold;
+            this.search.hidden = !many;
+            this.views.hidden = !control.select.multiple;
+            this.searchArea.hidden = !many && !control.select.multiple;
+            this.searchArea.classList.toggle('grid', control.select.multiple);
+            this.searchArea.classList.toggle('gap-1.5', control.select.multiple);
+            this.footer.hidden = !control.select.multiple;
+            this.view = 'all';
             this.list.setAttribute('aria-multiselectable', String(control.select.multiple));
             this.list.replaceChildren();
             this.rows = [];
@@ -174,6 +214,7 @@
             }
 
             this.list.scrollTop = 0;
+            this.typed = '';
             this.dialog.style.minHeight = '';
             this.dialog.style.width = '';
             this.filter();
@@ -187,7 +228,7 @@
                 this.dialog.style.width = Math.ceil(this.dialog.getBoundingClientRect().width) + 'px';
             }
             control.trigger.setAttribute('aria-expanded', 'true');
-            if (!this.searchArea.hidden && popover.matches) {
+            if (!this.search.hidden && popover.matches) {
                 this.search.focus();
             } else if (this.active) {
                 this.active.focus();
@@ -208,8 +249,12 @@
                 + ' rounded-tile px-2 py-1.5 text-start font-normal wrap-anywhere text-ink focus-visible:-outline-offset-2'
                 + ' focus-visible:bg-muted-surface enabled:hover:bg-muted-surface disabled:cursor-default'
                 + ' disabled:text-disabled aria-selected:font-medium');
-            const check = element('span', 'invisible grid size-4 shrink-0 place-items-center text-accent-strong'
-                + ' group-aria-selected:visible');
+            // Several of many: a checkbox in the check column (white with a hairline, the action colour when on).
+            const check = element('span', this.control.select.multiple
+                ? 'grid size-4 shrink-0 place-items-center rounded-check bg-surface text-accent-ink'
+                    + ' shadow-[inset_0_0_0_1px_var(--color-line-strong)] group-aria-selected:bg-action'
+                    + ' group-aria-selected:shadow-none [&>*]:invisible group-aria-selected:[&>*]:visible'
+                : 'invisible grid size-4 shrink-0 place-items-center text-accent-strong group-aria-selected:visible');
             check.setAttribute('aria-hidden', 'true');
             const icon = this.icon('selected');
             if (icon) check.append(icon);
@@ -232,7 +277,7 @@
                 this.control.choose(option);
                 if (this.control.select.multiple) {
                     this.setActive(button);
-                    button.setAttribute('aria-selected', String(option.selected));
+                    this.refreshSelection();
                 } else {
                     this.dialog.close();
                 }
@@ -244,9 +289,10 @@
         }
 
         filter() {
-            const query = this.search.value.trim().toLocaleLowerCase();
+            const query = this.search.hidden ? '' : this.search.value.trim().toLocaleLowerCase();
+            const chosen = this.view === 'chosen';
             for (const row of this.rows) {
-                row.button.hidden = !row.search.includes(query);
+                row.button.hidden = !row.search.includes(query) || (chosen && !row.option.selected);
             }
             for (const { group, rows } of this.groups) {
                 group.hidden = rows.every(row => row.button.hidden);
@@ -254,6 +300,44 @@
             this.available = this.rows.filter(({ button }) => !button.hidden && !button.disabled);
             this.empty.hidden = this.available.length > 0;
             this.setActive((this.available.find(({ option }) => option.selected) ?? this.available[0])?.button);
+            this.refreshSelection();
+        }
+
+        setView(view) {
+            this.view = view;
+            this.filter();
+        }
+
+        // Select all takes the rows shown (the matches while searching); Clear empties what is shown.
+        setAll(on) {
+            const rows = this.available.filter(({ option }) => option.selected !== on);
+            if (!rows.length || this.control.select.disabled) return;
+            rows.forEach(({ option }) => { option.selected = on; });
+            this.control.select.dispatchEvent(new Event('input', { bubbles: true }));
+            this.control.select.dispatchEvent(new Event('change', { bubbles: true }));
+            this.control.refresh();
+            if (this.view === 'chosen') this.filter();
+            else this.refreshSelection();
+        }
+
+        refreshSelection() {
+            for (const { option, button } of this.rows || []) {
+                button.setAttribute('aria-selected', String(option.selected));
+            }
+            if (!this.control?.select.multiple) return;
+            const selectable = this.rows.filter(({ option }) => isSelectable(option));
+            const chosen = selectable.filter(({ option }) => option.selected).length;
+            this.count.textContent = this.labels.count.replace('%1', chosen).replace('%2', selectable.length);
+            const query = !this.search.hidden && this.search.value.trim();
+            this.selectAll.textContent = query
+                ? this.labels.selectMatches.replace('%1', this.available.length) : this.labels.selectAll;
+            this.selectAll.disabled = this.available.every(({ option }) => option.selected);
+            this.clear.disabled = this.available.every(({ option }) => !option.selected);
+            for (const button of this.viewButtons) {
+                const on = button.dataset.view === this.view;
+                button.setAttribute('aria-checked', String(on));
+                button.tabIndex = on ? 0 : -1;
+            }
         }
 
         setActive(button) {
@@ -294,12 +378,38 @@
                     }
                     next = event.key === 'Home' ? 0 : this.available.length - 1;
                     break;
+                case ' ':
+                    if (event.target === this.search || !this.typed) return;
+                    // While typing a name, a space belongs to it.
+                    next = this.jump(event.key, index);
+                    break;
                 default:
-                    return;
+                    if (event.target === this.search || event.key.length !== 1 || event.ctrlKey || event.metaKey
+                        || event.altKey) {
+                        return;
+                    }
+                    next = this.jump(event.key, index);
             }
+            if (next < 0) return;
             event.preventDefault();
             this.setActive(this.available[next].button);
             this.active.focus();
+        }
+
+        // Type-to-jump: the next option whose name starts with what was typed in the last half second.
+        jump(key, index) {
+            clearTimeout(this.typing);
+            this.typing = setTimeout(() => { this.typed = ''; }, 500);
+            const repeat = this.typed === key;
+            this.typed = repeat ? key : this.typed + key.toLocaleLowerCase();
+            const query = repeat ? key.toLocaleLowerCase() : this.typed;
+            const count = this.available.length;
+            const start = repeat || this.typed.length === 1 ? index + 1 : Math.max(0, index);
+            for (let step = 0; step < count; step++) {
+                const candidate = (start + step) % count;
+                if (this.available[candidate].option.label.trim().toLocaleLowerCase().startsWith(query)) return candidate;
+            }
+            return -1;
         }
 
         position() {
@@ -315,7 +425,7 @@
             const viewport = document.documentElement;
             // At least the field's width (a search field needs a little more); the options may make it wider.
             const least = Math.min(viewport.clientWidth - margin * 2,
-                Math.max(rect.width, this.searchArea.hidden ? 0 : 264));
+                Math.max(rect.width, this.search.hidden ? 0 : 264, this.footer.hidden ? 0 : 320));
             this.dialog.style.setProperty('--picker-width', least + 'px');
             const width = Math.max(least, this.dialog.open ? this.dialog.getBoundingClientRect().width : 0);
             const rtl = getComputedStyle(trigger).direction === 'rtl';
@@ -344,22 +454,29 @@
             this.chips = select.multiple && select.hasAttribute('data-config-chips');
             this.steps = !select.multiple && !this.switch ? Math.max(0, parseInt(select.dataset.pickerSteps, 10) || 0) : 0;
             const options = [...select.options];
-            // Two or three choices show as buttons: one of them for a select, any of them (toggles) for a multiselect.
+            // Two to five short choices show as choice chips: one of them for a select, any of them (toggles) for a
+            // multiselect. Longer labels keep the select (Adaptive selection controls); chips wrap when narrow.
+            const short = options.every(option => option.label.trim().length <= chipLabelLength)
+                && options.reduce((total, option) => total + option.label.trim().length, 0) <= chipsLength;
             const inlineChoices = !this.switch && !this.steps && select.hasAttribute('data-config-choices')
-                && options.length >= 2 && options.length <= 3
+                && options.length >= 2 && options.length <= 5 && short
                 && options.every(option => option.parentElement === select && option.value && isSelectable(option));
             const inline = select.classList.contains('ha-input-inline');
             const wrapper = element('div', inline ? 'ha-picker ha-picker-inline relative grid min-w-[min(11rem,100%)]'
                 : 'ha-picker relative grid min-w-0');
             this.wrapper = wrapper;
-            this.trigger = inlineChoices ? element('div', 'flex min-w-0 flex-wrap gap-1.5') : element('button',
+            this.trigger = inlineChoices ? element('div', dialog.classes.chips) : element('button',
                 this.switch ? 'ha-picker-switch group' : 'flex cursor-pointer items-center justify-between gap-2.5 text-start'
                     // While its list is open the field keeps the focus ring.
                     + ' aria-expanded:border-focus aria-expanded:shadow-[0_0_0_1px_var(--color-focus),0_0_0_4px_var(--focus-halo)] '
                     + dialog.classes[inline ? 'inline' : 'input']);
             this.trigger.id = select.id + '-trigger';
-            this.value = element('span', this.chips ? 'flex min-w-0 flex-wrap gap-1.5' : 'min-w-0 truncate');
+            // A multiselect shows what is chosen as value tokens on one line, then "+n" (design system Multi-select).
+            this.tokens = select.multiple && !inlineChoices;
+            this.value = element('span', this.chips ? 'flex min-w-0 flex-wrap gap-1.5'
+                : (this.tokens ? 'flex min-w-0 flex-1 items-center gap-1 overflow-hidden' : 'min-w-0 truncate'));
             if (this.chips) this.trigger.classList.add('h-auto', 'min-h-(--size-control)', 'py-1.5');
+            if (this.tokens && !this.chips) this.trigger.classList.add('ps-1.5');
             this.value.id = select.id + '-picker-value';
             this.error = element('span', dialog.classes.error + ' mt-1');
             this.error.id = select.id + '-picker-error';
@@ -387,11 +504,7 @@
             } else if (inlineChoices) {
                 this.trigger.setAttribute('role', select.multiple ? 'group' : 'radiogroup');
                 this.choices = options.map(option => {
-                    const button = element('button', 'min-h-(--size-control) cursor-pointer rounded-control border border-line'
-                        + ' bg-surface px-2.5 py-1.5 text-sm text-ink hover:bg-control-hover disabled:cursor-not-allowed'
-                        + ' disabled:opacity-65 aria-checked:border-action aria-checked:bg-accent-subtle'
-                        + ' aria-checked:font-semibold aria-pressed:border-action aria-pressed:bg-accent-subtle'
-                        + ' aria-pressed:font-semibold', option.label);
+                    const button = element('button', dialog.classes.chip, option.label);
                     if (!select.multiple) button.setAttribute('role', 'radio');
                     button.addEventListener('click', () => this.choose(option));
                     this.trigger.append(button);
@@ -445,12 +558,17 @@
                 attributes: true,
                 attributeFilter: ['disabled', 'aria-invalid'],
             });
+            if (this.tokens && typeof ResizeObserver !== 'undefined') {
+                this.resized = new ResizeObserver(() => this.fitTokens?.());
+                this.resized.observe(this.trigger);
+            }
 
             this.refresh();
         }
 
         destroy() {
             this.observer.disconnect();
+            this.resized?.disconnect();
             this.events.abort();
             if (this.dialog.control === this && this.dialog.dialog.open) {
                 this.dialog.dialog.close();
@@ -497,6 +615,8 @@
                 this.value.replaceChildren(...labels.map(label => element('span',
                     'max-w-full truncate rounded-pill border border-line-strong bg-surface px-2 py-0.5 text-caption font-medium'
                         + ' text-ink', label)));
+            } else if (this.tokens && labels.length) {
+                this.showTokens(labels);
             } else {
                 this.value.textContent = labels.join(', ') || (this.select.multiple ? this.labels.none : this.labels.choose);
             }
@@ -526,6 +646,32 @@
             this.trigger.setAttribute('aria-describedby', invalid ? (description + ' ' + this.error.id).trim() : description);
             this.error.hidden = !invalid;
             this.error.textContent = invalid ? this.select.validationMessage : '';
+        }
+
+        // Tokens that fit on the field's line, then "+n" for the rest; the full list is one click away. The labels
+        // stay readable as one sentence for assistive technology.
+        showTokens(labels) {
+            const tokens = labels.map(label => element('span', this.dialog.classes.token, label));
+            const more = element('span', this.dialog.classes.tokenMore);
+            const spoken = element('span', 'sr-only', labels.join(', '));
+            tokens.forEach(token => token.setAttribute('aria-hidden', 'true'));
+            more.setAttribute('aria-hidden', 'true');
+            this.value.replaceChildren(spoken, ...tokens, more);
+            const fit = () => {
+                if (!this.value.isConnected) return;
+                tokens.forEach(token => { token.hidden = false; });
+                more.hidden = true;
+                const room = this.value.clientWidth;
+                if (!room || this.value.scrollWidth <= room) return;
+                more.hidden = false;
+                let shown = tokens.length;
+                while (shown > 1 && this.value.scrollWidth > room) {
+                    tokens[--shown].hidden = true;
+                    more.textContent = '+' + (tokens.length - shown);
+                }
+            };
+            fit();
+            this.fitTokens = fit;
         }
 
         // The field shows the option's short value (data-picker-meta) and its meter before the chevron; the name

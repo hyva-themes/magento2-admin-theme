@@ -270,7 +270,8 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
         }
         $flatOptionCount = count($options) === 1 ? count($options[''] ?? []) : 0;
         $switch = $type === 'select' && $flatOptionCount === 2 && $yesNo === [];
-        $choices = $type === 'select' && $flatOptionCount >= 2 && $flatOptionCount <= 3;
+        // Up to five short options become choice chips; picker.js keeps the select for long labels.
+        $choices = $type === 'select' && $flatOptionCount >= 2 && $flatOptionCount <= 5;
         $selectedValues = array_flip($selected);
         // Categories open the shared category selector; the select only carries the selection it posts.
         $categories = $type === 'multiselect' && !empty($field['categorySelector'])
