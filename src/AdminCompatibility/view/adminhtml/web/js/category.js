@@ -470,7 +470,9 @@
             productsDialog.querySelector('[data-category-assignments]')
                 ?.dispatchEvent(new CustomEvent('hyva:category-products-open'));
         };
-        editor.querySelector('[data-category-products-open]')?.addEventListener('click', openProducts);
+        for (const opener of editor.querySelectorAll('[data-category-products-open]')) {
+            opener.addEventListener('click', openProducts);
+        }
         for (const close of productsDialog.querySelectorAll('[data-category-products-close]')) {
             close.addEventListener('click', () => productsDialog.close());
         }

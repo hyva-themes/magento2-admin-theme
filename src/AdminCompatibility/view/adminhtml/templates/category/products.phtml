@@ -31,50 +31,69 @@ $summaryModel = $block->getData('summary');
 $summary = $summaryModel->describe($form);
 $dialogId = 'hyva-category-products';
 $title = $form['parent'] ? __('Products') : __('Products in %1', $form['name']);
-$stat = 'grid min-w-0 gap-0.5 rounded-control bg-subtle px-3.5 py-2.5';
-$statValue = 'text-large font-semibold tabular-nums text-ink';
-$statLabel = 'text-small text-secondary';
+$statLabel = 'flex items-center gap-1 text-small text-secondary';
+// Each number opens Manage products, as in the design: a quiet button that underlines on hover.
+$statValue = 'm-0 cursor-pointer rounded-control-sm border-0 bg-transparent p-0 text-title-md font-semibold tabular-nums text-ink'
+    . ' decoration-line-strong underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2'
+    . ' focus-visible:outline-focus';
+$thumb = 'grid size-12 shrink-0 place-items-center overflow-hidden rounded-[.625rem] border border-line bg-subtle'
+    . ' shadow-[0_0_0_2px_var(--color-surface)]';
 ?>
 <div class="grid min-w-0 gap-4" data-category-products-summary>
     <?php if ($summary !== null): ?>
-        <dl class="m-0 grid min-w-0 grid-cols-2 gap-2 @min-[35rem]/card:grid-cols-4">
-            <div class="<?= $escaper->escapeHtmlAttr($stat) ?>">
-                <dt class="<?= $escaper->escapeHtmlAttr($statLabel) ?>"><?= $escaper->escapeHtml(__('Products')) ?></dt>
-                <dd class="m-0 <?= $escaper->escapeHtmlAttr($statValue) ?>"><?= (int) $summary['total'] ?></dd>
-            </div>
-            <div class="<?= $escaper->escapeHtmlAttr($stat) ?>">
-                <dt class="<?= $escaper->escapeHtmlAttr($statLabel) ?>"><?= $escaper->escapeHtml(__('Shown')) ?></dt>
-                <dd class="m-0 <?= $escaper->escapeHtmlAttr($statValue) ?>"><?= (int) $summary['shown'] ?></dd>
-            </div>
-            <div class="<?= $escaper->escapeHtmlAttr($stat) ?>">
-                <dt class="<?= $escaper->escapeHtmlAttr($statLabel) ?>"><?= $escaper->escapeHtml(__('Hidden')) ?></dt>
-                <dd class="m-0 <?= $escaper->escapeHtmlAttr($statValue) ?>"><?= (int) $summary['hidden'] ?></dd>
-            </div>
-            <div class="<?= $escaper->escapeHtmlAttr($stat) ?>">
-                <dt class="<?= $escaper->escapeHtmlAttr($statLabel) ?>"><?= $escaper->escapeHtml(__('Order')) ?></dt>
-                <dd class="m-0 truncate <?= $escaper->escapeHtmlAttr($statValue) ?>"><?= $escaper->escapeHtml($summary['order']) ?></dd>
-            </div>
-        </dl>
-        <?php if ($summary['hidden'] > 0): ?>
-            <p class="m-0 text-small text-secondary">
-                <?= $escaper->escapeHtml(__('Hidden products are disabled or not visible in the catalog, so shoppers don’t see them here.')) ?>
-            </p>
-        <?php endif; ?>
-        <?php if ($summary['thumbnails']): ?>
-            <ul class="m-0 flex min-w-0 list-none flex-wrap items-center gap-2 p-0" aria-label="<?= $escaper->escapeHtmlAttr(__('First products')) ?>">
-                <?php foreach ($summary['thumbnails'] as $product): ?>
-                    <li class="size-14 overflow-hidden rounded-control border border-line bg-subtle">
-                        <img src="<?= $escaper->escapeUrl($product['url']) ?>" alt="<?= $escaper->escapeHtmlAttr($product['name']) ?>"
-                             class="size-full object-contain" loading="lazy" width="56" height="56">
-                    </li>
+        <?php
+        $stats = [
+            ['label' => __('Products'), 'value' => (int) $summary['total'], 'aria' => __('%1 products. Open Manage products', (int) $summary['total'])],
+            ['label' => __('Shown'), 'value' => (int) $summary['shown'], 'aria' => __('%1 shown in the list. Open Manage products', (int) $summary['shown'])],
+            ['label' => __('Hidden'), 'value' => (int) $summary['hidden'], 'aria' => __('%1 hidden. Open Manage products', (int) $summary['hidden']),
+             'tip' => $summary['hidden'] > 0 ? __('Hidden products are disabled or not visible in the catalog, so shoppers don’t see them here.') : ''],
+            ['label' => __('Order'), 'value' => (string) $summary['order'], 'aria' => __('%1 order. Open Manage products', $summary['order'])],
+        ];
+        $more = max(0, $summary['total'] - count($summary['thumbnails']));
+        ?>
+        <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-4">
+            <dl class="m-0 flex min-w-0 flex-wrap gap-x-6 gap-y-2">
+                <?php foreach ($stats as $stat): ?>
+                    <div class="flex min-w-0 flex-col">
+                        <dt class="<?= $escaper->escapeHtmlAttr($statLabel) ?>">
+                            <?= $escaper->escapeHtml($stat['label']) ?>
+                            <?php if (!empty($stat['tip'])): ?>
+                                <button type="button" class="grid size-5 cursor-help place-items-center rounded-full border-0 bg-transparent p-0 text-muted
+                                                             hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
+                                        aria-label="<?= $escaper->escapeHtmlAttr(__('Why %1 are hidden', (int) $summary['hidden'])) ?>"
+                                        data-admin-tooltip="<?= $escaper->escapeHtmlAttr($stat['tip']) ?>">
+                                    <?= $icons->renderHtml('compatibility/circle-info', 'size-3.5') ?>
+                                </button>
+                            <?php endif; ?>
+                        </dt>
+                        <dd class="m-0 min-w-0 text-title-md">
+                            <button type="button" class="<?= $escaper->escapeHtmlAttr($statValue) ?>" data-category-products-open
+                                    aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($dialogId) ?>"
+                                    aria-label="<?= $escaper->escapeHtmlAttr($stat['aria']) ?>"><?= $escaper->escapeHtml($stat['value']) ?></button>
+                        </dd>
+                    </div>
                 <?php endforeach; ?>
-                <?php if ($summary['total'] > count($summary['thumbnails'])): ?>
-                    <li class="px-1 text-small text-secondary">
-                        <?= $escaper->escapeHtml(__('+%1 more', $summary['total'] - count($summary['thumbnails']))) ?>
-                    </li>
-                <?php endif; ?>
-            </ul>
-        <?php elseif ($summary['total'] === 0): ?>
+            </dl>
+            <?php if ($summary['thumbnails']): ?>
+                <?php // The first products, overlapping like a fanned stack, in storefront order. ?>
+                <button type="button" class="flex shrink-0 cursor-pointer items-center gap-2 rounded-control border-0 bg-transparent p-1.5
+                                             text-small text-secondary hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
+                        data-category-products-open aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($dialogId) ?>"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('First %1 of %2, in storefront order. Open Manage products', count($summary['thumbnails']), (int) $summary['total'])) ?>">
+                    <span class="flex ps-3" aria-hidden="true">
+                        <?php foreach ($summary['thumbnails'] as $product): ?>
+                            <span class="<?= $escaper->escapeHtmlAttr($thumb) ?> -ms-3">
+                                <img src="<?= $escaper->escapeUrl($product['url']) ?>" alt="" class="size-full object-cover" loading="lazy" width="48" height="48">
+                            </span>
+                        <?php endforeach; ?>
+                    </span>
+                    <?php if ($more > 0): ?>
+                        <span aria-hidden="true"><?= $escaper->escapeHtml(__('+%1', $more)) ?></span>
+                    <?php endif; ?>
+                </button>
+            <?php endif; ?>
+        </div>
+        <?php if ($summary['total'] === 0): ?>
             <p class="m-0 text-small text-secondary"><?= $escaper->escapeHtml(__('No products are in this category yet.')) ?></p>
         <?php endif; ?>
     <?php else: ?>
