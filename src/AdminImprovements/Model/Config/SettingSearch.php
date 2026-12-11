@@ -10,7 +10,6 @@ declare(strict_types=1);
 namespace Hyva\AdminImprovements\Model\Config;
 
 use Generator;
-use Magento\Backend\Model\Auth\Session;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Config\Model\Config\ScopeDefiner;
 use Magento\Config\Model\Config\Structure;
@@ -21,17 +20,18 @@ use Magento\Config\Model\Config\Structure\Element\Section;
 use Magento\Framework\App\Cache\Type\Config as ConfigCache;
 use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Locale\ResolverInterface;
-use Magento\Framework\Serialize\Serializer\Json;
 
 /**
  * Searches the labels, paths and comments of the configuration fields and sections the admin may open.
  *
- * Walking the whole configuration structure is slow, so each section's records are kept in the configuration cache,
- * which Magento cleans whenever configuration or modules change. The sections themselves are still listed, checked
- * against the ACL and checked for visibility on every request, so a cached section is only ever used for an admin who
- * may open it now. The key also holds the interface locale, the configuration scope that decides which fields are
- * visible, and the admin's role. The Payment Methods section changes with the merchant country in the request, so it
- * is never cached.
+ * Walking the whole configuration structure is slow, so the searchable text of each section is kept in the
+ * configuration cache, which Magento cleans whenever configuration or modules change. One entry holds every section
+ * for an interface locale (labels and comments are translated) and a scope type (default, website or store view:
+ * the showInDefault, showInWebsite and showInStore flags decide which groups and fields exist there). Nothing else in
+ * an entry depends on the request or the admin. Which sections an admin may use is decided on every request, by
+ * listing the sections with Magento's ACL and visibility checks before any cached text is read; the section ACL is
+ * the only permission Magento applies to configuration. The Payment Methods section changes with the merchant country
+ * in the request, so it is never cached.
  */
 class SettingSearch
 {
@@ -40,11 +40,15 @@ class SettingSearch
     private const UNCACHED_SECTIONS = ['payment'];
 
     private readonly ConfigCache $cache;
-    private readonly Json $json;
     private readonly ResolverInterface $locale;
     private readonly ScopeDefiner $scopeDefiner;
-    private readonly Session $authSession;
-    /** @var array<string, list<array>> Records by section ID for $recordsKey. */
+    /**
+     * Section entries by section ID for $recordsKey. An entry lists its distinct contexts as [labels, normalised
+     * labels] under 'g', and its records under 'r' as [title, normalised title, path below the section, 1 for a
+     * field or 0 for the section, context index, normalised comment].
+     *
+     * @var array<string, array{g: list<array{list<string>, string}>, r: list<array>}>
+     */
     private array $records = [];
     private ?string $recordsKey = null;
     private bool $changed = false;
@@ -53,17 +57,13 @@ class SettingSearch
         private readonly Structure $structure,
         private readonly UrlInterface $backendUrl,
         ?ConfigCache $cache = null,
-        ?Json $json = null,
         ?ResolverInterface $locale = null,
-        ?ScopeDefiner $scopeDefiner = null,
-        ?Session $authSession = null
+        ?ScopeDefiner $scopeDefiner = null
     ) {
         $objects = ObjectManager::getInstance();
         $this->cache = $cache ?? $objects->get(ConfigCache::class);
-        $this->json = $json ?? $objects->get(Json::class);
         $this->locale = $locale ?? $objects->get(ResolverInterface::class);
         $this->scopeDefiner = $scopeDefiner ?? $objects->get(ScopeDefiner::class);
-        $this->authSession = $authSession ?? $objects->get(Session::class);
     }
 
     public function find(
@@ -88,20 +88,25 @@ class SettingSearch
 
         $matches = [];
         $terms = explode(' ', $query);
+        // Only sections the admin may open now are listed; cached text is read for those alone.
         foreach ($this->getSections() as [$tab, $section]) {
             $sectionId = $section->getId();
             if ($pinIds && !array_filter($pinIds, static fn (string $id): bool =>
                 $id === $sectionId || str_starts_with($id, $sectionId . '/'))) {
                 continue;
             }
-            foreach ($this->sectionRecords($section, $tab, $sectionId) as $record) {
+            $entry = $this->sectionRecords($section, $tab, $sectionId);
+            foreach ($entry['r'] as [$title, $heading, $relativePath, $isField, $contextIndex, $comment]) {
+                $path = $this->fullPath($sectionId, $relativePath);
+                [$labels, $context] = $entry['g'][$contextIndex] ?? [[], ''];
+                $record = ['t' => $title, 'x' => $labels, 'p' => $path, 'f' => $isField, 's' => $sectionId];
                 if ($pinIds) {
-                    if (in_array(implode('/', $record['path']), $pinIds, true)) {
+                    if (in_array($path, $pinIds, true)) {
                         $matches[] = $record + ['score' => 1];
                     }
                     continue;
                 }
-                $score = $this->score($record, $query, $terms, $deep);
+                $score = $this->score($heading, $context, $path, $comment, $query, $terms, $deep);
                 if ($score !== 0) {
                     $matches[] = $record + ['score' => $score];
                 }
@@ -130,28 +135,61 @@ class SettingSearch
         }
     }
 
-    private function sectionRecords(Section $section, string $tab, string $sectionId): iterable
+    private function sectionRecords(Section $section, string $tab, string $sectionId): array
     {
         if (in_array($sectionId, self::UNCACHED_SECTIONS, true)) {
-            return $this->getRecords($this->structure->getElement($sectionId), [$tab], $sectionId);
+            return $this->compactRecords($this->structure->getElement($sectionId), $tab, $sectionId);
         }
         if (!isset($this->records[$sectionId])) {
-            $this->records[$sectionId] = iterator_to_array($this->getRecords($section, [$tab], $sectionId), false);
+            $this->records[$sectionId] = $this->compactRecords($section, $tab, $sectionId);
             $this->changed = true;
         }
 
         return $this->records[$sectionId];
     }
 
+    /** Only what matching and links need, with each group's context stored once. */
+    private function compactRecords(AbstractElement $section, string $tab, string $sectionId): array
+    {
+        $contexts = [];
+        $records = [];
+        foreach ($this->getRecords($section, [$tab], $sectionId) as $record) {
+            $labels = array_values(array_filter($record['context']));
+            $key = implode("\n", $labels);
+            if (!isset($contexts[$key])) {
+                $contexts[$key] = [count($contexts), [$labels, $this->normalise(implode(' ', $record['context']))]];
+            }
+            $path = implode('/', $record['path']);
+            $records[] = [
+                $record['title'],
+                $this->normalise($record['title']),
+                match (true) {
+                    $path === $sectionId => '',
+                    str_starts_with($path, $sectionId . '/') => substr($path, strlen($sectionId) + 1),
+                    default => '/' . $path,
+                },
+                $record['field'] ? 1 : 0,
+                $contexts[$key][0],
+                $this->normalise($record['comment']),
+            ];
+        }
+
+        return ['g' => array_column($contexts, 1), 'r' => $records];
+    }
+
+    private function fullPath(string $sectionId, string $relativePath): string
+    {
+        return match (true) {
+            $relativePath === '' => $sectionId,
+            $relativePath[0] === '/' => substr($relativePath, 1),
+            default => $sectionId . '/' . $relativePath,
+        };
+    }
+
+    /** Locale for the translated text, scope type for which groups and fields are visible. */
     private function cacheKey(): string
     {
-        $user = $this->authSession->getUser();
-
-        return self::CACHE_PREFIX . sha1($this->json->serialize([
-            $this->locale->getLocale(),
-            $this->scopeDefiner->getScope(),
-            $user ? (string) $user->getAclRole() : '',
-        ]));
+        return self::CACHE_PREFIX . sha1($this->locale->getLocale() . '|' . $this->scopeDefiner->getScope());
     }
 
     private function loadRecords(string $key): array
@@ -159,11 +197,11 @@ class SettingSearch
         $cached = $this->cache->load($key);
         if (is_string($cached) && $cached !== '') {
             try {
-                $records = $this->json->unserialize($cached);
+                $records = json_decode($cached, true, 16, JSON_THROW_ON_ERROR);
                 if (is_array($records)) {
                     return $records;
                 }
-            } catch (\InvalidArgumentException) {
+            } catch (\JsonException) {
                 // A damaged entry is rebuilt below.
             }
         }
@@ -174,7 +212,11 @@ class SettingSearch
     private function saveRecords(): void
     {
         if ($this->changed && $this->recordsKey !== null) {
-            $this->cache->save($this->json->serialize($this->records), $this->recordsKey, [ConfigCache::CACHE_TAG]);
+            $this->cache->save(
+                json_encode($this->records, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
+                $this->recordsKey,
+                [ConfigCache::CACHE_TAG]
+            );
             $this->changed = false;
         }
     }
@@ -205,21 +247,27 @@ class SettingSearch
         }
     }
 
-    private function score(array $record, string $query, array $terms, bool $deep): int
-    {
-        $heading = $this->normalise($record['title']);
+    private function score(
+        string $heading,
+        string $context,
+        string $path,
+        string $comment,
+        string $query,
+        array $terms,
+        bool $deep
+    ): int {
         if (!$deep) {
             return match (true) {
                 $heading === $query => 100,
                 str_starts_with($heading, $query) => 80,
                 str_contains($heading, $query) => 70,
-                str_contains($this->normalise(implode(' ', $record['context'])), $query) => 50,
+                str_contains($context, $query) => 50,
                 default => 0,
             };
         }
 
-        $labels = $this->normalise(implode(' ', [...$record['context'], $record['title']]));
-        $haystack = $labels . ' ' . $this->normalise(implode(' ', $record['path']) . ' ' . $record['comment']);
+        $labels = trim($context . ' ' . $heading);
+        $haystack = trim($labels . ' ' . $this->normalise(str_replace('/', ' ', $path) . ' ' . $comment));
         foreach ($terms as $term) {
             if (!str_contains($haystack, $term)) {
                 return 0;
@@ -237,22 +285,22 @@ class SettingSearch
 
     private function getResult(array $record, array $scope, array $paymentParameters): array
     {
-        $path = $record['path'];
-        $params = ['section' => $record['section']] + $scope;
-        if ($record['section'] === 'payment') {
+        $path = explode('/', $record['p']);
+        $params = ['section' => $record['s']] + $scope;
+        if ($record['s'] === 'payment') {
             $params += $paymentParameters;
         }
-        if ($record['field']) {
+        if ($record['f']) {
             $params['group'] = implode('_', array_slice($path, 1, -1));
             $params['field'] = end($path);
             $params['_fragment'] = implode('_', $path);
         }
 
         return [
-            'title' => $record['title'],
-            'context' => array_values(array_filter($record['context'])),
-            'pinId' => implode('/', $path),
-            'kind' => $record['field'] ? 'field' : 'section',
+            'title' => $record['t'],
+            'context' => $record['x'],
+            'pinId' => $record['p'],
+            'kind' => $record['f'] ? 'field' : 'section',
             'url' => $this->backendUrl->getUrl('adminhtml/system_config/edit', $params),
         ];
     }
