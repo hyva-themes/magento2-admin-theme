@@ -56,7 +56,7 @@ $iconFor = static function (string $label) use ($iconNames, $icons): string {
      data-selection-locale="<?= $escaper->escapeHtmlAttr($number->languageTag()) ?>"
      data-all-ids="<?= $escaper->escapeHtmlAttr($bulk['allIds'] ?? '') ?>" data-grid-pending>
     <label class="inline-flex min-h-8 cursor-pointer items-center gap-2 pe-1 text-[.8125rem]" data-grid-select-page-label>
-        <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0" data-grid-select-page>
+        <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0!" data-grid-select-page>
         <span><?= $escaper->escapeHtml(__('Select this page')) ?></span>
     </label>
     <p class="flex min-h-(--size-control-sm) items-center text-[.8125rem] font-semibold pointer-coarse:min-h-11 text-ink tabular-nums" role="status" data-grid-selection-count>

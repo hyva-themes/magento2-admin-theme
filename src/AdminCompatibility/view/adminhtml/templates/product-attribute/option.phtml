@@ -64,7 +64,7 @@ $buttonClass = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet',
         <label class="inline-flex min-h-8 cursor-pointer items-center gap-1.5 pe-1 text-xs text-ink">
             <input type="<?= $field['multiple'] ? 'checkbox' : 'radio' ?>"
                    name="hyva_attribute_default_<?= $escaper->escapeHtmlAttr($field['mode']) ?>"
-                   class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0" data-option-default
+                   class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0!" data-option-default
                    <?= $row['selected'] ? 'checked' : '' ?> <?= $field['readOnly'] ? 'disabled' : '' ?>>
             <?= $escaper->escapeHtml(__('Default')) ?>
         </label>

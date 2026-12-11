@@ -142,7 +142,7 @@ foreach ($ordered as $key => $column) {
                         <div class="flex min-w-0 items-center gap-1.5" data-admin-tooltip-overflow>
                             <?php if ($key === $primary && !empty($grid['bulk']) && $grid['items']): ?>
                                 <label class="me-0.5 grid size-7 shrink-0 place-items-center">
-                                    <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0" data-grid-select-page hidden
+                                    <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0!" data-grid-select-page hidden
                                            aria-label="<?= $escaper->escapeHtmlAttr(__('Select all on this page')) ?>">
                                 </label>
                             <?php endif; ?>
@@ -231,7 +231,7 @@ foreach ($ordered as $key => $column) {
                                     <?php if (isset($row['massaction_id'])): ?>
                                         <label class="grid size-7 shrink-0 place-items-center pointer-coarse:size-11"
                                                data-grid-row-selection data-grid-pending>
-                                            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0" data-grid-select-row
+                                            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0!" data-grid-select-row
                                                    aria-label="<?= $escaper->escapeHtmlAttr(__('Select %1', $rowLabel === '' ? $row['massaction_id'] : $rowLabel)) ?>"
                                                    value="<?= $escaper->escapeHtmlAttr($row['massaction_id']) ?>">
                                         </label>

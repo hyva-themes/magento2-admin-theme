@@ -116,7 +116,7 @@ $pickerId = 'hyva-product-gallery-picker';
     <?php endif; ?>
     <?php if ($data['scoped'] && $data['canEdit']): ?>
         <label class="flex min-h-(--size-control) w-fit items-center gap-2 text-sm font-medium">
-            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0" data-gallery-default-order>
+            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0!" data-gallery-default-order>
             <?= $escaper->escapeHtml(__('Use Default Sort Order')) ?>
         </label>
     <?php endif; ?>
@@ -237,7 +237,7 @@ $pickerId = 'hyva-product-gallery-picker';
                             </label>
                             <?php if ($data['scoped'] && $data['canEdit']): ?>
                                 <label class="flex items-center gap-2 text-xs text-muted">
-                                    <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0" data-gallery-default="label"
+                                    <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0!" data-gallery-default="label"
                                            aria-label="<?= $escaper->escapeHtmlAttr(__('Use Default Value for Alt text')) ?>">
                                     <?= $escaper->escapeHtml(__('Use Default Value')) ?>
                                 </label>
@@ -247,7 +247,7 @@ $pickerId = 'hyva-product-gallery-picker';
                                     <legend class="mb-1 text-sm"><?= $escaper->escapeHtml(__('Roles')) ?></legend>
                                     <?php foreach ($data['roles'] as $code => $role): ?>
                                         <label class="flex min-w-0 items-center gap-2 text-sm">
-                                            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0"
+                                            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0!"
                                                    data-gallery-role-toggle="<?= $escaper->escapeHtmlAttr($code) ?>">
                                             <span class="truncate"><?= $escaper->escapeHtml($role['label']) ?></span>
                                         </label>
@@ -264,7 +264,7 @@ $pickerId = 'hyva-product-gallery-picker';
                             </label>
                             <?php if ($data['scoped'] && $data['canEdit']): ?>
                                 <label class="flex items-center gap-2 text-xs text-muted">
-                                    <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0" data-gallery-default="disabled"
+                                    <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0!" data-gallery-default="disabled"
                                            aria-label="<?= $escaper->escapeHtmlAttr(__('Use Default Value for visibility')) ?>">
                                     <?= $escaper->escapeHtml(__('Use Default Value')) ?>
                                 </label>
@@ -298,7 +298,7 @@ $pickerId = 'hyva-product-gallery-picker';
                                 </label>
                                 <?php if ($data['scoped'] && $data['canEdit']): ?>
                                     <label class="flex items-center gap-2 text-xs text-muted" hidden>
-                                        <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0" data-gallery-default="video_title"
+                                        <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0!" data-gallery-default="video_title"
                                                aria-label="<?= $escaper->escapeHtmlAttr(__('Use Default Value for video title')) ?>">
                                         <?= $escaper->escapeHtml(__('Use Default Value')) ?>
                                     </label>
@@ -310,7 +310,7 @@ $pickerId = 'hyva-product-gallery-picker';
                                 </label>
                                 <?php if ($data['scoped'] && $data['canEdit']): ?>
                                     <label class="flex items-center gap-2 text-xs text-muted" hidden>
-                                        <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0" data-gallery-default="video_description"
+                                        <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0!" data-gallery-default="video_description"
                                                aria-label="<?= $escaper->escapeHtmlAttr(__('Use Default Value for video description')) ?>">
                                         <?= $escaper->escapeHtml(__('Use Default Value')) ?>
                                     </label>
