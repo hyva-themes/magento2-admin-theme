@@ -161,7 +161,7 @@ $thumbButton = 'grid aspect-square w-full max-w-20 cursor-pointer place-items-ce
                             <?php endforeach; ?>
                         </ul>
                         <?php if ($media): ?>
-                            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?> justify-self-start gap-1.5"
+                            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'menu')) ?> -me-2 -mb-2 justify-self-end gap-1.5 text-secondary hover:text-ink"
                                     aria-haspopup="dialog" aria-controls="category-image-library" data-category-image-browse>
                                 <?= $escaper->escapeHtml(__('Browse all')) ?>
                                 <?= $icons->renderHtml('tree/arrow-right', 'size-3.5') ?>

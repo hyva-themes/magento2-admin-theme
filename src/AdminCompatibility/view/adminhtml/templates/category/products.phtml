@@ -37,8 +37,7 @@ $statLabel = 'flex items-center gap-1 text-small text-secondary';
 $statValue = 'm-0 cursor-pointer rounded-control-sm border-0 bg-transparent p-0 text-title-md font-semibold tabular-nums text-ink'
     . ' decoration-line-strong underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2'
     . ' focus-visible:outline-focus';
-$thumb = 'grid size-12 shrink-0 place-items-center overflow-hidden rounded-[.625rem] border border-line bg-subtle'
-    . ' shadow-[0_0_0_2px_var(--color-surface)]';
+$thumb = 'grid size-12 shrink-0 place-items-center overflow-hidden rounded-[.625rem] border border-line bg-subtle';
 ?>
 <div class="grid min-w-0 gap-4" data-category-products-summary>
     <?php if ($summary !== null): ?>
@@ -51,8 +50,22 @@ $thumb = 'grid size-12 shrink-0 place-items-center overflow-hidden rounded-[.625
             ['label' => __('Order'), 'value' => (string) $summary['order'], 'aria' => __('%1 order. Open Manage products', $summary['order']),
              'order' => $summary['orderLabels']],
         ];
-        $more = max(0, $summary['total'] - count($summary['thumbnails']));
         ?>
+        <?php if ($summary['total'] === 0): ?>
+            <?php // None of its own (D Summary, empty): what the storefront shows instead, and how to add some. ?>
+            <div class="grid justify-items-center gap-1 px-4 py-6 text-center">
+                <span class="mb-2 grid size-9 place-items-center rounded-control bg-surface text-muted
+                             shadow-[inset_0_0_0_1px_var(--color-line),0_0_0_8px_var(--color-muted-surface)]" aria-hidden="true">
+                    <?= $icons->renderHtml('package', 'size-4.5') ?>
+                </span>
+                <p class="m-0 text-body font-semibold text-ink"><?= $escaper->escapeHtml(__('No products in %1 itself', $form['name'])) ?></p>
+                <p class="m-0 max-w-[46ch] text-body text-secondary">
+                    <?= $escaper->escapeHtml($summary['inside'] > 0
+                        ? __('The storefront shows the %1 products of its subcategories.', $summary['inside'])
+                        : __('Add products to show them on this category’s page.')) ?>
+                </p>
+            </div>
+        <?php else: ?>
         <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-4">
             <dl class="m-0 flex min-w-0 flex-wrap gap-x-6 gap-y-2">
                 <?php foreach ($stats as $stat): ?>
@@ -78,26 +91,28 @@ $thumb = 'grid size-12 shrink-0 place-items-center overflow-hidden rounded-[.625
                 <?php endforeach; ?>
             </dl>
             <?php if ($summary['thumbnails']): ?>
-                <?php // The first products, overlapping like a fanned stack, in storefront order. ?>
-                <button type="button" class="flex shrink-0 cursor-pointer items-center gap-2 rounded-control border-0 bg-transparent p-1.5
-                                             text-small text-secondary hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
+                <?php // The first four products as a small pile (D Summary), fanning out a little on hover. ?>
+                <?php $fan = [
+                    'z-4 -rotate-4',
+                    'z-3 translate-x-2.5 rotate-5 group-hover/pile:translate-x-5.5 group-hover/pile:rotate-9',
+                    'z-2 -translate-x-2 -rotate-10 group-hover/pile:-translate-x-4.5 group-hover/pile:-rotate-14',
+                    'z-1 translate-x-4 rotate-11 group-hover/pile:translate-x-7.5 group-hover/pile:rotate-16',
+                ]; ?>
+                <button type="button" class="group/pile shrink-0 cursor-pointer rounded-panel border-0 bg-transparent p-2 hover:bg-subtle
+                                             focus-visible:outline-2 focus-visible:outline-focus"
                         data-category-products-open aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($dialogId) ?>"
                         aria-label="<?= $escaper->escapeHtmlAttr(__('First %1 of %2, in storefront order. Open Manage products', count($summary['thumbnails']), (int) $summary['total'])) ?>">
-                    <span class="flex ps-3" aria-hidden="true">
-                        <?php foreach ($summary['thumbnails'] as $product): ?>
-                            <span class="<?= $escaper->escapeHtmlAttr($thumb) ?> -ms-3">
+                    <span class="relative block h-18 w-21" aria-hidden="true">
+                        <?php foreach (array_slice($summary['thumbnails'], 0, 4) as $index => $product): ?>
+                            <span class="<?= $escaper->escapeHtmlAttr($thumb . ' ' . $fan[$index]) ?> absolute start-3 top-2.5 shadow-(--shadow-control)
+                                         motion-safe:transition-transform motion-safe:duration-(--duration-slow)">
                                 <img src="<?= $escaper->escapeUrl($product['url']) ?>" alt="" class="size-full object-cover" loading="lazy" width="48" height="48">
                             </span>
                         <?php endforeach; ?>
                     </span>
-                    <?php if ($more > 0): ?>
-                        <span aria-hidden="true"><?= $escaper->escapeHtml(__('+%1', $more)) ?></span>
-                    <?php endif; ?>
                 </button>
             <?php endif; ?>
         </div>
-        <?php if ($summary['total'] === 0): ?>
-            <p class="m-0 text-small text-secondary"><?= $escaper->escapeHtml(__('No products are in this category yet.')) ?></p>
         <?php endif; ?>
     <?php else: ?>
         <p class="m-0 text-small text-secondary">
@@ -118,7 +133,11 @@ $thumb = 'grid size-12 shrink-0 place-items-center overflow-hidden rounded-[.625
                     <?= $escaper->escapeHtml($title) ?>
                 </h2>
                 <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?> m-0" id="<?= $escaper->escapeHtmlAttr($dialogId . '-summary') ?>">
-                    <?= $escaper->escapeHtml(__('Changes go with the category’s Save')) ?>
+                    <?php if ($summary !== null): ?>
+                        <?= $escaper->escapeHtml(__('%1 products · changes go with the category’s Save', (int) $summary['total'])) ?>
+                    <?php else: ?>
+                        <?= $escaper->escapeHtml(__('Changes go with the category’s Save')) ?>
+                    <?php endif; ?>
                 </p>
             </div>
             <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
@@ -129,7 +148,10 @@ $thumb = 'grid size-12 shrink-0 place-items-center overflow-hidden rounded-[.625
         <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> min-h-0 flex-1 overflow-y-auto border-t border-line pt-4">
             <?= /* @noEscape */ $assignments ?>
         </div>
-        <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+        <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?> justify-between">
+            <p class="m-0 me-auto text-body text-secondary">
+                <?= $summary !== null ? $escaper->escapeHtml(__('%1 products', (int) $summary['total'])) : '' ?>
+            </p>
             <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-category-products-close>
                 <?= $escaper->escapeHtml(__('Done')) ?>
             </button>

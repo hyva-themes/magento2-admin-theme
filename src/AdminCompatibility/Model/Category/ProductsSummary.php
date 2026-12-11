@@ -81,8 +81,20 @@ class ProductsSummary implements ArgumentInterface
             }
         }
 
+        // With none of its own, the products of its subcategories (what an anchor category shows on the storefront).
+        $inside = 0;
+        if ($total === 0 && !empty($form['childrenCount']) && !empty($form['path'])) {
+            $inside = (int) $connection->fetchOne(
+                $connection->select()
+                    ->from(['link' => $this->resource->getTableName('catalog_category_product')], ['COUNT(DISTINCT link.product_id)'])
+                    ->join(['category' => $this->resource->getTableName('catalog_category_entity')], 'category.entity_id = link.category_id', [])
+                    ->where('category.path LIKE ?', $form['path'] . '/%')
+            );
+        }
+
         return [
             'total' => $total,
+            'inside' => $inside,
             'shown' => $shown,
             'hidden' => max(0, $total - $shown),
             'order' => $this->order($form, $store),
