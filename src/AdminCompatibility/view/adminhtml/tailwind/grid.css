@@ -145,8 +145,9 @@
             width: var(--ha-grid-column-width, 9.5rem);
         }
 
+        /* Room for a 48px thumbnail and the whole "Thumbnail" heading with its grip. */
         [data-grid-size="image"] {
-            width: var(--ha-grid-column-width, 7rem);
+            width: var(--ha-grid-column-width, 8rem);
         }
 
         /* The row's "⋯" (grid/cell/actions.phtml) floats over the end of the row, so its sticky column takes no
