@@ -54,7 +54,7 @@ $steps = [
     'review' => __('Review'),
 ];
 // Every step is the same group: a title on white, a divider, the choices on the subtle surface.
-$group = 'min-w-0 shrink-0 overflow-hidden rounded-panel border border-line bg-subtle text-ink';
+$group = 'min-w-0 overflow-hidden rounded-panel border border-line bg-subtle text-ink';
 $groupHead = 'm-0 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-line bg-surface px-5 py-3.5 text-body'
     . ' font-semibold text-ink';
 $groupRow = 'flex min-h-12 cursor-pointer items-center gap-3 border-line py-2 pe-5 [&+&]:border-t';
@@ -164,7 +164,7 @@ $title = match (true) {
         </ol>
     </div>
 
-    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> gap-3 pt-5 text-ink" data-generation-attributes>
+    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> auto-rows-max gap-3 pt-5 text-ink" data-generation-attributes>
         <p class="<?= $escaper->escapeHtmlAttr($lead) ?>"><?= $escaper->escapeHtml(__('Which options do shoppers choose from?')) ?></p>
         <section class="<?= $escaper->escapeHtmlAttr($group) ?>" aria-labelledby="product-variation-options-title">
             <h4 class="<?= $escaper->escapeHtmlAttr($groupHead) ?>" id="product-variation-options-title">
@@ -203,7 +203,7 @@ $title = match (true) {
         <?php endif; ?>
     </div>
 
-    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> gap-3 pt-5 text-ink" data-generation-choices hidden>
+    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> auto-rows-max gap-3 pt-5 text-ink" data-generation-choices hidden>
         <p class="<?= $escaper->escapeHtmlAttr($lead) ?>">
             <?= $escaper->escapeHtml(match (true) {
                 (bool) $edit => __('Which values does this product come in? Un-choose a value to remove its variants.'),
@@ -287,7 +287,7 @@ $title = match (true) {
         </label>
     </template>
 
-    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> gap-3 pt-5 text-ink" data-generation-bulk hidden>
+    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> auto-rows-max gap-3 pt-5 text-ink" data-generation-bulk hidden>
         <p class="<?= $escaper->escapeHtmlAttr($lead) ?>" data-generation-bulk-lead></p>
         <?php foreach ($groups as $name => $labels): ?>
             <?php $groupId = 'product-variation-' . $name; ?>
@@ -503,7 +503,7 @@ $title = match (true) {
         </label>
     </template>
 
-    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> pt-5 text-ink" data-generation-review hidden>
+    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> auto-rows-max pt-5 text-ink" data-generation-review hidden>
         <div class="grid gap-1">
             <h4 class="m-0 text-body font-medium text-ink" tabindex="-1" data-generation-count></h4>
             <p class="m-0 text-small text-muted" data-generation-retained hidden></p>
