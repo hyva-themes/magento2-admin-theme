@@ -51,7 +51,7 @@ $swatch = $field['mode'] !== 'select';
         <?php // The upload zone of a visual swatch's Image (ui-colour-field.js clones it into the picker; never posted). ?>
         <template id="hyva-swatch-upload">
             <input type="file" accept="<?= $escaper->escapeHtmlAttr($viewModels->require(ProductImageTypes::class)->getAccept()) ?>"
-                <?= /* @noEscape */ FileField::attribute($escaper, ['image' => true, 'list' => false]) ?>>
+                <?= /* @noEscape */ FileField::attribute($escaper, ['image' => true, 'list' => false], $styles) ?>>
         </template>
     <?php endif; ?>
     <?php if ($editable): ?>

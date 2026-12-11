@@ -44,6 +44,7 @@ class StylesTest extends TestCase
         $this->assertFalse($entries['sample.base']['public'], 'A private constant is a part.');
         $this->assertSame('grid gap-4', $entries['sample.b']['default']);
         $this->assertArrayNotHasKey('sample.sizes', $entries, 'Arrays are not styles.');
+        $this->assertArrayNotHasKey('sample.icon', $entries, 'A constant tagged @not-a-style is not a style.');
         $this->assertSame('control.panel', $catalog->canonical('panel'));
         $this->assertNull($catalog->canonical('nope'));
         // A constant of another holder is a part by name; a literal stays text.
@@ -56,7 +57,9 @@ class StylesTest extends TestCase
         $styles = $this->styles([]);
         foreach ([ControlClasses::class => 'control', SampleClasses::class => 'sample'] as $class => $prefix) {
             foreach ((new ReflectionClass($class))->getReflectionConstants() as $constant) {
-                if (is_string($constant->getValue())) {
+                if (is_string($constant->getValue())
+                    && !str_contains((string) $constant->getDocComment(), Catalog::NOT_A_STYLE)
+                ) {
                     $this->assertSame(
                         $constant->getValue(),
                         $styles->get($prefix . '.' . Catalog::kebab($constant->getName())),

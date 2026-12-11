@@ -86,7 +86,7 @@ $sortOptions = [
                text-ink backdrop:bg-overlay open:flex max-sm:h-full max-sm:min-h-0"
         data-media-picker data-media-config="<?= $escaper->escapeHtmlAttr(json_encode($config, JSON_THROW_ON_ERROR)) ?>"
         data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-        data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
+        data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>"
         data-loading="<?= $escaper->escapeHtmlAttr(__('Loading media…')) ?>"
         data-load-error="<?= $escaper->escapeHtmlAttr(__('The Media Gallery could not be loaded.')) ?>"
         data-select-error="<?= $escaper->escapeHtmlAttr(__('The image could not be selected.')) ?>"

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Ui;
 
 use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
 /**
@@ -40,38 +41,41 @@ class FileField
 
     /** @param array{image?: bool, hint?: string, maxSize?: int, list?: bool} $options */
     // phpcs:ignore Magento2.Functions.StaticFunction -- A class helper for templates, like ControlClasses.
-    public static function attribute(Escaper $escaper, array $options = []): string
+    public static function attribute(Escaper $escaper, array $options = [], ?Styles $styles = null): string
     {
+        $get = static fn (string $name, string $default): string => $styles?->get($name) ?? $default;
+        $button = static fn (string $size = 'default', string $variant = 'secondary', bool $icon = false): string
+            => $styles?->button($size, $variant, $icon) ?? ControlClasses::button($size, $variant, $icon);
         if (!empty($options['image'])) {
             self::$imageFields = true;
             $options['mediaDialog'] = self::MEDIA_DIALOG;
         }
         $data = $options + [
             'layout' => empty($options['image']) ? 'row' : 'zone',
-            'button' => ControlClasses::button('small'),
-            'remove' => ImageRow::removeButton(),
+            'button' => $button('small'),
+            'remove' => ImageRow::removeButton($styles),
             'classes' => [
-                'zone' => ImageUpload::ZONE,
-                'row' => ImageUpload::ROW,
-                'rowButton' => ImageUpload::ROW_BUTTON,
-                'icon' => ImageUpload::ICON,
-                'iconSmall' => ImageUpload::ICON_SMALL,
-                'message' => ImageUpload::MESSAGE,
-                'title' => ImageUpload::TITLE,
-                'hint' => ImageUpload::HINT,
-                'corner' => ImageUpload::ZONE_CORNER,
-                'gallery' => ControlClasses::button('small', 'menu'),
-                'item' => ImageRow::ROW,
-                'thumb' => ImageRow::THUMB,
-                'image' => ImageRow::IMAGE,
-                'fileType' => ImageRow::FILE_TYPE,
-                'text' => ImageRow::TEXT,
-                'name' => ImageRow::NAME,
-                'meta' => ImageRow::META,
-                'actions' => ImageRow::ACTIONS,
-                'menu' => ControlClasses::VIEW_MENU,
-                'menuItem' => ControlClasses::VIEW_MENU_ITEM . ' group/item',
-                'menuIcon' => ControlClasses::MENU_ICON,
+                'zone' => $get('image-upload.zone', ImageUpload::ZONE),
+                'row' => $get('image-upload.row', ImageUpload::ROW),
+                'rowButton' => $get('image-upload.row-button', ImageUpload::ROW_BUTTON),
+                'icon' => $get('image-upload.icon', ImageUpload::ICON),
+                'iconSmall' => $get('image-upload.icon-small', ImageUpload::ICON_SMALL),
+                'message' => $get('image-upload.message', ImageUpload::MESSAGE),
+                'title' => $get('image-upload.title', ImageUpload::TITLE),
+                'hint' => $get('image-upload.hint', ImageUpload::HINT),
+                'corner' => $get('image-upload.zone-corner', ImageUpload::ZONE_CORNER),
+                'gallery' => $button('small', 'menu'),
+                'item' => $get('image-row.row', ImageRow::ROW),
+                'thumb' => $get('image-row.thumb', ImageRow::THUMB),
+                'image' => $get('image-row.image', ImageRow::IMAGE),
+                'fileType' => $get('image-row.file-type', ImageRow::FILE_TYPE),
+                'text' => $get('image-row.text', ImageRow::TEXT),
+                'name' => $get('image-row.name', ImageRow::NAME),
+                'meta' => $get('image-row.meta', ImageRow::META),
+                'actions' => $get('image-row.actions', ImageRow::ACTIONS),
+                'menu' => $get('control.view-menu', ControlClasses::VIEW_MENU),
+                'menuItem' => $get('control.view-menu-item', ControlClasses::VIEW_MENU_ITEM) . ' group/item',
+                'menuIcon' => $get('control.menu-icon', ControlClasses::MENU_ICON),
             ],
             'texts' => [
                 'upload' => (string) __('Drag and drop or click to upload'),
@@ -124,32 +128,39 @@ class FileField
      * a single-file input in the same parent.
      */
     // phpcs:ignore Magento2.Functions.StaticFunction -- A class helper for templates, like ControlClasses.
-    public static function current(Escaper $escaper, string $path, string $url, string $caption, string $control = ''): string
-    {
+    public static function current(
+        Escaper $escaper,
+        string $path,
+        string $url,
+        string $caption,
+        string $control = '',
+        ?Styles $styles = null
+    ): string {
+        $get = static fn (string $name, string $default): string => $styles?->get($name) ?? $default;
         // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Derive a display name without accessing the filesystem.
         $name = basename(str_replace('\\', '/', $path)) ?: $path;
         $dot = strrpos($name, '.');
         $extension = $dot === false ? '' : strtoupper(substr($name, $dot + 1));
         $thumbnail = $url === ''
-            ? '<span class="' . $escaper->escapeHtmlAttr(ImageRow::FILE_TYPE) . '" aria-hidden="true">'
+            ? '<span class="' . $escaper->escapeHtmlAttr($get('image-row.file-type', ImageRow::FILE_TYPE)) . '" aria-hidden="true">'
                 . $escaper->escapeHtml(substr($extension, 0, 4)) . '</span>'
-            : '<a class="' . $escaper->escapeHtmlAttr(ImageRow::THUMB . ' group-has-[:checked]/current:opacity-50')
+            : '<a class="' . $escaper->escapeHtmlAttr($get('image-row.thumb', ImageRow::THUMB) . ' group-has-[:checked]/current:opacity-50')
                 . '" target="_blank" rel="noopener" href="' . $escaper->escapeUrl($url) . '" title="'
                 . $escaper->escapeHtmlAttr($path) . '">'
-                . '<img class="' . $escaper->escapeHtmlAttr(ImageRow::IMAGE) . '" loading="lazy" alt="'
+                . '<img class="' . $escaper->escapeHtmlAttr($get('image-row.image', ImageRow::IMAGE)) . '" loading="lazy" alt="'
                 . $escaper->escapeHtmlAttr($caption . ': ' . $path) . '" src="' . $escaper->escapeUrl($url) . '"></a>';
 
         return '<div class="@container min-w-0" data-file-current>'
-            . '<div class="' . $escaper->escapeHtmlAttr(ImageRow::ROW) . '">'
+            . '<div class="' . $escaper->escapeHtmlAttr($get('image-row.row', ImageRow::ROW)) . '">'
             . $thumbnail
-            . '<span class="' . $escaper->escapeHtmlAttr(ImageRow::TEXT) . '" title="' . $escaper->escapeHtmlAttr($path) . '">'
-            . '<span class="' . $escaper->escapeHtmlAttr(ImageRow::NAME . ' group-has-[:checked]/current:text-muted'
+            . '<span class="' . $escaper->escapeHtmlAttr($get('image-row.text', ImageRow::TEXT)) . '" title="' . $escaper->escapeHtmlAttr($path) . '">'
+            . '<span class="' . $escaper->escapeHtmlAttr($get('image-row.name', ImageRow::NAME) . ' group-has-[:checked]/current:text-muted'
                 . ' group-has-[:checked]/current:line-through') . '" aria-hidden="true">' . $escaper->escapeHtml($name) . '</span>'
             . '<span class="sr-only">' . $escaper->escapeHtml($path) . '</span>'
-            . '<span class="' . $escaper->escapeHtmlAttr(ImageRow::META) . '" data-file-current-meta>'
+            . '<span class="' . $escaper->escapeHtmlAttr($get('image-row.meta', ImageRow::META)) . '" data-file-current-meta>'
                 . $escaper->escapeHtml($caption) . '</span>'
             . '</span>'
-            . '<div class="' . $escaper->escapeHtmlAttr(ImageRow::ACTIONS) . ' min-w-0" data-file-current-actions>'
+            . '<div class="' . $escaper->escapeHtmlAttr($get('image-row.actions', ImageRow::ACTIONS)) . ' min-w-0" data-file-current-actions>'
                 . $control . '</div>'
             . '</div></div>';
     }

@@ -82,7 +82,7 @@ $filters = [
         <p role="status" class="text-sm text-muted" data-cart-coupon-status hidden></p>
         <div class="grid min-w-0 gap-3 border-t border-line pt-4" data-cart-coupon-grid data-url="<?= $escaper->escapeUrl($pageUrl()) ?>"
              data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-             data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+             data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
             <form action="<?= $escaper->escapeUrl($pageUrl()) ?>" method="get" data-cart-coupon-search
                   class="grid min-w-0 gap-3">
                 <div class="flex min-w-0 flex-wrap items-end gap-2">

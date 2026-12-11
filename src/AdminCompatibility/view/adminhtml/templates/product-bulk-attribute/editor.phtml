@@ -41,7 +41,7 @@ $sections = array_filter([
       data-changes-error="<?= $escaper->escapeHtmlAttr(__('Settings changed during validation. Review your changes and save again.')) ?>"
       data-discard="<?= $escaper->escapeHtmlAttr(__('Discard your changes?')) ?>"
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
     <input name="form_key" type="hidden" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
     <input name="<?= $escaper->escapeHtmlAttr(Selection::PARAM) ?>" type="hidden" value="<?= $escaper->escapeHtmlAttr($data['fingerprint']) ?>">
     <?php if ($data['draftToken'] !== null): ?>

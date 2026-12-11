@@ -32,9 +32,10 @@ class FileTile
 
     public const ICON_LG = 'size-5';
 
-    /** A file that is an address on another server. */
+    /** The icon of a file that is an address on another server. @not-a-style: an icon name, not classes. */
     public const LINK = 'files/link';
 
+    /** The icon of a file of no known type. @not-a-style */
     public const FILE = 'files/file';
 
     /** Icon => the file name endings it stands for. */

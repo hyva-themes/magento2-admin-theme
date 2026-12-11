@@ -22,14 +22,14 @@ $disabled = $locked || $field['inherit'];
 <div class="grid min-w-0 flex-1 gap-2">
     <input type="file" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
         <?php if (($field['accept'] ?? '') !== ''): ?>accept="<?= $escaper->escapeHtmlAttr($field['accept']) ?>"<?php endif; ?>
-        <?= /* @noEscape */ $block->getData('control_attributes') . FileField::attribute($escaper, ['image' => true]) ?>>
+        <?= /* @noEscape */ $block->getData('control_attributes') . FileField::attribute($escaper, ['image' => true], $styles) ?>>
     <?php if ($field['imageUrl'] !== ''): ?>
         <?php $delete = '<label class="' . $escaper->escapeHtmlAttr($styles->get('control.choice') . ' items-center text-small text-secondary') . '">'
             . '<input type="checkbox" class="' . $escaper->escapeHtmlAttr($styles->get('control.check')) . '" name="'
             . $escaper->escapeHtmlAttr($field['name'] . '[delete]') . '" value="1" data-config-input data-validation=""'
             . ($locked ? ' data-config-locked' : '') . ($disabled ? ' disabled' : '') . '> '
             . $escaper->escapeHtml(__('Delete Image')) . '</label>'; ?>
-        <?= /* @noEscape */ FileField::current($escaper, (string) $field['value'], (string) $field['imageUrl'], (string) __('Current image'), $delete) ?>
+        <?= /* @noEscape */ FileField::current($escaper, (string) $field['value'], (string) $field['imageUrl'], (string) __('Current image'), $delete, $styles) ?>
         <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['name'] . '[value]') ?>"
                value="<?= $escaper->escapeHtmlAttr((string) $field['value']) ?>" data-config-input data-validation=""
             <?= $locked ? 'data-config-locked' : '' ?> <?= $disabled ? 'disabled' : '' ?>>

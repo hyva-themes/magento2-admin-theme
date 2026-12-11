@@ -27,7 +27,7 @@ $canBrowse = false;
 <form action="<?= $escaper->escapeUrl($data['action']) ?>" method="post" enctype="multipart/form-data"
       class="grid w-full min-w-0 gap-5" data-design-configuration
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>"
       data-no-html="<?= $escaper->escapeHtmlAttr(__('HTML tags are not allowed.')) ?>"
       data-image-size="<?= $escaper->escapeHtmlAttr(__('Enter the width and height using the format 200x300.')) ?>">
     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">

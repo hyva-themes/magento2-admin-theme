@@ -111,7 +111,7 @@ $segment = static fn (string $name, string $value, string $label): string => '<l
                                        <?= /* @noEscape */ FileField::attribute($escaper, [
                                            'list' => false,
                                            'hint' => $part === 'sample' ? (string) __('A part of the file, such as one page') : (string) __('Any file type'),
-                                       ]) ?>>
+                                       ], $styles) ?>>
                             </div>
                             <p class="<?= $escaper->escapeHtmlAttr($status) ?>" role="status" data-dl-status="<?= $escaper->escapeHtmlAttr($part) ?>"></p>
                             <?php if ($part === 'source'): ?>

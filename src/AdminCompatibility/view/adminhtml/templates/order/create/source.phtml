@@ -30,7 +30,7 @@ $select = $styles->get('control.input') . ' w-full';
 <form class="grid min-w-0 gap-5" method="post" action="<?= $escaper->escapeUrl($page['action']) ?>"
       data-shipment-source="<?= $escaper->escapeHtmlAttr(json_encode($data, JSON_INVALID_UTF8_SUBSTITUTE)) ?>"
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>"
       data-validate-url="<?= $escaper->escapeUrl($page['validate']) ?>"
       data-recommend-url="<?= $escaper->escapeUrl($page['recommend']) ?>"
       data-input-limit="<?= (int) ini_get('max_input_vars') ?>"

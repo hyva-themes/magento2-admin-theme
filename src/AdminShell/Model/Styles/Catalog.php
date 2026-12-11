@@ -29,7 +29,10 @@ use ReflectionClassConstant;
 class Catalog
 {
     private const CACHE_KEY = 'hyva_admin_style_catalog_';
-    private const VERSION = 1;
+    private const VERSION = 2;
+
+    /** A holder's string constant whose docblock carries this tag is not a style (an icon name, an id). */
+    public const NOT_A_STYLE = '@not-a-style';
 
     /** Literals of ControlClasses::button() that no constant holds; StylesTest checks them against button(). */
     public const LINK_PADDING = 'px-1.5 py-1';
@@ -139,7 +142,9 @@ class Catalog
         foreach ($names as $class => $prefix) {
             $classRecipes = $this->recipes->read($class);
             foreach ((new ReflectionClass($class))->getReflectionConstants() as $constant) {
-                if ($constant->getDeclaringClass()->getName() !== $class || !is_string($constant->getValue())) {
+                if ($constant->getDeclaringClass()->getName() !== $class || !is_string($constant->getValue())
+                    || str_contains((string) $constant->getDocComment(), self::NOT_A_STYLE)
+                ) {
                     continue;
                 }
                 $name = $prefix . '.' . self::kebab($constant->getName());

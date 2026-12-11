@@ -20,14 +20,14 @@ $filename = (string) $field['value'];
 ?>
 <div class="grid min-w-0 flex-1 gap-2">
     <input type="file" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
-        <?= /* @noEscape */ $block->getData('control_attributes') . FileField::attribute($escaper) ?>>
+        <?= /* @noEscape */ $block->getData('control_attributes') . FileField::attribute($escaper, [], $styles) ?>>
     <?php if ($filename !== ''): ?>
         <?php $delete = '<label class="' . $escaper->escapeHtmlAttr($styles->get('control.choice') . ' items-center text-small text-secondary') . '">'
             . '<input type="checkbox" class="' . $escaper->escapeHtmlAttr($styles->get('control.check')) . '" name="'
             . $escaper->escapeHtmlAttr($field['name'] . '[delete]') . '" value="1" data-config-input data-validation=""'
             . ($locked ? ' data-config-locked' : '') . ($disabled ? ' disabled' : '') . '> '
             . $escaper->escapeHtml(__('Delete File')) . '</label>'; ?>
-        <?= /* @noEscape */ FileField::current($escaper, $filename, '', (string) __('Current file'), $delete) ?>
+        <?= /* @noEscape */ FileField::current($escaper, $filename, '', (string) __('Current file'), $delete, $styles) ?>
         <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['name'] . '[value]') ?>"
                value="<?= $escaper->escapeHtmlAttr($filename) ?>" data-config-input data-validation=""
             <?= $locked ? 'data-config-locked' : '' ?> <?= $disabled ? 'disabled' : '' ?>>

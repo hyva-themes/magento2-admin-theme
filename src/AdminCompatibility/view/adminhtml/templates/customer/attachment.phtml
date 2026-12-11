@@ -54,7 +54,7 @@ $id = $field['id'];
             'list' => false,
             'image' => $attachment['image'] ?? false,
             'maxSize' => (int) $attachment['size'] ?: null,
-        ]) ?>>
+        ], $styles) ?>>
     <p class="text-sm wrap-anywhere text-muted data-[error]:text-danger" role="status" data-attachment-status
        id="<?= $escaper->escapeHtmlAttr($id . '-status') ?>">
         <?= $attachment['reselect'] ? $escaper->escapeHtml(__('Choose the replacement attachment again before saving it.')) : '' ?>

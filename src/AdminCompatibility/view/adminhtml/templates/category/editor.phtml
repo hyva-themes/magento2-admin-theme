@@ -120,7 +120,7 @@ foreach ($form['groups'] as $group) {
             @min-[80rem]/category:grid-cols-[19rem_minmax(0,1fr)]" data-category-editor
      data-confirm-leave="<?= $escaper->escapeHtmlAttr(__('Switch store views and discard unsaved changes?')) ?>"
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-     data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+     data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
     <?= $block->getChildHtml('tree') ?>
     <div class="grid min-w-0 content-start gap-5 px-(--ha-category-gutter) pt-[clamp(1.25rem,3vw,1.75rem)]
                 pb-[clamp(1.5rem,3.5vw,2.25rem)] [--ha-category-gutter:var(--page-gutter)] @min-[64rem]/category:col-start-2

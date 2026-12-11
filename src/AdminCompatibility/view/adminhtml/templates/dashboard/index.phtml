@@ -57,7 +57,7 @@ $toneClasses = [
 ?>
 <div class="grid w-full min-w-0 gap-5 pb-6" data-admin-dashboard
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-     data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+     data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
     <header class="flex min-w-0 flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div class="min-w-0">
             <h1 class="<?= $escaper->escapeHtmlAttr($styles->get('control.heading')) ?>" tabindex="-1" data-dashboard-title>

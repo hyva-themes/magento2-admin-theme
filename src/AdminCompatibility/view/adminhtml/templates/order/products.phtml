@@ -23,7 +23,7 @@ if (($page['stage'] ?? null) !== 'products') {
          data-form-key="<?= $escaper->escapeHtmlAttr($page['formKey']) ?>"
          data-order-batch-revision="<?= $escaper->escapeHtmlAttr($page['batchRevision'] ?? '') ?>"
          data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-         data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
+         data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>"
          data-working-message="<?= $escaper->escapeHtmlAttr(__('Updating the order…')) ?>"
          data-success-message="<?= $escaper->escapeHtmlAttr(__('Products updated.')) ?>"
          data-quantity-message="<?= $escaper->escapeHtmlAttr(__('Magento adjusted or kept some quantities. Review the selected products.')) ?>"

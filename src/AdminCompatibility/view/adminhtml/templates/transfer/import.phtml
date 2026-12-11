@@ -29,7 +29,7 @@ $group = $block->getChildBlock('group');
       data-import-recheck="<?= $escaper->escapeHtmlAttr(__('The checked data has expired. Click Check Data again to use the same file and settings.')) ?>"
       data-import-error="<?= $escaper->escapeHtmlAttr(__('The import response could not be read. Check Import History before trying again.')) ?>"
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
     <?= $group->addData(['group' => $data['settings'], 'role' => 'settings'])->toHtml() ?>
     <?php foreach ($data['behaviors'] as $code => $behavior): ?>

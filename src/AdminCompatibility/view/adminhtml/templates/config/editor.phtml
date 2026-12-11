@@ -109,7 +109,7 @@ $renderGroup = static function (array $group) use ($styles,
      @resize.window.debounce="syncDirectoryMode"
      @hyva-admin-config-control-replaced="refreshFields" @hyva-admin-config-field-state="refreshFields"
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-     data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
+     data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>"
      data-validation-messages="<?= $escaper->escapeHtmlAttr(json_encode($messages, JSON_THROW_ON_ERROR)) ?>">
     <details class="ha-config-directory min-w-0" x-ref="directory" open>
         <summary>

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Ui;
 
 use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Hyva\AdminShell\Ui\Styles;
 
 class PickerConfig
 {
@@ -63,25 +64,33 @@ class PickerConfig
         ];
     }
 
+    /**
+     * The picker's classes. Pass the Styles view model so a theme's layout overrides apply; without it they are the
+     * defaults, as before, for a module that calls it without one.
+     */
     // phpcs:ignore Magento2.Functions.StaticFunction -- Preserve the helper API used by compatibility templates and adapters.
-    public static function classes(): array
+    public static function classes(?Styles $styles = null): array
     {
+        $get = static fn (string $name, string $default): string => $styles?->get($name) ?? $default;
+        $button = static fn (string $size, string $variant, bool $icon = false): string
+            => $styles?->button($size, $variant, $icon) ?? Classes::button($size, $variant, $icon);
+
         return [
-            'quiet' => Classes::QUIET_BUTTON,
-            'icon' => Classes::button('small', 'quiet', true),
-            'primary' => Classes::PRIMARY_BUTTON,
-            'input' => Classes::INPUT,
-            'inline' => Classes::INLINE_INPUT,
-            'help' => Classes::HELP,
-            'error' => Classes::HELP_ERROR,
-            'switch' => Classes::SWITCH,
-            'small' => Classes::button('small', 'quiet'),
-            'chips' => self::CHIPS,
-            'chip' => self::CHIP,
-            'token' => self::TOKEN,
-            'tokenMore' => self::TOKEN_MORE,
-            'segments' => self::SEGMENTS,
-            'segment' => self::SEGMENT,
+            'quiet' => $get('control.quiet-button', Classes::QUIET_BUTTON),
+            'icon' => $button('small', 'quiet', true),
+            'primary' => $get('control.primary-button', Classes::PRIMARY_BUTTON),
+            'input' => $get('control.input', Classes::INPUT),
+            'inline' => $get('control.inline-input', Classes::INLINE_INPUT),
+            'help' => $get('control.help', Classes::HELP),
+            'error' => $get('control.help-error', Classes::HELP_ERROR),
+            'switch' => $get('control.switch', Classes::SWITCH),
+            'small' => $button('small', 'quiet'),
+            'chips' => $get('picker.chips', self::CHIPS),
+            'chip' => $get('picker.chip', self::CHIP),
+            'token' => $get('picker.token', self::TOKEN),
+            'tokenMore' => $get('picker.token-more', self::TOKEN_MORE),
+            'segments' => $get('picker.segments', self::SEGMENTS),
+            'segment' => $get('picker.segment', self::SEGMENT),
         ];
     }
 

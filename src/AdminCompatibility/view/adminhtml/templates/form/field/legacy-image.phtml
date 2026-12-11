@@ -23,13 +23,13 @@ $disabled = $field['disabled'] ? ' disabled' : '';
     <input type="file" name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"
            accept="<?= $escaper->escapeHtmlAttr($field['parameters']['accept']) ?>"
            class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
-           data-legacy-image-input<?= /* @noEscape */ $block->getData('input_attributes') . FileField::attribute($escaper, ['image' => true]) ?>>
+           data-legacy-image-input<?= /* @noEscape */ $block->getData('input_attributes') . FileField::attribute($escaper, ['image' => true], $styles) ?>>
     <?php if ($stored): ?>
         <?php $delete = '<label class="' . $escaper->escapeHtmlAttr($styles->get('control.choice') . ' items-center text-small text-secondary') . '">'
             . '<input type="checkbox" class="' . $escaper->escapeHtmlAttr($styles->get('control.check')) . '" name="'
             . $escaper->escapeHtmlAttr($stored['deleteName']) . '" value="1"' . $disabled . '> '
             . '<span>' . $escaper->escapeHtml(__('Delete Image')) . '</span></label>'; ?>
-        <?= /* @noEscape */ FileField::current($escaper, (string) $stored['value'], (string) $stored['url'], (string) __('Current image'), $delete) ?>
+        <?= /* @noEscape */ FileField::current($escaper, (string) $stored['value'], (string) $stored['url'], (string) __('Current image'), $delete, $styles) ?>
         <input type="hidden" name="<?= $escaper->escapeHtmlAttr($stored['valueName']) ?>"
                value="<?= $escaper->escapeHtmlAttr($stored['value']) ?>"<?= /* @noEscape */ $disabled ?>>
     <?php endif; ?>

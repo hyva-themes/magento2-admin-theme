@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Ui;
 
 use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 
 /**
  * The colour field (Record inputs I-22, design system Colour field): ui-colour-field.js turns every native
@@ -189,42 +190,46 @@ class ColourField
      * @return array<string, array<string, string>>
      */
     // phpcs:ignore Magento2.Functions.StaticFunction -- A class helper for templates, like ControlClasses.
-    public static function config(): array
+    public static function config(?Styles $styles = null): array
     {
+        $get = static fn (string $name, string $default): string => $styles?->get($name) ?? $default;
+        $button = static fn (string $size = 'default', string $variant = 'secondary', bool $icon = false): string
+            => $styles?->button($size, $variant, $icon) ?? ControlClasses::button($size, $variant, $icon);
+
         return [
             'classes' => [
-                'field' => self::FIELD,
-                'swatch' => self::SWATCH,
-                'swatchImage' => self::SWATCH_IMAGE,
-                'text' => self::TEXT,
-                'name' => self::NAME,
-                'toggle' => ControlClasses::button('small', 'quiet', true) . ' ' . self::TOGGLE,
-                'error' => self::ERROR,
-                'panel' => self::PANEL,
-                'inline' => self::INLINE,
-                'modes' => self::MODES,
-                'pane' => self::PANE,
-                'area' => self::AREA,
-                'knob' => self::KNOB,
-                'hue' => self::HUE,
-                'row' => self::ROW,
-                'hex' => self::HEX,
-                'hexDot' => self::HEX_DOT,
-                'hexInput' => self::HEX_INPUT,
-                'pipette' => ControlClasses::button('default', 'secondary', true) . ' size-(--size-field)! min-h-(--size-field)!',
-                'swatches' => self::SWATCHES,
-                'swatchesLabel' => self::SWATCHES_LABEL,
-                'dots' => self::DOTS,
-                'dot' => self::DOT,
-                'imageRow' => self::IMAGE_ROW,
-                'imageThumb' => self::IMAGE_THUMB,
-                'imageText' => self::IMAGE_TEXT,
-                'imageName' => ImageRow::NAME,
-                'imageMeta' => ImageRow::META,
-                'imageActions' => ImageRow::ACTIONS,
-                'replace' => ImageRow::replaceButton(),
-                'remove' => ImageRow::removeButton(),
-                'status' => self::STATUS,
+                'field' => $get('colour-field.field', self::FIELD),
+                'swatch' => $get('colour-field.swatch', self::SWATCH),
+                'swatchImage' => $get('colour-field.swatch-image', self::SWATCH_IMAGE),
+                'text' => $get('colour-field.text', self::TEXT),
+                'name' => $get('colour-field.name', self::NAME),
+                'toggle' => $button('small', 'quiet', true) . ' ' . $get('colour-field.toggle', self::TOGGLE),
+                'error' => $get('colour-field.error', self::ERROR),
+                'panel' => $get('colour-field.panel', self::PANEL),
+                'inline' => $get('colour-field.inline', self::INLINE),
+                'modes' => $get('colour-field.modes', self::MODES),
+                'pane' => $get('colour-field.pane', self::PANE),
+                'area' => $get('colour-field.area', self::AREA),
+                'knob' => $get('colour-field.knob', self::KNOB),
+                'hue' => $get('colour-field.hue', self::HUE),
+                'row' => $get('colour-field.row', self::ROW),
+                'hex' => $get('colour-field.hex', self::HEX),
+                'hexDot' => $get('colour-field.hex-dot', self::HEX_DOT),
+                'hexInput' => $get('colour-field.hex-input', self::HEX_INPUT),
+                'pipette' => $button('default', 'secondary', true) . ' size-(--size-field)! min-h-(--size-field)!',
+                'swatches' => $get('colour-field.swatches', self::SWATCHES),
+                'swatchesLabel' => $get('colour-field.swatches-label', self::SWATCHES_LABEL),
+                'dots' => $get('colour-field.dots', self::DOTS),
+                'dot' => $get('colour-field.dot', self::DOT),
+                'imageRow' => $get('colour-field.image-row', self::IMAGE_ROW),
+                'imageThumb' => $get('colour-field.image-thumb', self::IMAGE_THUMB),
+                'imageText' => $get('colour-field.image-text', self::IMAGE_TEXT),
+                'imageName' => $get('image-row.name', ImageRow::NAME),
+                'imageMeta' => $get('image-row.meta', ImageRow::META),
+                'imageActions' => $get('image-row.actions', ImageRow::ACTIONS),
+                'replace' => ImageRow::replaceButton($styles),
+                'remove' => ImageRow::removeButton($styles),
+                'status' => $get('colour-field.status', self::STATUS),
             ],
             'texts' => [
                 'choose' => (string) __('Choose a colour'),

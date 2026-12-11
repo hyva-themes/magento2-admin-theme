@@ -228,7 +228,7 @@ if ($export) {
          data-grid-summary="<?= $escaper->escapeHtmlAttr($summary) ?>"
          data-grid-original-url="<?= $escaper->escapeUrl($originalPage->getUrl()) ?>"
          data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-         data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+         data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
     <?php foreach ($grid['beforeListing'] ?? [] as $content): ?>
         <?= isset($content['blockAlias']) ? $block->getChildHtml($content['blockAlias'])
             : $presentation->setData('content', $content)->toHtml() ?>

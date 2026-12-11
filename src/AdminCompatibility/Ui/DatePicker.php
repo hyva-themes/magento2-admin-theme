@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Ui;
 
 use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 
 /**
  * The date picker (Record inputs I-12, design system Date picker): ui-date-picker.js turns every native
@@ -120,37 +121,41 @@ class DatePicker
      * @return array<string, array<string, string>>
      */
     // phpcs:ignore Magento2.Functions.StaticFunction -- A class helper for templates, like ControlClasses.
-    public static function config(): array
+    public static function config(?Styles $styles = null): array
     {
+        $get = static fn (string $name, string $default): string => $styles?->get($name) ?? $default;
+        $button = static fn (string $size = 'default', string $variant = 'secondary', bool $icon = false): string
+            => $styles?->button($size, $variant, $icon) ?? ControlClasses::button($size, $variant, $icon);
+
         return [
             'classes' => [
-                'field' => self::FIELD,
-                'input' => self::INPUT,
-                'toggle' => ControlClasses::button('small', 'quiet', true) . ' ' . self::TOGGLE,
-                'toggleBeside' => ControlClasses::button('small', 'quiet', true) . ' ' . self::TOGGLE_BESIDE,
-                'inputBeside' => self::INPUT_BESIDE,
-                'error' => self::ERROR,
-                'panel' => self::PANEL,
-                'presets' => self::PRESETS,
-                'preset' => self::PRESET,
-                'presetCheck' => self::PRESET_CHECK,
-                'main' => self::MAIN,
-                'month' => self::MONTH,
-                'head' => self::HEAD,
-                'title' => self::TITLE,
-                'titleButton' => self::TITLE_BUTTON,
-                'arrow' => ControlClasses::button('small', 'quiet', true),
-                'grid' => self::GRID,
-                'weekday' => self::WEEKDAY,
-                'day' => self::DAY,
-                'picks' => self::PICKS,
-                'pick' => self::PICK,
-                'foot' => self::FOOT,
-                'summary' => self::SUMMARY,
-                'footButtons' => self::FOOT_BUTTONS,
-                'button' => ControlClasses::button('small'),
-                'quiet' => ControlClasses::button('small', 'menu'),
-                'primary' => ControlClasses::button('small', 'primary'),
+                'field' => $get('date-picker.field', self::FIELD),
+                'input' => $get('date-picker.input', self::INPUT),
+                'toggle' => $button('small', 'quiet', true) . ' ' . $get('date-picker.toggle', self::TOGGLE),
+                'toggleBeside' => $button('small', 'quiet', true) . ' ' . $get('date-picker.toggle-beside', self::TOGGLE_BESIDE),
+                'inputBeside' => $get('date-picker.input-beside', self::INPUT_BESIDE),
+                'error' => $get('date-picker.error', self::ERROR),
+                'panel' => $get('date-picker.panel', self::PANEL),
+                'presets' => $get('date-picker.presets', self::PRESETS),
+                'preset' => $get('date-picker.preset', self::PRESET),
+                'presetCheck' => $get('date-picker.preset-check', self::PRESET_CHECK),
+                'main' => $get('date-picker.main', self::MAIN),
+                'month' => $get('date-picker.month', self::MONTH),
+                'head' => $get('date-picker.head', self::HEAD),
+                'title' => $get('date-picker.title', self::TITLE),
+                'titleButton' => $get('date-picker.title-button', self::TITLE_BUTTON),
+                'arrow' => $button('small', 'quiet', true),
+                'grid' => $get('date-picker.grid', self::GRID),
+                'weekday' => $get('date-picker.weekday', self::WEEKDAY),
+                'day' => $get('date-picker.day', self::DAY),
+                'picks' => $get('date-picker.picks', self::PICKS),
+                'pick' => $get('date-picker.pick', self::PICK),
+                'foot' => $get('date-picker.foot', self::FOOT),
+                'summary' => $get('date-picker.summary', self::SUMMARY),
+                'footButtons' => $get('date-picker.foot-buttons', self::FOOT_BUTTONS),
+                'button' => $button('small'),
+                'quiet' => $button('small', 'menu'),
+                'primary' => $button('small', 'primary'),
             ],
             'texts' => [
                 'choose' => (string) __('Choose a date'),

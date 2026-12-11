@@ -24,7 +24,7 @@ if (($page['stage'] ?? null) !== 'payment') {
 ?>
 <section class="grid w-full min-w-0 gap-5 pb-8" data-order-payment
          data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-         data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
+         data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>"
          data-quote-token="<?= $escaper->escapeHtmlAttr($page['token']) ?>"
          data-working="<?= $escaper->escapeHtmlAttr(__('Saving payment method…')) ?>"
          data-saved="<?= $escaper->escapeHtmlAttr(__('Payment method saved.')) ?>"

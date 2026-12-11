@@ -52,7 +52,7 @@ $party = $selectCustomer ? '' : $viewModels->require(OrderDraftParty::class)->de
     <?php if (!$selectCustomer): ?>
         <form class="flex max-w-2xl flex-wrap items-end gap-3" method="get" action="<?= $escaper->escapeUrl($page['continue']) ?>"
               data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-              data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+              data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
             <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?> flex-1 basis-60" for="hyva-order-entry-store">
                 <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Store View')) ?></span>
                 <select id="hyva-order-entry-store" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"

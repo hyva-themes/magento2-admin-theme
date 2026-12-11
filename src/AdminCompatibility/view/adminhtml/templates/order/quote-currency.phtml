@@ -22,7 +22,7 @@ if (!$currency['options']) {
 <form class="flex min-w-0 flex-wrap items-end gap-2" method="post" action="<?= $escaper->escapeUrl($page['action']) ?>"
       data-order-currency="<?= $escaper->escapeHtmlAttr($currency['current']) ?>" data-order-product-operation
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
     <input type="hidden" name="operation" value="set_currency">
     <div class="grid min-w-0 gap-1">
         <label class="text-xs font-medium text-muted" for="hyva-order-currency">

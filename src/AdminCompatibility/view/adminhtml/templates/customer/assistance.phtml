@@ -34,7 +34,7 @@ $manual = $allowed && $data['manual'];
         data-popup-error="<?= $escaper->escapeHtmlAttr(__('Allow pop-ups to open the storefront in a new tab.')) ?>"
         <?php if ($manual): ?>
             data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-            data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
+            data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>"
         <?php endif; ?>>
     <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
         <div class="min-w-0 flex-1">

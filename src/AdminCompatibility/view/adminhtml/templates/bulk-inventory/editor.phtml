@@ -34,7 +34,7 @@ $notice = match ($mode) {
 ?>
 <form action="<?= $escaper->escapeUrl($data['action']) ?>" method="post" class="grid w-full gap-6" data-bulk-inventory
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
     <input type="hidden" name="<?= $escaper->escapeHtmlAttr(Selection::PARAM) ?>" value="<?= $escaper->escapeHtmlAttr($data['intent']) ?>">
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">

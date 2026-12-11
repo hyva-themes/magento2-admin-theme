@@ -39,7 +39,7 @@ $statistics = $result['statistics'] ?? null;
          data-report-loading="<?= $escaper->escapeHtmlAttr(__('Loading report.')) ?>"
          data-report-updated="<?= $escaper->escapeHtmlAttr(__('Report updated.')) ?>"
          data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-         data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+         data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
     <?= $block->getChildHtml('report_filter') ?>
     <div data-report-errors <?= empty($result['errors']) ? 'hidden' : '' ?>>
         <?php foreach ($result['errors'] ?? [] as $error): ?>

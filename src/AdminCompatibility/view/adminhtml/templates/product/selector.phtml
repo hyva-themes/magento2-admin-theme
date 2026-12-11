@@ -72,7 +72,7 @@ $bar = 'block h-3 rounded-pill bg-skeleton motion-safe:animate-pulse';
                    max-w-none overflow-hidden bg-surface p-0 text-ink backdrop:bg-overlay flex-col open:flex
                    max-sm:h-dvh"
             data-picker-labels="<?= $escaper->escapeHtmlAttr($encode(PickerConfig::labels())) ?>"
-            data-picker-classes="<?= $escaper->escapeHtmlAttr($encode(PickerConfig::classes())) ?>"
+            data-picker-classes="<?= $escaper->escapeHtmlAttr($encode(PickerConfig::classes($styles))) ?>"
             data-product-selector-dialog>
         <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
             <div class="grid min-w-0 flex-1 gap-1">

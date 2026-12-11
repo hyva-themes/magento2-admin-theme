@@ -23,7 +23,7 @@ if (!$data) {
         <form method="post" class="flex flex-wrap items-end gap-2.5" data-legacy-form
               action="<?= $escaper->escapeUrl($data['importAction']) ?>"
               data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-              data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+              data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
             <div class="grid w-full gap-1.5 sm:w-72">
                 <label class="text-sm font-medium" id="currency-import-service-label" for="currency-import-service">

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Ui;
 
 use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 
 /**
  * One image or file, chosen (Record inputs I-13b and I-23, design system Image row): a thumbnail (or a tile with the
@@ -46,14 +47,16 @@ class ImageRow
     public const REMOVE = 'text-muted hover:bg-danger-subtle! hover:text-danger focus-visible:text-danger';
 
     // phpcs:ignore Magento2.Functions.StaticFunction -- A class helper for templates, like ControlClasses.
-    public static function removeButton(): string
+    public static function removeButton(?Styles $styles = null): string
     {
-        return ControlClasses::button('small', 'quiet', true) . ' ' . self::REMOVE;
+        return $styles
+            ? $styles->button('small', 'quiet', true) . ' ' . $styles->get('image-row.remove')
+            : ControlClasses::button('small', 'quiet', true) . ' ' . self::REMOVE;
     }
 
     // phpcs:ignore Magento2.Functions.StaticFunction -- A class helper for templates, like ControlClasses.
-    public static function replaceButton(): string
+    public static function replaceButton(?Styles $styles = null): string
     {
-        return ControlClasses::button('small');
+        return $styles ? $styles->button('small') : ControlClasses::button('small');
     }
 }

@@ -37,7 +37,7 @@ $fields = $block->getData('fields');
         <div class="flex flex-wrap items-center gap-2 [&>.ha-file-zone]:basis-full">
             <input type="file" id="hyva-theme-css-file" data-theme-css-file accept="text/css,.css"
                    aria-describedby="hyva-theme-css-hint" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
-                <?= /* @noEscape */ \Hyva\AdminCompatibility\Ui\FileField::attribute($escaper) ?>>
+                <?= /* @noEscape */ \Hyva\AdminCompatibility\Ui\FileField::attribute($escaper, [], $styles) ?>>
             <button type="button" data-theme-css-upload disabled class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>">
                 <?= $escaper->escapeHtml(__('Upload CSS File')) ?>
             </button>

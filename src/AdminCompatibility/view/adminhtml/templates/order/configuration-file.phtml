@@ -30,12 +30,12 @@ $input = OrderFileOptions::inputName($id, $block->getData('item_id'));
            name="<?= $escaper->escapeHtmlAttr($input) ?>" <?= $option['required'] && !$saved ? 'required' : '' ?>
            aria-label="<?= $escaper->escapeHtmlAttr($saved ? __('Replace %1', $option['label']) : $option['label']) ?>"
            <?php if ($file['extensions']): ?> accept="<?= $escaper->escapeHtmlAttr('.' . implode(',.', $file['extensions'])) ?>"<?php endif; ?>
-        <?= /* @noEscape */ FileField::attribute($escaper) ?>>
+        <?= /* @noEscape */ FileField::attribute($escaper, [], $styles) ?>>
     <?php if ($saved): ?>
         <?php $remove = $option['required'] ? '' : '<label class="' . $escaper->escapeHtmlAttr($styles->get('control.choice') . ' items-center text-small text-secondary') . '">'
             . '<input class="' . $escaper->escapeHtmlAttr($styles->get('control.check')) . '" type="checkbox" name="remove_files[' . (int) $id
             . ']" value="1" data-order-file-remove> ' . $escaper->escapeHtml(__('Remove current file')) . '</label>'; ?>
-        <?= /* @noEscape */ FileField::current($escaper, (string) $file['name'], '', (string) __('Current file'), $remove) ?>
+        <?= /* @noEscape */ FileField::current($escaper, (string) $file['name'], '', (string) __('Current file'), $remove, $styles) ?>
     <?php endif; ?>
     <?php if ($file['width']): ?>
         <p class="m-0 text-xs text-muted"><?= $escaper->escapeHtml(__('Maximum width %1 px', $file['width'])) ?></p>

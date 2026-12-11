@@ -25,7 +25,7 @@ $field = $block->getChildBlock('field');
       data-export-loading="<?= $escaper->escapeHtmlAttr(__('Loading entity attributes…')) ?>"
       data-export-error="<?= $escaper->escapeHtmlAttr(__('The controls for this entity could not be loaded. Open the original Magento page to export it.')) ?>"
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
     <?php foreach ($data['hidden'] as $setting): ?>
         <?= $field->setData('field', $setting)->toHtml() ?>

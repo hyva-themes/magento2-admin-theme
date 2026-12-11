@@ -19,4 +19,4 @@ $field = $block->getData('field');
        value="<?= $escaper->escapeHtmlAttr($field['importVersion']) ?>" data-config-empty
     <?= $field['disabled'] || $field['readonly'] ? ' disabled' : '' ?>>
 <input type="file" accept=".csv,text/csv" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
-    <?= /* @noEscape */ $block->getData('control_attributes') . FileField::attribute($escaper) ?>>
+    <?= /* @noEscape */ $block->getData('control_attributes') . FileField::attribute($escaper, [], $styles) ?>>

@@ -27,7 +27,7 @@ $row = $block->getChildBlock('row');
         <div class="flex flex-wrap items-center gap-2 [&>.ha-file-zone]:basis-full">
             <input type="file" id="hyva-theme-js-file" data-theme-js-file accept=".js" multiple
                    aria-describedby="hyva-theme-js-hint" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
-                <?= /* @noEscape */ \Hyva\AdminCompatibility\Ui\FileField::attribute($escaper) ?>>
+                <?= /* @noEscape */ \Hyva\AdminCompatibility\Ui\FileField::attribute($escaper, [], $styles) ?>>
             <button type="button" data-theme-js-upload disabled class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>">
                 <?= $escaper->escapeHtml(__('Upload JS Files')) ?>
             </button>

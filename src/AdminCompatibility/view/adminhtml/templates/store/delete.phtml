@@ -28,7 +28,7 @@ $icons = $viewModels->require(Icons::class);
       aria-labelledby="hyva-store-delete-title" data-legacy-form data-store-delete
       <?php if ($data['confirmation']): ?>data-legacy-confirmation='{"always":true,"values":{}}'<?php endif; ?>
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
     <h2 id="hyva-store-delete-title" class="m-0 text-xl font-semibold wrap-anywhere">
         <?= $escaper->escapeHtml($data['title']) ?>
     </h2>

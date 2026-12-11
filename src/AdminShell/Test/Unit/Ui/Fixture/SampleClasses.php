@@ -23,4 +23,6 @@ class SampleClasses
     public const QUOTED = "flex gap-2";
     public const SIZES = ['small' => 'p-1'];
     public const A = 'grid', B = self::A . ' gap-4';
+    /** An icon name, not classes. @not-a-style */
+    public const ICON = 'files/file';
 }

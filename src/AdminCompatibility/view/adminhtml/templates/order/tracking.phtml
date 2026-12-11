@@ -74,7 +74,7 @@ $trackDetails = fn (string $kind, array $params): string => $block->getUrl(Track
         <form class="mt-4 grid min-w-0 items-end gap-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto]" method="post"
               action="<?= $escaper->escapeUrl($document['trackingAddUrl']) ?>" data-shipment-track-add hidden
               data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-              data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+              data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
             <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
                 <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Carrier')) ?></span>

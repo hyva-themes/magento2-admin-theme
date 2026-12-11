@@ -29,7 +29,7 @@ $scopeUrl = static fn (?int $id): string => $switcher->getUrl('*/*/*', [
 ?>
 <main class="flex h-dvh min-w-0 flex-col bg-canvas text-ink" data-newsletter-preview
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
     <header class="flex flex-wrap items-end justify-between gap-3 border-b border-line px-4 py-3">
         <h1 class="text-xl font-semibold tracking-tight"><?= $escaper->escapeHtml($title) ?></h1>
         <?php if ($websites): ?>

@@ -21,7 +21,7 @@ use Magento\Framework\View\Element\Template;
  */
 $styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
-$config = DatePicker::config();
+$config = DatePicker::config($styles);
 $config['icons'] = [
     'calendar' => $icons->renderHtml('media/calendar', 'size-4'),
     'range' => $icons->renderHtml('media/calendar-range', 'size-4'),

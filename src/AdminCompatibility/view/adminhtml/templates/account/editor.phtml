@@ -35,7 +35,7 @@ $minimum = $block->getMinimumPasswordLength();
       data-password-message="<?= $escaper->escapeHtmlAttr(__('Please enter %1 or more characters, using both numeric and alphabetic.', $minimum)) ?>"
       data-confirmation-message="<?= $escaper->escapeHtmlAttr(__('Please make sure your passwords match.')) ?>"
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
     <?= $block->getBlockHtml('formkey') ?>
     <input type="hidden" name="<?= $escaper->escapeHtmlAttr(AccountDraft::PROOF) ?>"
            value="<?= $escaper->escapeHtmlAttr($block->getDraftProof()) ?>">

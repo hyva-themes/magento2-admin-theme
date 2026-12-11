@@ -123,7 +123,7 @@ $thumbButton = 'grid aspect-square w-full max-w-20 cursor-pointer place-items-ce
                         </button>
                     <?php endif; ?>
                 </div>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ImageRow::removeButton()) ?>"
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ImageRow::removeButton($styles)) ?>"
                         data-category-image-remove data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Remove the image')) ?>">
                     <?= $icons->renderHtml('tree/trash-2', 'size-4') ?>
                 </button>

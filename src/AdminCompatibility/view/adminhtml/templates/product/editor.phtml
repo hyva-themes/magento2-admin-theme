@@ -425,7 +425,7 @@ $renderSection = static function (array $section, string $column) use ($styles, 
      <?= $native && !empty($form['id']) ? 'data-product-save-needs-changes' : '' ?>
      data-confirm-leave="<?= $escaper->escapeHtmlAttr(__('Leave this editor and discard unsaved changes?')) ?>"
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-     data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+     data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
     <?php if ($toolbar = $block->getChildBlock('toolbar')): ?>
         <?php $toolbar->setData('presentation', [
             'label' => __('Product editor controls'),

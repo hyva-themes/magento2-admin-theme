@@ -24,7 +24,7 @@ if (($page['stage'] ?? null) !== 'shipping') {
 ?>
 <section class="grid w-full min-w-0 gap-5 pb-8" data-order-shipping
          data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-         data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
+         data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>"
          data-form-key="<?= $escaper->escapeHtmlAttr($page['formKey']) ?>"
          data-quote-token="<?= $escaper->escapeHtmlAttr($page['token']) ?>"
          data-working="<?= $escaper->escapeHtmlAttr(__('Updating shipping…')) ?>"

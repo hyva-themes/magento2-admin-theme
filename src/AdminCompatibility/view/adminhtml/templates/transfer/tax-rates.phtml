@@ -25,7 +25,7 @@ $formKey = $escaper->escapeHtmlAttr($block->getFormKey());
                 <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>" for="import_rates_file"><?= $escaper->escapeHtml(__('Tax rates CSV file')) ?></label>
                 <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
                        id="import_rates_file" type="file" name="import_rates_file" accept=".csv,text/csv" required
-                    <?= /* @noEscape */ FileField::attribute($escaper) ?>>
+                    <?= /* @noEscape */ FileField::attribute($escaper, [], $styles) ?>>
             </div>
             <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?> justify-self-start" type="submit">
                 <?= $escaper->escapeHtml(__('Import Tax Rates')) ?>

@@ -45,7 +45,7 @@ $adding = $page['operation'] !== 'configure_update';
           <?= $page['hasFiles'] ? 'enctype="multipart/form-data"' : '' ?>
           data-back="<?= $escaper->escapeUrl($page['back']) ?>"
           data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-          data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
+          data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>"
           data-working="<?= $escaper->escapeHtmlAttr(__('Updating the order…')) ?>"
           data-error="<?= $escaper->escapeHtmlAttr(__('The configuration could not be saved. Check the choices and try again.')) ?>">
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($page['formKey']) ?>">

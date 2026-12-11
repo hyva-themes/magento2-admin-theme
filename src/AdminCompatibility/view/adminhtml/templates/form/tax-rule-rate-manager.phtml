@@ -29,7 +29,7 @@ $fieldBlock = $block->getChildBlock('field');
         data-new-rate="<?= $escaper->escapeHtmlAttr(__('Add New Tax Rate')) ?>">
     <form id="<?= $escaper->escapeHtmlAttr($id) ?>" action="<?= $escaper->escapeUrl($rate['save']) ?>" method="post" class="flex min-h-0 flex-1 flex-col"
           data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-          data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+          data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
         <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
             <h2 id="hyva-admin-tax-rate-manager-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>"><?= $escaper->escapeHtml(__('Manage Tax Rates')) ?></h2>
             <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" data-tax-rate-close
