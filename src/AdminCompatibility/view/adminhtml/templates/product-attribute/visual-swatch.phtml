@@ -5,57 +5,36 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminCompatibility\ViewModel\ProductImageTypes;
-use Hyva\AdminFoundation\Model\ViewModelRegistry;
-use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
-/** @var Template $block */
-/** @var Escaper $escaper */
-/** @var ViewModelRegistry $viewModels */
-$icons = $viewModels->require(Icons::class);
+/**
+ * A visual swatch's appearance: a colour (#RRGGBB) or an image path in the hidden input product-attribute-form.js
+ * posts as swatchvisual[value][key]. ui-colour-field.js draws it as a colour field (Ui\ColourField) with Colour and
+ * Image; an image goes through Magento's swatch upload (swatches/iframe/show) with the upload zone options.phtml
+ * prints once, and the other options' colours are its swatches.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ */
 $field = $block->getData('field');
-$value = $block->getData('row')['visual'] ?? '';
+$row = $block->getData('row');
+$value = $row['visual'] ?? '';
 $editable = !$field['readOnly'] && !$field['defaultOnly'];
-$image = str_starts_with($value, '/') ? $field['mediaUrl'] . $value : '';
-$color = preg_match('/^#(?:[\da-fA-F]{3}|[\da-fA-F]{6})$/D', $value) ? $value : '';
+$labelId = 'swatch-visual-' . ($row['key'] !== '' ? $row['key'] : 'new') . '-label';
+$image = [
+    'media' => $field['mediaUrl'],
+    'upload' => $editable ? $field['uploadUrl'] : '',
+    'template' => $editable && $field['uploadUrl'] ? 'hyva-swatch-upload' : '',
+];
 ?>
-<div class="grid min-w-0 gap-1 text-xs font-medium text-muted" data-visual-swatch
-     data-media-url="<?= $escaper->escapeUrl($field['mediaUrl']) ?>"
-     data-upload-url="<?= $escaper->escapeUrl($field['uploadUrl']) ?>"
-     data-uploading-label="<?= $escaper->escapeHtmlAttr(__('Uploading swatch…')) ?>"
-     data-upload-error="<?= $escaper->escapeHtmlAttr(__('The swatch image could not be uploaded. Try again.')) ?>">
-    <input type="hidden" value="<?= $escaper->escapeHtmlAttr($value) ?>" data-swatch-value>
-    <span><?= $escaper->escapeHtml(__('Swatch appearance')) ?></span>
-    <div class="flex min-w-0 flex-wrap items-center gap-2">
-        <span class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-control border border-line bg-canvas"
-              data-swatch-preview aria-hidden="true">
-            <img class="size-full object-cover" alt="" data-swatch-image
-                <?= $image !== '' ? 'src="' . $escaper->escapeUrl($image) . '"' : 'hidden' ?>>
-        </span>
-        <?php if ($editable): ?>
-            <input type="color" aria-label="<?= $escaper->escapeHtmlAttr(__('Choose swatch color')) ?>"
-                   class="size-10 cursor-pointer rounded-control border border-line bg-surface p-1"
-                   data-swatch-color data-option-control>
-            <input type="text" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> max-w-28"
-                   aria-label="<?= $escaper->escapeHtmlAttr(__('Swatch color hex code')) ?>"
-                   value="<?= $escaper->escapeHtmlAttr($color) ?>" placeholder="#000000"
-                   pattern="#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?" maxlength="7" spellcheck="false"
-                   data-swatch-hex data-option-control>
-            <?php if ($field['uploadUrl']): ?>
-                <input type="file" data-swatch-file accept="<?= $escaper->escapeHtmlAttr($viewModels->require(ProductImageTypes::class)->getAccept()) ?>" hidden>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" data-swatch-upload>
-                    <?= $escaper->escapeHtml(__('Upload image')) ?>
-                </button>
-            <?php endif; ?>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
-                    aria-label="<?= $escaper->escapeHtmlAttr(__('Clear swatch')) ?>" data-admin-tooltip data-swatch-clear
-                    <?= $value === '' ? 'disabled' : '' ?>>
-                <?= $icons->xHtml('size-4') ?>
-            </button>
-        <?php endif; ?>
-    </div>
-    <p class="text-xs text-muted data-[error]:text-danger" role="status" data-swatch-status hidden></p>
+<div class="grid min-w-0 max-w-80 gap-1.5" data-visual-swatch>
+    <span class="text-xs font-medium text-muted" id="<?= $escaper->escapeHtmlAttr($labelId) ?>"><?= $escaper->escapeHtml(__('Swatch appearance')) ?></span>
+    <input type="hidden" value="<?= $escaper->escapeHtmlAttr($value) ?>" data-swatch-value data-option-control
+           aria-labelledby="<?= $escaper->escapeHtmlAttr($labelId) ?>"
+           data-colour-field data-colour-field-group="swatch-visual"
+           data-colour-field-swatches="<?= $escaper->escapeHtmlAttr(__('Other swatches')) ?>"
+           data-colour-field-name="<?= $escaper->escapeHtmlAttr($row['values'][0] ?? '') ?>"
+           data-colour-field-image="<?= $escaper->escapeHtmlAttr(json_encode($image, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)) ?>"
+           <?= $editable ? '' : 'readonly' ?>>
 </div>

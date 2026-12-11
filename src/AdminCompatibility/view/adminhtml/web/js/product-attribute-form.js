@@ -230,7 +230,7 @@
         if (approved || event.defaultPrevented) return;
         event.preventDefault();
         if (running) return;
-        if (options?.querySelector('[data-swatch-uploading]')) {
+        if (options?.querySelector('[data-colour-field-uploading]')) {
             announce(status.dataset.waitForSwatch, true);
             return;
         }

@@ -5,12 +5,16 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\FileField;
+use Hyva\AdminCompatibility\ViewModel\ProductImageTypes;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
 $field = $block->getData('field');
 $rowBlock = $block->getChildBlock('row')->setData('field', $field);
 $editable = !$field['readOnly'] && !$field['defaultOnly'];
@@ -42,6 +46,13 @@ $swatch = $field['mode'] !== 'select';
     </div>
     <p class="text-sm text-muted" data-option-empty hidden><?= $escaper->escapeHtml(__('No options yet.')) ?></p>
     <p class="sr-only" role="status" data-option-announcement></p>
+    <?php if ($editable && $field['mode'] === 'swatch_visual' && $field['uploadUrl']): ?>
+        <?php // The upload zone of a visual swatch's Image (ui-colour-field.js clones it into the picker; never posted). ?>
+        <template id="hyva-swatch-upload">
+            <input type="file" accept="<?= $escaper->escapeHtmlAttr($viewModels->require(ProductImageTypes::class)->getAccept()) ?>"
+                <?= /* @noEscape */ FileField::attribute($escaper, ['image' => true, 'list' => false]) ?>>
+        </template>
+    <?php endif; ?>
     <?php if ($editable): ?>
         <template data-option-template>
             <?= $rowBlock->setData('row', ['key' => '', 'selected' => false, 'order' => 0, 'values' => []])->toHtml() ?>
