@@ -131,8 +131,19 @@
         @apply bg-surface/60;
     }
 
-    .ha-segmented > :is(a, button) {
-        transition: background-color .15s ease, color .15s ease, box-shadow .15s ease;
+    .ha-segmented > :is(a, button, label) {
+        transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out),
+            box-shadow var(--duration-fast) var(--ease-out);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        :root:not([data-motion="full"]) .ha-segmented > :is(a, button, label) {
+            transition: none;
+        }
+    }
+
+    :root[data-motion="reduced"] .ha-segmented > :is(a, button, label) {
+        transition: none;
     }
 
     .ha-segmented > :is([aria-current="page"], [aria-pressed="true"]) {
