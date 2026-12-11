@@ -43,8 +43,8 @@
     const frames = form.querySelector('[data-product-frames]');
     const aside = form.querySelector('[data-product-aside]');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    // Matches the form's two columns: @min-[72.5rem]/workspace in the layout's classes.
-    const SIDE_COLUMN = 72.5 * parseFloat(getComputedStyle(document.documentElement).fontSize || '16');
+    // Matches the form's two columns: @min-[64rem]/workspace in the layout's classes.
+    const SIDE_COLUMN = 64 * parseFloat(getComputedStyle(document.documentElement).fontSize || '16');
     let scrollUpdate = 0;
     let layoutUpdate = 0;
     let toolbarHeight = 0;
