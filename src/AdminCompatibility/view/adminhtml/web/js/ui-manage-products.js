@@ -28,7 +28,6 @@
 
     const string = value => value === null || value === undefined ? '' : String(value);
     const format = (text, ...values) => values.reduce((result, value, index) => result.replace('%' + (index + 1), value), text);
-    const RESULTS = 8;
     let active = null;
 
     function make(tag, className = '', text = '') {
@@ -42,7 +41,9 @@
         if (active) return Promise.resolve(null);
         const template = document.querySelector('template[data-manage-products]');
         const selector = window.hyvaAdminProductSelector;
-        if (!template || !selector?.listingSource) return Promise.reject(new Error('Manage products is not on this page'));
+        if (!template || !selector?.listingSource || !window.hyvaAdminAddProductField) {
+            return Promise.reject(new Error('Manage products is not on this page'));
+        }
 
         const labels = { ...JSON.parse(template.dataset.labels), ...(options.labels ?? {}) };
         const classes = JSON.parse(template.dataset.classes);
@@ -70,11 +71,6 @@
         const find = name => dialog.querySelector('[data-manage-' + name + ']');
         const title = find('title');
         const summary = find('summary');
-        const search = find('search');
-        const results = find('results');
-        const optionList = find('options');
-        const resultsState = find('results-state');
-        const resultsCount = find('results-count');
         const pasteToggle = find('paste-toggle');
         const paste = find('paste');
         const pasteInput = find('paste-input');
@@ -229,161 +225,18 @@
             return added.length;
         }
 
-        // Add by name or SKU ------------------------------------------------------------------------------------
+        // Add by name or SKU (the shared Add field) -------------------------------------------------------------
 
-        let searchRequest = null;
-        let searchTimer = 0;
-        let found = [];
-        let activeIndex = -1;
-
-        function highlight(text, query) {
-            const fragment = document.createDocumentFragment();
-            const lower = text.toLocaleLowerCase();
-            const needle = query.toLocaleLowerCase();
-            const index = needle ? lower.indexOf(needle) : -1;
-            if (index < 0) {
-                fragment.append(text);
-                return fragment;
-            }
-            fragment.append(text.slice(0, index), make('mark', '', text.slice(index, index + needle.length)),
-                text.slice(index + needle.length));
-            return fragment;
-        }
-
-        function showResults(show) {
-            results.hidden = !show;
-            search.setAttribute('aria-expanded', String(show));
-            if (!show) {
-                activeIndex = -1;
-                search.removeAttribute('aria-activedescendant');
-            }
-        }
-
-        function setActive(index) {
-            const options = [...optionList.children];
-            activeIndex = options.length ? (index + options.length) % options.length : -1;
-            options.forEach((option, position) => {
-                option.toggleAttribute('data-active', position === activeIndex);
-                option.setAttribute('aria-selected', String(position === activeIndex));
-            });
-            const current = options[activeIndex];
-            if (current) {
-                search.setAttribute('aria-activedescendant', current.id);
-                current.scrollIntoView({ block: 'nearest' });
-            } else {
-                search.removeAttribute('aria-activedescendant');
-            }
-        }
-
-        function drawResults(query, total) {
-            const present = inList();
-            optionList.replaceChildren(...found.map((listingItem, index) => {
-                const added = present.has(itemKey(listingItem));
-                const option = make('li', classes.option);
-                option.id = 'hyva-manage-products-option-' + index;
-                option.setAttribute('role', 'option');
-                option.setAttribute('aria-selected', 'false');
-                if (added) option.setAttribute('aria-disabled', 'true');
-                const text = make('span', classes.optionText);
-                const name = make('span', classes.optionName);
-                name.append(highlight(string(listingItem.name) || string(listingItem.sku), query));
-                const sub = make('span', classes.optionSub);
-                sub.append(highlight(string(listingItem.sku), query));
-                if (listingItem.price !== undefined && listingItem.price !== null && listingItem.price !== '') {
-                    sub.append(' · ' + string(listingItem.price));
-                }
-                text.append(name, sub);
-                const state = make('span', classes.optionAdd);
-                if (added) {
-                    state.textContent = labels.added;
-                    state.classList.remove('opacity-0');
-                    state.classList.add('text-muted');
-                } else {
-                    state.append(icon('plus'), labels.add);
-                }
-                option.append(thumbnail(listingItem.thumbnail_src, classes.thumb), text, state);
-                option.addEventListener('pointerdown', event => event.preventDefault());
-                option.addEventListener('pointermove', () => {
-                    if (activeIndex !== index) setActive(index);
-                });
-                option.addEventListener('click', () => choose(index));
-                return option;
-            }));
-            resultsState.hidden = found.length > 0;
-            resultsState.textContent = found.length ? '' : format(labels.noResults, query);
-            resultsCount.textContent = total > found.length ? format(labels.resultsMore, found.length, total)
-                : format(labels.resultsCount, total);
-            setActive(found.length ? Math.max(0, found.findIndex(entry => !present.has(itemKey(entry)))) : -1);
-        }
-
-        async function lookUp() {
-            const query = search.value.trim();
-            searchRequest?.abort();
-            if (!query) {
-                showResults(false);
-                return;
-            }
-            const request = new AbortController();
-            searchRequest = request;
-            resultsCount.textContent = labels.searching;
-            showResults(true);
-            try {
-                const { items, total } = await source({ search: query, filters: {}, page: 1, pageSize: RESULTS,
-                    signal: request.signal });
-                if (request.signal.aborted) return;
-                found = items.filter(include);
-                drawResults(query, Math.max(total - (items.length - found.length), found.length));
-            } catch {
-                if (request.signal.aborted) return;
-                found = [];
-                optionList.replaceChildren();
-                resultsState.hidden = false;
-                resultsState.textContent = labels.searchFailed;
-                resultsCount.textContent = '';
-            }
-        }
-
-        function choose(index) {
-            const listingItem = found[index];
-            if (!listingItem || inList().has(itemKey(listingItem))) return;
-            add([listingItem]);
-            drawResults(search.value.trim(), found.length);
-            setActive(index);
-            search.focus();
-        }
-
-        search.addEventListener('input', () => {
-            clearTimeout(searchTimer);
-            searchTimer = setTimeout(lookUp, 200);
+        const field = window.hyvaAdminAddProductField.create({
+            label: labels.addLabel,
+            source,
+            include,
+            isAdded: listingItem => inList().has(itemKey(listingItem)),
+            onAdd: listingItem => add([listingItem]),
+            more: { label: labels.pasteHint, onClick: () => togglePaste(true) },
         });
-        search.addEventListener('focus', () => {
-            if (search.value.trim() && found.length) showResults(true);
-        });
-        search.addEventListener('blur', () => setTimeout(() => {
-            if (!results.contains(document.activeElement) && document.activeElement !== search) showResults(false);
-        }));
-        search.addEventListener('keydown', event => {
-            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-                event.preventDefault();
-                if (results.hidden) {
-                    if (search.value.trim()) showResults(true);
-                    return;
-                }
-                setActive(activeIndex + (event.key === 'ArrowDown' ? 1 : -1));
-            } else if (event.key === 'Enter') {
-                event.preventDefault();
-                if (!results.hidden && activeIndex >= 0) choose(activeIndex);
-            } else if (event.key === 'Escape' && !results.hidden) {
-                // Escape closes the results first, then the dialog.
-                event.preventDefault();
-                event.stopPropagation();
-                showResults(false);
-            }
-        });
-        find('paste-hint').addEventListener('click', () => {
-            showResults(false);
-            togglePaste(true);
-        });
+        find('add').append(field.element);
+        const search = field.input;
 
         // Paste SKUs --------------------------------------------------------------------------------------------
 
@@ -505,9 +358,8 @@
 
         return new Promise(resolve => {
             dialog.addEventListener('close', () => {
-                searchRequest?.abort();
+                field.close();
                 pasteRequest?.abort();
-                clearTimeout(searchTimer);
                 clearTimeout(pasteTimer);
                 dialog.remove();
                 active = null;

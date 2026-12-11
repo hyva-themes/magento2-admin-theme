@@ -7,6 +7,7 @@
 
 use Hyva\AdminCompatibility\Ui\ProductList;
 use Hyva\AdminCompatibility\Ui\SortableList;
+use Hyva\AdminCompatibility\ViewModel\ProductCollectionKinds;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
@@ -24,19 +25,16 @@ use Magento\Framework\View\Element\Template;
  * (product/selector.phtml), whose listing source it reads. See docs/ui-components.md.
  */
 $icons = $viewModels->require(Icons::class);
+$kinds = $viewModels->require(ProductCollectionKinds::class);
 $encode = static fn (array $value): string => json_encode(array_map('strval', $value), JSON_THROW_ON_ERROR);
 $labels = [
     'products' => __('%1 products'),
     'product' => __('1 product'),
     'noProducts' => __('No products'),
     'summary' => __('%1 · changes go with the product’s Save'),
-    'resultsCount' => __('%1 found'),
-    'resultsMore' => __('Showing the first %1 of %2. Keep typing to narrow it down.'),
-    'noResults' => __('No product matches “%1”.'),
-    'searching' => __('Searching…'),
     'searchFailed' => __('The products could not be loaded. Try again.'),
-    'add' => __('Add'),
-    'added' => __('Added'),
+    'addLabel' => __('Add products by name or SKU'),
+    'pasteHint' => __('Paste several SKUs to add them at once'),
     'addedProduct' => __('Added %1.'),
     'addedProducts' => __('Added %1 products.'),
     'removed' => __('Removed %1.'),
@@ -61,17 +59,10 @@ $views = [
     'disabled' => __('Disabled'),
     'out' => __('Out of stock'),
 ];
-$searchIcon = $icons->renderHtml('search/search', ProductList::ADD_ICON);
 ?>
 <template data-manage-products data-labels="<?= $escaper->escapeHtmlAttr($encode($labels)) ?>"
           data-max-skus="200"
           data-classes="<?= $escaper->escapeHtmlAttr(json_encode([
-              'option' => ProductList::ADD_OPTION,
-              'optionText' => ProductList::ADD_OPTION_TEXT,
-              'optionName' => ProductList::ADD_OPTION_NAME,
-              'optionSub' => ProductList::ADD_OPTION_SUB,
-              'optionAdd' => ProductList::ADD_OPTION_ADD,
-              'thumb' => ProductList::THUMB,
               'thumbSmall' => ProductList::THUMB_SM,
               'image' => ProductList::IMAGE,
               'item' => SortableList::ITEM . ' grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3'
@@ -106,37 +97,7 @@ $searchIcon = $icons->renderHtml('search/search', ProductList::ADD_ICON);
             </button>
         </header>
         <div class="relative flex shrink-0 flex-wrap items-start gap-2 border-b border-line px-6 pb-4 max-sm:px-5">
-            <div class="<?= $escaper->escapeHtmlAttr(ProductList::ADD_FIELD) ?> basis-60" data-manage-add>
-                <label class="sr-only" for="hyva-manage-products-search">
-                    <?= $escaper->escapeHtml(__('Add products by name or SKU')) ?>
-                </label>
-                <?= /* @noEscape */ $searchIcon ?>
-                <input type="search" id="hyva-manage-products-search" autocomplete="off" spellcheck="false"
-                       class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> ps-9" data-manage-search
-                       role="combobox" aria-expanded="false" aria-autocomplete="list"
-                       aria-controls="hyva-manage-products-results"
-                       placeholder="<?= $escaper->escapeHtmlAttr(__('Add products by name or SKU')) ?>">
-                <div class="<?= $escaper->escapeHtmlAttr(ProductList::ADD_RESULTS) ?>" data-manage-results hidden>
-                    <ul class="<?= $escaper->escapeHtmlAttr(ProductList::ADD_LIST) ?>" role="listbox"
-                        id="hyva-manage-products-results" data-manage-options
-                        aria-label="<?= $escaper->escapeHtmlAttr(__('Products to add')) ?>"></ul>
-                    <p class="<?= $escaper->escapeHtmlAttr(ProductList::ADD_EMPTY) ?>" data-manage-results-state hidden></p>
-                    <p class="<?= $escaper->escapeHtmlAttr(ProductList::ADD_FOOT) ?>">
-                        <span data-manage-results-count role="status"></span>
-                        <span class="flex items-center gap-1 max-sm:hidden" aria-hidden="true">
-                            <kbd class="<?= $escaper->escapeHtmlAttr(ProductList::KEY) ?>">↑</kbd>
-                            <kbd class="<?= $escaper->escapeHtmlAttr(ProductList::KEY) ?>">↓</kbd>
-                            <?= $escaper->escapeHtml(__('to move')) ?>
-                            <kbd class="<?= $escaper->escapeHtmlAttr(ProductList::KEY) ?> ms-1.5">↵</kbd>
-                            <?= $escaper->escapeHtml(__('to add')) ?>
-                        </span>
-                    </p>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ProductList::ADD_FOOT) ?> w-full cursor-pointer border-x-0 border-b-0 text-start hover:text-ink"
-                            data-manage-paste-hint>
-                        <?= $escaper->escapeHtml(__('Paste several SKUs to add them at once')) ?>
-                    </button>
-                </div>
-            </div>
+            <div class="flex min-w-0 flex-1 basis-60" data-manage-add></div>
             <div>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> gap-2"
                         data-manage-paste-toggle aria-expanded="false" aria-controls="hyva-manage-products-paste">
@@ -214,7 +175,13 @@ $searchIcon = $icons->renderHtml('search/search', ProductList::ADD_ICON);
     <template data-manage-icon="image"><?= $icons->renderHtml('collections/image', '') ?></template>
     <template data-manage-icon="grip"><?= $icons->renderHtml('collections/grip', 'size-4') ?></template>
     <template data-manage-icon="remove"><?= $icons->renderHtml('collections/remove', 'size-4') ?></template>
-    <template data-manage-icon="plus"><?= $icons->renderHtml('plus', 'size-3.5') ?></template>
     <template data-manage-icon="ok"><?= $icons->renderHtml('scope/check', 'text-success') ?></template>
     <template data-manage-icon="missing"><?= $icons->renderHtml('search/triangle-alert', 'text-warning') ?></template>
 </template>
+<?php // Its search is the shared Add field. ?>
+<?php if ($kinds->claim('ui:add-product-field')): ?>
+    <?= $block->getLayout()->createBlock(Template::class)
+        ->setTemplate('Hyva_AdminCompatibility::ui/add-product-field.phtml')
+        ->toHtml() ?>
+    <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/ui-add-product-field.js')) ?>"></script>
+<?php endif; ?>

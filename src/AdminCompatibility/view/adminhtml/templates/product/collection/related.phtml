@@ -5,7 +5,139 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\ProductList;
+use Hyva\AdminCompatibility\Ui\SectionFrame;
+use Hyva\AdminCompatibility\ViewModel\ProductCollectionKinds;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+
 /*
- * Product link lists: related products, up-sells, cross-sells and module link modes (Linked Products). Drawn by the
- * generic product collection rendering for now; see list.phtml.
+ * Product link lists without settings per row: related products, up-sells and cross-sells, Linked Products and a
+ * module's link lists. One card per list with its count: the products (a thumbnail, the name as a quiet link, remove),
+ * then the Add field. A long list shows its first products and offers the rest, in order, in Manage products.
+ * product-collection-related.js fills the cards printed here.
  */
+$kinds = $viewModels->require(ProductCollectionKinds::class);
+$section = $block->getData('section');
+$collections = $section['data']['collections'] ?? [];
+$known = [
+    'links[related]' => [
+        'title' => __('Related'),
+        'description' => __('Shown on this product’s page, for shoppers to look at as well.'),
+        'add' => __('Add a related product by name or SKU'),
+        'empty' => __('No related products yet.'),
+    ],
+    'links[upsell]' => [
+        'title' => __('Up-sells'),
+        'description' => __('Offered on this product’s page instead of it, usually better or pricier.'),
+        'add' => __('Add an up-sell by name or SKU'),
+        'empty' => __('No up-sells yet.'),
+    ],
+    'links[crosssell]' => [
+        'title' => __('Cross-sells'),
+        'description' => __('Suggested in the cart, to buy as well.'),
+        'add' => __('Add a cross-sell by name or SKU'),
+        'empty' => __('No cross-sells yet.'),
+    ],
+];
+$encode = static fn (array $value): string => json_encode($value, JSON_THROW_ON_ERROR);
+$classes = [
+    'cards' => 'grid min-w-0 divide-y divide-line',
+    'related' => ProductList::RELATED,
+    'relatedItem' => ProductList::RELATED_ITEM,
+    'thumb' => ProductList::THUMB_SM,
+    'rowThumbnail' => ProductList::THUMB_SM,
+    'identityText' => ProductList::IDENTITY_TEXT . ' flex-1',
+    'nameLink' => ProductList::NAME_LINK,
+    'name' => ProductList::NAME,
+    'sub' => ProductList::SUB,
+    'badge' => ProductList::BADGE,
+    'badgeWarning' => ProductList::BADGE_WARNING,
+    'remove' => ControlClasses::button('small', 'quiet', true) . ' ' . ProductList::REMOVE,
+    'more' => ControlClasses::button('small', 'quiet') . ' justify-self-start',
+    'emptyText' => 'm-0 text-small text-muted',
+    'nestedHead' => 'flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-1',
+    'nestedBody' => 'grid min-w-0 gap-4 pt-3',
+    // Lists drawn by the generic rendering (Linked Products: link attributes and storefront reachability) look the same.
+    'productRows' => ProductList::RELATED,
+    'productRow' => ProductList::RELATED_ITEM . ' relative',
+    'rowMain' => 'flex min-w-0 flex-1 flex-wrap items-center gap-x-5 gap-y-1',
+    'rowRemove' => ControlClasses::button('small', 'quiet', true) . ' ' . ProductList::REMOVE,
+];
+$labels = [
+    'products' => __('%1 products'),
+    'product' => __('1 product'),
+    'noProducts' => __('No products yet'),
+    'add' => __('Add a product by name or SKU'),
+    'empty' => __('No products yet.'),
+    'showAll' => __('Show all %1 in Manage products'),
+    'manage' => __('Manage products'),
+    'manageTitle' => __('%1 for %2'),
+    'outOfStock' => __('Out of stock'),
+    'disabled' => __('Disabled'),
+    'addedProduct' => __('Added %1.'),
+    'pasteHint' => __('Paste SKUs or put the list in order in Manage products'),
+];
+?>
+<template data-collection-kind-config data-classes="<?= $escaper->escapeHtmlAttr($encode($classes)) ?>"
+          data-labels="<?= $escaper->escapeHtmlAttr($encode(array_map('strval', $labels))) ?>"></template>
+<?php foreach ($collections as $index => $collection): ?>
+    <?php
+    $text = $known[$collection['name']] ?? null;
+    $id = 'product-collection-' . $section['id'] . '-card-' . $index;
+    $title = (string) ($text['title'] ?? $collection['label'] ?? '');
+    $description = (string) ($text['description'] ?? $collection['description'] ?? '');
+    $count = count($collection['rows'] ?? []);
+    ?>
+    <section class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD) ?>" data-section-card
+             data-collection-card="<?= $escaper->escapeHtmlAttr($collection['name']) ?>"
+             data-card-labels="<?= $escaper->escapeHtmlAttr($encode(array_map('strval', [
+                 'title' => $title,
+                 'add' => $text['add'] ?? $labels['add'],
+                 'empty' => $text['empty'] ?? $collection['empty'] ?? $labels['empty'],
+             ]))) ?>"
+             aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+        <header class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_HEAD) ?>">
+            <div class="grid min-w-0 gap-0.5">
+                <h3 class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_TITLE . ' ' . ProductList::TITLE_ROW) ?>"
+                    id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+                    <?php if ($title !== ''): ?>
+                        <span><?= $escaper->escapeHtml($title) ?></span>
+                        <span class="<?= $escaper->escapeHtmlAttr(ProductList::COUNT) ?>" data-collection-card-count><?= (int) $count ?></span>
+                    <?php else: ?>
+                        <span data-collection-card-count-text>
+                            <?= $escaper->escapeHtml($count === 1 ? $labels['product'] : ($count ? __('%1 products', $count) : $labels['noProducts'])) ?>
+                        </span>
+                    <?php endif; ?>
+                </h3>
+                <?php if ($description !== ''): ?>
+                    <p class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_DESC) ?>"><?= $escaper->escapeHtml($description) ?></p>
+                <?php endif; ?>
+            </div>
+        </header>
+        <div class="<?= $escaper->escapeHtmlAttr(SectionFrame::CARD_BODY) ?>" data-collection-card-body></div>
+    </section>
+<?php endforeach; ?>
+<?php if (array_filter(array_column($collections, 'picker'))): ?>
+    <?php if ($kinds->claim('ui:manage-products')): ?>
+        <?= $block->getLayout()->createBlock(Template::class)
+            ->setTemplate('Hyva_AdminCompatibility::ui/manage-products.phtml')
+            ->toHtml() ?>
+        <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/ui-manage-products.js')) ?>"></script>
+    <?php endif; ?>
+    <?php if ($kinds->claim('ui:add-product-field')): ?>
+        <?= $block->getLayout()->createBlock(Template::class)
+            ->setTemplate('Hyva_AdminCompatibility::ui/add-product-field.phtml')
+            ->toHtml() ?>
+        <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/ui-add-product-field.js')) ?>"></script>
+    <?php endif; ?>
+<?php endif; ?>
+<?php if ($kinds->claim('script:related')): ?>
+    <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/product-collection-related.js')) ?>"></script>
+<?php endif; ?>
