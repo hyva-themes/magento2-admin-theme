@@ -10,6 +10,9 @@
 <layout xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/layout_generic.xsd">
     <referenceBlock name="hyva.admin.category.tree">
+        <arguments>
+            <argument name="facts" xsi:type="object">Hyva\AdminCompatibility\Model\Category\TreeFacts</argument>
+        </arguments>
         <block name="hyva.admin.category.tree.node" as="node" template="Hyva_AdminCompatibility::category/tree-node.phtml"/>
     </referenceBlock>
 </layout>

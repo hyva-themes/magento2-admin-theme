@@ -7,7 +7,7 @@
 (() => {
     const panel = document.querySelector('[data-category-move-url]');
     const tree = panel?.querySelector('[data-category-tree]');
-    const dialog = panel?.querySelector('[data-category-move-dialog]');
+    const dialog = document.querySelector('[data-category-move-dialog]');
     if (!tree || !dialog) return;
 
     const nodeSelector = '[data-category-node]';
@@ -24,7 +24,7 @@
     const id = node => node?.dataset.categoryNode;
     const name = node => node.dataset.categoryNodeName;
     const parent = node => node.parentElement.closest(nodeSelector);
-    const rowLink = node => node?.querySelector(':scope > a');
+    const rowLink = node => node?.querySelector(':scope > [data-category-row]');
     const parentId = node => id(parent(node)) ?? '1';
     const previousId = node => id(node.previousElementSibling) ?? '0';
     const nodes = () => [...tree.querySelectorAll(nodeSelector)];
@@ -79,7 +79,7 @@
     }
 
     function expandedBranches() {
-        return new Set(nodes().filter(node => node.querySelector(':scope > [data-category-branch][aria-expanded="true"]')).map(id));
+        return new Set(nodes().filter(node => node.querySelector(':scope > [data-category-row] > [data-category-branch][aria-expanded="true"]')).map(id));
     }
 
     function expandBranch(branch) {
@@ -93,7 +93,7 @@
 
     async function restoreBranches(list, expanded) {
         for (const node of list.children) {
-            const branch = node.querySelector(':scope > [data-category-branch]');
+            const branch = node.querySelector(':scope > [data-category-row] > [data-category-branch]');
             if (!branch) continue;
             if (expanded.has(id(node))) await expandBranch(branch);
             const children = node.querySelector(':scope > ul');
@@ -116,7 +116,8 @@
         tree.replaceChildren(...(allLoaded ? [updated] : updated.childNodes));
         await restoreBranches(tree.firstElementChild, expanded);
         const moved = nodes().find(node => id(node) === move.id);
-        moved?.querySelector(':scope > ' + handleSelector)?.focus({preventScroll: true});
+        document.dispatchEvent(new Event('hyva:ui-tree:refresh'));
+        moved?.querySelector(':scope > [data-category-row] [role="treeitem"]')?.focus({preventScroll: true});
     }
 
     async function moveCategory() {
@@ -167,7 +168,7 @@
         if (!next) return;
 
         link.setAttribute('data-category-drop-active', where);
-        const branch = where === 'inside' && next.querySelector(':scope > [data-category-branch][aria-expanded="false"]');
+        const branch = where === 'inside' && next.querySelector(':scope > [data-category-row] > [data-category-branch][aria-expanded="false"]');
         if (branch) {
             const activeDrag = drag;
             drag.expandTimer = setTimeout(() => {
@@ -250,9 +251,19 @@
         if (!handle || (event.detail && performance.now() < ignoreClickUntil)) return;
         open(handle.closest(nodeSelector));
     });
+    // "Move to…" in a row's menu.
+    tree.addEventListener('hyva:category-move-open', event => {
+        const node = event.target.closest(nodeSelector);
+        if (node) open(node);
+    });
     targetControl.addEventListener('change', syncDialog);
     position.addEventListener('change', syncDialog);
     confirm.addEventListener('click', moveCategory);
+    dialog.addEventListener('close', () => {
+        if (document.activeElement === document.body || !document.activeElement?.isConnected) {
+            source?.querySelector(':scope > [data-category-row] [role="treeitem"]')?.focus({preventScroll: true});
+        }
+    });
     for (const cancel of dialog.querySelectorAll('[data-category-move-cancel]')) {
         cancel.addEventListener('click', () => dialog.close());
     }

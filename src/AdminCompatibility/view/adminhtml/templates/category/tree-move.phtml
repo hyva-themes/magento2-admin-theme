@@ -14,12 +14,11 @@ use Magento\Framework\Escaper;
 /** @var ViewModelRegistry $viewModels */
 $icons = $viewModels->require(Icons::class);
 ?>
-<p class="px-2 text-sm text-muted empty:hidden" role="status" data-category-move-status></p>
 <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm"
         aria-labelledby="hyva-category-move-title" aria-describedby="hyva-category-move-name" data-category-move-dialog>
     <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
         <div class="min-w-0 flex-1">
-            <h2 id="hyva-category-move-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>"><?= $escaper->escapeHtml(__('Move Category')) ?></h2>
+            <h2 id="hyva-category-move-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>"><?= $escaper->escapeHtml(__('Move category')) ?></h2>
             <p id="hyva-category-move-name" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?> wrap-anywhere" data-category-move-name></p>
         </div>
         <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"

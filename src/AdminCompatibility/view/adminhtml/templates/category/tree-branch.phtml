@@ -6,6 +6,7 @@
  */
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Category\Tree;
+use Hyva\AdminCompatibility\Ui\Tree as TreeUi;
 use Magento\Framework\Escaper;
 
 /** @var Tree $block */
@@ -14,8 +15,12 @@ $all = $block->isFullTreeRequest();
 $nodes = $all ? $block->getNavigation() : $block->getNavigationBranch();
 $nodeBlock = $block->getChildBlock('node');
 ?>
-<ul <?php if ($all): ?>class="grid gap-0.5" data-category-tree-response
-    <?php else: ?>data-category-branch-response="<?= $escaper->escapeHtmlAttr($block->getCategoryId()) ?>"<?php endif; ?>>
+<?php if ($all): ?>
+<ul id="hyva-admin-category-navigation-tree" role="tree" aria-labelledby="hyva-admin-category-tree-label"
+    class="<?= $escaper->escapeHtmlAttr(TreeUi::TREE) ?> -ms-3" data-ui-tree data-category-tree-response>
+<?php else: ?>
+<ul data-category-branch-response="<?= $escaper->escapeHtmlAttr($block->getCategoryId()) ?>">
+<?php endif; ?>
     <?php foreach ($nodes as $node): ?>
         <?= $nodeBlock->setData('node', $node)->toHtml() ?>
     <?php endforeach; ?>
