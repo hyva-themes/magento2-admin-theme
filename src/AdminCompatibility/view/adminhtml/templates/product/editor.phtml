@@ -265,6 +265,15 @@ foreach ($formGroups as $index => $group) {
                     $field['options'][$optionIndex]['label'] = (string) $stockLabels[(string) $option['label']];
                 }
             }
+        } elseif ($scope === 'special_price') {
+            // Worked out as the price changes (design: "9% off"), product-form.js.
+            $field['computed'] = 'discount';
+        } elseif ($scope === 'cost') {
+            // Design: "Only your team sees it · margin 52%", the margin worked out from the price.
+            if (trim((string) ($field['notice'] ?? '')) === '') {
+                $field['notice'] = __('Only your team sees it');
+            }
+            $field['computed'] = 'margin';
         } elseif ($scope === 'meta_description' && empty($field['recommendedHint'])) {
             $field['recommendedHint'] = __('About 160 characters show');
         } elseif ($scope === 'short_description' && trim((string) ($field['notice'] ?? '')) === '') {

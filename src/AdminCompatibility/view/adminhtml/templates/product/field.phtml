@@ -31,6 +31,8 @@ $id = $field['id'];
 $name = $field['name'];
 $value = $field['value'];
 $notice = $field['notice'];
+// A hint worked out from other fields as they change ("9% off", "margin 52%"): product-form.js fills it in.
+$computed = in_array($field['computed'] ?? '', ['discount', 'margin'], true) ? (string) $field['computed'] : '';
 // Text with a recommended length (I-02, I-05): a counter on the hint line, "43 of 60". Search engines cut longer
 // meta text, so it is advice and never blocks saving. A field may bring its own (recommendedLength, recommendedHint).
 $recommended = [
@@ -67,7 +69,7 @@ if (!in_array($type, ['select', 'multiselect', 'checkbox', 'textarea', 'wysiwyg'
 $describedBy = array_keys(array_filter([
     $id . '-before' => $addons['before'] !== '',
     $id . '-after' => $addons['after'] !== '',
-    $id . '-help' => $notice !== '' || $countTo > 0,
+    $id . '-help' => $notice !== '' || $countTo > 0 || $computed !== '',
 ]));
 $attrs .= $describedBy ? ' aria-describedby="' . $escaper->escapeHtmlAttr(implode(' ', $describedBy)) . '"' : '';
 if ($countTo > 0) {
@@ -514,6 +516,11 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
             <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.count')) ?>" data-ui-count-for="<?= $escaper->escapeHtmlAttr($id) ?>"<?= $length > $countTo ? ' data-over' : '' ?>><?= $escaper->escapeHtml(__('%1 of %2', $length, $countTo)) ?></span>
             <span class="sr-only" role="status" data-ui-count-status="<?= $escaper->escapeHtmlAttr($id) ?>"></span>
         </p>
+    <?php elseif ($computed !== ''): ?>
+        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-help') ?>"
+           data-product-computed-help<?= $notice === '' ? ' hidden' : '' ?>><span data-product-computed-notice><?= $escaper->escapeHtml($notice) ?></span><span
+                data-product-computed="<?= $escaper->escapeHtmlAttr($computed) ?>"
+                data-text="<?= $escaper->escapeHtmlAttr($computed === 'discount' ? __('%1% off') : __('margin %1%')) ?>"></span></p>
     <?php elseif ($notice !== ''): ?>
         <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-help') ?>">
             <?= $escaper->escapeHtml($notice) ?>

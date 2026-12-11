@@ -97,6 +97,50 @@
         hasWeight.addEventListener('change', syncWeight);
         syncWeight();
     }
+    // Hints worked out from the prices as they are typed (field.phtml data-product-computed): "9% off" under the
+    // special price, "margin 52%" under the cost. Nothing is posted from them.
+    const computedHints = [...form.querySelectorAll('[data-product-computed]')];
+    if (computedHints.length) {
+        const amount = name => {
+            const control = form.elements.namedItem(name);
+            let text = String(control?.value ?? '').replace(/[^\d.,-]/g, '');
+            // 1.234,56 and 1,234.56: with both, the last separator is the decimal one; alone, a point is and so is a
+            // single comma (499,00).
+            const both = text.includes('.') && text.includes(',');
+            const decimal = both ? Math.max(text.lastIndexOf('.'), text.lastIndexOf(','))
+                : text.includes('.') ? text.lastIndexOf('.')
+                    : text.split(',').length === 2 ? text.indexOf(',') : -1;
+            text = decimal === -1 ? text.replace(/[.,]/g, '')
+                : text.slice(0, decimal).replace(/[.,]/g, '') + '.' + text.slice(decimal + 1);
+            const number = text === '' ? NaN : Number(text);
+            return Number.isFinite(number) ? number : NaN;
+        };
+        const percent = value => new Intl.NumberFormat(document.documentElement.lang || undefined, { maximumFractionDigits: 0 })
+            .format(value);
+        const syncHints = () => {
+            const price = amount('product[price]');
+            for (const hint of computedHints) {
+                const other = amount(hint.dataset.productComputed === 'discount' ? 'product[special_price]' : 'product[cost]');
+                let value = NaN;
+                if (price > 0 && other >= 0) {
+                    value = hint.dataset.productComputed === 'discount'
+                        ? (other < price ? (1 - other / price) * 100 : NaN)
+                        : (price - other) / price * 100;
+                }
+                const help = hint.closest('[data-product-computed-help]');
+                const notice = help?.querySelector('[data-product-computed-notice]')?.textContent.trim() ?? '';
+                const shown = Number.isFinite(value)
+                    && (hint.dataset.productComputed === 'margin' || Math.round(value) > 0);
+                const text = shown ? hint.dataset.text.replace('%1', percent(Math.round(value))) : '';
+                hint.textContent = text && notice ? ` · ${text}` : text;
+                if (help) help.hidden = !text && !notice;
+            }
+        };
+        form.addEventListener('input', event => {
+            if (['product[price]', 'product[special_price]', 'product[cost]'].includes(event.target?.name)) syncHints();
+        });
+        syncHints();
+    }
     const dependencies = [...form.querySelectorAll('[data-product-disabled-by]')].map(control => ({
         control,
         trigger: document.getElementById(control.dataset.productDisabledBy),
