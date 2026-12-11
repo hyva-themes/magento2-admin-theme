@@ -26,7 +26,9 @@
     const rowOf = item => item.closest(ROW) ?? item.parentElement;
     const toggleOf = item => rowOf(item)?.querySelector(TOGGLE);
     // Shown when no closed group holds it (the tree itself may be in a closed drawer).
-    const visible = element => !element.parentElement.closest('[role="group"][hidden], [role="tree"] [hidden]');
+    // A row a branch reload has just replaced is no longer in the page: it is not visible.
+    const visible = element => element.isConnected
+        && !element.parentElement?.closest('[role="group"][hidden], [role="tree"] [hidden]');
 
     function setup(tree) {
         if (tree.dataset.uiTreeReady) return;
