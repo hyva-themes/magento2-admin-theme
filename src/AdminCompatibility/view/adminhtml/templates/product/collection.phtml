@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\ViewModel\ProductCollectionKinds;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\ControlClasses;
@@ -14,11 +15,21 @@ use Magento\Framework\View\Element\Template;
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+
+/*
+ * Every translated product collection (custom options, related products, grouped and bundle products, downloadable
+ * files, tier prices, module link lists) renders through this template and product-collections.js. Its kind picks a
+ * partial (product/collection/<kind>.phtml) that restyles it and may load a script that draws it differently; see
+ * docs/form-extensions.md "Add or restyle a product collection kind". Keep this template's name: drafts and rejected
+ * saves restore collections by it.
+ */
 $icons = $viewModels->require(Icons::class);
+$kinds = $viewModels->require(ProductCollectionKinds::class);
 $section = $block->getData('section');
 $data = $section['data'];
 $payload = $data['preserved'];
 unset($data['preserved']);
+$kind = $kinds->kind($data);
 $labels = [
     'placeholder' => __('Choose an option'),
     'openFailed' => __('The product listing could not be loaded. Try again.'),
@@ -148,6 +159,7 @@ $iconNames = [
 ?>
 <div class="grid min-w-0 gap-4 col-span-full" data-product-collection
      data-collection-id="<?= $escaper->escapeHtmlAttr($section['id']) ?>"
+     data-collection-kind="<?= $escaper->escapeHtmlAttr($kind) ?>"
      data-collection-spec="<?= $escaper->escapeHtmlAttr($encode($data)) ?>"
      data-collection-labels="<?= $escaper->escapeHtmlAttr($encode($labels)) ?>"
      data-collection-classes="<?= $escaper->escapeHtmlAttr($encode($classes)) ?>">
@@ -161,6 +173,10 @@ $iconNames = [
             <?= $icons->renderHtml($icon, '', ['width' => 16, 'height' => 16]) ?>
         </template>
     <?php endforeach; ?>
+    <?= $block->getLayout()->createBlock(Template::class)
+        ->setTemplate($kinds->template($kind))
+        ->setData(['section' => $section, 'kind' => $kind])
+        ->toHtml() ?>
     <div data-collection-controls class="grid min-w-0 gap-5"></div>
     <p data-collection-error class="text-sm font-medium text-danger" tabindex="-1" role="alert" hidden></p>
     <?php if (array_filter(array_column($data['collections'], 'picker'))): ?>

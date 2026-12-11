@@ -565,3 +565,76 @@ Magento’s `escapeHtmlAttr()` writes every space and punctuation mark of a valu
 ```
 
 Templates of other modules and every page rendered by Magento’s own admin theme keep Magento’s escaper. `$block->escapeHtmlAttr()` is not affected.
+
+## Add or restyle a product collection kind
+
+Custom options, related products / up-sells / cross-sells, grouped products, bundle items, downloadable files, tier
+prices and module link lists (Linked Products) all render through one pipeline: a section translator returns
+`CollectionTranslator::section()` (template `Hyva_AdminCompatibility::product/collection.phtml`, never rename it:
+drafts and rejected-save recovery key on it), and `product-collections.js` draws the rows from the JSON spec and keeps
+the posted hidden inputs (`[data-collection-payload]`) in step. The section's **kind** picks its presentation:
+
+| Kind | Collections | Partial (`templates/product/collection/`) | Script |
+| --- | --- | --- | --- |
+| `grouped` | `links[associated]` | `grouped.phtml` | — (generic) |
+| `related` | every `links[…]` list with no settings per row (related, up-sell, cross-sell, Linked Products, a module's link mode) | `related.phtml` | — (generic) |
+| `bundle` | `bundle_options[bundle_options]` | `bundle.phtml` | — (generic) |
+| `downloadable` | a section with `data.downloadable` | `downloadable.phtml` | `product-collection-downloadable.js` (the "downloadable product" switch) |
+| `options` | `product[options]` | `options.phtml` | — (generic) |
+| `list` | anything else (tier prices, listing pickers, unknown) | `list.phtml` | — (generic) |
+
+`Hyva\AdminCompatibility\ViewModel\ProductCollectionKinds` resolves the kind (`kind($data)`; a translator may set
+`data.kind` itself) and its template. Add a kind, or restyle one from a child theme or module, with its `templates`
+argument in `di.xml` (kind => template).
+
+**The partial** is rendered inside the collection's root (`[data-product-collection][data-collection-kind]`) with the
+block data `section` and `kind`. It may print:
+
+- `<template data-collection-kind-config data-classes="{…}" data-labels="{…}"></template>`: JSON merged over the
+  shared class strings and labels in `collection.phtml`. Restyling the generic rendering needs nothing more.
+- `<template data-collection-icon="name">` icons the script clones with `api.icon('name')`.
+- its script, once per page: `<?php if ($kinds->claim('script:<kind>')): ?><script defer src="…"></script><?php endif; ?>`
+  (see `downloadable.phtml`). `product-collections.js` starts on `DOMContentLoaded`, so a deferred script printed
+  in the page is registered in time; no layout change is needed.
+
+**The script** registers the kind:
+
+```js
+(window.hyvaAdminProductCollectionKinds ??= {}).bundle = {
+    // Optional, once per section, before the lists: build around them. Every key is optional.
+    setup(api) {
+        return {
+            container,            // where the section's fields and lists go (default api.target)
+            payload(append) {},   // append(name, value): extra posted inputs, after the markers
+            posts: () => true,    // false: the section's fields and rows are not posted
+            ready() {},           // after the lists are drawn, before the first sync
+        };
+    },
+    // Optional, for every list, top level and nested (a bundle option's selections): return an element to draw it
+    // yourself, or undefined for the generic list (api.genericList(collection, rows, readonly, parent)).
+    list(api, collection, rows, { readonly, parent }) {},
+};
+```
+
+The `api` holds what the generic rendering uses: `root`, `form`, `config` (the spec), `classes`, `labels`, `target`;
+`make(tag, className, text)`, `button(text, className, onClick)`, `icon(name)`, `read`/`write(object, 'a.b', value)`,
+`string(value)`, `array(value)`; `control(field, value, update, missing, inline)` (one field's input, returns
+`{ wrapper, input }`), `thumbnail(url)`, `sourceReadout(items, label)`; `changed()` (after you change `rows`: syncs
+the payload and tells the page), `sync()` (payload only), `announce(message)` (the section's alert);
+`orderRows(collection, rows)` (renumbers `orderKey` from `orderStart`), `deleteRow(collection, row, rows, index)`;
+`openPicker(collection, rows, afterAdd, opener)` (the collection's product picker); `reorderer({ cards, rows,
+collection, status, help })` (drag and keyboard reordering of rows that are the direct children of `cards`, each
+`[data-collection-product]` in the order of `rows`; returns `handle(card, row, name)` for a row's grab handle and
+`reset()` before you redraw); `list(...)`/`genericList(...)`; `pickers(element, 'mounted' | 'unmounting')` (tell
+picker.js about selects you add or remove); `nextId(name)`.
+
+Rules for a kind:
+
+- Change `rows` (the collection's own array, `collection.rows`) and call `changed()`; never write hidden inputs
+  yourself. What is posted for a row is decided by `rowData()` (`postFields`, or for link rows `id`, the order key and
+  the row's `fields`), so extra keys on a row (a URL, a stock flag) are never posted.
+- Keep input names, values and `inputCount` as the translator made them; compare a save's POST before and after
+  (intercept it, do not save sample products).
+- Print cards, not a section heading: the page shell prints the section frame and title
+  (`Hyva\AdminCompatibility\Ui\SectionFrame`, see [UI components](ui-components.md)).
+- Unknown collections keep the generic rendering; a kind script that is missing must leave the section working.

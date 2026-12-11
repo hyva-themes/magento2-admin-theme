@@ -64,13 +64,35 @@
         output.append(input);
     };
 
+    /*
+     * Kinds. product/collection.phtml names the collection's kind (data-collection-kind); its partial
+     * (product/collection/<kind>.phtml) may restyle it with a <template data-collection-kind-config> (data-classes,
+     * data-labels: JSON merged over the shared ones) and load a script that registers the kind before the page is
+     * ready:
+     *
+     *   (window.hyvaAdminProductCollectionKinds ??= {}).grouped = {
+     *       // Optional, once per section: build around the lists (the downloadable switch). Return
+     *       // { container, payload(append), posts(), ready() }, all optional.
+     *       setup(api) {},
+     *       // Optional, for every list (top level and nested): return an element to draw it yourself, or nothing
+     *       // for the generic list. api.genericList() draws the generic one.
+     *       list(api, collection, rows, { readonly, parent }) {},
+     *   };
+     *
+     * See docs/form-extensions.md "Add or restyle a product collection kind" for the api.
+     */
+    const kinds = window.hyvaAdminProductCollectionKinds ??= {};
+
     function init(root) {
         const form = root.closest('form');
-        if (!form) return;
+        if (!form || root.dataset.collectionReady !== undefined) return;
+        root.dataset.collectionReady = '';
 
+        const kindConfig = root.querySelector(':scope > template[data-collection-kind-config]');
+        const kind = kinds[root.dataset.collectionKind] ?? {};
         const config = JSON.parse(root.dataset.collectionSpec);
-        const classes = JSON.parse(root.dataset.collectionClasses);
-        const labels = JSON.parse(root.dataset.collectionLabels);
+        const classes = { ...JSON.parse(root.dataset.collectionClasses), ...JSON.parse(kindConfig?.dataset.classes || '{}') };
+        const labels = { ...JSON.parse(root.dataset.collectionLabels), ...JSON.parse(kindConfig?.dataset.labels || '{}') };
         const icons = new Map([...root.querySelectorAll('template[data-collection-icon]')]
             .map(template => [template.dataset.collectionIcon, template.content.firstElementChild]));
         const icon = name => icons.get(name)?.cloneNode(true) ?? make('span');
@@ -79,18 +101,11 @@
         const error = root.querySelector('[data-collection-error]');
         let sequence = 0;
         let uploads = 0;
-        let downloadFlag = config.downloadable?.control;
-        let downloadPanel;
-        let downloadMessage;
-        let renderWeight;
-        const weightField = form.elements.namedItem('product[product_has_weight]');
+        // What the kind's setup() returns: where the lists go, and its own part of the payload.
+        let extension = {};
         const enableChecks = new Set();
         const checkbox = name => form.querySelector('input[type="checkbox"][name="' + CSS.escape(name) + '"]');
         const locked = collection => collection.disabledWhenChecked && checkbox(collection.disabledWhenChecked)?.checked;
-
-        function hasWeight() {
-            return weightField ? weightField.value === '1' : config.downloadable?.hasWeight;
-        }
 
         function sourceReadout(items, label) {
             if (!label || !Array.isArray(items)) return null;
@@ -178,10 +193,8 @@
             for (const [name, value] of Object.entries(config.markers)) {
                 appendPayload(hidden, name, value);
             }
-            if (downloadFlag && (!hasWeight() || downloadFlag.value === '1')) {
-                appendPayload(hidden, downloadFlag.name, downloadFlag.value);
-            }
-            if (!downloadFlag || downloadFlag.value === '1') {
+            extension.payload?.((name, value) => appendPayload(hidden, name, value));
+            if (!extension.posts || extension.posts()) {
                 for (const field of config.fields) {
                     if (!field.disabled && field.value !== undefined) appendPayload(hidden, field.name, field.value);
                 }
@@ -412,51 +425,15 @@
             return preview;
         }
 
-        function list(collection, rows, parentReadonly = false, parent = null) {
-            const readonly = parentReadonly || collection.readonly;
-            const reorder = collection.linkRows && !readonly && collection.orderKey && collection.reorder !== false;
+        /*
+         * Reordering for a list of product rows: drag a row's grab handle, or from the keyboard press Space (or Enter)
+         * on it to pick the row up, move it with the arrow keys, Home and End, and press Space again to drop it or
+         * Escape to put it back. Every child of `cards` is one row ([data-collection-product]), in the order of `rows`.
+         * `status` announces each move (role=status); `help` describes the keys. Returns handle(card, row, name), which
+         * makes a row's grab handle, and reset(), for before the rows are drawn again.
+         */
+        function reorderer({ cards, rows, collection, status: listStatus, help: reorderHelp }) {
             const identityKey = collection.identityKey ?? 'id';
-            const attributes = collection.linkAttributes && form.elements.namedItem(collection.linkAttributes);
-            const reachability = collection.reachability;
-            const linkedInputs = reachability && new Map(Object.entries(reachability.inputs));
-            let checkingLinks;
-            const isParent = condition => condition?.values.includes(string(read(parent, condition.path)));
-            const single = collection.fields.find(field => field.singleUnless && !isParent(field.singleUnless));
-            const defaultControls = new Map();
-            const missingFiles = new WeakMap(Object.entries(collection.missingFiles ?? {}).map(([index, entries]) =>
-                [rows[index], entries]));
-            const section = make('div', classes.section);
-            if (collection.label) section.append(make('h3', classes.heading, collection.label));
-            if (collection.description) section.append(make('p', classes.help, collection.description));
-            // A row editor needs its columns and a grid for their number; otherwise its rows fall back to cards.
-            const columns = !collection.linkRows && collection.layout === 'table' && Array.isArray(collection.columns)
-                && classes['tableColumns' + collection.columns.length] ? collection.columns : null;
-            const cards = make(collection.linkRows ? 'ol' : 'div', collection.linkRows ? classes.productRows
-                : columns ? classes.table + ' ' + classes['tableColumns' + columns.length] : classes.list);
-            if (collection.linkRows && collection.label) cards.setAttribute('aria-label', collection.label);
-            if (columns) {
-                const frame = make('div', classes.tableFrame);
-                frame.append(cards);
-                section.append(frame);
-            } else {
-                section.append(cards);
-            }
-            const empty = collection.empty && make('p', columns ? classes.tableEmpty : classes.help, collection.empty);
-            if (empty) section.append(empty);
-            const linkStatus = reachability && make('p', classes.help);
-            if (linkStatus) {
-                linkStatus.setAttribute('role', 'status');
-                section.prepend(linkStatus);
-            }
-            const listStatus = make('p', 'sr-only');
-            listStatus.setAttribute('role', 'status');
-            if (collection.linkRows && !readonly) section.append(listStatus);
-            const reorderHelp = reorder && make('p', 'sr-only', labels.reorderHelp);
-            if (reorderHelp) {
-                reorderHelp.id = 'product-collection-' + root.dataset.collectionId + '-help-' + (++sequence);
-                section.append(reorderHelp);
-            }
-            const actions = make('div', classes.actions);
             const scroller = root.closest('main');
             const toolbar = root.closest('[data-product-editor]')?.querySelector('[data-product-toolbar]');
             const gridReorder = window.hyvaAdminProductGridReorder;
@@ -467,37 +444,6 @@
             let scrollFrame = 0;
             // A row picked up from the keyboard: where it started, so Escape can put it back.
             let lifted = null;
-            const add = () => {
-                const entry = { ...collection.defaults };
-                for (const field of collection.fields) {
-                    if (field.type === 'collection') write(entry, field.path, []);
-                    else if (field.default !== null) write(entry, field.path, field.default);
-                }
-                rows.push(entry);
-                orderRows(collection, rows);
-                render();
-                changed();
-                cards.lastElementChild?.querySelector('input:not([type="hidden"]), select')?.focus();
-            };
-            if (!readonly && !collection.linkRows) {
-                const addButton = button(collection.add, classes.button, add);
-                if (columns) {
-                    const plus = icon('plus');
-                    plus.setAttribute('class', classes.addIcon);
-                    addButton.prepend(plus);
-                }
-                actions.append(addButton);
-            }
-            if (!readonly && collection.picker) {
-                const choose = button(collection.picker.label, classes.button, () => {
-                    openPicker(collection, rows, () => {
-                        render();
-                        changed();
-                    }, choose);
-                });
-                actions.append(choose);
-            }
-            if (actions.childNodes.length) section.append(actions);
 
             // The drop line sits on the side of the target where the dragged row will land.
             function markDropTarget(target) {
@@ -657,8 +603,6 @@
                 });
             }
 
-            if (reorder) enableDrag();
-
             // The grab handle: drag it, or from the keyboard press Space (or Enter) to pick the row up, move it with
             // the arrow keys, Home and End, and press Space again to drop it or Escape to put it back. The arrow keys
             // also move a row that is not picked up.
@@ -696,6 +640,102 @@
                 }));
                 return grip;
             }
+
+            enableDrag();
+            return {
+                handle,
+                reset() {
+                    resetDrag();
+                    lifted = null;
+                },
+            };
+        }
+
+        // A list of the collection's rows: the kind's own when it draws one, otherwise the generic list.
+        function list(collection, rows, parentReadonly = false, parent = null) {
+            const readonly = Boolean(parentReadonly || collection.readonly);
+            return kind.list?.(api, collection, rows, { readonly, parentReadonly, parent })
+                ?? genericList(collection, rows, parentReadonly, parent);
+        }
+
+        function genericList(collection, rows, parentReadonly = false, parent = null) {
+            const readonly = parentReadonly || collection.readonly;
+            const reorder = collection.linkRows && !readonly && collection.orderKey && collection.reorder !== false;
+            const identityKey = collection.identityKey ?? 'id';
+            const attributes = collection.linkAttributes && form.elements.namedItem(collection.linkAttributes);
+            const reachability = collection.reachability;
+            const linkedInputs = reachability && new Map(Object.entries(reachability.inputs));
+            let checkingLinks;
+            const isParent = condition => condition?.values.includes(string(read(parent, condition.path)));
+            const single = collection.fields.find(field => field.singleUnless && !isParent(field.singleUnless));
+            const defaultControls = new Map();
+            const missingFiles = new WeakMap(Object.entries(collection.missingFiles ?? {}).map(([index, entries]) =>
+                [rows[index], entries]));
+            const section = make('div', classes.section);
+            if (collection.label) section.append(make('h3', classes.heading, collection.label));
+            if (collection.description) section.append(make('p', classes.help, collection.description));
+            // A row editor needs its columns and a grid for their number; otherwise its rows fall back to cards.
+            const columns = !collection.linkRows && collection.layout === 'table' && Array.isArray(collection.columns)
+                && classes['tableColumns' + collection.columns.length] ? collection.columns : null;
+            const cards = make(collection.linkRows ? 'ol' : 'div', collection.linkRows ? classes.productRows
+                : columns ? classes.table + ' ' + classes['tableColumns' + columns.length] : classes.list);
+            if (collection.linkRows && collection.label) cards.setAttribute('aria-label', collection.label);
+            if (columns) {
+                const frame = make('div', classes.tableFrame);
+                frame.append(cards);
+                section.append(frame);
+            } else {
+                section.append(cards);
+            }
+            const empty = collection.empty && make('p', columns ? classes.tableEmpty : classes.help, collection.empty);
+            if (empty) section.append(empty);
+            const linkStatus = reachability && make('p', classes.help);
+            if (linkStatus) {
+                linkStatus.setAttribute('role', 'status');
+                section.prepend(linkStatus);
+            }
+            const listStatus = make('p', 'sr-only');
+            listStatus.setAttribute('role', 'status');
+            if (collection.linkRows && !readonly) section.append(listStatus);
+            const reorderHelp = reorder && make('p', 'sr-only', labels.reorderHelp);
+            if (reorderHelp) {
+                reorderHelp.id = 'product-collection-' + root.dataset.collectionId + '-help-' + (++sequence);
+                section.append(reorderHelp);
+            }
+            const actions = make('div', classes.actions);
+            const sorter = reorder && reorderer({ cards, rows, collection, status: listStatus, help: reorderHelp });
+            const add = () => {
+                const entry = { ...collection.defaults };
+                for (const field of collection.fields) {
+                    if (field.type === 'collection') write(entry, field.path, []);
+                    else if (field.default !== null) write(entry, field.path, field.default);
+                }
+                rows.push(entry);
+                orderRows(collection, rows);
+                render();
+                changed();
+                cards.lastElementChild?.querySelector('input:not([type="hidden"]), select')?.focus();
+            };
+            if (!readonly && !collection.linkRows) {
+                const addButton = button(collection.add, classes.button, add);
+                if (columns) {
+                    const plus = icon('plus');
+                    plus.setAttribute('class', classes.addIcon);
+                    addButton.prepend(plus);
+                }
+                actions.append(addButton);
+            }
+            if (!readonly && collection.picker) {
+                const choose = button(collection.picker.label, classes.button, () => {
+                    openPicker(collection, rows, () => {
+                        render();
+                        changed();
+                    }, choose);
+                });
+                actions.append(choose);
+            }
+            if (actions.childNodes.length) section.append(actions);
+
 
             function metaItem(meta, label, value, visibleLabel = false) {
                 if (meta.childElementCount) {
@@ -785,7 +825,7 @@
                     }
                     settings.append(wrapper);
                 }
-                if (reorder && rows.length > 1 && !readonly) card.append(handle(card, row, name));
+                if (reorder && rows.length > 1 && !readonly) card.append(sorter.handle(card, row, name));
                 const main = make('div', classes.rowMain);
                 main.append(identity);
                 if (settings.childElementCount) main.append(settings);
@@ -818,8 +858,7 @@
             }
 
             function render() {
-                resetDrag();
-                lifted = null;
+                sorter?.reset();
                 pickers(cards, 'unmounting');
                 cards.replaceChildren();
                 draw();
@@ -1174,39 +1213,17 @@
             afterSelect();
         }
 
-        if (downloadFlag) {
-            downloadPanel = make('div', classes.list);
-            downloadMessage = make('p', classes.help, config.downloadable.weightMessage);
-            const switcher = control(downloadFlag, downloadFlag.value, value => {
-                downloadFlag.value = value;
-                renderWeight();
-                sync();
-            });
-            renderWeight = () => {
-                if (hasWeight()) downloadFlag.value = '0';
-                switcher.input.checked = downloadFlag.value === '1';
-                switcher.input.disabled = Boolean(hasWeight()) || downloadFlag.disabled;
-                downloadPanel.hidden = downloadFlag.value !== '1';
-                downloadPanel.querySelectorAll('input,select,textarea').forEach(input => {
-                    if (downloadPanel.hidden) {
-                        if (input.dataset.collectionDisabled === undefined) {
-                            input.dataset.collectionDisabled = input.disabled ? '1' : '0';
-                        }
-                        input.disabled = true;
-                    } else if (input.dataset.collectionDisabled !== undefined) {
-                        input.disabled = input.dataset.collectionDisabled === '1';
-                        delete input.dataset.collectionDisabled;
-                    }
-                });
-                downloadMessage.hidden = !hasWeight();
-            };
-            if (weightField) {
-                weightField.addEventListener('change', () => { renderWeight(); sync(); });
-            }
-            target.append(switcher.wrapper, downloadMessage, downloadPanel);
-        }
+        // What a kind's script may use. See docs/form-extensions.md "Add or restyle a product collection kind".
+        const api = {
+            root, form, config, classes, labels, target,
+            make, button, read, write, string, icon, array,
+            control, thumbnail, sourceReadout, pickers, announce, changed, sync, refreshDependencies,
+            orderRows, deleteRow, openPicker, reorderer, genericList, list,
+            nextId: name => 'product-collection-' + root.dataset.collectionId + '-' + name + '-' + (++sequence),
+        };
+        extension = kind.setup?.(api) ?? {};
 
-        const controls = downloadPanel || target;
+        const controls = extension.container ?? target;
         for (const field of config.fields) {
             const input = control(field, field.value, value => {
                 field.value = value;
@@ -1234,7 +1251,7 @@
             enableChecks.add(refresh);
             controls.append(notice, fieldset);
         }
-        renderWeight?.();
+        extension.ready?.();
         sync();
         pickers(target, 'mounted');
         form.addEventListener('change', event => {
@@ -1270,5 +1287,12 @@
         }, true);
     }
 
-    document.querySelectorAll('[data-product-collection]').forEach(init);
+    // Start once every deferred script has run, so the kinds' scripts (printed by their partials) are registered.
+    const start = () => document.querySelectorAll('[data-product-collection]').forEach(init);
+    if (document.readyState === 'complete') {
+        start();
+    } else {
+        document.addEventListener('DOMContentLoaded', start, { once: true });
+        window.addEventListener('load', start, { once: true });
+    }
 })();

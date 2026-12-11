@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Product;
 
+use Hyva\AdminCompatibility\Model\Product\Translator\DownloadableLinksFactory;
 use Magento\Catalog\Model\Product;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Ui\Component\Form\Fieldset;
@@ -16,7 +17,7 @@ use Magento\Ui\Component\Form\Fieldset;
 class CollectionTranslator implements SectionTranslatorInterface
 {
     public function __construct(
-        private readonly DownloadableFileStage $downloadableFiles,
+        private readonly DownloadableLinksFactory $downloadableLinks,
         private readonly array $linkModes = []
     ) {
     }
@@ -29,7 +30,8 @@ class CollectionTranslator implements SectionTranslatorInterface
         return match ($section->getName()) {
             'custom_options' => $this->customOptions($section, $source['product'], $product),
             'related', 'grouped' => $this->links($section, $source, $product),
-            'downloadable' => $this->downloadable($section, $source, $product),
+            'downloadable' => $this->downloadableLinks->create(['collections' => $this])
+                ->translate($section, $source, $product),
             default => isset($this->linkModes[$section->getName()]) ? $this->links($section, $source, $product) : null,
         };
     }
@@ -167,76 +169,6 @@ class CollectionTranslator implements SectionTranslatorInterface
         return $collections ? $this->section($collections, [], $markers, $replaces) + ['fieldsets' => $fieldsets] : null;
     }
 
-    private function downloadable(UiComponentInterface $section, array $source, Product $product): ?array
-    {
-        $collections = $fields = [];
-        $switch = $section->getChildComponents()['is_downloadable'] ?? null;
-        if ($switch === null || ($control = $this->control($switch)) === null) {
-            return null;
-        }
-        foreach ($section->getChildComponents() as $group) {
-            $component = $this->findComponent($group, 'dynamicRows');
-            if ($component === null) {
-                continue;
-            }
-            $key = $component->getName();
-            if (!in_array($key, ['link', 'sample'], true)) {
-                continue;
-            }
-
-            $collection = $this->collection($component, (array) ($source['downloadable'][$key] ?? []), "downloadable[$key]");
-            $collection['label'] = (string) ($this->config($group)['label'] ?? '');
-            if ($key === 'sample') {
-                $collection['add'] = (string) __('Add Sample');
-            }
-            foreach ($group->getChildComponents() as $node) {
-                $field = $this->control($node);
-                if ($field !== null && str_starts_with($field['path'], 'product.')) {
-                    $attribute = substr($field['path'], 8);
-                    $field['name'] = "product[$attribute]";
-                    $field['value'] = $source['product'][$attribute] ?? $field['default'];
-                    $fields[] = $field;
-                }
-            }
-            foreach ($collection['fields'] as &$field) {
-                $path = $field['path'];
-                if (in_array($path, ['file', 'link_url', 'sample_url', 'sample.file', 'sample.url'], true)) {
-                    $field['showWhen'] = [
-                        'path' => str_starts_with($path, 'sample.') ? 'sample.type' : 'type',
-                        'values' => [$field['type'] === 'fileUploader' ? 'file' : 'url'],
-                    ];
-                } elseif ($path === 'number_of_downloads') {
-                    $field['showWhen'] = ['path' => 'is_unlimited', 'values' => ['0']];
-                } elseif ($path === 'price' && $key === 'link') {
-                    $field['enableWhen'] = ['name' => 'product[links_purchased_separately]', 'value' => '1'];
-                }
-            }
-            unset($field);
-            $collections[] = $collection;
-        }
-        if (!$collections) {
-            return null;
-        }
-
-        $control['name'] = $control['path'];
-        $control['value'] = $source['is_downloadable'] ?? '0';
-        $message = $section->getChildComponents()['downloadable_message'] ?? null;
-        $spec = $this->section($collections, $fields, [], []);
-        $spec['data']['downloadable'] = [
-            'control' => $control,
-            'fileDraft' => $this->downloadableFiles->prepare($product),
-            'hasWeight' => (string) ($source['product']['product_has_weight'] ?? (int) ($product->getWeight() > 0)) === '1',
-            'weightMessage' => $message === null ? '' : (string) ($this->config($message)['content'] ?? ''),
-        ];
-        if ((string) $control['value'] === '1') {
-            $spec['data']['preserved'][$control['name']] = '1';
-        } else {
-            $spec['data']['preserved'] = $spec['data']['downloadable']['hasWeight'] ? [] : [$control['name'] => '0'];
-        }
-        $spec['inputCount'] = count($spec['data']['preserved']);
-        return $spec;
-    }
-
     public function collection(UiComponentInterface $component, array $rows, string $name, array $nested = []): array
     {
         $config = $this->config($component);
@@ -366,7 +298,8 @@ class CollectionTranslator implements SectionTranslatorInterface
         return null;
     }
 
-    private function findComponent(UiComponentInterface $node, string $type): ?UiComponentInterface
+    /** The node itself or its first descendant of this component type. */
+    public function findComponent(UiComponentInterface $node, string $type): ?UiComponentInterface
     {
         if (($this->config($node)['componentType'] ?? '') === $type) {
             return $node;

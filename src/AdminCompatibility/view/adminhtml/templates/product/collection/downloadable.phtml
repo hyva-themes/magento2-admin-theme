@@ -1,0 +1,26 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\ViewModel\ProductCollectionKinds;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/*
+ * Downloadable files (links and samples): Magento's "downloadable product" switch above the generic lists, added by
+ * product-collection-downloadable.js. See list.phtml for what a kind's partial may print.
+ */
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$kinds = $viewModels->require(ProductCollectionKinds::class);
+$script = $block->getViewFileUrl('Hyva_AdminCompatibility::js/product-collection-downloadable.js');
+?>
+<?php if ($kinds->claim('script:downloadable')): ?>
+    <script defer src="<?= $escaper->escapeUrl($script) ?>"></script>
+<?php endif; ?>

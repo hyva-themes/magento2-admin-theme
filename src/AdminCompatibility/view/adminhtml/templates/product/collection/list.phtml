@@ -1,0 +1,19 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+/*
+ * The generic product collection kind: tier prices, Linked-style module lists that are not product link lists, listing
+ * pickers on discovered forms, and anything a kind does not claim. product-collections.js draws it as it is.
+ *
+ * A kind's partial is rendered inside the collection's root (product/collection.phtml) with the block data
+ * 'section' (the translated section) and 'kind'. It may print:
+ * - <template data-collection-kind-config data-classes="{…}" data-labels="{…}"></template>: JSON merged over
+ *   the shared class strings and labels of product/collection.phtml, to restyle the generic rendering;
+ * - <template data-collection-icon="name">: an icon the kind's script clones (icon('name'));
+ * - its script, once per page (ProductCollectionKinds::claim()), which registers the kind; see
+ *   docs/form-extensions.md "Add or restyle a product collection kind".
+ */
