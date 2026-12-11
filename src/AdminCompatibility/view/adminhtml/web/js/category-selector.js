@@ -223,7 +223,6 @@
         }
 
         function toggle(node, force) {
-            if (options.isDisabled?.(node)) return;
             const on = force ?? !selected.has(node.id);
             if (!multiple) selected.clear();
             if (on) selected.set(node.id, node);
@@ -286,12 +285,6 @@
                 const badge = item.querySelector('[data-cs-inactive]');
                 badge.textContent = text.inactive;
                 badge.hidden = false;
-            }
-            // options.isDisabled(node): a row that can't be chosen (Move to…: the category itself, inside it, its parent).
-            if (options.isDisabled?.(node)) {
-                item.setAttribute('aria-disabled', 'true');
-                row.classList.add('cursor-not-allowed', 'opacity-55');
-                check.disabled = true;
             }
             const branch = !flat && node.children > 0;
             toggleArrow.dataset.leaf = String(!branch);
@@ -878,8 +871,6 @@
         open,
         attach,
         lookup,
-        // The subcategories of a category, in their order: resolves with [{id, name, path, parents, active, children}].
-        children: (parent, store = 0) => request({ mode: 'children', parent, store }).then(data => data.items),
         mount,
         close: () => active?.close(),
         get isOpen() { return active !== null; },
