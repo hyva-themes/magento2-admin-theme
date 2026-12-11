@@ -24,7 +24,7 @@ use Psr\Log\LoggerInterface;
 use Throwable;
 
 /**
- * The stylesheet, script and fonts of the sign-in, password and two-step verification pages.
+ * The stylesheet, script, fonts and favicon of the sign-in, password and two-step verification pages.
  *
  * They are plain files copied to the root of pub/static (`/static/version…/styles.css`), so the pages load nothing
  * from a theme or module path. The comments at the top of the stylesheet and script (licence and notes) are left
@@ -37,13 +37,16 @@ class LoginAssets implements ResetAfterRequestInterface
     public const STYLESHEET = 'styles.css';
     public const SCRIPT = 'scripts.js';
     public const FONT = 'inter-latin.woff2';
+    public const FAVICON = 'favicon.ico';
     private const MODULE = 'Hyva_AdminShell';
-    /** Published name => source file in the module's view/adminhtml directory. */
+    /** Published name => source file in the module's view/adminhtml directory (or another module's, as Module::path). */
     private const FILES = [
         self::STYLESHEET => 'login/styles.css',
         self::SCRIPT => 'login/scripts.js',
         self::FONT => 'web/fonts/inter-hum-latin.woff2',
         'inter-latin-ext.woff2' => 'web/fonts/inter-hum-latin-ext.woff2',
+        // Magento's own admin favicon, so the browser doesn't fall back to /favicon.ico on the storefront.
+        self::FAVICON => 'Magento_Theme::web/favicon.ico',
     ];
 
     private bool $checked = false;
@@ -86,12 +89,14 @@ class LoginAssets implements ResetAfterRequestInterface
     public function publish(bool $missingOnly = false): void
     {
         $directory = $this->filesystem->getDirectoryWrite(DirectoryList::STATIC_VIEW);
-        $source = $this->modules->getModuleDir(Dir::MODULE_VIEW_DIR, self::MODULE) . '/adminhtml/';
         foreach (self::FILES as $name => $path) {
             if ($missingOnly && $directory->isFile($name)) {
                 continue;
             }
-            $contents = $this->file->fileGetContents($source . $path);
+            [$module, $path] = str_contains($path, '::') ? explode('::', $path, 2) : [self::MODULE, $path];
+            $contents = $this->file->fileGetContents(
+                $this->modules->getModuleDir(Dir::MODULE_VIEW_DIR, $module) . '/adminhtml/' . $path
+            );
             if (in_array($this->fileIo->getPathInfo($name)['extension'] ?? '', ['css', 'js'], true)) {
                 $contents = (string) preg_replace('~\A(?:\s*/\*.*?\*/)+\s*~s', '', $contents);
             }
