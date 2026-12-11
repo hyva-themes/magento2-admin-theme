@@ -141,6 +141,11 @@
         }
 
         /* A 9-digit increment ID beside the select box, with the first column's wider start padding. */
+        /* The primary column with the listing's image before the name (grid/table.phtml). */
+        [data-grid-size="primary-image"] {
+            width: var(--ha-grid-column-width, 19.5rem);
+        }
+
         [data-grid-size="primary-identifier"] {
             width: var(--ha-grid-column-width, 9.5rem);
         }

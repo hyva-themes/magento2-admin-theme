@@ -35,8 +35,10 @@ if (!$actions && $grid['items'] && $rowMenu->bulkDelete($grid['bulk'] ?? null)) 
     ];
 }
 $images = array_filter($columns, static fn (array $column): bool => $column['cell'] === 'image');
-$photo = array_key_first($images);
-$ordered = [$primary => $columns[$primary]] + array_diff_key($columns, $actions) + $actions;
+// The listing's (first) image shows inside the pinned primary cell, before the record's name, rather than as a column
+// of its own: it stays a column of the listing (Columns dialog, bookmarks), so hiding it hides the image.
+$photo = $primary !== null && !isset($images[$primary]) ? array_key_first($images) : null;
+$ordered = array_diff_key([$primary => $columns[$primary]] + array_diff_key($columns, $actions) + $actions, [$photo => true]);
 $compact = array_fill_keys((array) ($listing->getData('compact_columns') ?? $grid['presentation']['compact_columns'] ?? []), true);
 $identifiers = (array) ($listing->getData('identifier_columns') ?? $grid['presentation']['identifier_columns'] ?? ['id', 'entity_id']);
 // Further columns that name the row, such as its scope, open the row like the primary column.
@@ -83,22 +85,16 @@ $openHref = static function (array $row) use ($actions, $openLabels): ?string {
 
     return null;
 };
-// Cell attributes repeat on every row, so they are escaped once per column (by photo state for the two
-// columns whose classes depend on it).
+// Cell attributes repeat on every row, so they are escaped once per column.
 $cellAttributes = [];
 foreach ($ordered as $key => $column) {
-    $cellClasses = [];
-    foreach ([false, true] as $hasPhoto) {
-        $cellClasses[(int) $hasPhoto] = $escaper->escapeHtmlAttr(($classes['cell'] ?? '') . match (true) {
-            $key === $primary => ' col-span-full min-w-0 text-start font-medium'
-                . ($hasPhoto ? ' max-lg:min-h-10 max-lg:ps-13' : ''),
-            $key === $photo => ' max-lg:absolute max-lg:start-3 max-lg:top-3' . ($hasPhoto ? '' : ' max-lg:hidden'),
-            // The "⋯" floats over the row's end on wide screens (grid.css), so its column takes no room.
-            isset($actions[$key]) => ' col-span-full min-w-0 lg:p-0!',
-            isset($extra[$key]) => ' col-span-full min-w-0 max-lg:group-data-[grid-ready]/table:group-not-data-[grid-expanded]/row:hidden',
-            default => ' min-w-0',
-        });
-    }
+    $cellClasses = $escaper->escapeHtmlAttr(($classes['cell'] ?? '') . match (true) {
+        $key === $primary => ' col-span-full min-w-0 text-start font-medium',
+        // The "⋯" floats over the row's end on wide screens (grid.css), so its column takes no room.
+        isset($actions[$key]) => ' col-span-full min-w-0 lg:p-0!',
+        isset($extra[$key]) => ' col-span-full min-w-0 max-lg:group-data-[grid-ready]/table:group-not-data-[grid-expanded]/row:hidden',
+        default => ' min-w-0',
+    });
     $pinned = $key === $primary ? 'start' : (isset($actions[$key]) ? 'end' : null);
     $cellAttributes[$key] = [
         'class' => $cellClasses,
@@ -118,7 +114,7 @@ foreach ($ordered as $key => $column) {
                 <?php $size = match (true) {
                     // A record number (an order's increment ID) needs room for itself and the select box, not a name's width.
                     $key === $primary => (in_array($key, $identifiers, true) || $key === 'id' || str_ends_with($key, '_id')
-                        ? 'primary-identifier' : 'primary'),
+                        ? 'primary-identifier' : ($photo !== null ? 'primary-image' : 'primary')),
                     isset($actions[$key]) => 'actions',
                     $column['cell'] === 'image' => 'image',
                     isset($iconColumns[$key]) => 'icon',
@@ -196,7 +192,11 @@ foreach ($ordered as $key => $column) {
                 $rowId = $id . '-row-' . ++$position;
                 $primaryValue = $row[$primary] ?? '';
                 $rowLabel = is_array($primaryValue) ? ($primaryValue['label'] ?? $htmlLabel($primaryValue['nodes'] ?? [])) : $primaryValue;
-                $hasPhoto = $photo !== null && !empty($row[$photo . '_src']);
+                $photoHtml = '';
+                if ($photo !== null && !empty($row[$photo . '_src']) && ($photoCell = $block->getChildBlock('image'))) {
+                    $photoCell->setData('column', $columns[$photo])->setData('row', $row)->setData('cell_id', $rowId . '-' . $photo);
+                    $photoHtml = $block->getChildHtml('image', false);
+                }
                 $detailIds = array_map(static fn ($key): string => $rowId . '-' . $key, array_keys($extra));
                 $rowHref = $actions ? $openHref($row) : null;
                 ?>
@@ -226,19 +226,19 @@ foreach ($ordered as $key => $column) {
                         $detail = isset($extra[$key]);
                         $attributes = $cellAttributes[$key];
                         $tag = $key === $primary ? 'th' : 'td'; ?>
-                        <<?= /* @noEscape */ $tag ?> class="<?= /* @noEscape */ $attributes['class'][(int) $hasPhoto] ?>"
+                        <<?= /* @noEscape */ $tag ?> class="<?= /* @noEscape */ $attributes['class'] ?>"
                             headers="<?= /* @noEscape */ $attributes['headers'] ?>"
                             data-grid-cell="<?= /* @noEscape */ $attributes['cell'] ?>"
                             <?php if ($attributes['pin']): ?>data-grid-pin="<?= /* @noEscape */ $attributes['pin'] ?>"<?php endif; ?>
                             <?= $column['cell'] === 'text' ? 'data-admin-tooltip-overflow' : '' ?>
                             <?= $key === $primary ? 'scope="row" role="rowheader"' : 'role="cell"' ?>
                             <?php if ($detail): ?>data-grid-detail id="<?= $escaper->escapeHtmlAttr($rowId . '-' . $key) ?>"<?php endif; ?>>
-                            <?php if ($key !== $primary && $key !== $photo && !isset($actions[$key])): ?>
+                            <?php if ($key !== $primary && !isset($actions[$key])): ?>
                                 <span class="block text-xs font-medium text-muted lg:hidden" aria-hidden="true">
                                     <?= $escaper->escapeHtml($column['label']) ?>
                                 </span>
                             <?php endif; ?>
-                            <?php if ($key === $primary && ($extra || isset($row['massaction_id']))): ?>
+                            <?php if ($key === $primary && ($extra || isset($row['massaction_id']) || $photoHtml !== '')): ?>
                                 <div class="flex min-w-0 items-start justify-between gap-2 lg:items-center">
                                     <?php if (isset($row['massaction_id'])): ?>
                                         <label class="grid size-7 shrink-0 place-items-center pointer-coarse:size-11"
@@ -247,6 +247,9 @@ foreach ($ordered as $key => $column) {
                                                    aria-label="<?= $escaper->escapeHtmlAttr(__('Select %1', $rowLabel === '' ? $row['massaction_id'] : $rowLabel)) ?>"
                                                    value="<?= $escaper->escapeHtmlAttr($row['massaction_id']) ?>">
                                         </label>
+                                    <?php endif; ?>
+                                    <?php if ($photoHtml !== ''): ?>
+                                        <div class="shrink-0" data-grid-cell-image="<?= $escaper->escapeHtmlAttr($photo) ?>"><?= /* @noEscape */ $photoHtml ?></div>
                                     <?php endif; ?>
                                     <div class="min-w-0 grow wrap-anywhere"><?= $cell ? $block->getChildHtml($column['cell'], false) : '' ?></div>
                                     <?php if ($extra): ?><button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?> shrink-0 lg:hidden"
