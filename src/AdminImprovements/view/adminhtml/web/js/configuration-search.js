@@ -187,6 +187,10 @@
     });
 
     search.addEventListener('input', findSettings);
+    // The field shows before this script runs; pick up anything typed into it meanwhile.
+    if (search.value) {
+        findSettings();
+    }
     window.addEventListener('pageshow', () => {
         if (search.value && results.hidden) {
             findSettings();

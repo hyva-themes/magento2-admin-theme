@@ -141,7 +141,8 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
                     </span>
                 <?php endif; ?>
             <?php elseif ($type === 'select' || $isMultiselect): ?>
-                <select class="<?= $escaper->escapeHtmlAttr($isMultiselect ? Classes::MULTISELECT : Classes::INPUT) ?>"
+                <?php /* picker.js turns a multiselect into a one-line trigger: take its height before then, not eight rows. */ ?>
+                <select class="<?= $escaper->escapeHtmlAttr($isMultiselect ? Classes::MULTISELECT . ' h-(--size-field)! min-h-(--size-field)!' : Classes::INPUT) ?>"
                         data-config-picker <?= /* @noEscape */ $control . $multiple ?>
                         <?= $isYesNo ? 'data-config-yesno' : (!$isMultiselect ? 'data-config-choices' : '') ?>
                         <?php if ($steps): ?>data-picker-steps="<?= (int) count($steps) ?>"<?php endif; ?>
