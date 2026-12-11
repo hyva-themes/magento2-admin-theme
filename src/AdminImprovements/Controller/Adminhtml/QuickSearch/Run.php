@@ -48,7 +48,7 @@ class Run extends Action implements HttpPostActionInterface
         } catch (\InvalidArgumentException) {
             return $this->respond($result, __('Invalid action or store view.'), 400);
         }
-        if (!is_string($code) || !preg_match('/\A[a-z][a-z0-9_-]{0,63}\z/', $code)) {
+        if (!is_string($code) || !preg_match(Actions::CODE_PATTERN, $code)) {
             return $this->respond($result, __('Invalid action or store view.'), 400);
         }
 
