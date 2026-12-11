@@ -196,9 +196,9 @@ foreach ($form['groups'] as $group) {
                             <?php
                             $visible = array_filter($card['fields'], static fn (array $field): bool => $field['type'] !== 'hidden');
                             if (!$visible && $card['fields'] && !in_array($card['id'], ['image', 'description', 'in_category'], true)) {
-                                foreach ($card['fields'] as $field) {
-                                    echo /* @noEscape */ $renderField($field);
-                                }
+                                foreach ($card['fields'] as $field): ?>
+                                    <?= /* @noEscape */ $renderField($field) ?>
+                                <?php endforeach;
                                 continue;
                             }
                             $cardId = $sectionId . '-' . $card['id'];
