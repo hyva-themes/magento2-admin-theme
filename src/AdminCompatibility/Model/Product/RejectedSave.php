@@ -389,7 +389,7 @@ class RejectedSave
         $images = $draft[ScopedGallery::DRAFT_IMAGES] ?? null;
         $token = $draft[ScopedGallery::DRAFT_TOKEN] ?? null;
         if ($unchanged === null && $images === null && $token === null) {
-            return true;
+            return $this->dropRetainedMedia($product, $form, $draft);
         }
         if (empty($form['hidden'][ScopedGallery::MARKER])
             || ($unchanged !== null && ($unchanged !== '1' || $images !== null || $token !== null))
@@ -450,6 +450,44 @@ class RejectedSave
             }
             if (!array_key_exists($role, $posted) || ($value !== $product->getData($role)
                     && !($usesDefault && in_array($value, ['', false, null], true)))
+            ) {
+                return false;
+            }
+            $key = "product[$role]";
+            if (array_key_exists($key, $form['hidden'])) {
+                $posted[$role] = $form['hidden'][$key];
+            } else {
+                unset($posted[$role]);
+            }
+        }
+        return true;
+    }
+
+    /**
+     * An unchanged gallery posts nothing, but Magento adds the product's images, stripped of every saved row, and its
+     * current image roles to the draft of a rejected save. Those are not edits: drop them when they still match.
+     */
+    private function dropRetainedMedia(Product $product, array $form, array &$draft): bool
+    {
+        $posted = &$draft['product'];
+        // A changed default gallery is restored from its own draft (DefaultGalleryDraft).
+        if (!array_key_exists('media_gallery', $posted)
+            || array_key_exists(DefaultGalleryDraft::TOKEN, $draft) || array_key_exists(DefaultGalleryDraft::DATA, $draft)
+        ) {
+            return true;
+        }
+        if (!$this->defaultGalleryDraft->wasStripped($posted['media_gallery'])) {
+            return false;
+        }
+        unset($posted['media_gallery']);
+        foreach (['image', 'small_image', 'thumbnail', 'swatch_image'] as $role) {
+            if (!array_key_exists($role, $posted)) {
+                continue;
+            }
+            $value = $posted[$role];
+            $saved = $product->getData($role);
+            if ((!is_string($value) && $value !== null && $value !== false)
+                || (string) $value !== (is_scalar($saved) ? (string) $saved : '')
             ) {
                 return false;
             }
