@@ -20,6 +20,32 @@
 @custom-variant page-lg (@container ha-page (width >= 47rem));
 @custom-variant max-page-lg (@container ha-page (width < 47rem));
 
+/* motion-safe and motion-reduce follow the Appearance motion setting as well as the system's: the system setting
+   unless Appearance says Full, or Appearance says Reduced (data-motion on the root, motion.css). */
+@custom-variant motion-safe {
+    @media (prefers-reduced-motion: no-preference) {
+        :where(:root:not([data-motion="reduced"])) & {
+            @slot;
+        }
+    }
+
+    :where(:root[data-motion="full"]) & {
+        @slot;
+    }
+}
+
+@custom-variant motion-reduce {
+    @media (prefers-reduced-motion: reduce) {
+        :where(:root:not([data-motion="full"])) & {
+            @slot;
+        }
+    }
+
+    :where(:root[data-motion="reduced"]) & {
+        @slot;
+    }
+}
+
 @layer base {
     :root:has(.ha-shell) {
         @apply overflow-hidden;
