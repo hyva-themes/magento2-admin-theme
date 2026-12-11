@@ -280,7 +280,10 @@
             }
         }
 
-        function addRow(fields, url, defaults = {}, draft = {}, scopedFields = config.scopedFields, undoRoles = []) {
+        // The tile shows the resized copy when the server made one and falls back to the original (url, which stays
+        // the image's address everywhere else) when there is none or it fails to load.
+        function addRow(fields, url, defaults = {}, draft = {}, scopedFields = config.scopedFields, undoRoles = [],
+            thumbnailUrl = url) {
             const element = template.content.firstElementChild.cloneNode(true);
             const row = {
                 fields: { ...fields, ...draft, removed: Number(draft.removed ?? fields.removed) ? '1' : '0' },
@@ -299,7 +302,10 @@
             };
             rows.push(row);
             const image = element.querySelector('img');
-            image.src = url;
+            if (thumbnailUrl && thumbnailUrl !== url) {
+                image.addEventListener('error', () => { image.src = url; }, { once: true });
+            }
+            image.src = thumbnailUrl || url;
             image.alt = shownValue(row, 'label') || '';
             const name = element.querySelector('[data-gallery-filename]');
             name.textContent = fields.file.split('/').at(-1);
@@ -429,7 +435,8 @@
             updateHidden(row);
         }
 
-        config.images.forEach(image => addRow(image.fields, image.url, image.defaults, image.draft, image.scopedFields, image.undoRoles));
+        config.images.forEach(image => addRow(image.fields, image.url, image.defaults, image.draft, image.scopedFields, image.undoRoles,
+            image.thumbnailUrl));
         if (dirty) sortByPosition();
         empty.hidden = presentRows().length > 0;
         updateRoleBadges();

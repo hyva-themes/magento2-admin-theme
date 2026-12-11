@@ -54,7 +54,7 @@ $pickerId = 'hyva-product-gallery-picker';
         <ul class="grid gap-2">
             <?php foreach ($data['images'] as $image): ?>
                 <li class="flex items-center gap-3">
-                    <img class="h-16 w-16 rounded-control object-cover" src="<?= $escaper->escapeUrl($image['url']) ?>"
+                    <img class="h-16 w-16 rounded-control object-cover" src="<?= $escaper->escapeUrl($image['thumbnailUrl'] ?? $image['url']) ?>"
                          alt="<?= $escaper->escapeHtmlAttr($image['fields']['label'] ?? '') ?>" loading="lazy">
                     <?php $segments = explode('/', rtrim($image['fields']['file'], '/')); ?>
                     <?= $escaper->escapeHtml(($image['fields']['label'] ?? '') ?: end($segments)) ?>
