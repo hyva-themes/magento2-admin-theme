@@ -166,8 +166,13 @@
         @apply bg-surface text-ink shadow-segment;
     }
 
+    /* The track scrolls and clips 2px out, so its segments' focus rings hug their edge instead of standing off. */
+    .ha-segmented > :is(a, button):focus-visible {
+        outline-offset: 0;
+    }
+
     .ha-segmented > label:has(:focus-visible) {
-        @apply outline-2 outline-offset-1 outline-focus;
+        @apply outline-2 outline-offset-0 outline-focus;
     }
 
     .ha-segmented > label > input {

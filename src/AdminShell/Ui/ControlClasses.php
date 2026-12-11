@@ -163,7 +163,9 @@ class ControlClasses
     public const TAB = 'group relative inline-flex h-7.5 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[.8125rem]'
         . ' font-medium whitespace-nowrap text-muted hover:bg-control-hover hover:text-ink'
         . ' aria-[current=page]:bg-accent-subtle aria-[current=page]:text-accent-strong'
-        . ' motion-safe:transition-colors motion-safe:duration-(--duration-fast) motion-safe:ease-(--ease-out)';
+        . ' motion-safe:transition-colors motion-safe:duration-(--duration-fast) motion-safe:ease-(--ease-out)'
+        // TABS scrolls sideways and would clip a ring outside the first and last tab, so the ring sits inside.
+        . ' focus-visible:-outline-offset-2';
     public const TAB_COUNT = 'inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5 text-micro'
         . ' font-semibold text-secondary tabular-nums';
 }
