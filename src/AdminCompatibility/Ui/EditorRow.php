@@ -26,7 +26,7 @@ class EditorRow
     public const ROOT = 'grid min-w-0';
 
     /** The main part: a white box with a hairline; it gives up its bottom corners to a strip that is not hidden. */
-    public const MAIN = 'flex min-w-0 items-center gap-3 rounded-control border border-line bg-surface p-3'
+    public const MAIN = 'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-control border border-line bg-surface p-3'
         . ' [&:has(+:not([hidden]))]:rounded-b-none';
 
     /** A dashed main part: a draft that is not live yet (the live row stays above it). */
@@ -40,7 +40,7 @@ class EditorRow
     public const TILE_ICON = 'size-3.5';
 
     /** Name, state badge and the date (META on its own line). */
-    public const TEXT = 'flex min-w-0 flex-1 flex-wrap items-center gap-x-2';
+    public const TEXT = 'flex min-w-36 flex-1 basis-0 flex-wrap items-center gap-x-2';
 
     public const NAME = 'text-body font-medium text-ink';
 
@@ -49,7 +49,7 @@ class EditorRow
     /** The state badge: a small StatusPill. */
     public const BADGE = 'min-h-4.5 px-1.5 py-0 text-[.6875rem]/4';
 
-    /** Edit and "⋯", on the row's line. */
+    /** Edit and "⋯", on the row's line (under the name, at the end, when the row is narrow). */
     public const ACTIONS = 'ms-auto flex flex-none items-center gap-1';
 
     /** The strip under the main part: what shoppers see (STRIP_INFO) or an upgrade offer (STRIP_BRAND). */
