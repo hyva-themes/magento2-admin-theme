@@ -329,8 +329,11 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
         <?php $editor = !empty($field['pageBuilder']) ? $block->getChildBlock('pageBuilder') : null; ?>
         <?= ($editor ?: $block->getChildBlock('richText'))->addData(['field' => $field, 'attributes' => $attrs])->toHtml() ?>
     <?php elseif ($type === 'textarea'): ?>
-        <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>"
-                  name="<?= $escaper->escapeHtmlAttr($name) ?>" rows="4"<?= /* @noEscape */ $attrs ?>
+        <?php // Layout XML and other code (I-17): the mono font, no spell check, no counter. ?>
+        <?php $code = in_array($field['scope'], ['custom_layout_update', 'layout_update_xml', 'custom_layout_update_xml'], true)
+            || isset($rules['validate-xml']) || !empty($field['code']); ?>
+        <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA . ($code ? ' ' . ControlClasses::CODE_TEXTAREA : '')) ?>"
+                  name="<?= $escaper->escapeHtmlAttr($name) ?>" rows="4"<?= /* @noEscape */ $attrs . ($code ? ' spellcheck="false" autocapitalize="off" translate="no"' : '') ?>
             <?= isset($rules['min_text_length']) ? 'minlength="' . (int) $rules['min_text_length'] . '"' : '' ?>
             <?= isset($rules['max_text_length']) ? 'maxlength="' . (int) $rules['max_text_length'] . '"' : '' ?>><?= $escaper->escapeHtml($value) ?></textarea>
     <?php else: ?>
