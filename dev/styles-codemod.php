@@ -17,12 +17,13 @@ declare(strict_types=1);
  * any more. A PHP class gets `$this->styles->get(…)` and the Styles constructor argument. It runs from the Magento root
  * (it reads the style names from the live catalog, so a module's own registered holders are included):
  *
- *   php vendor/hyva-themes/magento2-admin-theme/dev/styles-codemod.php [--write] [--verbose] [path …]
+ *   php vendor/hyva-themes/magento2-admin-theme/dev/styles-codemod.php [--write] [--verbose] [--exclude=glob …] [path …]
  *
  * Without --write it changes nothing and reports what it would do. It is idempotent: converted code has no
  * constants left to convert, and the require line and constructor argument are added once. What it cannot convert
  * safely (a constant in a static method, a class constant or property default, a closure in a template, a static
- * helper of a holder class) is listed under "manual".
+ * helper of a holder class) is listed under "manual". --exclude skips files whose path matches the glob (repeatable,
+ * matched with fnmatch against the full path, e.g. --exclude='*product/widgets/configurations.phtml').
  */
 
 use Hyva\AdminShell\Model\Styles\Catalog;
@@ -33,6 +34,10 @@ use Magento\Framework\App\Bootstrap;
 $arguments = array_slice($argv, 1);
 $write = in_array('--write', $arguments, true);
 $verbose = in_array('--verbose', $arguments, true);
+$excludes = array_values(array_map(
+    static fn ($argument) => substr($argument, 10),
+    array_filter($arguments, static fn ($argument) => str_starts_with($argument, '--exclude='))
+));
 $paths = array_values(array_filter($arguments, static fn ($argument) => !str_starts_with($argument, '--')));
 if (!$paths) {
     $paths = ['vendor/hyva-themes/magento2-admin-theme/src', 'vendor/hyva-themes/commerce-admin-theme-compat/src'];
@@ -67,6 +72,11 @@ foreach ($paths as $path) {
         $file = (string) $file;
         if (!preg_match('/\.(phtml|php)$/', $file) || preg_match('~/(Test|tests|dev)/|/Model/Styles/|/Ui/Styles\.php$~', $file)) {
             continue;
+        }
+        foreach ($excludes as $exclude) {
+            if (fnmatch($exclude, $file)) {
+                continue 2;
+            }
         }
         $source = file_get_contents($file);
         if ($source === false || !preg_match('/::/', $source)) {
