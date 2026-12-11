@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminShell\Ui\ControlClasses;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
@@ -27,13 +28,13 @@ $control = $timestamp ? array_replace($field, ['name' => '']) : $field;
         </fieldset>
         <?php if ($useConfig): ?>
             <label class="inline-flex w-fit items-center gap-2 text-sm text-muted">
-                <input type="checkbox" name="<?= $escaper->escapeHtmlAttr($useConfig) ?>" value="1" class="size-4 accent-action" data-bulk-use-config checked>
+                <input type="checkbox" name="<?= $escaper->escapeHtmlAttr($useConfig) ?>" value="1" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0" data-bulk-use-config checked>
                 <?= $escaper->escapeHtml(__('Use Config Settings')) ?>
             </label>
         <?php endif; ?>
     </fieldset>
     <label class="inline-flex h-fit w-fit items-center gap-2 pt-1 text-sm font-medium">
-        <input type="checkbox" class="size-4 accent-action" data-bulk-change value="1"
+        <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0" data-bulk-change value="1"
                aria-label="<?= $escaper->escapeHtmlAttr(__('Change %1', $field['label'])) ?>"
             <?= $attribute ? 'name="' . $escaper->escapeHtmlAttr('toggle_' . $field['scope']) . '"' : '' ?>
             <?= $field['disabled'] ? 'disabled' : '' ?><?= $changed ? ' checked' : '' ?>>

@@ -36,6 +36,7 @@ $input = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
                 <div class="flex min-w-0 items-start gap-2">
                     <?php if ($attribute['exclude']): ?>
                         <input type="checkbox" value="<?= $escaper->escapeHtmlAttr((string) $attribute['exclude']) ?>" name="skip_attr[]"
+                               class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
                                aria-label="<?= $escaper->escapeHtmlAttr(__('Exclude %1', $attribute['label'])) ?>"
                                title="<?= $escaper->escapeHtmlAttr(__('Exclude')) ?>">
                     <?php endif; ?>
