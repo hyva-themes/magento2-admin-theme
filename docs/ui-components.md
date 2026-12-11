@@ -620,9 +620,11 @@ is the target of a link.
 a stock field ("Product name", "Tax class", "Meta keywords"). The label goes through `__()`; Magento's own stays on
 the field as `labelOriginal`, printed as `data-product-field-alias`, so the page's search finds either. Unmapped and
 third-party fields keep Magento's labels. A card holding one field named like the card shows the name once, in its
-title.
+title. `wide` (true) gives a short field the card's full width (the product name, so SKU and
+attribute set pair up as in the design).
 
 Every field of `product/field.phtml` is a size container (`@container/field`). Under 20rem the scope tag shrinks to
 its icon (its label is the tooltip) and moves from inside the control to the end of the label's line; a switch's
 two-line label keeps its second line full width. Without a visible label the icon stays inside the control, or, beside
-chips, at the end of their row.
+chips, at the end of their row. A tag without an icon (an inherited "Default" or "Settings", "Overridden") keeps its
+word, and the label line or control makes room for it.
