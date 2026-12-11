@@ -267,15 +267,12 @@ if ((empty($order['paymentStatus']) || !in_array($order['state'], ['new', 'proce
     <?php
     // One panel per tab. Without scripts they are sections one after another, reached by the tab links; order-tabs.js
     // shows one at a time (#invoices opens Invoices).
-    $panel = static fn (array $tab): string => sprintf(
-        'id="%s" class="grid min-w-0 scroll-mt-18 gap-4" data-order-panel="%s" aria-labelledby="hyva-order-tab-%s"',
-        $escaper->escapeHtmlAttr($tab['slug']),
-        $escaper->escapeHtmlAttr($tab['slug']),
-        $escaper->escapeHtmlAttr($tab['slug'])
-    );
+    $panelClass = 'grid min-w-0 scroll-mt-18 gap-4';
+    $information = $tabs[0]['slug'] ?? 'information';
     ?>
     <div class="grid min-w-0 gap-5" data-order-panels>
-    <section <?= /* @noEscape */ $panel($tabs[0] ?? ['slug' => 'information']) ?>>
+    <section id="<?= $escaper->escapeHtmlAttr($information) ?>" class="<?= $escaper->escapeHtmlAttr($panelClass) ?>"
+             data-order-panel="<?= $escaper->escapeHtmlAttr($information) ?>" aria-labelledby="hyva-order-tab-<?= $escaper->escapeHtmlAttr($information) ?>">
         <?php if (!empty($order['next'])): ?>
             <p class="m-0 flex items-start gap-2.5 rounded-panel bg-accent-subtle px-4 py-3 text-body text-accent-strong" data-order-next>
                 <?= $icons->renderHtml('records/information', 'mt-0.5 size-4 flex-none') ?>
@@ -383,7 +380,8 @@ if ((empty($order['paymentStatus']) || !in_array($order['state'], ['new', 'proce
         </div>
     </section>
     <?php foreach (array_slice($tabs, 1) as $tab): ?>
-        <section <?= /* @noEscape */ $panel($tab) ?>>
+        <section id="<?= $escaper->escapeHtmlAttr($tab['slug']) ?>" class="<?= $escaper->escapeHtmlAttr($panelClass) ?>"
+                 data-order-panel="<?= $escaper->escapeHtmlAttr($tab['slug']) ?>" aria-labelledby="hyva-order-tab-<?= $escaper->escapeHtmlAttr($tab['slug']) ?>">
             <?php if (in_array($tab['kind'], ['invoice', 'shipment', 'creditmemo'], true)): ?>
                 <?= $block->getChildBlock('tab_documents')->setData('order', $order)->setData('tab', $tab)->toHtml() ?>
             <?php elseif ($tab['kind'] === 'comments'): ?>
