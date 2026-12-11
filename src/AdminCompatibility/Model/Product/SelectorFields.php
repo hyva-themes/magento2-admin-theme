@@ -26,6 +26,9 @@ class SelectorFields
     public const SEARCH_PARAM = 'hyva_product_search';
     public const TYPE_PARAM = 'hyva_product_type';
     public const STATUS_PARAM = 'hyva_product_status';
+    /** Exact SKUs, one per line (Paste SKUs in Manage products); at most MAX_SKUS. */
+    public const SKUS_PARAM = 'hyva_product_skus';
+    public const MAX_SKUS = 200;
     private const ATTRIBUTES = ['name', 'sku', 'status', 'visibility', 'price', 'thumbnail'];
     private const STOCK_TABLE = 'cataloginventory_stock_item';
 
@@ -37,25 +40,36 @@ class SelectorFields
     /**
      * The selector's query from the request, or null when a value is not one the selector sends.
      *
-     * @return array{search: string, type: ?string, status: ?int}|null
+     * @param RequestInterface $request
+     * @return array{search: string, type: ?string, status: ?int, skus: string[]}|null
      */
     public function query(RequestInterface $request): ?array
     {
         $search = $request->getParam(self::SEARCH_PARAM, '');
         $type = $request->getParam(self::TYPE_PARAM, '');
         $status = $request->getParam(self::STATUS_PARAM, '');
+        $skus = $request->getParam(self::SKUS_PARAM, '');
         if (!is_string($search) || mb_strlen($search) > 255 || !is_string($type) || !is_string($status)
+            || !is_string($skus) || strlen($skus) > self::MAX_SKUS * 65
             || ($type !== '' && !isset($this->typeOptions()[$type]))
             || ($status !== '' && !isset($this->statusOptions()[$status]))
         ) {
             return null;
         }
+        $skus = array_values(array_unique(array_filter(array_map('trim', explode("\n", $skus)), 'strlen')));
+        if (count($skus) > self::MAX_SKUS) {
+            return null;
+        }
 
-        return ['search' => trim($search), 'type' => $type === '' ? null : $type, 'status' => $status === '' ? null : (int) $status];
+        return ['search' => trim($search), 'type' => $type === '' ? null : $type,
+            'status' => $status === '' ? null : (int) $status, 'skus' => $skus];
     }
 
     /**
-     * @param array{search: string, type: ?string, status: ?int} $query
+     * Applies the selector's query and columns to a listing's collection.
+     *
+     * @param Collection $collection
+     * @param array{search: string, type: ?string, status: ?int, skus?: string[]} $query
      */
     public function prepare(Collection $collection, array $query): void
     {
@@ -67,6 +81,9 @@ class SelectorFields
                 ['attribute' => 'name', 'like' => $like],
                 ['attribute' => 'sku', 'like' => $like],
             ], null, 'left');
+        }
+        if (!empty($query['skus'])) {
+            $collection->addAttributeToFilter('sku', ['in' => $query['skus']]);
         }
         if ($query['type'] !== null) {
             $collection->addAttributeToFilter('type_id', $query['type']);

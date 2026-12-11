@@ -523,6 +523,9 @@
 
     window.hyvaAdminProductSelector = {
         open,
+        // The selector's listing source for other dialogs (Manage products): ({ search, filters, sort, page,
+        // pageSize, signal }) => Promise<{ items, total }>. filters.skus is a list of exact SKUs, one per line.
+        listingSource: source => listingSource(source, JSON.parse(templates().dialog.dataset.params)),
         close: () => active?.close(),
         get isOpen() { return active !== null; },
     };

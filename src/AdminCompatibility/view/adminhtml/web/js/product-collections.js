@@ -1133,6 +1133,60 @@
             return section;
         }
 
+        // A product from the collection's picker listing as a row of the collection.
+        function rowFromItem(collection, item) {
+            const picker = collection.picker;
+            const identityKey = collection.identityKey ?? 'id';
+            const row = Object.fromEntries(Object.entries(picker.map ?? {}).map(([to, from]) => [to, item[from]]));
+            row[identityKey] = item.entity_id;
+            row.name = item.name;
+            row.sku = item.sku;
+            row.thumbnail = row.thumbnail ?? item.thumbnail_src;
+            if (collection.reachability && item.reachability) row.reachability = item.reachability;
+            // A link row also says where the product is edited and whether it is enabled and in stock, as
+            // LinkedProductDetails does for the saved rows. Only id, position and the row's fields are posted.
+            if (collection.linkRows && !collection.postFields) {
+                row.url ??= item.thumbnail_link;
+                row.enabled ??= item.status === undefined ? undefined : string(item.status) === '1';
+                row.inStock ??= item.is_in_stock === undefined || item.is_in_stock === null
+                    ? null : string(item.is_in_stock) === '1';
+            }
+            for (const field of collection.fields) {
+                if (field.default !== null && read(row, field.path) === undefined) {
+                    write(row, field.path, field.default);
+                }
+            }
+            return row;
+        }
+
+        // The collection's picker listing, as the product selector and Manage products read it. Magento sends
+        // these form values to the listing; they are read live so the listing follows edits.
+        function pickerSource(collection) {
+            const picker = collection.picker;
+            const params = () => {
+                const values = {
+                    current_product_id: picker.product,
+                    current_store_id: picker.store,
+                    current_group_id: picker.group || undefined,
+                };
+                for (const param of picker.params ?? []) {
+                    const control = param.field
+                        && (form.elements.namedItem(param.field + '[]') ?? form.elements.namedItem(param.field));
+                    const value = control instanceof HTMLSelectElement
+                        ? Array.from(control.selectedOptions, option => option.value).join(',')
+                        : control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement ? control.value : param.value;
+                    if (value) values[param.name] = value;
+                }
+                if (picker.linked) {
+                    const name = picker.attributeField ?? 'product[link_attributes][]';
+                    const attributes = Array.from(form.elements.namedItem(name)?.selectedOptions ?? [], option => option.value).join(',');
+                    if (attributes) values.link_attributes = attributes;
+                }
+                return values;
+            };
+            return { url: picker.url, namespace: picker.namespace, params };
+        }
+
         async function openPicker(collection, rows, afterSelect, opener) {
             const picker = collection.picker;
             const identityKey = collection.identityKey ?? 'id';
@@ -1153,50 +1207,8 @@
                         rows.push(copy);
                     }
                 } else {
-                    const row = Object.fromEntries(Object.entries(picker.map ?? {}).map(([to, from]) => [to, item[from]]));
-                    row[identityKey] = item.entity_id;
-                    row.name = item.name;
-                    row.sku = item.sku;
-                    row.thumbnail = row.thumbnail ?? item.thumbnail_src;
-                    if (collection.reachability && item.reachability) row.reachability = item.reachability;
-                    // A link row also says where the product is edited and whether it is enabled and in stock, as
-                    // LinkedProductDetails does for the saved rows. Only id, position and the row's fields are posted.
-                    if (collection.linkRows && !collection.postFields) {
-                        row.url ??= item.thumbnail_link;
-                        row.enabled ??= item.status === undefined ? undefined : string(item.status) === '1';
-                        row.inStock ??= item.is_in_stock === undefined || item.is_in_stock === null
-                            ? null : string(item.is_in_stock) === '1';
-                    }
-                    for (const field of collection.fields) {
-                        if (field.default !== null && read(row, field.path) === undefined) {
-                            write(row, field.path, field.default);
-                        }
-                    }
-                    rows.push(row);
+                    rows.push(rowFromItem(collection, item));
                 }
-            }
-
-            // Magento sends these form values to the listing. Read them live so the picker follows edits.
-            function params() {
-                const values = {
-                    current_product_id: picker.product,
-                    current_store_id: picker.store,
-                    current_group_id: picker.group || undefined,
-                };
-                for (const param of picker.params ?? []) {
-                    const control = param.field
-                        && (form.elements.namedItem(param.field + '[]') ?? form.elements.namedItem(param.field));
-                    const value = control instanceof HTMLSelectElement
-                        ? Array.from(control.selectedOptions, option => option.value).join(',')
-                        : control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement ? control.value : param.value;
-                    if (value) values[param.name] = value;
-                }
-                if (picker.linked) {
-                    const name = picker.attributeField ?? 'product[link_attributes][]';
-                    const attributes = Array.from(form.elements.namedItem(name)?.selectedOptions ?? [], option => option.value).join(',');
-                    if (attributes) values.link_attributes = attributes;
-                }
-                return values;
             }
 
             let items;
@@ -1206,7 +1218,7 @@
                     description: picker.description,
                     confirmLabel: picker.submitLabel || undefined,
                     multiple: Boolean(picker.submitLabel),
-                    source: { url: picker.url, namespace: picker.namespace, params },
+                    source: pickerSource(collection),
                     added: picker.importOptions ? [] : rows.map(row => string(row[identityKey])),
                     include: item => Number(item.entity_id) > 0,
                     opener,
@@ -1227,6 +1239,7 @@
             make, button, read, write, string, icon, array,
             control, thumbnail, sourceReadout, pickers, announce, changed, sync, refreshDependencies,
             orderRows, deleteRow, openPicker, reorderer, genericList, list,
+            productSelector, pickerSource, rowFromItem,
             nextId: name => 'product-collection-' + root.dataset.collectionId + '-' + name + '-' + (++sequence),
         };
         extension = kind.setup?.(api) ?? {};

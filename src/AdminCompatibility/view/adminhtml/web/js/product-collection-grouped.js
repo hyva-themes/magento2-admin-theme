@@ -70,13 +70,44 @@
         const reorder = !readonly && collection.orderKey && collection.reorder !== false;
         const sorter = reorder && api.reorderer({ cards: list, rows, collection, status, help });
 
-        const addButton = (className, focusAfter) => {
-            const add = button('', className, () => api.openPicker(collection, rows, () => {
+        // Add products opens Manage products (add, paste SKUs, order, remove, then Done); without it, the selector.
+        async function manage(opener, focusAfter) {
+            const done = () => {
                 render();
                 api.changed();
                 status.textContent = '';
                 focusAfter()?.focus();
-            }, add));
+            };
+            const selector = await api.productSelector();
+            const dialog = window.hyvaAdminManageProducts;
+            if (!selector?.listingSource || !dialog) {
+                api.openPicker(collection, rows, done, opener);
+                return;
+            }
+            const productName = api.form.elements.namedItem('product[name]')?.value?.trim();
+            let result;
+            try {
+                result = await dialog.open({
+                    title: productName ? labels.manageTitle.replace('%1', productName) : labels.manageTitleNone,
+                    rows: [...rows],
+                    source: api.pickerSource(collection),
+                    toRow: listingItem => api.rowFromItem(collection, listingItem),
+                    key: row => string(row[identityKey]),
+                    ordered: Boolean(reorder),
+                    opener,
+                });
+            } catch {
+                api.announce(labels.openFailed);
+                return;
+            }
+            if (!result) return;
+            rows.splice(0, rows.length, ...result);
+            api.orderRows(collection, rows);
+            done();
+        }
+
+        const addButton = (className, focusAfter) => {
+            const add = button('', className, () => manage(add, focusAfter));
             const plus = icon('plus');
             plus.setAttribute('class', classes.addIcon);
             add.append(plus, document.createTextNode(labels.add));

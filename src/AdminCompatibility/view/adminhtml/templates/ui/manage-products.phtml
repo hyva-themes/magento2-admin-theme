@@ -1,0 +1,220 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\ProductList;
+use Hyva\AdminCompatibility\Ui\SortableList;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\ControlClasses;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+
+/*
+ * Manage products (js/ui-manage-products.js): the products of a list in one dialog. Add them by name or SKU or paste
+ * a list of SKUs, put them in order, look at the enabled, disabled or out of stock ones, remove some, then Done. The
+ * page prints this once (ProductCollectionKinds::claim('ui:manage-products')) with the product selector
+ * (product/selector.phtml), whose listing source it reads. See docs/ui-components.md.
+ */
+$icons = $viewModels->require(Icons::class);
+$encode = static fn (array $value): string => json_encode(array_map('strval', $value), JSON_THROW_ON_ERROR);
+$labels = [
+    'products' => __('%1 products'),
+    'product' => __('1 product'),
+    'noProducts' => __('No products'),
+    'summary' => __('%1 · changes go with the product’s Save'),
+    'resultsCount' => __('%1 found'),
+    'resultsMore' => __('Showing the first %1 of %2. Keep typing to narrow it down.'),
+    'noResults' => __('No product matches “%1”.'),
+    'searching' => __('Searching…'),
+    'searchFailed' => __('The products could not be loaded. Try again.'),
+    'add' => __('Add'),
+    'added' => __('Added'),
+    'addedProduct' => __('Added %1.'),
+    'addedProducts' => __('Added %1 products.'),
+    'removed' => __('Removed %1.'),
+    'remove' => __('Remove %1'),
+    'move' => __('Move %1, position %2'),
+    'outOfStock' => __('Out of stock'),
+    'disabled' => __('Disabled'),
+    'pasteFound' => __('%1 found'),
+    'pasteAlready' => __('%1 already in the list'),
+    'pasteMissing' => __('%1 not found:'),
+    'pasteTooMany' => __('Paste at most %1 SKUs at a time.'),
+    'pasteChecking' => __('Looking them up…'),
+    'pasteAdd' => __('Add %1 products'),
+    'pasteAddOne' => __('Add 1 product'),
+    'pasteAddNone' => __('Add products'),
+    'viewEmpty' => __('No product in the list fits this view.'),
+    'orderOff' => __('Show all products to change the order.'),
+];
+$views = [
+    'all' => __('All'),
+    'enabled' => __('Enabled'),
+    'disabled' => __('Disabled'),
+    'out' => __('Out of stock'),
+];
+$searchIcon = $icons->renderHtml('search/search', ProductList::ADD_ICON);
+?>
+<template data-manage-products data-labels="<?= $escaper->escapeHtmlAttr($encode($labels)) ?>"
+          data-max-skus="200"
+          data-classes="<?= $escaper->escapeHtmlAttr(json_encode([
+              'option' => ProductList::ADD_OPTION,
+              'optionText' => ProductList::ADD_OPTION_TEXT,
+              'optionName' => ProductList::ADD_OPTION_NAME,
+              'optionSub' => ProductList::ADD_OPTION_SUB,
+              'optionAdd' => ProductList::ADD_OPTION_ADD,
+              'thumb' => ProductList::THUMB,
+              'thumbSmall' => ProductList::THUMB_SM,
+              'image' => ProductList::IMAGE,
+              'item' => SortableList::ITEM . ' grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3'
+                  . ' @min-[40rem]/manage:grid-cols-[auto_minmax(0,1fr)_7rem_auto]',
+              'handle' => SortableList::HANDLE,
+              'position' => SortableList::POSITION,
+              'start' => 'flex items-center',
+              'identity' => ProductList::IDENTITY,
+              'identityText' => ProductList::IDENTITY_TEXT,
+              'name' => ProductList::NAME,
+              'sub' => ProductList::SUB,
+              'badge' => ProductList::BADGE,
+              'badgeWarning' => ProductList::BADGE_WARNING,
+              'price' => 'hidden text-end text-body text-ink tabular-nums @min-[40rem]/manage:block',
+              'remove' => ControlClasses::button('small', 'quiet', true) . ' ' . ProductList::REMOVE,
+              'code' => ProductList::CODE,
+              'pasteLine' => ProductList::PASTE_LINE,
+              'pasteMissing' => ProductList::PASTE_MISSING,
+          ], JSON_THROW_ON_ERROR)) ?>">
+    <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-wide" data-manage-dialog
+            aria-labelledby="hyva-manage-products-title" aria-describedby="hyva-manage-products-summary">
+        <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?> pb-3">
+            <div class="min-w-0 flex-1">
+                <h2 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="hyva-manage-products-title"
+                    data-manage-title></h2>
+                <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?> m-0" id="hyva-manage-products-summary"
+                   data-manage-summary></p>
+            </div>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>" data-manage-cancel
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
+                <?= $icons->renderHtml('x', 'size-4') ?>
+            </button>
+        </header>
+        <div class="relative flex shrink-0 flex-wrap items-start gap-2 border-b border-line px-6 pb-4 max-sm:px-5">
+            <div class="<?= $escaper->escapeHtmlAttr(ProductList::ADD_FIELD) ?> basis-60" data-manage-add>
+                <label class="sr-only" for="hyva-manage-products-search">
+                    <?= $escaper->escapeHtml(__('Add products by name or SKU')) ?>
+                </label>
+                <?= /* @noEscape */ $searchIcon ?>
+                <input type="search" id="hyva-manage-products-search" autocomplete="off" spellcheck="false"
+                       class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> ps-9" data-manage-search
+                       role="combobox" aria-expanded="false" aria-autocomplete="list"
+                       aria-controls="hyva-manage-products-results"
+                       placeholder="<?= $escaper->escapeHtmlAttr(__('Add products by name or SKU')) ?>">
+                <div class="<?= $escaper->escapeHtmlAttr(ProductList::ADD_RESULTS) ?>" data-manage-results hidden>
+                    <ul class="<?= $escaper->escapeHtmlAttr(ProductList::ADD_LIST) ?>" role="listbox"
+                        id="hyva-manage-products-results" data-manage-options
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Products to add')) ?>"></ul>
+                    <p class="<?= $escaper->escapeHtmlAttr(ProductList::ADD_EMPTY) ?>" data-manage-results-state hidden></p>
+                    <p class="<?= $escaper->escapeHtmlAttr(ProductList::ADD_FOOT) ?>">
+                        <span data-manage-results-count role="status"></span>
+                        <span class="flex items-center gap-1 max-sm:hidden" aria-hidden="true">
+                            <kbd class="<?= $escaper->escapeHtmlAttr(ProductList::KEY) ?>">↑</kbd>
+                            <kbd class="<?= $escaper->escapeHtmlAttr(ProductList::KEY) ?>">↓</kbd>
+                            <?= $escaper->escapeHtml(__('to move')) ?>
+                            <kbd class="<?= $escaper->escapeHtmlAttr(ProductList::KEY) ?> ms-1.5">↵</kbd>
+                            <?= $escaper->escapeHtml(__('to add')) ?>
+                        </span>
+                    </p>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ProductList::ADD_FOOT) ?> w-full cursor-pointer border-x-0 border-b-0 text-start hover:text-ink"
+                            data-manage-paste-hint>
+                        <?= $escaper->escapeHtml(__('Paste several SKUs to add them at once')) ?>
+                    </button>
+                </div>
+            </div>
+            <div>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> gap-2"
+                        data-manage-paste-toggle aria-expanded="false" aria-controls="hyva-manage-products-paste">
+                    <?= $icons->renderHtml('collections/clipboard-list', 'size-4') ?>
+                    <?= $escaper->escapeHtml(__('Paste SKUs')) ?>
+                </button>
+                <?php // Under the Paste SKUs button at the end of the bar; the bar's width on a phone. ?>
+                <div class="<?= $escaper->escapeHtmlAttr(ProductList::PASTE) ?> end-6 top-[calc(100%-.5rem)] max-sm:inset-x-5 max-sm:w-auto"
+                     id="hyva-manage-products-paste"
+                     role="group" aria-labelledby="hyva-manage-products-paste-title" data-manage-paste hidden>
+                    <p class="m-0 text-body font-semibold text-ink" id="hyva-manage-products-paste-title">
+                        <?= $escaper->escapeHtml(__('Paste SKUs')) ?>
+                    </p>
+                    <div class="grid gap-1.5">
+                        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="hyva-manage-products-skus">
+                            <?= $escaper->escapeHtml(__('SKUs, one per line or separated by commas')) ?>
+                        </label>
+                        <textarea id="hyva-manage-products-skus" rows="5" spellcheck="false" data-manage-paste-input
+                                  class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA . ' ' . ControlClasses::CODE_TEXTAREA) ?>"></textarea>
+                    </div>
+                    <ul class="<?= $escaper->escapeHtmlAttr(ProductList::PASTE_SUMMARY) ?>" data-manage-paste-summary
+                        aria-live="polite"></ul>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>"
+                                data-manage-paste-cancel><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'primary')) ?>"
+                                data-manage-paste-add disabled><?= $escaper->escapeHtml($labels['pasteAddNone']) ?></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> @container/manage pt-4">
+            <div class="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::TABS) ?> py-0" role="group"
+                     aria-label="<?= $escaper->escapeHtmlAttr(__('Show')) ?>">
+                    <?php foreach ($views as $view => $label): ?>
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::TAB) ?> cursor-pointer aria-pressed:bg-accent-subtle aria-pressed:text-accent-strong"
+                                data-manage-view="<?= $escaper->escapeHtmlAttr($view) ?>"
+                                aria-pressed="<?= $view === 'all' ? 'true' : 'false' ?>"<?= $view === 'all' ? '' : ' hidden' ?>>
+                            <?= $escaper->escapeHtml($label) ?>
+                            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::TAB_COUNT) ?>" data-manage-view-count></span>
+                        </button>
+                    <?php endforeach; ?>
+                </div>
+                <p class="m-0 flex items-center gap-1.5 text-small text-muted" data-manage-order-note hidden>
+                    <?= $escaper->escapeHtml($labels['orderOff']) ?>
+                </p>
+            </div>
+            <p id="hyva-manage-products-order-help" class="sr-only">
+                <?= $escaper->escapeHtml(__('Drag a row by its grip, or press Space on the grip and use the arrow keys.')) ?>
+            </p>
+            <div class="<?= $escaper->escapeHtmlAttr(SortableList::FRAME) ?> pt-1" data-manage-frame>
+                <ol class="<?= $escaper->escapeHtmlAttr(SortableList::LIST) ?>" data-manage-list
+                    aria-labelledby="hyva-manage-products-title"<?= /* @noEscape */ SortableList::attribute($escaper) ?>></ol>
+            </div>
+            <div class="ha-empty is-compact" data-manage-empty hidden>
+                <span class="ha-empty-icon"><?= $icons->renderHtml('collections/package-plus', 'size-5') ?></span>
+                <p class="ha-empty-title" data-manage-empty-title><?= $escaper->escapeHtml(__('No products yet')) ?></p>
+                <p class="ha-empty-text" data-manage-empty-text>
+                    <?= $escaper->escapeHtml(__('Add them by name or SKU above, or paste a list of SKUs.')) ?>
+                </p>
+            </div>
+            <p class="sr-only" role="status" data-manage-status></p>
+        </div>
+        <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
+            <span class="me-auto text-small text-secondary tabular-nums" data-manage-count></span>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-manage-cancel>
+                <?= $escaper->escapeHtml(__('Cancel')) ?>
+            </button>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-manage-done>
+                <?= $escaper->escapeHtml(__('Done')) ?>
+            </button>
+        </footer>
+    </dialog>
+    <template data-manage-icon="image"><?= $icons->renderHtml('collections/image', '') ?></template>
+    <template data-manage-icon="grip"><?= $icons->renderHtml('collections/grip', 'size-4') ?></template>
+    <template data-manage-icon="remove"><?= $icons->renderHtml('collections/remove', 'size-4') ?></template>
+    <template data-manage-icon="plus"><?= $icons->renderHtml('plus', 'size-3.5') ?></template>
+    <template data-manage-icon="ok"><?= $icons->renderHtml('scope/check', 'text-success') ?></template>
+    <template data-manage-icon="missing"><?= $icons->renderHtml('search/triangle-alert', 'text-warning') ?></template>
+</template>

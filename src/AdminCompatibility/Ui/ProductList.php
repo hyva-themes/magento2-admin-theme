@@ -128,7 +128,8 @@ class ProductList
     public const ADD_OPTION_NAME = 'truncate font-medium text-ink [&_mark]:bg-transparent [&_mark]:font-semibold'
         . ' [&_mark]:text-accent-strong';
 
-    public const ADD_OPTION_SUB = 'truncate text-caption text-muted';
+    public const ADD_OPTION_SUB = 'truncate text-caption text-muted [&_mark]:bg-transparent [&_mark]:font-semibold'
+        . ' [&_mark]:text-accent-strong';
 
     public const ADD_OPTION_ADD = 'inline-flex flex-none items-center gap-1 text-small font-medium text-accent-strong'
         . ' opacity-0 group-data-active/option:opacity-100';
@@ -141,9 +142,9 @@ class ProductList
 
     public const ADD_EMPTY = 'm-0 px-3 py-3 text-small text-secondary';
 
-    /** Paste a list: a panel under its button with a textarea, live counts and the add button. */
-    public const PASTE = 'absolute end-0 top-[calc(100%+.375rem)] z-(--z-dropdown) grid w-90 max-w-[calc(100vw-2rem)]'
-        . ' gap-3 rounded-panel bg-surface p-4 shadow-(--shadow-float) ring-1 ring-line';
+    /** Paste a list: a panel with a textarea, live counts and the add button; the caller places it (absolute). */
+    public const PASTE = 'absolute z-(--z-dropdown) grid w-90 max-w-[calc(100vw-2rem)] gap-3 rounded-panel bg-surface p-4'
+        . ' shadow-(--shadow-float) ring-1 ring-line';
 
     public const PASTE_SUMMARY = 'm-0 grid list-none gap-2 p-0 text-small text-secondary';
 

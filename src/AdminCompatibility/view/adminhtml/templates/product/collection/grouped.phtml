@@ -86,6 +86,8 @@ $labels = [
     'emptyTitle' => __('No products in this group yet'),
     'emptyText' => __('Add the products shoppers choose from. Each one keeps its own page, price and stock.'),
     'actionsFor' => __('Actions for %1'),
+    'manageTitle' => __('Products in %1'),
+    'manageTitleNone' => __('Products in the group'),
 ];
 $iconNames = [
     'open' => 'records/square-arrow-out-up-right',
@@ -120,6 +122,12 @@ $iconNames = [
     </header>
     <div class="grid min-w-0 pt-3" data-collection-card-body></div>
 </section>
+<?php if (!empty($collection['picker']) && $kinds->claim('ui:manage-products')): ?>
+    <?= $block->getLayout()->createBlock(Template::class)
+        ->setTemplate('Hyva_AdminCompatibility::ui/manage-products.phtml')
+        ->toHtml() ?>
+    <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/ui-manage-products.js')) ?>"></script>
+<?php endif; ?>
 <?php if ($kinds->claim('script:grouped')): ?>
     <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/product-collection-grouped.js')) ?>"></script>
 <?php endif; ?>
