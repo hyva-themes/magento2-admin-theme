@@ -81,6 +81,7 @@ Open a native page such as a supported Products listing. Confirm the footer labe
 
 - **Templates**: any template by its Magento identifier, such as `Hyva_AdminShell/templates/...`, `Hyva_AdminCompatibility/templates/...` or `Magento_Backend/templates/...`.
 - **Layout**: `hyva_<handle>.xml` files under a module folder, which load after the regular page layout on native pages.
+- **Named styles**: the classes of buttons, inputs, panels, dialogs, menus, section frames and the other shared parts, in `Hyva_AdminShell/layout/hyva_admin_styles.xml`. [Change the admin's look with layout XML](theme-styles.md)
 - **Icons**: the shared SVGs under `Hyva_AdminFoundation/web/svg/`, which follow Magento's theme fallback.
 - **Translations**: `i18n/<locale>.csv`, with the limits described above.
 - **Static CSS**: for a few theme-specific rules, add a file under the child's `web/css` and reference it with a layout `<head><css src="css/operations.css"/></head>`.
