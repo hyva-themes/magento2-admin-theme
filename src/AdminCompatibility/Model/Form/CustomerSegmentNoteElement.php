@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Magento\CustomerSegment\Helper\Data as CustomerSegmentHelper;
 use Magento\Framework\Data\Form\Element\AbstractElement;
 use Magento\Framework\ObjectManagerInterface;
 
@@ -21,7 +22,7 @@ class CustomerSegmentNoteElement implements LegacyElementRecogniserInterface
 {
     public function __construct(
         private readonly ObjectManagerInterface $objects,
-        private readonly string $helper = 'Magento\CustomerSegment\Helper\Data'
+        private readonly string $helper = CustomerSegmentHelper::class
     ) {
     }
 

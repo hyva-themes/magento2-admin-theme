@@ -14,7 +14,7 @@ use Magento\Framework\View\Element\Template;
 $scheduled = $block->getData('scheduled_changes');
 $updates = is_array($scheduled) ? $scheduled['updates'] : null;
 $original = (string) $block->getData('original_url');
-$id = 'hyva-admin-scheduled-changes-' . substr(md5((string) $block->getNameInLayout()), 0, 8);
+$id = 'hyva-admin-scheduled-changes-' . substr(hash('sha256', (string) $block->getNameInLayout()), 0, 8);
 ?>
 <section class="<?= $escaper->escapeHtmlAttr(ControlClasses::PANEL) ?> mb-6 grid gap-3" aria-labelledby="<?= $escaper->escapeHtmlAttr($id) ?>"
          data-staging-scheduled-changes>

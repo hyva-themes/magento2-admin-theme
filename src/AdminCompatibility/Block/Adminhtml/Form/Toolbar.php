@@ -40,6 +40,18 @@ class Toolbar extends Template
         return $toolbar;
     }
 
+    /**
+     * The toolbar's hook, which names its data-{hook}-* attributes and IDs: lowercased, or '' unless it is a plain
+     * name, so a hook can never add attributes whichever escaper prints it.
+     */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- A pure check the toolbar templates share.
+    public static function hook(mixed $hook): string
+    {
+        $hook = is_scalar($hook) ? strtolower((string) $hook) : '';
+
+        return preg_match('/\A[a-z][a-z0-9_-]*\z/', $hook) ? $hook : '';
+    }
+
     public function getEditor(): AbstractBlock
     {
         return $this->getParentBlock();

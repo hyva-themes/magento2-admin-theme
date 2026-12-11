@@ -559,9 +559,9 @@
     background-image: none;
     box-shadow: var(--shadow-control);
 
-    @media (prefers-reduced-motion: no-preference) {
-        transition: background-color 120ms var(--ease-admin), border-color 120ms var(--ease-admin);
-    }
+    /* Scale for the button's press (host.css); reduced motion drops the transition there too. */
+    transition: background-color var(--duration-fast) var(--ease-admin), border-color var(--duration-fast) var(--ease-admin),
+        scale var(--duration-fast) var(--ease-out);
 
     &:is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) {
         background-color: var(--color-action-highlight);
@@ -574,7 +574,6 @@
         background-color: var(--color-control-hover);
     }
 
-    @media (prefers-reduced-motion: no-preference) {
-        transition: background-color 120ms var(--ease-admin), border-color 120ms var(--ease-admin), color 120ms var(--ease-admin);
-    }
+    transition: background-color var(--duration-fast) var(--ease-admin), border-color var(--duration-fast) var(--ease-admin),
+        color var(--duration-fast) var(--ease-admin), scale var(--duration-fast) var(--ease-out);
 }

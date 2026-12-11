@@ -30,7 +30,12 @@ if (!$details) {
                 <?php foreach ($section['fields'] as $field): ?>
                     <div class="grid min-w-0 gap-1.5 py-2.5 sm:grid-cols-[minmax(9rem,1fr)_minmax(0,2fr)] sm:gap-4">
                         <dt class="wrap-anywhere font-medium"><?= $escaper->escapeHtml($field['label']) ?></dt>
-                        <dd class="wrap-anywhere whitespace-pre-wrap text-muted"><?php if (!empty($field['url'])): ?><a class="text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent" href="<?= $escaper->escapeUrl($field['url']) ?>"><?= $escaper->escapeHtml($field['value']) ?></a><?php else: ?><?= $escaper->escapeHtml($field['value']) ?><?php endif; ?></dd>
+                        <dd class="wrap-anywhere whitespace-pre-wrap text-muted"><?php if (!empty($field['url'])): ?><a
+                            class="text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+                            href="<?= $escaper->escapeUrl($field['url']) ?>"><?= $escaper->escapeHtml($field['value']) ?></a><?php
+                        else:
+                            echo $escaper->escapeHtml($field['value']);
+                        endif; ?></dd>
                     </div>
                 <?php endforeach; ?>
             </dl>

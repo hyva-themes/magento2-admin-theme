@@ -448,9 +448,37 @@
             ?? aside.cue.querySelector('[data-cue-close]'))?.focus();
     }
 
+    /* A field's Cue Card, built from the page's one card template (scope/hint.phtml) and the field's data-cue-*. */
+    function buildCue(root) {
+        const template = document.querySelector('template[data-scope-cue-template]');
+        const cue = template?.content.querySelector('[data-cue]')?.cloneNode(true);
+        if (!cue || !root.dataset.cueId) return null;
+        const { cueId, cueTitle = '', cueExplain, cuePath } = root.dataset;
+        cue.id = cueId;
+        cue.querySelector('[data-cue-title]').textContent = cueTitle;
+        const explain = cue.querySelector('[data-cue-explain]');
+        if (cueExplain) {
+            explain.querySelector('[data-cue-scope]').textContent = cueTitle;
+            explain.querySelector('[data-cue-explain-text]').textContent = cueExplain;
+            const icon = root.querySelector('[data-aside-icon] svg')?.cloneNode(true);
+            if (icon) {
+                icon.setAttribute('class', 'size-4 shrink-0');
+                explain.prepend(icon);
+            }
+        } else {
+            explain.remove();
+        }
+        if (cuePath) {
+            cue.querySelector('[data-scope-path]').textContent = cuePath;
+        } else {
+            cue.querySelector('[data-scope-path]').closest('details').remove();
+        }
+        return cue;
+    }
+
     function initAside(root) {
         const trigger = root.querySelector('[data-aside-trigger]');
-        const cue = root.querySelector('[data-cue]');
+        const cue = root.querySelector('[data-cue]') ?? buildCue(root);
         if (!trigger || !cue) return;
         // The field wrapper that holds the inherit checkbox; templates can nest (categories reuse the product
         // field inside their own wrapper), so walk up until one has it.

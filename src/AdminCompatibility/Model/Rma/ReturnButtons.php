@@ -87,6 +87,7 @@ class ReturnButtons
                 static fn (array $code): string => mb_chr((int) hexdec($code[1]), 'UTF-8'),
                 $match[1]
             );
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento's escaped confirmation text for display.
             $message = html_entity_decode(stripcslashes($message), ENT_QUOTES | ENT_HTML5, 'UTF-8');
             return ['kind' => 'confirm', 'label' => $label, 'url' => $match[2], 'message' => $message];
         }

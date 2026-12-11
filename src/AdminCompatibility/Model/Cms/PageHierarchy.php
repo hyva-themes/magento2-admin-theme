@@ -91,7 +91,7 @@ class PageHierarchy implements BlockFieldInterface
             $known[$id] = true;
             $children[$parent][] = [
                 'id' => $id,
-                // Magento's block escapes the labels it lists.
+                // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Magento supplies entity-encoded tree labels.
                 'label' => html_entity_decode((string) $node['label'], ENT_QUOTES | ENT_HTML5),
                 'store' => $isCurrent ? '' : (string) ($node['store_label'] ?? ''),
                 'current' => $isCurrent,

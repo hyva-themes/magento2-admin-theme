@@ -32,6 +32,7 @@
                 <item name="cms_blocks" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\CmsBlockSearch</item>
                 <item name="cache_actions" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\CacheActions</item>
                 <item name="workflow_actions" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\WorkflowActions</item>
+                <item name="registered_actions" xsi:type="object">Hyva\AdminImprovements\Model\QuickSearch\Provider\RegisteredActions</item>
             </argument>
             <argument name="hiddenCategories" xsi:type="array">
                 <item name="navigation" xsi:type="string">navigation</item>

@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Model\Form;
 
 use Magento\Framework\Data\Form\Element\AbstractElement;
 use Magento\Framework\Data\Form\Element\Note;
+use Magento\Reward\Block\Adminhtml\Reward\Rate\Edit\Form\Renderer\Rate as RateRenderer;
 
 /**
  * The "Rate" control of Adobe Commerce's reward exchange rate form (Magento_Reward).
@@ -21,7 +22,7 @@ use Magento\Framework\Data\Form\Element\Note;
  */
 class RewardRateElement implements LegacyElementAdapterInterface
 {
-    private const RENDERER = 'Magento\Reward\Block\Adminhtml\Reward\Rate\Edit\Form\Renderer\Rate';
+    private const RENDERER = RateRenderer::class;
     private const TEMPLATE = 'Magento_Reward::rate/form/renderer/rate.phtml';
 
     public function translate(AbstractElement $element, LegacyFormElements $elements): ?array

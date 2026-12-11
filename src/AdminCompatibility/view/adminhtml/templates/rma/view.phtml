@@ -105,7 +105,11 @@ usort($actions, static fn (array $a, array $b): int => $order[$a['kind']] <=> $o
         <?php if ($page['contactEmail'] !== ''): ?>
             <div class="min-w-0">
                 <dt class="text-xs font-medium text-muted"><?= $escaper->escapeHtml(__('Contact Email Address')) ?></dt>
-                <dd class="mt-0.5 wrap-anywhere"><a class="<?= /* @noEscape */ $link ?>" href="mailto:<?= $escaper->escapeHtmlAttr($page['contactEmail']) ?>"><?= $escaper->escapeHtml($page['contactEmail']) ?></a></dd>
+                <dd class="mt-0.5 wrap-anywhere">
+                    <a class="<?= /* @noEscape */ $link ?>" href="mailto:<?= $escaper->escapeHtmlAttr($page['contactEmail']) ?>">
+                        <?= $escaper->escapeHtml($page['contactEmail']) ?>
+                    </a>
+                </dd>
             </div>
         <?php endif; ?>
     </dl>
@@ -207,7 +211,8 @@ usort($actions, static fn (array $a, array $b): int => $order[$a['kind']] <=> $o
                                         <span class="text-muted">· <?= $escaper->escapeHtml($track['title']) ?></span>
                                     <?php endif; ?>
                                     <?php if ($track['url'] !== ''): ?>
-                                        <a class="<?= /* @noEscape */ $link ?>" href="<?= $escaper->escapeUrl($track['url']) ?>" target="_blank" rel="noopener"><?= $escaper->escapeHtml($track['number']) ?></a>
+                                        <a class="<?= /* @noEscape */ $link ?>" href="<?= $escaper->escapeUrl($track['url']) ?>"
+                                           target="_blank" rel="noopener"><?= $escaper->escapeHtml($track['number']) ?></a>
                                     <?php else: ?>
                                         <span><?= $escaper->escapeHtml($track['number']) ?></span>
                                     <?php endif; ?>

@@ -81,6 +81,39 @@
 
     const storageKey = name => (scope ? `hyva-admin:${name}:${scope}` : null);
     const MAX_PINS = 12;
+    let appearanceScript = null;
+
+    // appearance-dialog.js binds the dialog the first time it opens, from the URL the dialog carries.
+    function loadAppearanceDialog(dialog) {
+        if (appearance.openDialog) return Promise.resolve();
+        appearanceScript ??= new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = dialog.dataset.appearanceScript || '';
+            script.addEventListener('load', () => (appearance.openDialog ? resolve() : reject(new Error('The Appearance dialog did not start.'))), { once: true });
+            script.addEventListener('error', () => {
+                script.remove();
+                reject(new Error(`The Appearance dialog could not be loaded from ${script.src}.`));
+            }, { once: true });
+            document.head.append(script);
+        }).catch(error => {
+            // The next try loads it again.
+            appearanceScript = null;
+            throw error;
+        });
+
+        return appearanceScript;
+    }
+
+    function showError(text) {
+        const host = document.querySelector('.ha-page-messages');
+        if (!host || !text) return;
+        const message = document.createElement('div');
+        message.className = 'message message-error error';
+        message.setAttribute('role', 'alert');
+        message.append(document.createElement('div'));
+        message.firstChild.textContent = text;
+        host.prepend(message);
+    }
 
     // Pinned (the default) keeps the panel open from page to page; unpinned, each page starts with it closed.
     function readPanelPinned() {
@@ -127,7 +160,7 @@
     }
 
     function animatePanel(panel) {
-        if (reducedMotion.matches || typeof panel.animate !== 'function') return;
+        if (!motionAllowed() || typeof panel.animate !== 'function') return;
         panel.animate([
             { transform: 'translateY(6px)', opacity: 0 },
             { transform: 'translateY(0)', opacity: 1 },
@@ -435,7 +468,8 @@
                 const pop = details.querySelector('.ha-side-pop');
                 details.addEventListener('toggle', () => {
                     if (!details.open) {
-                        if (pop?.matches(':popover-open')) pop.hidePopover();
+                        // Asked only where popovers exist: elsewhere the selector itself throws.
+                        if (pop?.hidePopover && pop.matches(':popover-open')) pop.hidePopover();
                         return;
                     }
                     pops.forEach(other => { if (other !== details) other.open = false; });
@@ -712,15 +746,20 @@
             }
         },
 
-        // The dialog is bound by appearance-dialog.js; the shell only opens it and follows the navigation setting.
+        // The dialog is bound by appearance-dialog.js, loaded here the first time; the shell only opens it and
+        // follows the navigation setting.
         openAppearance() {
-            if (!appearance?.openDialog) return;
+            const dialog = document.querySelector('[data-appearance-dialog]');
+            if (!appearance || !dialog || (appearanceScript && !appearance.openDialog)) return;
             sidebar.querySelectorAll('details[data-side-pop][open]').forEach(details => {
                 // The menu item hides with its menu; its button takes focus so closing the dialog returns there.
                 if (details.contains(document.activeElement)) details.querySelector('summary').focus();
                 details.open = false;
             });
-            appearance.openDialog();
+            loadAppearanceDialog(dialog).then(() => appearance.openDialog(), error => {
+                console.error(error);
+                showError(dialog.dataset.appearanceError);
+            });
         },
 
         syncAppearance() {

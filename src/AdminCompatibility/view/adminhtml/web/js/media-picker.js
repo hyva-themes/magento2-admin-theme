@@ -5,6 +5,8 @@
  */
 
 const pageSize = 40;
+// Hyva\AdminCompatibility\ViewModel\SharedTemplates::ID
+const sharedId = 'hyva-shared-template-id';
 const request = {
     mode: 'same-origin', redirect: 'error',
     headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
@@ -117,7 +119,12 @@ export function createMediaPicker(dialog, {
     const preview = $('[data-media-picker-preview]');
     const folderDelete = $('[data-media-picker-delete-folder]');
     const actionTemplate = $('[data-media-picker-actions-template]');
-    const detailsTemplate = $('[data-media-picker-details-template]');
+    // Pickers with the same details dialog share one copy of it (gallery/image-picker.phtml); this picker's IDs
+    // replace the shared placeholder in each clone.
+    const ownDetails = $('[data-media-picker-details-template]');
+    const detailsTemplate = ownDetails?.content.firstElementChild ? ownDetails
+        : [...document.querySelectorAll('template[data-media-picker-details-template]')]
+            .find(item => item.dataset.detailsKey === ownDetails?.dataset.detailsKey && item.content.firstElementChild);
     const confirmation = $('[data-media-picker-confirm]');
     const cancelDelete = confirmation?.querySelector('[data-media-picker-cancel]');
     const confirmDelete = confirmation?.querySelector('[data-media-picker-confirm-delete]');
@@ -538,6 +545,13 @@ export function createMediaPicker(dialog, {
             const { openMediaAssetDetails } = await import('./media-asset-details.js');
             if (!dialog.open || !trigger.isConnected || busy) return;
             details = detailsTemplate.content.firstElementChild.cloneNode(true);
+            for (const element of [details, ...details.querySelectorAll('*')]) {
+                for (const attribute of element.attributes) {
+                    if (attribute.value.includes(sharedId)) {
+                        attribute.value = attribute.value.replaceAll(sharedId, ownDetails.dataset.detailsId);
+                    }
+                }
+            }
             document.body.append(details);
             openMediaAssetDetails(details, dialog, trigger, id, dirty => {
                 details.remove();

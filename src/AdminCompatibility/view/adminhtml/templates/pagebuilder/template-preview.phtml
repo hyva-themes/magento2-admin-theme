@@ -25,13 +25,9 @@ if ($key === 'preview') {
         return;
     }
     ?>
-    <button type="button" class="inline-flex rounded-control" data-pagebuilder-remote-preview
-            aria-label="<?= $escaper->escapeHtmlAttr(__('Preview %1', $alt)) ?>" aria-haspopup="dialog"
-            aria-controls="ha-pagebuilder-remote-preview">
-        <img class="size-10 max-w-none rounded-control border border-line object-cover" loading="lazy" width="40" height="40"
-             src="<?= $escaper->escapeHtmlAttr('data:image/jpeg;base64,' . base64_encode($image)) ?>"
-             alt="<?= $escaper->escapeHtmlAttr($alt) ?>">
-    </button>
+    <img class="size-10 max-w-none rounded-control border border-line object-cover" loading="lazy" width="40" height="40"
+         src="<?= $escaper->escapeHtmlAttr('data:image/jpeg;base64,' . base64_encode($image)) ?>"
+         alt="<?= $escaper->escapeHtmlAttr($alt) ?>">
     <?php
     return;
 }

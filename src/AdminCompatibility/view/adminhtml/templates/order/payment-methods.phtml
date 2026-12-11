@@ -55,7 +55,7 @@ $checked = $page['selected'] ?: $page['suggested'];
                     ?>
                     <div class="rounded-control has-checked:bg-accent-subtle">
                         <label class="flex cursor-pointer items-start gap-3 rounded-control px-3 py-2 hover:bg-control-hover">
-                            <input class="mt-0.5 size-4 shrink-0 accent-action" type="radio" name="payment[method]"
+                            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="radio" name="payment[method]"
                                    value="<?= $escaper->escapeHtmlAttr($code) ?>" required <?= $selected ? 'checked' : '' ?>>
                             <span class="wrap-anywhere text-sm font-medium"><?= $escaper->escapeHtml($method['label']) ?></span>
                         </label>

@@ -41,7 +41,7 @@ $render = static function (array $nodes, bool $nested = false) use (&$render, &$
                     <?php endif; ?>
                     <label class="flex min-h-9 min-w-0 grow cursor-pointer items-center gap-2.5 wrap-anywhere">
                         <input type="checkbox" name="resource[]" value="<?= $escaper->escapeHtmlAttr($node['id']) ?>"
-                               class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0"
+                               class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0!"
                                <?= $node['selected'] ? 'checked' : '' ?>
                                <?= $readOnly ? 'disabled' : '' ?> data-role-resource-value>
                         <span><?= $escaper->escapeHtml($node['label']) ?></span>

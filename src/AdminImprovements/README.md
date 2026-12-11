@@ -4,6 +4,8 @@ Open Quick Search from the admin menu or with **Ctrl+K** / **⌘K**. **Everythin
 
 **Orders to ship** opens a filtered Orders grid. **Actions** includes shortcuts to Magento workflows such as creating records or managing indexers. **Flush Magento Cache** requires confirmation and applies to all store views.
 
+[Quick Search](../../docs/quick-search.md) describes providers that need no PHP, self-describing actions, ordering, the rules providers follow and the JSON endpoints.
+
 ## Register a provider
 
 Implement `Hyva\AdminImprovements\Api\QuickSearch\SearchProviderInterface` and register the model in your module's `etc/adminhtml/di.xml`. Add `Hyva_AdminImprovements` to your module's sequence.
@@ -31,7 +33,7 @@ See [Orders to ship](Model/QuickSearch/Provider/OrdersToShip.php) for a shortcut
 
 ## Register an action
 
-Implement `Hyva\AdminImprovements\Api\QuickSearch\SearchActionInterface`. Register the model with a unique ID in the `actions` array on `Hyva\AdminImprovements\Model\QuickSearch\Actions`, then return `SearchResult::action($title, $actionId, $contextLabels, $typeLabel)` from a provider. The [built-in registrations](etc/adminhtml/di.xml) wire up both parts.
+Implement `Hyva\AdminImprovements\Api\QuickSearch\DescribedSearchActionInterface` and register the model with a unique ID in the `actions` array on `Hyva\AdminImprovements\Model\QuickSearch\Actions`; Quick Search then lists it by its title and keywords. An action that implements only `SearchActionInterface` is registered the same way and needs a provider that returns `SearchResult::action($title, $actionId, $contextLabels, $typeLabel)`. The [built-in registrations](etc/adminhtml/di.xml) wire up both parts.
 
 `getConfirmation()` supplies the review text. `execute(SearchContext $context)` receives the selected store scope and returns the translated success message. Use `global: true` on `SearchResult::action()` for operations that affect all store views. Quick Search runs actions through an authenticated POST with Magento's form key and checks `isAllowed()` again before execution. Check any additional permissions required for the selected scope before making changes.
 

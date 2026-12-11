@@ -11,6 +11,7 @@
 @import "./scope.css";
 @import "./feedback.css";
 @import "./switch.css";
+@import "./choice.css";
 @import "./appearance.css";
 
 /* Page layouts follow the page's width, not the window's: a docked second menu level narrows the page. Use these
@@ -18,6 +19,32 @@
    closed; scripts ask the same question with window.hyvaAdminPageQuery('47rem') (shell.js). */
 @custom-variant page-lg (@container ha-page (width >= 47rem));
 @custom-variant max-page-lg (@container ha-page (width < 47rem));
+
+/* motion-safe and motion-reduce follow the Appearance motion setting as well as the system's: the system setting
+   unless Appearance says Full, or Appearance says Reduced (data-motion on the root, motion.css). */
+@custom-variant motion-safe {
+    @media (prefers-reduced-motion: no-preference) {
+        :where(:root:not([data-motion="reduced"])) & {
+            @slot;
+        }
+    }
+
+    :where(:root[data-motion="full"]) & {
+        @slot;
+    }
+}
+
+@custom-variant motion-reduce {
+    @media (prefers-reduced-motion: reduce) {
+        :where(:root:not([data-motion="full"])) & {
+            @slot;
+        }
+    }
+
+    :where(:root[data-motion="reduced"]) & {
+        @slot;
+    }
+}
 
 @layer base {
     :root:has(.ha-shell) {
@@ -36,6 +63,12 @@
 
     [x-cloak] {
         display: none !important;
+    }
+
+    /* Selected text takes a soft tint of the accent, in every palette and in dark mode; Magento's original pages keep
+       their own. */
+    :not(.hyva-admin-original-content, .hyva-admin-original-content *)::selection {
+        background-color: color-mix(in oklab, var(--color-accent) 24%, transparent);
     }
 }
 
@@ -58,6 +91,18 @@
     }
 
     /* Card: tone, not borders. bg-subtle on the white Stage, radius 14, inset-card 20 (16 on phones). */
+    /* Buttons answer a press by settling 2% smaller; every variant eases its colours (ha-accent-fill and
+       ha-accent-hover in theme.css carry the same list for theirs). */
+    .ha-button {
+        transition: background-color var(--duration-fast) var(--ease-admin), border-color var(--duration-fast) var(--ease-admin),
+            color var(--duration-fast) var(--ease-admin), text-decoration-color var(--duration-fast) var(--ease-admin),
+            scale var(--duration-fast) var(--ease-out);
+    }
+
+    .ha-button:active:not(:disabled, [aria-disabled="true"]) {
+        scale: 0.98;
+    }
+
     .ha-card {
         @apply min-w-0 rounded-panel bg-subtle text-ink;
     }
@@ -92,8 +137,19 @@
         @apply bg-surface/60;
     }
 
-    .ha-segmented > :is(a, button) {
-        transition: background-color .15s ease, color .15s ease, box-shadow .15s ease;
+    .ha-segmented > :is(a, button, label) {
+        transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out),
+            box-shadow var(--duration-fast) var(--ease-out);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        :root:not([data-motion="full"]) .ha-segmented > :is(a, button, label) {
+            transition: none;
+        }
+    }
+
+    :root[data-motion="reduced"] .ha-segmented > :is(a, button, label) {
+        transition: none;
     }
 
     .ha-segmented > :is([aria-current="page"], [aria-pressed="true"]) {
@@ -110,8 +166,13 @@
         @apply bg-surface text-ink shadow-segment;
     }
 
+    /* The track scrolls and clips 2px out, so its segments' focus rings hug their edge instead of standing off. */
+    .ha-segmented > :is(a, button):focus-visible {
+        outline-offset: 0;
+    }
+
     .ha-segmented > label:has(:focus-visible) {
-        @apply outline-2 outline-offset-1 outline-focus;
+        @apply outline-2 outline-offset-0 outline-focus;
     }
 
     .ha-segmented > label > input {
@@ -152,6 +213,18 @@
         }
     }
 
+}
+
+/* Reduced motion (the system setting unless Appearance says Full, or Appearance says Reduced): buttons change at
+   once. Unlayered, so it also beats the transitions of the button utilities. */
+@media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion="full"]) :is(.ha-button, .ha-accent-fill, .ha-accent-hover) {
+        transition: none;
+    }
+}
+
+:root[data-motion="reduced"] :is(.ha-button, .ha-accent-fill, .ha-accent-hover) {
+    transition: none;
 }
 
 /* Dialogs sit at the Modal height over a tinted scrim with a 3px blur. From 640px they are a modal in the middle
@@ -270,6 +343,48 @@ dialog[open]::backdrop {
     --ha-dialog-out: var(--duration-slow);
 }
 
+/* Menus and popovers that opt in with ha-pop (row actions, Add filter, export, views, the gallery's context menu)
+   drop 4px into place as they fade in and fade out a little quicker, like the sidebar panels (.ha-side-pop). Only
+   opacity and translate move, so the scripts that place a menu measure its resting size. A menu its script hides
+   with the hidden attribute goes at once. */
+.ha-pop[popover] {
+    opacity: 0;
+    translate: 0 -0.25rem;
+    transition: opacity var(--duration-fast) var(--ease-exit), translate var(--duration-fast) var(--ease-exit),
+        overlay var(--duration-fast) allow-discrete, display var(--duration-fast) allow-discrete;
+}
+
+.ha-pop[popover]:popover-open {
+    opacity: 1;
+    translate: none;
+    transition-duration: var(--duration-base);
+    transition-timing-function: var(--ease-out);
+}
+
+@starting-style {
+    .ha-pop[popover]:popover-open {
+        opacity: 0;
+        translate: 0 -0.25rem;
+    }
+}
+
+/* The tooltip (tooltips.js) fades in after a short pause, so passing over a row of icons doesn't flash their
+   tooltips; moving on to the next trigger changes the open tooltip's words at once, and keyboard focus
+   (data-focus) shows it without the pause. It goes at once. */
+.ha-tooltip:not([hidden]) {
+    transition: opacity var(--duration-fast) var(--ease-out) var(--delay-tooltip);
+}
+
+.ha-tooltip[data-focus]:not([hidden]) {
+    transition-delay: 0s;
+}
+
+@starting-style {
+    .ha-tooltip:not([hidden]) {
+        opacity: 0;
+    }
+}
+
 /* Without the overlay property (Safari, Firefox) a closing dialog leaves the top layer at once, so it would drop
    into the page for the length of the fade: there it closes at once and only opening animates. */
 @supports not (overlay: auto) {
@@ -279,22 +394,27 @@ dialog[open]::backdrop {
     }
 
     dialog:not([open]),
-    dialog:not([open])::backdrop {
+    dialog:not([open])::backdrop,
+    .ha-pop[popover]:not(:popover-open) {
         transition: none;
     }
 }
 
-/* Reduced motion (the system setting unless Appearance says Full, or Appearance says Reduced): dialogs appear and
-   go at once. */
+/* Reduced motion (the system setting unless Appearance says Full, or Appearance says Reduced): dialogs, ha-pop
+   menus and the tooltip appear and go at once. */
 @media (prefers-reduced-motion: reduce) {
     :root:not([data-motion="full"]) dialog,
-    :root:not([data-motion="full"]) dialog::backdrop {
+    :root:not([data-motion="full"]) dialog::backdrop,
+    :root:not([data-motion="full"]) .ha-pop[popover],
+    :root:not([data-motion="full"]) .ha-tooltip {
         transition: none;
     }
 }
 
 :root[data-motion="reduced"] dialog,
-:root[data-motion="reduced"] dialog::backdrop {
+:root[data-motion="reduced"] dialog::backdrop,
+:root[data-motion="reduced"] .ha-pop[popover],
+:root[data-motion="reduced"] .ha-tooltip {
     transition: none;
 }
 

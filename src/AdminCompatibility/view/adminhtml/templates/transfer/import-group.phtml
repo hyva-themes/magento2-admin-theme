@@ -33,7 +33,12 @@ $fieldBlock = $block->getChildBlock('field');
                            <?= $field['required'] ? 'required' : '' ?> <?= $field['disabled'] ? 'disabled' : '' ?>
                            <?php if ($field['notice'] !== ''): ?>aria-describedby="<?= $escaper->escapeHtmlAttr($fileId . '-notice') ?>"<?php endif; ?>
                         <?= /* @noEscape */ FileField::attribute($escaper) ?>>
-                    <?php if ($field['notice'] !== ''): ?><span class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" id="<?= $escaper->escapeHtmlAttr($fileId . '-notice') ?>"><?= $escaper->escapeHtml($field['notice']) ?></span><?php endif; ?>
+                    <?php if ($field['notice'] !== ''): ?>
+                        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>"
+                              id="<?= $escaper->escapeHtmlAttr($fileId . '-notice') ?>">
+                            <?= $escaper->escapeHtml($field['notice']) ?>
+                        </span>
+                    <?php endif; ?>
                 </div>
             <?php else: ?>
                 <?= $fieldBlock->setData('field', $field)->toHtml() ?>

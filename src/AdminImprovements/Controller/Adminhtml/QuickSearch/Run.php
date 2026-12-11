@@ -11,6 +11,7 @@ namespace Hyva\AdminImprovements\Controller\Adminhtml\QuickSearch;
 
 use Hyva\AdminImprovements\Api\QuickSearch\SearchContext;
 use Hyva\AdminImprovements\Model\QuickSearch\Actions;
+use Hyva\AdminImprovements\Model\QuickSearch\Search;
 use Hyva\AdminImprovements\Model\QuickSearch\StoreScope;
 use Magento\Backend\App\Action;
 use Magento\Framework\App\Action\HttpPostActionInterface;
@@ -45,33 +46,43 @@ class Run extends Action implements HttpPostActionInterface
         try {
             $store = $this->scope->resolve($request->getPostValue('store'));
         } catch (\InvalidArgumentException) {
-            return $result->setHttpResponseCode(400)->setData(['message' => __('Invalid action or store view.')]);
+            return $this->respond($result, __('Invalid action or store view.'), 400);
         }
-        if (!is_string($code) || !preg_match('/\A[a-z][a-z0-9_-]{0,63}\z/', $code)) {
-            return $result->setHttpResponseCode(400)->setData(['message' => __('Invalid action or store view.')]);
+        if (!is_string($code) || !preg_match(Actions::CODE_PATTERN, $code)) {
+            return $this->respond($result, __('Invalid action or store view.'), 400);
         }
 
         try {
             $action = $this->actions->getAllowed($code);
             if (!$action) {
-                return $result->setHttpResponseCode(403)->setData(['message' => __('This action is unavailable.')]);
+                return $this->respond($result, __('This action is unavailable.'), 403);
             }
 
+            // The role's store restriction applies to actions as it does to search, including a global action.
+            [$storeIds, $websiteIds] = $this->scope->allowedIds($store);
             $context = new SearchContext(
                 '',
                 $store ? (int) $store->getId() : null,
                 $store ? (int) $store->getWebsiteId() : null,
                 false,
-                0
+                0,
+                allowedStoreIds: $storeIds,
+                allowedWebsiteIds: $websiteIds
             );
 
-            return $result->setData(['message' => $action->execute($context)]);
+            return $this->respond($result, $action->execute($context));
         } catch (LocalizedException $error) {
-            return $result->setHttpResponseCode(400)->setData(['message' => $error->getMessage()]);
+            return $this->respond($result, $error->getMessage(), 400);
         } catch (\Throwable $error) {
             $this->logger->error('Quick Search action failed.', ['action' => $code, 'exception' => $error]);
 
-            return $result->setHttpResponseCode(500)->setData(['message' => __('Could not run the action.')]);
+            return $this->respond($result, __('Could not run the action.'), 500);
         }
+    }
+
+    private function respond(Json $result, mixed $message, int $status = 200): Json
+    {
+        return $result->setHttpResponseCode($status)
+            ->setData(['version' => Search::RESPONSE_VERSION, 'message' => (string) $message]);
     }
 }

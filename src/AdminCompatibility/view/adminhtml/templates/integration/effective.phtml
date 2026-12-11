@@ -21,7 +21,10 @@ if ($data === null) {
 }
 ?>
 <details class="min-w-0 rounded-panel px-4 py-3 sm:px-6 bg-subtle" id="integration-effective-permissions">
-    <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> font-semibold"><?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?><?= $escaper->escapeHtml(__('Effective Permissions')) ?></summary>
+    <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> font-semibold">
+        <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
+        <?= $escaper->escapeHtml(__('Effective Permissions')) ?>
+    </summary>
     <p class="mt-3 text-sm text-muted"><?= $escaper->escapeHtml(__('This view reflects saved permissions. A deny overrides a grant.')) ?></p>
     <?php if (!$data['roles']): ?>
         <p class="mt-2 text-sm"><?= $escaper->escapeHtml(__('This integration has no resources or roles.')) ?></p>

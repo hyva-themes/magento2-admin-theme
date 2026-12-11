@@ -13,10 +13,15 @@ use Hyva\AdminCompatibility\Model\Product\DefaultGalleryDraft;
 use Hyva\AdminCompatibility\Model\Product\GalleryDefaults;
 use Hyva\AdminCompatibility\Model\Product\ScopedGallery;
 use Hyva\AdminCompatibility\Model\Product\SectionTranslatorInterface;
+use Hyva\AdminCompatibility\ViewModel\ProductImageTypes;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Catalog\Block\Adminhtml\Product\Helper\Form\Gallery;
+use Magento\Catalog\Helper\Image;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Media\Config;
+use Magento\Framework\App\Filesystem\DirectoryList;
+use Magento\Framework\Filesystem;
+use Magento\Framework\Filesystem\Io\File;
 use Magento\Framework\Module\Manager;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Ui\Config\DataFactory;
@@ -24,6 +29,10 @@ use Magento\Ui\Config\DataFactory;
 class MediaGallery implements SectionTranslatorInterface
 {
     private const VIDEO_DETAILS = ['video_url', 'video_title', 'video_description'];
+    // Tiles are about 10rem wide; 320 px covers them on 2x screens.
+    private const THUMBNAIL_SIZE = 320;
+    // Formats Magento's image adapter resizes without losing anything a tile shows (GIF would lose its animation).
+    private const RESIZABLE = ['jpg', 'jpeg', 'png', 'webp', 'avif'];
 
     public function __construct(
         private readonly GalleryDefaults $defaults,
@@ -32,7 +41,11 @@ class MediaGallery implements SectionTranslatorInterface
         private readonly UrlInterface $url,
         private readonly Manager $modules,
         private readonly ScopedGallery $scopedGallery,
-        private readonly DefaultGalleryDraft $defaultGalleryDraft
+        private readonly DefaultGalleryDraft $defaultGalleryDraft,
+        private readonly Image $images,
+        private readonly ProductImageTypes $imageTypes,
+        private readonly Filesystem $filesystem,
+        private readonly File $fileIo
     ) {
     }
 
@@ -70,9 +83,11 @@ class MediaGallery implements SectionTranslatorInterface
                 return null;
             }
 
+            $url = $this->media->getMediaUrl($image['file']);
             $result = [
                 'fields' => $value,
-                'url' => $this->media->getMediaUrl($image['file']),
+                'url' => $url,
+                'thumbnailUrl' => $this->thumbnailUrl($product, $image['file']) ?? $url,
             ];
             if ($marker !== null) {
                 $result['scopedFields'] = $scopedVideo ? [...ScopedGallery::KEYS, ...ScopedGallery::VIDEO_KEYS] : ScopedGallery::KEYS;
@@ -127,5 +142,30 @@ class MediaGallery implements SectionTranslatorInterface
                 + (int) $deferRemovals : 0,
             'marker' => $marker,
         ];
+    }
+
+    /**
+     * A tile-sized copy of a saved gallery image, the way the product grid makes its thumbnails; null when the
+     * original should be shown (an unsaved upload, a missing file or a format the adapter can't resize).
+     */
+    private function thumbnailUrl(Product $product, string $file): ?string
+    {
+        $extension = strtolower($this->fileIo->getPathInfo($file)['extension'] ?? '');
+        if (!in_array($extension, array_intersect(self::RESIZABLE, $this->imageTypes->getExtensions()), true)
+            || !$this->filesystem->getDirectoryRead(DirectoryList::MEDIA)->isFile($this->media->getMediaPath($file))
+        ) {
+            return null;
+        }
+
+        try {
+            $url = (string) $this->images->init($product, 'product_listing_thumbnail')->setImageFile($file)
+                ->constrainOnly(true)->keepAspectRatio(true)->keepFrame(false)
+                ->resize(self::THUMBNAIL_SIZE, self::THUMBNAIL_SIZE)->getUrl();
+
+            // The helper answers a failed resize with the placeholder.
+            return $url !== '' && $url !== $this->images->getDefaultPlaceholderUrl() ? $url : null;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 }

@@ -236,6 +236,7 @@ class OrderQuoteGiftWrapping
 
     private function price(array $prices): string
     {
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento's formatted prices for plain text.
         $text = static fn (string $key): string => html_entity_decode((string) ($prices[$key] ?? ''), ENT_QUOTES | ENT_HTML5);
         if (isset($prices['price_excl_tax'], $prices['price_incl_tax'])) {
             return (string) __('%1 excl. tax, %2 incl. tax', $text('price_excl_tax'), $text('price_incl_tax'));

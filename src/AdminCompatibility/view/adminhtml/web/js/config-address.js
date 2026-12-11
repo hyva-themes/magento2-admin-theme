@@ -144,8 +144,22 @@
         country.addEventListener('change', () => update(true));
     }
 
+    // Region widgets name the page's one copy of the regions list (config/field.phtml) instead of carrying it.
+    const regionLists = {};
+    function regionsOf(key) {
+        if (!Object.hasOwn(regionLists, key)) {
+            const data = [...document.querySelectorAll('script[data-config-regions]')]
+                .find(script => script.dataset.configRegions === key);
+            regionLists[key] = data ? JSON.parse(data.textContent) : {};
+        }
+        return regionLists[key];
+    }
+
     for (const row of document.querySelectorAll('[data-config-widget]')) {
         const widget = JSON.parse(row.dataset.configWidget);
+        if (typeof widget.regions === 'string') {
+            widget.regions = regionsOf(widget.regions);
+        }
         const country = document.getElementById(widget.countryId);
         if (widget.kind === 'region' && country) {
             bindRegion(row, widget, country);

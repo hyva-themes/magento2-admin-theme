@@ -36,6 +36,7 @@ $title = match ($block->getData('view')) {
     <meta name="color-scheme" content="light dark">
     <meta name="robots" content="noindex,nofollow">
     <title><?= $escaper->escapeHtml($title) ?></title>
+    <link rel="icon" href="<?= $escaper->escapeUrl($assets->getUrl(LoginAssets::FAVICON)) ?>">
     <link rel="preload" as="font" type="font/woff2" crossorigin
           href="<?= $escaper->escapeUrl($assets->getUrl(LoginAssets::FONT)) ?>">
     <link rel="stylesheet" href="<?= $escaper->escapeUrl($assets->getUrl(LoginAssets::STYLESHEET)) ?>">

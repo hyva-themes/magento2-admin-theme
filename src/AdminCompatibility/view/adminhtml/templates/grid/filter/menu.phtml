@@ -38,7 +38,7 @@ $menuItem = 'group/item flex min-h-8 w-full cursor-pointer items-center gap-2 ro
     <span><?= $escaper->escapeHtml(__('Add filter')) ?></span>
 </button>
 <div id="<?= $escaper->escapeHtmlAttr($id . '-menu') ?>" popover="auto" data-grid-add-filter-menu
-     class="fixed inset-auto m-0 w-[min(16rem,calc(100vw-1rem))] rounded-panel border border-line bg-surface p-1 text-ink shadow-(--shadow-overlay)">
+     class="ha-pop fixed inset-auto m-0 w-[min(16rem,calc(100vw-1rem))] rounded-panel border border-line bg-surface p-1 text-ink shadow-(--shadow-overlay)">
     <?php if ($searchable): ?>
         <label class="relative mb-1 flex min-w-0 items-center">
             <span class="sr-only"><?= $escaper->escapeHtml(__('Find a filter')) ?></span>
@@ -109,7 +109,7 @@ $menuItem = 'group/item flex min-h-8 w-full cursor-pointer items-center gap-2 ro
 <template data-grid-filter-option>
     <label class="flex min-h-8 cursor-pointer items-center gap-2.5 rounded-tile px-2 text-body text-ink hover:bg-control-hover
                   has-disabled:cursor-not-allowed has-disabled:opacity-65">
-        <input class="size-4 shrink-0 accent-action" type="checkbox">
+        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0!" type="checkbox">
         <span class="min-w-0 flex-1 truncate"></span>
     </label>
 </template>

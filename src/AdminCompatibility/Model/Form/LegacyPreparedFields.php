@@ -18,11 +18,13 @@ class LegacyPreparedFields
     /**
      * The native field ID of a Magento element.
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Stateless field ID helper for legacy form adapters.
     public static function id(string $htmlId): string
     {
         return 'legacy-form-' . preg_replace('/[^a-zA-Z0-9_-]/', '-', $htmlId);
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Stateless field lookup for legacy form adapters.
     public static function find(array $prepared, string $htmlId): ?array
     {
         $id = self::id($htmlId);
@@ -37,6 +39,7 @@ class LegacyPreparedFields
     /**
      * @param callable(array): array $change
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Transforms the given fields without adapter state.
     public static function update(array $prepared, string $htmlId, callable $change): array
     {
         $id = self::id($htmlId);
@@ -59,6 +62,7 @@ class LegacyPreparedFields
      * Adds a rule of the native field dependencies (legacy-form.js): `fields` rules show, hide, turn on or turn off
      * fields per value of a source field, `options` rules keep only some options of a list.
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Adds a dependency without adapter state.
     public static function depend(array $prepared, string $kind, array $rule): array
     {
         $prepared['dependencies'][$kind][] = $rule;
@@ -66,6 +70,7 @@ class LegacyPreparedFields
     }
 
     /** @return array<int, array> */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Stateless field list helper for legacy form adapters.
     public static function all(array $prepared): array
     {
         return array_merge($prepared['hidden'] ?? [], ...array_column($prepared['groups'] ?? [], 'fields'));

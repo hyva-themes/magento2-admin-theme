@@ -70,9 +70,10 @@ class AdminAvatar implements ArgumentInterface
 
     /**
      * The avatar as a decorative circle (aria-hidden: put the admin's name beside it or in an aria-label). Pass the
-     * size and text size, such as "size-6 text-micro" or "size-9 text-body".
+     * size and text size, such as "size-6 text-micro" or "size-9 text-body". Pass $eager for an avatar shown above
+     * the fold on every page (the header's); others load lazily.
      */
-    public function renderHtml(?int $userId = null, string $classes = ''): string
+    public function renderHtml(?int $userId = null, string $classes = '', bool $eager = false): string
     {
         $avatar = $this->get($userId);
         if ($avatar === null) {
@@ -80,9 +81,10 @@ class AdminAvatar implements ArgumentInterface
         }
 
         $image = $avatar['url'] === null ? '' : sprintf(
-            '<img class="%s" src="%s" alt="" loading="lazy" decoding="async">',
+            '<img class="%s" src="%s" alt="" loading="%s" decoding="async">',
             $this->escaper->escapeHtmlAttr(ControlClasses::AVATAR_IMAGE),
-            $this->escaper->escapeUrl($avatar['url'])
+            $this->escaper->escapeUrl($avatar['url']),
+            $eager ? 'eager' : 'lazy'
         );
 
         return sprintf(

@@ -14,5 +14,9 @@ $classes = $pill['classes'] === '' ? 'ha-grid-pill' : 'ha-grid-pill ' . $pill['c
 ?>
 <span class="<?= $escaper->escapeHtmlAttr($classes) ?>" data-grid-tone="<?= $escaper->escapeHtmlAttr($pill['tone']) ?>"
     <?php foreach ($pill['data'] as $name => $value): ?>
+        <?php $name = strtolower((string) $name); ?>
+        <?php if (!preg_match('/\A[a-z][a-z0-9_-]*\z/', $name)) {
+            continue; // Only plain names: an escaped value is not safe as an attribute name.
+        } ?>
         data-<?= $escaper->escapeHtmlAttr($name) ?><?= $value !== null ? '="' . $escaper->escapeHtmlAttr($value) . '"' : '' ?>
     <?php endforeach; ?>><?= $escaper->escapeHtml($pill['label']) ?></span>

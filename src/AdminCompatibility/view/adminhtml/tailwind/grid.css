@@ -31,6 +31,20 @@
         --ha-grid-row-color: var(--color-accent-subtle);
     }
 
+    /* While grid.js fetches the next page, sort or filter the table dims, but only once the wait is long enough to
+       notice, so quick responses don't flash. The refreshed grid arrives undimmed. */
+    [data-admin-grid][aria-busy="true"] [data-grid-table] {
+        opacity: 0.6;
+        cursor: progress;
+        transition: opacity var(--duration-base) var(--ease-out) var(--delay-skeleton);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        :root:not([data-motion="full"]) [data-admin-grid][aria-busy="true"] [data-grid-table] {
+            transition-duration: 0s;
+        }
+    }
+
     /* grid.js opens the row's own link when the row is clicked. */
     [data-grid-ready] [data-grid-row]:has(a[data-grid-open][href]) {
         cursor: pointer;
@@ -265,9 +279,10 @@
 }
 
 @media (width >= 64rem) {
-    /* Carry the space between the page header and footer through Magento's layout containers. */
+    /* Carry the space between the page header and footer through Magento's layout containers. The grid's own
+       divs are left out first, so they never have to look inside themselves. */
     .ha-main-content:has([data-grid-fill]),
-    .ha-main-content div:has([data-grid-fill]),
+    .ha-main-content div:not([data-grid-fill] *):has([data-grid-fill]),
     .ha-main-content [data-grid-fill],
     .ha-main-content [data-grid-fill] > [data-grid-card] {
         display: flex;
@@ -351,8 +366,11 @@
         --ha-grid-row-color: color-mix(in srgb, var(--color-subtle) 60%, var(--color-surface));
     }
 
-    .ha-grid-card [data-grid-row][data-grid-row]:hover {
-        --ha-grid-row-color: color-mix(in srgb, var(--color-ink) 4%, var(--color-surface));
+    /* Only where hovering is real, so a tapped row doesn't stay highlighted on a touch screen. */
+    @media (hover: hover) {
+        .ha-grid-card [data-grid-row][data-grid-row]:hover {
+            --ha-grid-row-color: color-mix(in srgb, var(--color-ink) 4%, var(--color-surface));
+        }
     }
 
     /* Amounts and quantities line up on their decimals. */
@@ -368,6 +386,33 @@
     .ha-grid-bulk:not([data-selection-active]),
     [data-grid-select-page-label] {
         display: none;
+    }
+
+    /* It fades in dropping 4px when the first row is selected, and goes at once. A refreshed grid that restores the
+       selection (data-checks-settling, grid-actions.js) shows it without the fade. */
+    .ha-grid-bulk[data-selection-active] {
+        transition: opacity var(--duration-base) var(--ease-out), translate var(--duration-base) var(--ease-out);
+    }
+
+    @starting-style {
+        .ha-grid-bulk[data-selection-active] {
+            opacity: 0;
+            translate: 0 -0.25rem;
+        }
+    }
+
+    [data-checks-settling] .ha-grid-bulk {
+        transition: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        :root:not([data-motion="full"]) .ha-grid-bulk {
+            transition: none;
+        }
+    }
+
+    :root[data-motion="reduced"] .ha-grid-bulk {
+        transition: none;
     }
 }
 

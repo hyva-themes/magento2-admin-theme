@@ -26,13 +26,13 @@ use Magento\Framework\View\Element\AbstractBlock;
  */
 class ReturnOrders
 {
-    private const CONTAINER = 'Magento\\Rma\\Block\\Adminhtml\\Rma\\Create';
+    private const CONTAINER = \Magento\Rma\Block\Adminhtml\Rma\Create::class;
     /** Block name => [class, the only child it renders] down from the form container to the grid. */
     private const CHAIN = [
         'rma_create' => [self::CONTAINER, 'form'],
-        'form' => ['Magento\\Rma\\Block\\Adminhtml\\Rma\\Create\\Form', 'rma_create_order'],
-        'rma_create_order' => ['Magento\\Rma\\Block\\Adminhtml\\Rma\\Create\\Order', 'grid'],
-        'grid' => ['Magento\\Rma\\Block\\Adminhtml\\Rma\\Create\\Order\\Grid', null],
+        'form' => [\Magento\Rma\Block\Adminhtml\Rma\Create\Form::class, 'rma_create_order'],
+        'rma_create_order' => [\Magento\Rma\Block\Adminhtml\Rma\Create\Order::class, 'grid'],
+        'grid' => [\Magento\Rma\Block\Adminhtml\Rma\Create\Order\Grid::class, null],
     ];
     /** The listing's name for its presentation (di.xml) and layout handles: the stock grid's own HTML id. */
     public const COMPONENT = 'magento_rma_rma_create_order_grid';

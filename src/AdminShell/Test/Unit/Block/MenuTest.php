@@ -117,6 +117,18 @@ class MenuTest extends TestCase
         self::assertStringNotContainsString('data-nav-recent=""', $html);
     }
 
+    public function testMenuPrintedWithCompactAttributeEncodingIsMarkedToo(): void
+    {
+        $block = $this->menu();
+        $block->setActive(self::PRODUCTS);
+        $cached = '<nav data-nav-recent=""><a data-nav-item="' . self::PRODUCTS . '">Products</a></nav>';
+
+        self::assertStringContainsString(
+            'data-nav-item="' . self::PRODUCTS . '" aria-current="page"',
+            $this->afterToHtml($block, $cached)
+        );
+    }
+
     public function testCurrentPageOutsideTheRenderedMenuMarksNothing(): void
     {
         $block = $this->menu();

@@ -7,6 +7,8 @@
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Config\Editor;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminCompatibility\ViewModel\SharedTemplates;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminShell\Ui\ControlClasses as Classes;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
@@ -14,6 +16,7 @@ use Magento\Framework\View\Element\Template;
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var Editor $editor */
+/** @var ViewModelRegistry $viewModels */
 $editor = $block->getParentBlock();
 $field = $block->getData('field');
 $id = $field['id'];
@@ -34,7 +37,15 @@ $description = $field['comment'] ?: ($field['tooltip'] ?: $field['hint']);
 $options = $field['options'];
 $value = $field['value'];
 $dependencyData = $field['depends'] ? json_encode($field['depends'], JSON_THROW_ON_ERROR) : '';
-$widgetData = !empty($field['widget']) ? json_encode($field['widget'], JSON_THROW_ON_ERROR) : '';
+$widget = $field['widget'] ?? [];
+// Region widgets name the page's one copy of the regions list (config-address.js) instead of carrying it.
+$regionsJson = '';
+if (is_array($widget['regions'] ?? null)) {
+    $regionsJson = json_encode($widget['regions'], JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $widget['regions'] = sha1($regionsJson);
+    $regionsJson = $viewModels->require(SharedTemplates::class)->claim('config-regions-' . $widget['regions']) ? $regionsJson : '';
+}
+$widgetData = $widget ? json_encode($widget, JSON_THROW_ON_ERROR) : '';
 $values = $isMultiselect && !is_array($value) ? explode(',', (string) $value) : (array) $value;
 $selected = array_map('strval', array_filter($values, 'is_scalar'));
 $unsetSelect = $type === 'select' && $value === null;
@@ -141,7 +152,8 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
                     </span>
                 <?php endif; ?>
             <?php elseif ($type === 'select' || $isMultiselect): ?>
-                <select class="<?= $escaper->escapeHtmlAttr($isMultiselect ? Classes::MULTISELECT : Classes::INPUT) ?>"
+                <?php /* picker.js turns a multiselect into a one-line trigger: take its height before then, not eight rows. */ ?>
+                <select class="<?= $escaper->escapeHtmlAttr($isMultiselect ? Classes::MULTISELECT . ' h-(--size-field)! min-h-(--size-field)!' : Classes::INPUT) ?>"
                         data-config-picker <?= /* @noEscape */ $control . $multiple ?>
                         <?= $isYesNo ? 'data-config-yesno' : (!$isMultiselect ? 'data-config-choices' : '') ?>
                         <?php if ($steps): ?>data-picker-steps="<?= (int) count($steps) ?>"<?php endif; ?>
@@ -197,3 +209,6 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
         <?php endif; ?>
     </div>
 </div>
+<?php if ($regionsJson !== ''): ?>
+    <script type="application/json" data-config-regions="<?= /* @noEscape */ $widget['regions'] ?>"><?= /* @noEscape */ $regionsJson ?></script>
+<?php endif; ?>

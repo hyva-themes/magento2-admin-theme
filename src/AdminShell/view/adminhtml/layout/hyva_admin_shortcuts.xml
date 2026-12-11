@@ -14,7 +14,7 @@
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <head>
         <script src="Hyva_AdminShell::js/shortcuts.js" defer="defer"/>
-        <script src="Hyva_AdminShell::js/shortcuts-dialog.js" defer="defer"/>
+        <!-- shortcuts.js loads the dialog's own script (shortcuts-dialog.js) the first time it opens. -->
     </head>
     <body>
         <referenceBlock name="hyva.admin.shell">

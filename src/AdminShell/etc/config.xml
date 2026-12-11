@@ -16,5 +16,14 @@
                 <theme>Hyva/admin</theme>
             </hyva_admin>
         </admin>
+        <dev>
+            <js>
+                <!-- These scripts find their siblings by name from their own URL, which .min.js renaming breaks.
+                     The same pattern keeps the RequireJS min resolver asking for the unminified name. -->
+                <minify_exclude>
+                    <hyva_admin>/Hyva_Admin(?:Shell|Compatibility|Foundation|Improvements)/js/</hyva_admin>
+                </minify_exclude>
+            </js>
+        </dev>
     </default>
 </config>

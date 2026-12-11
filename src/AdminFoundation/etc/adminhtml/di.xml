@@ -25,6 +25,12 @@
             <argument name="initialConfig" xsi:type="object">Magento\Framework\App\Config\Initial\Proxy</argument>
         </arguments>
     </type>
+    <!-- JS merging is left to the merchant everywhere except native Hyvä Admin pages. CSS merging, bundling and
+         moving scripts to the bottom need nothing: native styles and shell scripts are printed by templates, the
+         RequireJS block that adds bundles is removed on native pages, and the move is a storefront-only plugin. -->
+    <type name="Magento\Framework\View\Asset\ConfigInterface">
+        <plugin name="hyva_admin_native_scripts_unmerged" type="Hyva\AdminFoundation\Plugin\KeepNativeScriptsSeparate"/>
+    </type>
     <type name="Magento\Config\Model\Config\Structure\Element\Field">
         <plugin name="hyva_admin_theme_options" type="Hyva\AdminFoundation\Plugin\FilterAdminThemes"/>
     </type>
@@ -42,6 +48,27 @@
     </type>
     <type name="Magento\Framework\View\Result\Page">
         <plugin name="hyva_admin_fallback_diagnostics" type="Hyva\AdminFoundation\Plugin\PublishFallbackDiagnostics" sortOrder="-100"/>
+    </type>
+    <type name="Magento\Framework\View\TemplateEngine\Php">
+        <plugin name="hyva_admin_compact_escaper" type="Hyva\AdminFoundation\Plugin\UseCompactEscaper"/>
+    </type>
+    <!-- Templates of these modules get an escaper whose escapeHtmlAttr() encodes only quotes, "&", "<" and ">", on Hyvä Admin pages.
+         Another module opts in with one item, once all its escapeHtmlAttr() output sits in quoted attributes (see CompactEscaper). -->
+    <type name="Hyva\AdminFoundation\Plugin\UseCompactEscaper">
+        <arguments>
+            <argument name="modules" xsi:type="array">
+                <item name="Hyva_AdminFoundation" xsi:type="string">Hyva_AdminFoundation</item>
+                <item name="Hyva_AdminShell" xsi:type="string">Hyva_AdminShell</item>
+                <item name="Hyva_AdminCompatibility" xsi:type="string">Hyva_AdminCompatibility</item>
+                <item name="Hyva_AdminImprovements" xsi:type="string">Hyva_AdminImprovements</item>
+                <item name="Hyva_AdminHyvaGrid" xsi:type="string">Hyva_AdminHyvaGrid</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminFoundation\Model\View\CompactEscaper">
+        <arguments>
+            <argument name="inlineTranslation" xsi:type="object">Magento\Framework\Translate\InlineInterface\Proxy</argument>
+        </arguments>
     </type>
     <type name="Magento\Framework\App\Route\Config">
         <plugin name="hyva_admin_guard_routes" type="Hyva\AdminFoundation\Plugin\GuardRoutes"/>

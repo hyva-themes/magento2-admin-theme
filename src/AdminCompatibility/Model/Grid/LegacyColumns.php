@@ -107,7 +107,7 @@ class LegacyColumns
             $knownGetter = $getter && ($kind === 'text' || $rendererAdapter !== null)
                 && ($this->getters[$this->className($grid)][$key] ?? null) === $getter
                 && !($showFilters && $filter) && !($column->getSortable() ?? true);
-            if ($getter ? !$knownGetter && ($kind !== 'actions' ||!is_string($getter) || !preg_match('/\Aget[A-Z][A-Za-z0-9]*\z/', $getter))
+            if ($getter ? !$knownGetter && ($kind !== 'actions' || !is_string($getter) || !preg_match('/\Aget[A-Z][A-Za-z0-9]*\z/', $getter))
                 : !$column->getIndex() && ($rendererAdapter === null || ($showFilters && $filter) || ($column->getSortable() ?? true))
             ) {
                 return null;

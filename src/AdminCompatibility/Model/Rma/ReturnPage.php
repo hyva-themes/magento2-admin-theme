@@ -31,9 +31,8 @@ use Psr\Log\LoggerInterface;
 /**
  * Adobe Commerce Returns: the New Return order picker and form and the Return page, read from Magento's own blocks.
  *
- * Magento_Rma is optional, so its classes are named as strings here. The pages post Magento's field names to
- * Magento's own save, comment, tracking and close controllers. A shape the translation does not read keeps the
- * original page with an `rma.*` fallback reason.
+ * Magento_Rma is optional. The pages post Magento's field names to its save, comment, tracking and close
+ * controllers. A shape the translation does not read keeps the original page with an `rma.*` fallback reason.
  */
 class ReturnPage implements ThemeRouteCapabilityInterface, ArgumentInterface
 {
@@ -42,7 +41,7 @@ class ReturnPage implements ThemeRouteCapabilityInterface, ArgumentInterface
     public const CHOOSE = 'adminhtml_rma_chooseorder';
     private const ACTIONS = [self::EDIT, self::CREATE, self::CHOOSE];
     private const RESOURCE = 'Magento_Rma::magento_rma';
-    private const RMA = 'Magento\\Rma\\Model\\Rma';
+    private const RMA = \Magento\Rma\Model\Rma::class;
     private const STOCK_LAYOUT = 'admin-2columns-left';
     private const CHOOSE_LAYOUT = 'admin-1column';
     /** Templates of the stock Returns layouts, read by the translation and never rendered on the native page. */

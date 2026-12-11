@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Form;
 
 use Magento\Framework\Data\Form\Element\AbstractElement;
+use Magento\Rule\Model\AbstractModel as RuleModel;
 
 /**
  * Reads the condition tree of a Magento rule (Magento\Rule\Model\AbstractModel) that a discovered PHP form shows
@@ -24,7 +25,7 @@ use Magento\Framework\Data\Form\Element\AbstractElement;
 class RuleConditionsElement implements LegacyElementAdapterInterface
 {
     public const TYPE = 'rule_conditions';
-    private const RULE_MODEL = 'Magento\\Rule\\Model\\AbstractModel';
+    private const RULE_MODEL = RuleModel::class;
     private const TEMPLATE = 'Hyva_AdminCompatibility::form/rule-conditions.phtml';
 
     /**

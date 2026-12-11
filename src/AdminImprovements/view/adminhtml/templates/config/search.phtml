@@ -31,7 +31,7 @@ if ($url === null) {
      data-search-empty="<?= $escaper->escapeHtmlAttr(__('No matching sections or settings.')) ?>"
      data-search-ready="<?= $escaper->escapeHtmlAttr(__('Search results are available.')) ?>"
      data-search-error="<?= $escaper->escapeHtmlAttr(__('Configuration search is unavailable.')) ?>">
-    <label class="relative mb-1.5 block" x-cloak>
+    <label class="relative mb-1.5 block">
         <span class="sr-only"><?= $escaper->escapeHtml(__('Search configuration')) ?></span>
         <?= $icons->renderHtml(
             'search/search',

@@ -40,11 +40,12 @@ class ControlClasses
         'xl' => ['min-h-13 rounded-control-lg text-large', 'px-5 py-2.5', 'w-13'],
     ];
 
-    // Fields: an edge in border-control with shadow-xs; on every focus a 2px accent edge and a 3px halo;
+    // Fields: an edge in border-control with shadow-xs; on every focus a 2px accent edge and a 3px halo that ease in;
     // read-only is a quiet grey fill; invalid is the same focus shape in red. 16px text under 768px for iOS.
     private const INPUT_BASE = 'ha-input min-w-0 rounded-control border border-line-strong bg-surface px-3 py-1.5'
         . ' text-body text-ink shadow-(--shadow-control) placeholder:text-hint hover:border-line-hover max-md:text-large'
         . ' focus:border-focus focus:shadow-[0_0_0_1px_var(--color-focus),0_0_0_4px_var(--focus-halo)] focus:outline-none'
+        . ' motion-safe:transition-[border-color,box-shadow] motion-safe:duration-(--duration-fast) motion-safe:ease-(--ease-out)'
         . ' [&[readonly]]:border-line [&[readonly]]:bg-subtle [&[readonly]]:text-secondary [&[readonly]]:shadow-none'
         . ' aria-invalid:border-danger'
         . ' aria-invalid:focus:shadow-[0_0_0_1px_var(--color-danger),0_0_0_4px_var(--focus-halo-error)]'
@@ -56,7 +57,7 @@ class ControlClasses
     // Entries in menus and lists of sections: plain until hovered, like menu items.
     public const MENU_ITEM = self::BUTTON_BASE . ' ' . self::QUIET;
     // A view's menu, opened beside its tab by a right-click, Shift+F10 or a button (grid views, dashboard views).
-    public const VIEW_MENU = 'fixed inset-auto m-0 grid min-w-52 max-w-[calc(100vw-1rem)] gap-px rounded-panel border'
+    public const VIEW_MENU = 'ha-pop fixed inset-auto m-0 grid min-w-52 max-w-[calc(100vw-1rem)] gap-px rounded-panel border'
         . ' border-line bg-surface p-1 text-ink shadow-(--shadow-overlay)';
     public const VIEW_MENU_ITEM = self::MENU_ITEM . ' w-full justify-start gap-2.5 px-2.5 text-start font-normal';
     public const VIEW_MENU_LABEL = 'px-2.5 pt-1.5 pb-1 text-caption font-medium text-muted truncate';
@@ -68,8 +69,8 @@ class ControlClasses
     public const TEXTAREA = self::INPUT_BASE . ' min-h-24 w-full resize-y';
     public const MULTISELECT = self::INPUT_BASE . ' min-h-24 w-full';
     public const COLOR_INPUT = 'ha-input h-8 w-9.5 flex-none cursor-pointer rounded-control border border-line-strong bg-surface p-0.75';
-    public const CHECK = 'ha-check mt-[.15em] size-4 flex-none rounded-check accent-action'
-        . ' disabled:cursor-not-allowed disabled:opacity-65';
+    // Checkboxes and radios (choice.css draws every state): the same classes for both, so a script may flip the type.
+    public const CHECK = 'ha-check mt-[.15em] size-4 flex-none';
     public const CHOICE = 'ha-choice inline-flex min-h-7 cursor-pointer items-start gap-2';
     // Switches (switch.css draws every state, Switch icons included): an <input type="checkbox" role="switch"> with
     // SWITCH on its own, or a SWITCH_LABEL wrapping a SWITCH_INPUT followed by <span class="SWITCH_TRACK">.
@@ -161,7 +162,10 @@ class ControlClasses
     public const TABS = 'flex min-w-0 gap-1 overflow-x-auto py-3 [scrollbar-width:none]';
     public const TAB = 'group relative inline-flex h-7.5 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[.8125rem]'
         . ' font-medium whitespace-nowrap text-muted hover:bg-control-hover hover:text-ink'
-        . ' aria-[current=page]:bg-accent-subtle aria-[current=page]:text-accent-strong';
+        . ' aria-[current=page]:bg-accent-subtle aria-[current=page]:text-accent-strong'
+        . ' motion-safe:transition-colors motion-safe:duration-(--duration-fast) motion-safe:ease-(--ease-out)'
+        // TABS scrolls sideways and would clip a ring outside the first and last tab, so the ring sits inside.
+        . ' focus-visible:-outline-offset-2';
     public const TAB_COUNT = 'inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5 text-micro'
         . ' font-semibold text-secondary tabular-nums';
 }

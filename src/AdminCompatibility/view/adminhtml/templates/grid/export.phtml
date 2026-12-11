@@ -52,7 +52,7 @@ $menu = $prefix . 'menu';
     </button>
     <div id="<?= $escaper->escapeHtmlAttr($menu) ?>" popover="auto" role="menu" data-grid-actions-menu data-navigation-progress="off"
          aria-label="<?= $escaper->escapeHtmlAttr(__('Export format')) ?>"
-         class="fixed inset-auto m-0 w-max min-w-40 max-w-[calc(100vw-1rem)] rounded-panel border border-line bg-surface p-1 text-ink shadow-(--shadow-overlay)">
+         class="ha-pop fixed inset-auto m-0 w-max min-w-40 max-w-[calc(100vw-1rem)] rounded-panel border border-line bg-surface p-1 text-ink shadow-(--shadow-overlay)">
         <?php foreach ($links as $index => $link): ?>
             <?php if (isset($link['fields'])): ?>
                 <button type="submit" form="<?= $escaper->escapeHtmlAttr($prefix . $index) ?>" role="menuitem"

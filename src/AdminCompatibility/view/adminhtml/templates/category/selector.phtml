@@ -146,7 +146,7 @@ $indent = 'ps-[calc(var(--node-level,0)*1.25rem+.5rem)]';
                 <?= $icons->renderHtml('compatibility/chevron-right', 'size-3 transition-transform duration-(--duration-fast)'
                     . ' in-data-[expanded=true]:rotate-90 motion-reduce:transition-none rtl:rotate-180 rtl:in-data-[expanded=true]:rotate-90') ?>
             </span>
-            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> pointer-events-none mt-0"
+            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> pointer-events-none mt-0!"
                    tabindex="-1" aria-hidden="true" data-cs-check>
             <span class="grid min-w-0 flex-1">
                 <span class="truncate text-body text-ink group-data-[inactive=true]/row:text-muted" data-cs-name></span>

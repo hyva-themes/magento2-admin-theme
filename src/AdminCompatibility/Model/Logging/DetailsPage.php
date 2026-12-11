@@ -31,16 +31,16 @@ use Psr\Log\LoggerInterface;
  * The Adobe Commerce action log entry: the read-only details block and its related changes grid.
  *
  * The original blocks are rendered in a separate layout from the action's own layout handle and read through
- * their public getters; a changed block class, template or layout keeps the original page. Class names of the
- * optional Magento_Logging module are strings, so Mage-OS never loads them.
+ * their public getters; a changed block class, template or layout keeps the original page. The optional
+ * Magento_Logging classes are resolved only when the logging route is used.
  */
 class DetailsPage implements ThemeRouteCapabilityInterface, SourceInterface
 {
     private const ACTION = 'adminhtml_logging_details';
     private const RESOURCE = 'Magento_Logging::magento_logging_events';
-    private const EVENT = 'Magento\Logging\Model\Event';
-    private const DETAILS = 'Magento\Logging\Block\Adminhtml\Details';
-    private const GRID = 'Magento\Logging\Block\Adminhtml\Details\Grid';
+    private const EVENT = \Magento\Logging\Model\Event::class;
+    private const DETAILS = \Magento\Logging\Block\Adminhtml\Details::class;
+    private const GRID = \Magento\Logging\Block\Adminhtml\Details\Grid::class;
     private const DETAILS_BLOCK = 'magento.logging.details';
     private const GRID_BLOCK = 'magento.logging.details.grid';
     private const REGISTRY_KEY = 'current_event';

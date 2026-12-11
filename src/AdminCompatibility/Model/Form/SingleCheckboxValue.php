@@ -16,11 +16,12 @@ namespace Hyva\AdminCompatibility\Model\Form;
  * "1.0000" written through a decimal representation) shows unchecked and stays the field's value, so an untouched
  * save posts it back unchanged. Only toggling the box replaces it with a mapped value.
  */
-final class SingleCheckboxValue
+class SingleCheckboxValue
 {
     /**
      * The value the component starts from when the data provider has none (single-checkbox initConfig).
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Stateless checkbox value calculation.
     public static function fallback(array $config): mixed
     {
         if (isset($config['value'])) {
@@ -35,6 +36,7 @@ final class SingleCheckboxValue
      * @return array{checked: bool, value: string, pristine: ?string}|null
      *         pristine is the stored value an untouched box must post when it matches neither mapped value
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Stateless checkbox value mapping.
     public static function resolve(array $map, mixed $value): ?array
     {
         if (!isset($map['true'], $map['false']) || !is_scalar($map['true']) || !is_scalar($map['false'])
@@ -55,6 +57,7 @@ final class SingleCheckboxValue
     /**
      * Whether a stored boolean is a representation of false, as Magento's Boolean source and int columns read it.
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Shared boolean value check for customer forms.
     public static function isFalse(mixed $value): bool
     {
         return $value === null || $value === false || $value === ''

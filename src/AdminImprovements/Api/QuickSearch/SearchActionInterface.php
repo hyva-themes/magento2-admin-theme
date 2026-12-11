@@ -9,6 +9,12 @@ declare(strict_types=1);
 
 namespace Hyva\AdminImprovements\Api\QuickSearch;
 
+/**
+ * An operation Quick Search can run after the admin reviews it. Register it in the `actions` argument of
+ * Hyva\AdminImprovements\Model\QuickSearch\Actions.
+ *
+ * @api
+ */
 interface SearchActionInterface
 {
     public function isAllowed(): bool;

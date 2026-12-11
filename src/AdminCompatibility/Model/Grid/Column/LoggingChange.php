@@ -20,7 +20,7 @@ use Magento\Framework\DataObject;
  */
 class LoggingChange implements LegacyRendererInterface
 {
-    private const RENDERER = 'Magento\Logging\Block\Adminhtml\Details\Renderer\Diff';
+    private const RENDERER = \Magento\Logging\Block\Adminhtml\Details\Renderer\Diff::class;
     private const LIST_MARKUP = [
         '<dl class="list-parameters">' => '<div>',
         '</dl>' => '</div>',

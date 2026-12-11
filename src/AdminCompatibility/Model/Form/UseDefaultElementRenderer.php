@@ -45,9 +45,7 @@ class UseDefaultElementRenderer implements LegacyElementAdapterInterface
         }
         $fields = $elements->stock($element);
         // render() would set the element and also disable it; the checkbox state is read without rendering.
-        \Closure::bind(function (AbstractElement $element): void {
-            $this->_element = $element;
-        }, $renderer, $renderer::class)($element);
+        (new \ReflectionProperty($renderer, '_element'))->setValue($renderer, $element);
         if ($fields[0]['type'] === 'hidden' || !$renderer->canDisplayUseDefault()) {
             return $fields;
         }

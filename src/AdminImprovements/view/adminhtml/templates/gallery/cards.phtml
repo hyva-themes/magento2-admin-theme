@@ -213,7 +213,7 @@ $sortHeader = static function (string $label, string $field, string $first) use 
                     <span class="grid aspect-[4/3] min-w-0 place-items-center overflow-hidden rounded-control bg-canvas
                                  group-data-[gallery-view=list]/gallery:aspect-square group-data-[gallery-view=list]/gallery:rounded-[calc(var(--radius-control)-2px)]">
                         <?php if (!empty($item['thumbnail_url'])): ?>
-                            <img class="size-full object-contain transition-transform duration-(--duration-slow) ease-(--ease-out)
+                            <img class="size-full object-contain motion-safe:transition-transform motion-safe:duration-(--duration-slow) motion-safe:ease-(--ease-out)
                                         motion-safe:group-hover:scale-[1.03]" src="<?= $escaper->escapeUrl($item['thumbnail_url']) ?>"
                                  loading="lazy" decoding="async" draggable="false" alt="">
                         <?php else: ?>
@@ -250,11 +250,11 @@ $sortHeader = static function (string $label, string $field, string $first) use 
                 </button>
                 <?php if ($selectable): ?>
                     <label class="absolute start-2 top-2 grid size-8 cursor-pointer place-items-center rounded-control
-                                  border border-line bg-surface shadow-panel pointer-coarse:size-11
+                                  border border-line bg-surface shadow-(--shadow-control) pointer-coarse:size-11
                                   group-data-[gallery-view=list]/gallery:top-1/2 group-data-[gallery-view=list]/gallery:-translate-y-1/2
                                   group-data-[gallery-view=list]/gallery:border-transparent group-data-[gallery-view=list]/gallery:bg-transparent
                                   group-data-[gallery-view=list]/gallery:shadow-none">
-                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0 cursor-pointer"
+                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0! cursor-pointer"
                                type="checkbox" value="<?= (int) $item['id'] ?>" data-gallery-select
                                aria-label="<?= $escaper->escapeHtmlAttr(__('Select %1', $title)) ?>"
                                data-gallery-encoded-id="<?= $escaper->escapeHtmlAttr($item['encoded_id'] ?? '') ?>"

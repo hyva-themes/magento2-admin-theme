@@ -25,7 +25,10 @@ $fields = $block->getChildBlock('fields');
     <div class="divide-y divide-line border-t border-line">
         <?php foreach ($page['gifts'] as $id => $gift): ?>
             <details class="px-4 py-3" <?= $gift['message'] !== '' ? 'open' : '' ?> data-order-gift>
-                <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> wrap-anywhere text-sm font-medium"><?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?><?= $escaper->escapeHtml($gift['label']) ?></summary>
+                <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> wrap-anywhere text-sm font-medium">
+                    <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
+                    <?= $escaper->escapeHtml($gift['label']) ?>
+                </summary>
                 <div class="pt-3">
                     <?= $fields->setData('gift', $gift + ['id' => (int) $id])->toHtml() ?>
                 </div>

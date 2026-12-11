@@ -149,18 +149,17 @@ class Menu extends BackendMenu
     private function markCurrent(string $html): string
     {
         $count = 0;
+        $mark = ' aria-current="page"';
         $current = $this->getActiveItemModel();
         if ($current) {
-            $link = 'data-nav-item="' . $this->escapeHtmlAttr((string) $current->getId()) . '"';
-            $html = str_replace($link, $link . ' aria-current="page"', $html, $count);
+            $html = $this->appendTo($html, 'data-nav-item', (string) $current->getId(), $mark, $count);
         }
         if ($count === 0) {
             // Some controllers mark a menu group, an item another module removed, or nothing at all as active
             // (Customer Attributes, CMS pages in Commerce, Staging). The item that links to the same controller is
             // then the page's place in the menu, as it is for its grid.
             foreach ($this->routeItems() as $item) {
-                $link = 'data-nav-item="' . $this->escapeHtmlAttr((string) $item->getId()) . '"';
-                $html = str_replace($link, $link . ' aria-current="page"', $html, $count);
+                $html = $this->appendTo($html, 'data-nav-item', (string) $item->getId(), $mark, $count);
                 if ($count > 0) {
                     $current = $item;
                     break;
@@ -171,9 +170,29 @@ class Menu extends BackendMenu
             return $html;
         }
         $top = $this->getMenuModel()->getParentItems($current->getId())[0] ?? $current;
-        $pane = 'data-nav-forward="' . $this->escapeHtmlAttr($this->getPaneId((string) $top->getId())) . '"';
+        $pane = $this->getPaneId((string) $top->getId());
 
-        return str_replace($pane, $pane . ' data-current-ancestor', $html);
+        return $this->appendTo($html, 'data-nav-forward', $pane, ' data-current-ancestor');
+    }
+
+    /**
+     * Adds attributes after an attribute of the menu template, printed with Magento's attribute encoding or with the
+     * compact one Hyvä Admin pages give the package's templates (Hyva\AdminFoundation\Model\View\CompactEscaper).
+     */
+    private function appendTo(string $html, string $name, string $value, string $addition, int &$count = 0): string
+    {
+        $count = 0;
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.DiscouragedWithAlternative -- Match the compact HTML5 encoding in cached markup.
+        $compact = htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE | ENT_HTML5, 'UTF-8');
+        foreach (array_unique([$this->escapeHtmlAttr($value), $compact]) as $encoded) {
+            $attribute = $name . '="' . $encoded . '"';
+            $html = str_replace($attribute, $attribute . $addition, $html, $count);
+            if ($count > 0) {
+                break;
+            }
+        }
+
+        return $html;
     }
 
     /**

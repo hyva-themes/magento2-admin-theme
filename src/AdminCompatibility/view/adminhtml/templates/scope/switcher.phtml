@@ -13,7 +13,8 @@ use Magento\Framework\Escaper;
 
 /**
  * The store view switcher (Switcher block): a trigger and a menu of the scopes a page offers, grouped by website and
- * store. store-switcher.js runs it; see the block for what a pick does.
+ * store. store-switcher.js runs it, loaded from data-sv-script by store-switcher-loader.js; see the block for what a
+ * pick does.
  *
  * @var Switcher $block
  * @var Escaper $escaper
@@ -50,6 +51,7 @@ $itemClass = 'group flex w-full min-w-0 cursor-pointer items-center gap-3 rounde
 ?>
 <span class="<?= $switcher['required'] ? 'inline-flex min-w-0 flex-wrap items-center gap-y-1 align-middle' : 'inline-flex min-w-0 align-middle' ?>"
       data-scope-switcher data-sv-mode="<?= $escaper->escapeHtmlAttr($mode) ?>"
+      data-sv-script="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/store-switcher.js')) ?>"
      <?php if ($mode === 'select'): ?>data-scope-select="<?= $escaper->escapeHtmlAttr($switcher['select']) ?>"<?php endif; ?>
      <?= $switcher['submit'] ? 'data-sv-submit' : '' ?>>
     <button type="button" id="<?= $escaper->escapeHtmlAttr($id) ?>-trigger"

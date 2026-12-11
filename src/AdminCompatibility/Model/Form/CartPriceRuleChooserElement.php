@@ -16,6 +16,7 @@ use Magento\Framework\Data\Form\Element\AbstractElement;
 use Magento\Framework\Data\Form\Element\Note;
 use Magento\Framework\Event\ManagerInterface;
 use Magento\Framework\ObjectManagerInterface;
+use Magento\SalesRule\Model\ResourceModel\Rule\Collection;
 
 /**
  * The cart price rule chooser (Magento\SalesRule\Block\Adminhtml\Promo\Widget\Chooser::prepareElementHtml(), used by
@@ -33,7 +34,7 @@ class CartPriceRuleChooserElement implements LegacyElementRecogniserInterface
     public function __construct(
         private readonly ObjectManagerInterface $objects,
         private readonly ManagerInterface $events,
-        private readonly string $collection = 'Magento\SalesRule\Model\ResourceModel\Rule\Collection'
+        private readonly string $collection = Collection::class
     ) {
     }
 

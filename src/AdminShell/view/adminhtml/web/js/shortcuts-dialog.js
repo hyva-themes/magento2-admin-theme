@@ -11,7 +11,8 @@
  * Change (the pencil) records the next keys pressed while it has focus: Escape cancels, Backspace or Delete
  * removes the shortcut, and Tab moves on as usual (leaving the row stops recording). Keys the browser or system
  * keeps, or that operate controls, are refused; keys another shortcut has offer Swap or Replace; a single key or a
- * browser shortcut asks first. Opened from the account menu ([data-admin-shortcuts-open]) or with its own shortcut.
+ * browser shortcut asks first. Opened from the account menu ([data-admin-shortcuts-open]) or with its own shortcut:
+ * shortcuts.js handles both and loads this script the first time, from the dialog's data-shortcuts-script.
  */
 (window.hyvaAdminShortcuts ||= []).push(shortcuts => {
     'use strict';
@@ -482,14 +483,4 @@
     }
 
     shortcuts.openDialog = open;
-    shortcuts.on('global.shortcuts', () => {
-        if (document.querySelector('dialog[open]')) return false;
-        open();
-        return true;
-    });
-    document.addEventListener('click', event => {
-        if (!event.target.closest?.('[data-admin-shortcuts-open]')) return;
-        event.preventDefault();
-        open();
-    });
 });

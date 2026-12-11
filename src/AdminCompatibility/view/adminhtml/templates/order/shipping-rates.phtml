@@ -54,7 +54,7 @@ $selectable = false;
                             ?>
                             <label class="flex cursor-pointer items-start gap-3 rounded-control px-3 py-2
                                           hover:bg-control-hover has-checked:bg-accent-subtle">
-                                <input class="mt-0.5 size-4 shrink-0 accent-action" type="radio" name="shipping_method"
+                                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="radio" name="shipping_method"
                                        value="<?= $escaper->escapeHtmlAttr($rate['code']) ?>"
                                        required <?= $rate['selected'] ? 'checked' : '' ?>
                                        <?= $rate['pickup'] ? 'data-order-pickup-method' : '' ?>>

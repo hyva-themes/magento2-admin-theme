@@ -13,4 +13,11 @@ use Magento\Framework\View\Element\Template;
 // A PHP form's note with links: its text, and each link as Magento printed it, in the same tab.
 $field = $block->getData('field');
 ?>
-<p id="<?= $escaper->escapeHtmlAttr($field['id']) ?>" class="block min-h-9 py-2 text-sm text-ink"><?php foreach ($field['parameters']['segments'] as $segment): ?><?php if ($segment['url'] !== ''): ?><a class="text-link underline" href="<?= $escaper->escapeUrl($segment['url']) ?>"><?= $escaper->escapeHtml($segment['text']) ?></a><?php else: ?><?= $escaper->escapeHtml($segment['text']) ?><?php endif; ?><?php endforeach; ?></p>
+<p id="<?= $escaper->escapeHtmlAttr($field['id']) ?>" class="block min-h-9 py-2 text-sm text-ink"><?php
+foreach ($field['parameters']['segments'] as $segment):
+    if ($segment['url'] !== ''): ?><a class="text-link underline"
+        href="<?= $escaper->escapeUrl($segment['url']) ?>"><?= $escaper->escapeHtml($segment['text']) ?></a><?php
+    else:
+        echo $escaper->escapeHtml($segment['text']);
+    endif;
+endforeach; ?></p>

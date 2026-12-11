@@ -86,6 +86,7 @@ class FileField
     // phpcs:ignore Magento2.Functions.StaticFunction -- A class helper for templates, like ControlClasses.
     public static function current(Escaper $escaper, string $path, string $url, string $caption, string $control = ''): string
     {
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Derive a display name without accessing the filesystem.
         $name = basename(str_replace('\\', '/', $path)) ?: $path;
         $thumbnail = $url === '' ? '' : '<a class="grid size-10 flex-none place-items-center overflow-hidden rounded-[.5rem] border'
             . ' border-line bg-subtle group-has-[:checked]/current:opacity-50" target="_blank" rel="noopener" href="'

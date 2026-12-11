@@ -20,7 +20,7 @@ use Magento\Framework\Phrase;
  * what was posted. The native field is a multiselect whose empty sentinel always posts `related_banners`, so clearing
  * the choice unlinks every block, as the original form does.
  *
- * Magento_Banner is optional: its classes are named as strings (from di.xml) and created only when they exist.
+ * Magento_Banner is optional. The classes named here and in di.xml are created only when they exist.
  */
 class RelatedBanners
 {
@@ -35,8 +35,8 @@ class RelatedBanners
         private readonly ObjectManagerInterface $objects,
         private readonly FieldTranslator $translator,
         private readonly array $sections = [],
-        private readonly string $bannerModel = 'Magento\Banner\Model\Banner',
-        private readonly string $bannerCollection = 'Magento\Banner\Model\ResourceModel\Banner\Collection'
+        private readonly string $bannerModel = \Magento\Banner\Model\Banner::class,
+        private readonly string $bannerCollection = \Magento\Banner\Model\ResourceModel\Banner\Collection::class
     ) {
     }
 

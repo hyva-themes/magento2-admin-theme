@@ -44,6 +44,7 @@ $assetPrompts = isset($deleteLabels['confirm']) ? [] : [
 ];
 $uploadLimit = (int) $viewModel->getUploadLimit();
 $uploadExtensions = $viewModel->getUploadExtensions();
+$uploadAccept = implode(',', array_map(static fn (string $extension): string => '.' . $extension, $uploadExtensions));
 $uploadTypes = $viewModel->getUploadTypesLabel();
 $limitText = $uploadLimit > 0
     ? __('%1, up to %2 MB each.', $uploadTypes, round($uploadLimit / 1048576, 1))
@@ -243,7 +244,7 @@ $urls = array_intersect_key($urls, $labels);
                                           has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus"
                                    data-gallery-upload-drop>
                                 <span class="grid size-10 place-items-center rounded-full bg-accent-subtle text-accent-strong
-                                             transition-transform duration-(--duration-base) group-data-[dragging]/drop:scale-110
+                                             motion-safe:transition-transform motion-safe:duration-(--duration-base) group-data-[dragging]/drop:scale-110
                                              group-data-[compact]/drop:size-8">
                                     <?= $icons->renderHtml('compatibility/upload', 'size-5') ?>
                                 </span>
@@ -251,7 +252,7 @@ $urls = array_intersect_key($urls, $labels);
                                     <span class="text-sm font-semibold text-ink"><?= $escaper->escapeHtml(__('Choose images or drop them here')) ?></span>
                                     <span class="text-xs text-muted"><?= $escaper->escapeHtml($limitText) ?></span>
                                 </span>
-                                <input type="file" name="image" accept="<?= $escaper->escapeHtmlAttr(implode(',', array_map(static fn (string $extension): string => '.' . $extension, $uploadExtensions))) ?>" multiple autofocus
+                                <input type="file" name="image" accept="<?= $escaper->escapeHtmlAttr($uploadAccept) ?>" multiple autofocus
                                        class="sr-only">
                             </label>
                             <div class="flex items-center gap-3 rounded-control bg-subtle px-3 py-2.5" data-gallery-upload-summary hidden>

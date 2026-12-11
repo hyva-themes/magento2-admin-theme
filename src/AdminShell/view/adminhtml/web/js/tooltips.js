@@ -135,6 +135,8 @@
         }
 
         active = trigger;
+        // Keyboard focus shows the tooltip without the pause a passing pointer gets (host.css).
+        tooltip.toggleAttribute('data-focus', trigger === focused && trigger !== hovered);
         tooltip.textContent = text;
         tooltip.hidden = false;
         if (popoverSupported && !tooltip.matches(':popover-open')) tooltip.showPopover();
