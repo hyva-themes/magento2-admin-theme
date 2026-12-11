@@ -60,6 +60,9 @@ $renderActions = static function (array $actions, array $tone, string $key) use 
             . ($action['style'] === Action::STYLE_SECONDARY && $tone['button'] !== '' ? ' ' . $tone['button'] : '');
         $html .= '<' . $action['tag'] . ' class="' . $escaper->escapeHtmlAttr($classes) . '"';
         foreach ($action['attributes'] as $name => $value) {
+            if (!preg_match('/\A[a-z][a-z0-9_-]*\z/', (string) $name)) {
+                continue; // Only plain names: an escaped value is not safe as an attribute name.
+            }
             $html .= ' ' . $escaper->escapeHtmlAttr($name) . '="'
                 . ($name === 'href' ? $escaper->escapeUrl($value) : $escaper->escapeHtmlAttr($value)) . '"';
         }

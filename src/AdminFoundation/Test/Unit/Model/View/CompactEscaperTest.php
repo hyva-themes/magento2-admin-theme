@@ -10,11 +10,14 @@ declare(strict_types=1);
 namespace Hyva\AdminFoundation\Test\Unit\Model\View;
 
 use Hyva\AdminFoundation\Model\View\CompactEscaper;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Escaper;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Translate\InlineInterface;
 use Magento\Framework\ZendEscaper;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 class CompactEscaperTest extends TestCase
 {
@@ -58,6 +61,43 @@ class CompactEscaperTest extends TestCase
     {
         self::assertSame('a &quot;b&quot; &#039;c&#039; &amp;', $this->escaper(false)->escapeHtmlAttr('a "b" \'c\' &amp;', false));
         self::assertStringContainsString('&#x20;', $this->escaper(true)->escapeHtmlAttr('a b'));
+    }
+
+    public function testInheritedMethodsWorkWithoutAParentConstructor(): void
+    {
+        // Magento's escaper has no constructor on 2.4.6 or Mage-OS and looks its helpers up through the object
+        // manager when first needed, which is how they reach an instance built with only the InlineInterface.
+        $inline = $this->createStub(InlineInterface::class);
+        $inline->method('isAllowed')->willReturn(true);
+        $objectManager = $this->createStub(ObjectManagerInterface::class);
+        $objectManager->method('get')->willReturnMap([
+            [ZendEscaper::class, new ZendEscaper()],
+            [LoggerInterface::class, $this->createStub(LoggerInterface::class)],
+            [InlineInterface::class, $inline],
+        ]);
+        $instance = new \ReflectionProperty(ObjectManager::class, '_instance');
+        $previous = $instance->getValue();
+        ObjectManager::setInstance($objectManager);
+        try {
+            $compact = new CompactEscaper($inline);
+            $stock = new Escaper();
+            $calls = [
+                'escapeHtml' => ['<b>a</b> & <i>b</i>', ['b']],
+                'escapeHtmlAttr' => ['a "b" c'],
+                'escapeUrl' => ['javascript:alert(1)//?a=b&c'],
+                'encodeUrlParam' => ['a b/c'],
+                'escapeJs' => ['a\'b</script>'],
+                'escapeCss' => ['a{b}'],
+                'escapeJsQuote' => ["a'b"],
+                'escapeXssInUrl' => ['javascript:alert(1)'],
+                'escapeQuote' => ["a'b\"c", true],
+            ];
+            foreach ($calls as $method => $arguments) {
+                self::assertSame($stock->$method(...$arguments), $compact->$method(...$arguments), $method);
+            }
+        } finally {
+            $instance->setValue(null, $previous);
+        }
     }
 
     private function escaper(bool $inlineTranslation): CompactEscaper

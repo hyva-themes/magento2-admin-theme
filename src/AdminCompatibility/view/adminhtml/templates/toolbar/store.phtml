@@ -22,7 +22,7 @@ $toolbar = $block->getData('toolbar');
 $presentation = $toolbar->getPresentation();
 $stores = $presentation['stores'];
 $form = $presentation['form'];
-$hook = $toolbar->getData('hook');
+$hook = Toolbar::hook($toolbar->getData('hook'));
 $id = 'hyva-admin-' . $hook . '-store';
 if (!$stores) {
     return;
@@ -47,8 +47,8 @@ foreach ($stores as $group) {
         'select_id' => $id,
     ])->toHtml() ?>
     <select id="<?= $escaper->escapeHtmlAttr($id) ?>" hidden aria-hidden="true" tabindex="-1"
-            data-<?= $escaper->escapeHtmlAttr($hook) ?>-store
-            <?= $block->getData('navigation_context') ? ' data-' . $escaper->escapeHtmlAttr($hook) . '-context' : '' ?>>
+            <?php if ($hook !== ''): ?>data-<?= $escaper->escapeHtmlAttr($hook) ?>-store<?php endif; ?>
+            <?= $hook !== '' && $block->getData('navigation_context') ? ' data-' . $escaper->escapeHtmlAttr($hook) . '-context' : '' ?>>
         <?php foreach ($stores as $group): ?>
             <?php foreach ($group as $store): ?>
                 <option value="<?= $escaper->escapeUrl($store['url']) ?>"<?= (int) $store['id'] === (int) $form['store'] ? ' selected' : '' ?>>

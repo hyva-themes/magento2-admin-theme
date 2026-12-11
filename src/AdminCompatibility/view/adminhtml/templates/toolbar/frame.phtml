@@ -25,7 +25,7 @@ use Magento\Framework\Escaper;
  */
 $icons = $viewModels->require(Icons::class);
 $presentation = $block->getPresentation();
-$hook = (string) $block->getData('hook');
+$hook = Toolbar::hook($block->getData('hook'));
 $identity = $block->getChildBlock('identity');
 $back = $presentation['back'] ?? null;
 $backMarker = $back['marker'] ?? '';
@@ -78,7 +78,7 @@ $discard = $presentation['discard'] ?? null;
 <div class="ha-product-savebar ha-editor-savebar sticky top-2 z-4 flex min-h-11 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5
             rounded-panel bg-surface py-1.5 ps-3.5 pe-1.5 shadow-(--shadow-float)" role="region"
      aria-label="<?= $escaper->escapeHtmlAttr($presentation['label']) ?>" data-editor-toolbar
-     data-<?= $escaper->escapeHtmlAttr($hook) ?>-toolbar<?= !empty($presentation['hasContext']) ? ' data-has-context' : '' ?>
+     <?php if ($hook !== ''): ?>data-<?= $escaper->escapeHtmlAttr($hook) ?>-toolbar<?php endif; ?><?= !empty($presentation['hasContext']) ? ' data-has-context' : '' ?>
      <?php if ($dirtySource !== ''): ?>data-dirty-source="<?= $escaper->escapeHtmlAttr($dirtySource) ?>"<?php endif; ?>>
     <?php if (trim($navigation) !== ''): ?>
         <div class="min-w-0 page-lg:hidden"><?= /* @noEscape */ $navigation ?></div>

@@ -27,22 +27,26 @@ class TemplateAttributeEscapingTest extends TestCase
     private const TEMPLATES = 'src/AdminCompatibility/view/adminhtml/templates/';
 
     /**
-     * Reviewed uses the scan flags, by template: how many, and why each is safe. A changed count fails the test.
+     * The only templates allowed an escapeHtmlAttr() echo in attribute-name position: how many, and what guards each.
+     * A guard has to make the name safe whichever escaper prints it. Any other unsafe position always fails, and so
+     * does a changed count here, so a new name position cannot be added unnoticed.
      */
-    private const REVIEWED = [
-        // Stored in $cellAttributes and echoed inside quoted attributes further down.
+    private const ATTRIBUTE_NAMES = [
+        // Not names: array values the scan cannot follow, stored in $cellAttributes and echoed in quoted attributes.
         self::TEMPLATES . 'grid/table.phtml' => 4,
-        // Attribute names: checked against /\A[a-z][a-z-]*\z/ or /\Adata-[a-z0-9-]+\z/ right before.
+        // data-{flag}: the flag is checked against /\A[a-z][a-z-]*\z/ right before.
         self::TEMPLATES . 'form/legacy.phtml' => 1,
+        // The back link's marker: checked against /\Adata-[a-z0-9-]+\z/ right before.
         self::TEMPLATES . 'toolbar/identity.phtml' => 1,
-        // Attribute names: one guarded by a regex, one the "hook" layout argument, a fixed name.
+        // The back link's marker (as above) and data-{hook}-toolbar, the hook from Toolbar::hook() (plain name or '').
         self::TEMPLATES . 'toolbar/frame.phtml' => 2,
+        // data-{hook}-store and data-{hook}-context, the hook from Toolbar::hook() (plain name or '').
         self::TEMPLATES . 'toolbar/store.phtml' => 2,
-        // Attribute names: keys of the template's own $groups array.
+        // data-generation-{name}: the keys of the template's own literal $groups array.
         self::TEMPLATES . 'product/widgets/variation-generator.phtml' => 1,
-        // Attribute names: data-* keys chosen by the PHP code that calls StatusPill::render().
+        // data-{key}: keys lowercased and checked against /\A[a-z][a-z0-9_-]*\z/ right before; others are dropped.
         self::TEMPLATES . 'ui/status-pill.phtml' => 1,
-        // Attribute names: fixed names set by ActionSerializer (href, target, rel, type, data-attention-*).
+        // Action attributes: names checked against /\A[a-z][a-z0-9_-]*\z/ right before; others are dropped.
         'src/AdminShell/view/adminhtml/templates/admin/attention/items.phtml' => 1,
     ];
 
@@ -58,8 +62,15 @@ class TemplateAttributeEscapingTest extends TestCase
         foreach ($files as $file) {
             $path = substr((string) $file, strlen($root) + 1);
             $found = $this->scan((string) file_get_contents((string) $file), $count);
-            if (count($found) !== (self::REVIEWED[$path] ?? 0)) {
-                array_push($problems, ...array_map(static fn (string $problem): string => $path . ':' . $problem, $found));
+            $isName = static fn (string $problem): bool => str_ends_with($problem, ': attribute name');
+            // Every other unsafe position fails; name positions unless the template has exactly its reviewed count.
+            $unsafe = array_filter($found, static fn (string $problem): bool => !$isName($problem));
+            $names = array_filter($found, $isName);
+            if (count($names) !== (self::ATTRIBUTE_NAMES[$path] ?? 0)) {
+                array_push($unsafe, ...$names);
+            }
+            foreach ($unsafe as $problem) {
+                $problems[] = $path . ':' . $problem;
             }
         }
 
