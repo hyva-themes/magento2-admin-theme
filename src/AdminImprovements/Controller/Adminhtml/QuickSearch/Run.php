@@ -57,12 +57,16 @@ class Run extends Action implements HttpPostActionInterface
                 return $result->setHttpResponseCode(403)->setData(['message' => __('This action is unavailable.')]);
             }
 
+            // The role's store restriction applies to actions as it does to search, including a global action.
+            [$storeIds, $websiteIds] = $this->scope->allowedIds($store);
             $context = new SearchContext(
                 '',
                 $store ? (int) $store->getId() : null,
                 $store ? (int) $store->getWebsiteId() : null,
                 false,
-                0
+                0,
+                allowedStoreIds: $storeIds,
+                allowedWebsiteIds: $websiteIds
             );
 
             return $result->setData(['message' => $action->execute($context)]);
