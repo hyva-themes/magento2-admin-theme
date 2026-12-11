@@ -61,9 +61,9 @@ class ConfigurableSwatches
         foreach ($rows as $row) {
             $value = trim((string) $row['value']);
             $swatch = match ((int) $row['type']) {
-                self::TYPE_COLOR => preg_match('/\A#[0-9a-f]{3,8}\z/i', $value) ? ['color' => $value] : null,
-                self::TYPE_IMAGE => preg_match('#\A(/[a-z0-9_-][a-z0-9_.-]*)+\z#i', $value) && !str_contains($value, '..')
-                    ? ['image' => $media . '/attribute/swatch' . $value] : null,
+                self::TYPE_COLOR => (preg_match('/\A#[0-9a-f]{3,8}\z/i', $value) ? ['color' => $value] : null),
+                self::TYPE_IMAGE => (preg_match('#\A(/[a-z0-9_-][a-z0-9_.-]*)+\z#i', $value) && !str_contains($value, '..')
+                    ? ['image' => $media . '/attribute/swatch' . $value] : null),
                 default => null,
             };
             // A store view's own swatch (read last) replaces the default one; an unusable one keeps the default.
