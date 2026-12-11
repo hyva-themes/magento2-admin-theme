@@ -95,10 +95,11 @@
             return;
         }
         const label = button.getAttribute('aria-label');
-        button.dataset.copied ||= label;
-        button.setAttribute('aria-label', button.dataset.copied);
+        // data-copied is the state (the icon turns green for a moment); data-copied-label what is announced.
+        const copied = button.dataset.copiedLabel || label;
+        button.setAttribute('aria-label', copied);
         button.toggleAttribute('data-copied', true);
-        editor.querySelector('[data-product-status]')?.replaceChildren(button.dataset.copied);
+        editor.querySelector('[data-product-status]')?.replaceChildren(copied);
         setTimeout(() => {
             button.setAttribute('aria-label', label);
             button.removeAttribute('data-copied');

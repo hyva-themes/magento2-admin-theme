@@ -90,7 +90,7 @@ $dirtyNote = static fn (string $extra = ''): string => '<span class="' . $escape
             <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.title-row')) ?>">
                 <h1 class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.title')) ?>"><?= $escaper->escapeHtml($title) ?></h1>
                 <?php if ($typeLabel !== ''): ?>
-                    <?= /* @noEscape */ StatusPill::render($block, $typeLabel, 'neutral', '', ['product-type' => null]) ?>
+                    <?= /* @noEscape */ StatusPill::render($block, $typeLabel, 'neutral', 'before:hidden', ['product-type' => null]) ?>
                 <?php endif; ?>
             </div>
             <?php if ($native): ?>
@@ -102,7 +102,7 @@ $dirtyNote = static fn (string $extra = ''): string => '<span class="' . $escape
                             <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.copy')) ?>"
                                     aria-label="<?= $escaper->escapeHtmlAttr(__('Copy SKU')) ?>" data-admin-tooltip
                                     data-product-copy="<?= $escaper->escapeHtmlAttr($sku) ?>"
-                                    data-copied="<?= $escaper->escapeHtmlAttr(__('SKU copied')) ?>">
+                                    data-copied-label="<?= $escaper->escapeHtmlAttr(__('SKU copied')) ?>">
                                 <?= $icons->renderHtml('records/copy', 'size-3.5') ?>
                             </button>
                         </span>
