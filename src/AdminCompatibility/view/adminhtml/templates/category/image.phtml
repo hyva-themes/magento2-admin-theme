@@ -66,7 +66,8 @@ $thumbButton = 'grid aspect-square w-full max-w-20 cursor-pointer place-items-ce
     . ' hover:border-control-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
     . ' disabled:cursor-not-allowed disabled:opacity-60';
 ?>
-<div class="relative grid min-w-0 gap-3 col-span-full" data-category-image
+<?php // data-scope-field and ha-scope-inherit let scope.js present the scope tag and "Use Default Value" as on other fields. ?>
+<div class="relative grid min-w-0 gap-3 col-span-full" data-category-image data-scope-field
      data-image-config="<?= $escaper->escapeHtmlAttr(json_encode($config, JSON_THROW_ON_ERROR)) ?>"
      data-uploading="<?= $escaper->escapeHtmlAttr(__('Uploading category image…')) ?>"
      data-upload-error="<?= $escaper->escapeHtmlAttr(__('The image could not be uploaded.')) ?>"
@@ -191,7 +192,7 @@ $thumbButton = 'grid aspect-square w-full max-w-20 cursor-pointer place-items-ce
         </div>
     </fieldset>
     <?php if ($field['scoped']): ?>
-        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> text-[.8125rem] text-muted">
+        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> text-[.8125rem] text-muted ha-scope-inherit">
             <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
                    name="use_default[<?= $escaper->escapeHtmlAttr($field['name']) ?>]" value="1"
                    aria-describedby="category-image-label" aria-controls="category-image-controls"
