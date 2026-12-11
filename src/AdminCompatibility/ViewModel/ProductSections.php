@@ -89,7 +89,8 @@ class ProductSections implements ArgumentInterface
         ]],
         'variants' => ['label' => 'Variants', 'sortOrder' => 1100, 'typeSortOrder' => ['configurable' => 150]],
         'bundle' => ['label' => 'Bundle items', 'sortOrder' => 150],
-        'grouped' => ['label' => 'Products in the group', 'sortOrder' => 150],
+        'grouped' => ['label' => 'Products in the group', 'sortOrder' => 150, 'description' => 'Products that are also sold'
+            . ' on their own, shown together. Shoppers pick a quantity for each and add the ones they want.'],
         'downloads' => ['label' => 'Files', 'description' => 'What shoppers get after they pay.', 'sortOrder' => 1150,
             'typeSortOrder' => ['downloadable' => 160]],
         'previews' => ['label' => 'Free previews', 'description' => 'Anyone can open them, before buying.',
