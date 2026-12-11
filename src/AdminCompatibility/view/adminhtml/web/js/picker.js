@@ -21,8 +21,10 @@
     // The icons are cloned from the shell's template; these utilities size and place each one.
     const iconClasses = {
         close: 'size-3.5 shrink-0',
-        chevron: 'me-[.15rem] mb-[.2rem] size-[.4rem] shrink-0 rotate-45',
-        selected: 'me-[.2rem] h-[.65rem] w-[.35rem] shrink-0 rotate-45 [:not([aria-selected=true])>&]:hidden',
+        // The chevron turns over while its list is open.
+        chevron: 'me-[.15rem] mb-[.2rem] size-[.4rem] shrink-0 rotate-45 text-muted [[aria-expanded=true]>&]:mt-[.2rem]'
+            + ' [[aria-expanded=true]>&]:mb-0 [[aria-expanded=true]>&]:-rotate-135',
+        selected: 'mb-[.15rem] h-[.65rem] w-[.35rem] shrink-0 rotate-45',
     };
 
     function isSelectable(option) {
@@ -55,11 +57,17 @@
         constructor(labels, classes) {
             this.classes = classes;
             // The column direction must not hang on [open]: the closing fade keeps the box displayed after `open` goes.
+            // Anchored to its field (popover) it is the design system's listbox: no head, a 6px inset, the float
+            // shadow (its own hairline, so no border), at least as wide as the field and up to 320px tall. As a sheet
+            // on small or touch screens it keeps its head, whose close button is the only visible way out.
             this.dialog = element('dialog', 'ha-picker-dialog fixed m-0 w-full max-w-none overflow-hidden rounded-t-panel border'
                 + ' border-line bg-surface text-ink shadow-(--shadow-overlay) [inset:auto_0_0] max-h-[min(75dvh,36rem)]'
-                + ' flex-col open:flex backdrop:bg-overlay data-[mode=popover]:rounded-panel'
+                + ' flex-col open:flex backdrop:bg-overlay data-[mode=popover]:rounded-panel data-[mode=popover]:border-0'
+                + ' data-[mode=popover]:shadow-(--shadow-float)'
                 + ' data-[mode=popover]:[inset:var(--picker-edge)_auto_auto_var(--picker-left)]'
-                + ' data-[mode=popover]:w-(--picker-width) data-[mode=popover]:max-h-[min(28rem,var(--picker-height))]'
+                + ' data-[mode=popover]:w-max data-[mode=popover]:min-w-(--picker-width)'
+                + ' data-[mode=popover]:max-w-[min(calc(100vw-1.5rem),max(var(--picker-width),24rem))]'
+                + ' data-[mode=popover]:max-h-[min(20rem,var(--picker-height))]'
                 + ' data-[mode=popover]:backdrop:bg-transparent'
                 + ' data-[mode=popover]:data-[side=top]:[inset-block:auto_var(--picker-edge)]');
             this.dialog.id = 'hyva-admin-picker';
@@ -75,18 +83,21 @@
             const header = element('header', 'flex shrink-0 items-center justify-between gap-3 border-b border-line'
                 + ' bg-control-hover px-5 py-3');
             header.append(this.title, close);
+            this.header = header;
 
             this.search = element('input', classes.input);
             this.search.type = 'search';
             this.search.placeholder = labels.search;
             this.search.setAttribute('aria-label', labels.search);
             this.search.autocomplete = 'off';
-            this.searchArea = element('div', 'shrink-0 px-5 pt-4 pb-1');
+            this.searchArea = element('div', 'shrink-0 px-5 pt-4 pb-1 in-data-[mode=popover]:border-b'
+                + ' in-data-[mode=popover]:border-line in-data-[mode=popover]:p-1.5');
             this.searchArea.append(this.search);
-            this.list = element('div', 'min-h-0 grow overflow-auto overscroll-contain px-4 pt-3 pb-4 [scrollbar-width:thin]');
+            this.list = element('div', 'grid min-h-0 grow content-start gap-px overflow-auto overscroll-contain px-4 pt-3 pb-4'
+                + ' [scrollbar-width:thin] in-data-[mode=popover]:p-1.5');
             this.list.setAttribute('role', 'listbox');
             this.list.setAttribute('aria-labelledby', this.title.id);
-            this.empty = element('p', classes.help + ' p-3', labels.empty);
+            this.empty = element('p', classes.help + ' p-2', labels.empty);
             this.empty.setAttribute('role', 'status');
 
             this.done = element('button', classes.primary, labels.done);
@@ -117,6 +128,7 @@
             window.addEventListener('resize', () => {
                 if (this.dialog.open) {
                     this.dialog.style.minHeight = '';
+                    this.dialog.style.width = '';
                     this.position();
                 }
             });
@@ -139,10 +151,10 @@
             this.active = null;
             for (const node of control.select.children) {
                 if (node.tagName === 'OPTGROUP') {
-                    const group = element('div', '');
+                    const group = element('div', 'grid gap-px');
                     group.setAttribute('role', 'group');
                     group.setAttribute('aria-label', node.label);
-                    const heading = element('div', 'px-3 pt-3 pb-1.5 text-xs font-semibold text-muted wrap-anywhere', node.label);
+                    const heading = element('div', 'px-2 pt-2 pb-1 text-caption font-medium text-muted wrap-anywhere', node.label);
                     heading.setAttribute('aria-hidden', 'true');
                     group.append(heading);
                     const rows = [...node.children].filter(child => child.tagName === 'OPTION')
@@ -156,12 +168,17 @@
 
             this.list.scrollTop = 0;
             this.dialog.style.minHeight = '';
+            this.dialog.style.width = '';
             this.filter();
             this.position();
             this.dialog.showModal();
             this.position();
-            // Filtering hides rows; holding the opening height keeps the box (and a picker above its field) still.
+            // Filtering hides rows; holding the opening size keeps the box (and a picker above its field) still.
             this.dialog.style.minHeight = this.dialog.offsetHeight + 'px';
+            if (this.dialog.dataset.mode === 'popover') {
+                // offsetWidth rounds down, which would wrap the longest option.
+                this.dialog.style.width = Math.ceil(this.dialog.getBoundingClientRect().width) + 'px';
+            }
             control.trigger.setAttribute('aria-expanded', 'true');
             if (!this.searchArea.hidden && popover.matches) {
                 this.search.focus();
@@ -176,26 +193,27 @@
             return icon;
         }
 
+        // The design system's option row: 36px (44px on touch), 8px in, radius-tile; the check column first, the
+        // name, then an optional short value (data-picker-meta) and, in a stepped select, its meter. The selected
+        // option has the check and medium weight; the row under the pointer or the keyboard takes bg-muted.
         addOption(option, container, groupLabel = '') {
-            const button = element('button', 'flex min-h-(--size-control) w-full cursor-pointer items-center justify-between'
-                + ' gap-2.5 rounded-control px-3 py-2 text-start wrap-anywhere focus-visible:-outline-offset-2'
-                + ' enabled:hover:bg-control-hover disabled:cursor-default disabled:text-muted'
-                + ' aria-selected:bg-accent-subtle aria-selected:font-semibold', option.label);
-            const meter = stepMeter(this.control.steps, option, 'bg-muted group-aria-selected:bg-accent');
-            if (meter) {
-                // The name, then the short value and the meter at the end, before the tick.
-                const name = element('span', 'min-w-0 flex-1', option.label);
-                const meta = option.dataset.pickerMeta;
-                button.classList.add('group');
-                button.replaceChildren(name);
-                if (meta) {
-                    button.append(element('span', 'sr-only', ', '),
-                        element('span', 'shrink-0 text-small font-normal text-muted tabular-nums', meta));
-                }
-                button.append(meter);
-            }
+            const button = element('button', 'group flex min-h-(--size-control) w-full cursor-pointer items-center gap-2'
+                + ' rounded-tile px-2 py-1.5 text-start font-normal wrap-anywhere text-ink focus-visible:-outline-offset-2'
+                + ' focus-visible:bg-muted-surface enabled:hover:bg-muted-surface disabled:cursor-default'
+                + ' disabled:text-disabled aria-selected:font-medium');
+            const check = element('span', 'invisible grid size-4 shrink-0 place-items-center text-accent-strong'
+                + ' group-aria-selected:visible');
+            check.setAttribute('aria-hidden', 'true');
             const icon = this.icon('selected');
-            if (icon) button.append(icon);
+            if (icon) check.append(icon);
+            button.append(check, element('span', 'min-w-0 flex-auto', option.label));
+            const meta = option.dataset.pickerMeta;
+            if (meta) {
+                button.append(element('span', 'sr-only', ', '),
+                    element('span', 'shrink-0 text-small font-normal text-muted tabular-nums', meta));
+            }
+            const meter = stepMeter(this.control.steps, option, 'bg-muted group-aria-selected:bg-accent');
+            if (meter) button.append(meter);
             button.setAttribute('role', 'option');
             button.setAttribute('aria-selected', String(option.selected));
             button.disabled = !isSelectable(option);
@@ -280,6 +298,7 @@
         position() {
             const mode = popover.matches ? 'popover' : 'sheet';
             this.dialog.dataset.mode = mode;
+            this.header.hidden = mode === 'popover';
             if (mode !== 'popover') {
                 return;
             }
@@ -287,7 +306,11 @@
             const rect = trigger.getBoundingClientRect();
             const margin = 12;
             const viewport = document.documentElement;
-            const width = Math.min(viewport.clientWidth - margin * 2, Math.max(rect.width, 264));
+            // At least the field's width (a search field needs a little more); the options may make it wider.
+            const least = Math.min(viewport.clientWidth - margin * 2,
+                Math.max(rect.width, this.searchArea.hidden ? 0 : 264));
+            this.dialog.style.setProperty('--picker-width', least + 'px');
+            const width = Math.max(least, this.dialog.open ? this.dialog.getBoundingClientRect().width : 0);
             const rtl = getComputedStyle(trigger).direction === 'rtl';
             const left = Math.min(viewport.clientWidth - width - margin, Math.max(margin, rtl ? rect.right - width : rect.left));
             const below = viewport.clientHeight - rect.bottom - margin;
@@ -298,7 +321,6 @@
             const bottom = Math.max(margin, viewport.clientHeight - rect.top + gap);
 
             this.dialog.dataset.side = openDown ? 'bottom' : 'top';
-            this.dialog.style.setProperty('--picker-width', width + 'px');
             this.dialog.style.setProperty('--picker-left', left + 'px');
             this.dialog.style.setProperty('--picker-edge', (openDown ? top : bottom) + 'px');
             this.dialog.style.setProperty('--picker-height', Math.max(88, (openDown ? below : above) - gap) + 'px');
@@ -324,7 +346,9 @@
                 : 'ha-picker relative grid min-w-0');
             this.wrapper = wrapper;
             this.trigger = inlineChoices ? element('div', 'flex min-w-0 flex-wrap gap-1.5') : element('button',
-                this.switch ? 'ha-picker-switch group' : 'flex cursor-pointer items-center justify-between gap-2.5 text-start '
+                this.switch ? 'ha-picker-switch group' : 'flex cursor-pointer items-center justify-between gap-2.5 text-start'
+                    // While its list is open the field keeps the focus ring.
+                    + ' aria-expanded:border-focus aria-expanded:shadow-[0_0_0_1px_var(--color-focus),0_0_0_4px_var(--focus-halo)] '
                     + dialog.classes[inline ? 'inline' : 'input']);
             this.trigger.id = select.id + '-trigger';
             this.value = element('span', this.chips ? 'flex min-w-0 flex-wrap gap-1.5' : 'min-w-0 truncate');
