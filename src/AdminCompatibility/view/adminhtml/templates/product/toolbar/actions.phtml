@@ -45,7 +45,13 @@ if (!$native) {
     return;
 }
 ?>
-<div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.actions')) ?>" role="group" data-product-actions data-grid-action-scope
+<?php
+// On a phone the scope takes a row of its own and More and Save the next (design, 390px); in the slim bar they stay on
+// one line, as the shared header's do.
+$actionsClass = str_replace('@max-[35rem]/header:flex-nowrap', '@max-[35rem]/header:flex-wrap', $styles->get('record-header.actions'))
+    . ' [[data-product-slim]_&]:flex-nowrap';
+?>
+<div class="<?= $escaper->escapeHtmlAttr($actionsClass) ?>" role="group" data-product-actions data-grid-action-scope
      aria-label="<?= $escaper->escapeHtmlAttr($presentation['label'] ?? __('Product editor controls')) ?>">
     <?php if ($storefront): ?>
         <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.icon-button')) ?> text-secondary @max-[35rem]/header:hidden group-data-[product-slim]/editor:hidden"
