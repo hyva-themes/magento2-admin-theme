@@ -8,15 +8,15 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableSourceQuantities;
-use Hyva\AdminCompatibility\Ui\DataTable;
 use Hyva\AdminCompatibility\ViewModel\ProductImageTypes;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $imageAccept = $viewModels->require(ProductImageTypes::class)->getAccept();
 $generation = $block->getData('generation');
@@ -39,8 +39,8 @@ if (!$inventory) {
     ];
 }
 unset($generation['attributes']);
-$button = ControlClasses::BUTTON;
-$input = ControlClasses::INPUT;
+$button = $styles->get('control.button');
+$input = $styles->get('control.input');
 $media = !empty($generation['media']);
 $steps = [
     'options' => __('Options'),
@@ -66,14 +66,14 @@ $cell = 'border-b border-line px-3 py-2 align-middle first:ps-4 last:pe-4 [tr:la
 $headCell = 'h-9 border-b border-line bg-surface px-3 text-start align-middle text-small font-medium whitespace-nowrap'
     . ' text-secondary first:ps-4 last:pe-4';
 $numHead = str_replace('text-start', 'text-end', $headCell);
-$smallInput = ControlClasses::INPUT . ' text-end tabular-nums';
+$smallInput = $styles->get('control.input') . ' text-end tabular-nums';
 $title = match (true) {
     (bool) $edit => __('Edit configurations'),
     (bool) $expansion => __('Add variants'),
     default => __('Create configurations'),
 };
 ?>
-<dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-wide"
+<dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-wide"
         aria-labelledby="product-variation-generator-title" aria-describedby="product-variation-generator-description"
         data-generation-dialog="<?= $escaper->escapeHtmlAttr(json_encode($generation, JSON_THROW_ON_ERROR)) ?>"
         data-count-label="<?= $escaper->escapeHtmlAttr(__('%1 new variants')) ?>"
@@ -126,15 +126,15 @@ $title = match (true) {
         data-value-added="<?= $escaper->escapeHtmlAttr(__('%1 was added to %2 and selected.')) ?>"
         data-value-error="<?= $escaper->escapeHtmlAttr(__('The value could not be added. Try again.')) ?>"
         data-apply-error="<?= $escaper->escapeHtmlAttr(__('The current product form cannot save these configurations.')) ?>">
-    <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+    <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
         <div class="min-w-0 flex-1">
-            <h3 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="product-variation-generator-title" tabindex="-1">
+            <h3 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="product-variation-generator-title" tabindex="-1">
                 <?= $escaper->escapeHtml($title) ?>
             </h3>
-            <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?> wrap-anywhere empty:hidden"
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?> wrap-anywhere empty:hidden"
                id="product-variation-generator-description" data-generation-description></p>
         </div>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
                 aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-generation-close>
             <?= $icons->xHtml('size-4') ?>
         </button>
@@ -164,7 +164,7 @@ $title = match (true) {
         </ol>
     </div>
 
-    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> auto-rows-max gap-3 pt-5 text-ink" data-generation-attributes>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> auto-rows-max gap-3 pt-5 text-ink" data-generation-attributes>
         <p class="<?= $escaper->escapeHtmlAttr($lead) ?>"><?= $escaper->escapeHtml(__('Which options do shoppers choose from?')) ?></p>
         <section class="<?= $escaper->escapeHtmlAttr($group) ?>" aria-labelledby="product-variation-options-title">
             <h4 class="<?= $escaper->escapeHtmlAttr($groupHead) ?>" id="product-variation-options-title">
@@ -173,7 +173,7 @@ $title = match (true) {
             <div class="grid ps-5">
                 <?php foreach ($attributes as $attribute): ?>
                     <label class="<?= $escaper->escapeHtmlAttr($groupRow) ?>">
-                        <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0"
+                        <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0"
                                value="<?= (int) $attribute['id'] ?>" data-generation-attribute
                                <?= $expansion ? 'checked disabled' : '' ?>
                                <?= $edit && in_array((int) $attribute['id'], $edit['current'], true) ? 'data-current' : '' ?>>
@@ -203,7 +203,7 @@ $title = match (true) {
         <?php endif; ?>
     </div>
 
-    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> auto-rows-max gap-3 pt-5 text-ink" data-generation-choices hidden>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> auto-rows-max gap-3 pt-5 text-ink" data-generation-choices hidden>
         <p class="<?= $escaper->escapeHtmlAttr($lead) ?>">
             <?= $escaper->escapeHtml(match (true) {
                 (bool) $edit => __('Which values does this product come in? Un-choose a value to remove its variants.'),
@@ -237,9 +237,9 @@ $title = match (true) {
                         <button type="button" aria-pressed="false" data-generation-show="chosen"><?= $escaper->escapeHtml(__('Chosen')) ?></button>
                     </div>
                     <span class="ms-auto flex flex-wrap gap-1">
-                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'menu')) ?>"
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'menu')) ?>"
                                 data-generation-select-all><?= $escaper->escapeHtml(__('Select all')) ?></button>
-                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'menu')) ?>"
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'menu')) ?>"
                                 data-generation-clear-values><?= $escaper->escapeHtml(__('Clear')) ?></button>
                     </span>
                 </div>
@@ -248,8 +248,8 @@ $title = match (true) {
                               data-generation-options>
                         <legend class="sr-only"><?= $escaper->escapeHtml($attribute['label']) ?></legend>
                         <?php foreach ($attribute['options'] as $option): ?>
-                            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> min-w-0 wrap-anywhere">
-                                <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
+                            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> min-w-0 wrap-anywhere">
+                                <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>"
                                        value="<?= $escaper->escapeHtmlAttr($option['value']) ?>"
                                        <?= !empty($option['locked']) ? 'checked disabled' : '' ?>
                                        data-generation-option="<?= $escaper->escapeHtmlAttr($option['label']) ?>">
@@ -262,8 +262,8 @@ $title = match (true) {
                     </p>
                     <?php if (!empty($generation['optionUrl']) && !empty($attribute['canCreate'])): ?>
                         <div class="flex min-w-0 flex-wrap items-end gap-2 border-t border-line pt-3" data-generation-create>
-                            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> min-w-0 flex-[1_1_14rem] sm:max-w-xs">
-                                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>">
+                            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?> min-w-0 flex-[1_1_14rem] sm:max-w-xs">
+                                <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>">
                                     <?= $escaper->escapeHtml(__('New %1 value', $attribute['label'])) ?>
                                 </span>
                                 <input type="text" maxlength="255" class="<?= $escaper->escapeHtmlAttr($input) ?>" data-generation-new-value>
@@ -281,13 +281,13 @@ $title = match (true) {
            role="status" data-generation-total></p>
     </div>
     <template data-generation-new-option>
-        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> min-w-0 py-1 wrap-anywhere">
-            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" checked data-generation-option>
+        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> min-w-0 py-1 wrap-anywhere">
+            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" checked data-generation-option>
             <span></span>
         </label>
     </template>
 
-    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> auto-rows-max gap-3 pt-5 text-ink" data-generation-bulk hidden>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> auto-rows-max gap-3 pt-5 text-ink" data-generation-bulk hidden>
         <p class="<?= $escaper->escapeHtmlAttr($lead) ?>" data-generation-bulk-lead></p>
         <?php foreach ($groups as $name => $labels): ?>
             <?php $groupId = 'product-variation-' . $name; ?>
@@ -298,21 +298,21 @@ $title = match (true) {
                 </h4>
                 <div class="grid ps-5" role="radiogroup" aria-labelledby="<?= $escaper->escapeHtmlAttr($groupId . '-title') ?>">
                     <div class="<?= $escaper->escapeHtmlAttr($modeRow) ?>">
-                        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> min-h-6 items-center">
+                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> min-h-6 items-center">
                             <?php // The radios group by name, so they belong to no form: nothing of the wizard is posted. ?>
-                            <input type="radio" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0" value="single"
+                            <input type="radio" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0" value="single"
                                    name="<?= $escaper->escapeHtmlAttr($groupId . '-mode') ?>" form="<?= $escaper->escapeHtmlAttr($groupId . '-modes') ?>"
                                    data-generation-mode checked>
                             <span><?= $escaper->escapeHtml($labels['single']) ?></span>
                         </label>
                         <div class="<?= $escaper->escapeHtmlAttr($modePanel) ?>" data-generation-mode-panel="single">
-                            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT_GROUP) ?> w-44">
+                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.input-group')) ?> w-44">
                                 <?php if ($name === 'price'): ?>
                                     <?php // The currency comes from the variants' prices; without one the input stands alone. ?>
-                                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::ADDON_BEFORE) ?>" aria-hidden="true"
+                                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.addon-before')) ?>" aria-hidden="true"
                                           data-generation-currency hidden></span>
                                 <?php endif; ?>
-                                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT_IN_GROUP) ?>">
+                                <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.input-in-group')) ?>">
                                     <input type="number" min="0" step="any"
                                            class="<?= $escaper->escapeHtmlAttr($input) ?> tabular-nums data-addon:rounded-s-none"
                                            aria-label="<?= $escaper->escapeHtmlAttr($labels['single']) ?>"
@@ -322,15 +322,15 @@ $title = match (true) {
                         </div>
                     </div>
                     <div class="<?= $escaper->escapeHtmlAttr($modeRow) ?>">
-                        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> min-h-6 items-center">
-                            <input type="radio" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0" value="option"
+                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> min-h-6 items-center">
+                            <input type="radio" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0" value="option"
                                    name="<?= $escaper->escapeHtmlAttr($groupId . '-mode') ?>" form="<?= $escaper->escapeHtmlAttr($groupId . '-modes') ?>"
                                    data-generation-mode>
                             <span data-generation-per-label="<?= $escaper->escapeHtmlAttr($labels['option']) ?>"></span>
                         </label>
                         <div class="<?= $escaper->escapeHtmlAttr($modePanel) ?>" data-generation-mode-panel="option" hidden>
-                            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> max-w-60" data-generation-group-pick>
-                                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Option')) ?></span>
+                            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?> max-w-60" data-generation-group-pick>
+                                <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Option')) ?></span>
                                 <select class="<?= $escaper->escapeHtmlAttr($input) ?>" data-generation-group-mode></select>
                             </label>
                             <div class="grid max-w-xl gap-x-4 gap-y-2 sm:grid-cols-2" role="group"
@@ -338,8 +338,8 @@ $title = match (true) {
                         </div>
                     </div>
                     <div class="<?= $escaper->escapeHtmlAttr($modeRow) ?>">
-                        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> min-h-6 items-center">
-                            <input type="radio" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0" value="later"
+                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> min-h-6 items-center">
+                            <input type="radio" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0" value="later"
                                    name="<?= $escaper->escapeHtmlAttr($groupId . '-mode') ?>" form="<?= $escaper->escapeHtmlAttr($groupId . '-modes') ?>"
                                    data-generation-mode>
                             <span><?= $escaper->escapeHtml($labels['later']) ?></span>
@@ -357,8 +357,8 @@ $title = match (true) {
                       ], JSON_THROW_ON_ERROR)) ?>">
                 <legend class="px-2 text-sm font-semibold"><?= $escaper->escapeHtml(__('Quantity per source')) ?></legend>
                 <?php if (!$expansion): ?>
-                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>" hidden>
-                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" id="product-variation-source-mode">
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>" hidden>
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>" id="product-variation-source-mode">
                         <?= $escaper->escapeHtml(__('Set sources by')) ?>
                     </span>
                     <select class="<?= $escaper->escapeHtmlAttr($input) ?>" data-generation-source-mode
@@ -387,8 +387,8 @@ $title = match (true) {
                 </h4>
                 <div class="grid ps-5" role="radiogroup" aria-labelledby="product-variation-images-title">
                     <div class="<?= $escaper->escapeHtmlAttr($modeRow) ?>">
-                        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> min-h-6 items-center">
-                            <input type="radio" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0" value="*"
+                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> min-h-6 items-center">
+                            <input type="radio" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0" value="*"
                                    name="product-variation-images-mode" form="product-variation-images-modes" data-generation-image-mode>
                             <span><?= $escaper->escapeHtml(__('The same images for every new variant')) ?></span>
                         </label>
@@ -408,8 +408,8 @@ $title = match (true) {
                                         'thumbnail' => __('Thumbnail'), 'swatch_image' => __('Swatch Image'),
                                     ] as $role => $roleLabel): ?>
                                         <?php if (in_array($role, $generation['media']['roles'], true)): ?>
-                                            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                                                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>">
+                                            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+                                                <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>">
                                                     <?= $escaper->escapeHtml($roleLabel) ?>
                                                 </span>
                                                 <select class="<?= $escaper->escapeHtmlAttr($input) ?>"
@@ -425,22 +425,22 @@ $title = match (true) {
                         </div>
                     </div>
                     <div class="<?= $escaper->escapeHtmlAttr($modeRow) ?>">
-                        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> min-h-6 items-center">
-                            <input type="radio" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0" value="option"
+                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> min-h-6 items-center">
+                            <input type="radio" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0" value="option"
                                    name="product-variation-images-mode" form="product-variation-images-modes" data-generation-image-mode>
                             <span data-generation-per-label="<?= $escaper->escapeHtmlAttr(__('Images per %1')) ?>"></span>
                         </label>
                         <div class="<?= $escaper->escapeHtmlAttr($modePanel) ?>" data-generation-image-per hidden>
-                            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> max-w-60" data-generation-image-pick>
-                                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Option')) ?></span>
+                            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?> max-w-60" data-generation-image-pick>
+                                <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Option')) ?></span>
                                 <select class="<?= $escaper->escapeHtmlAttr($input) ?>" data-generation-image-attribute></select>
                             </label>
                             <div class="grid min-w-0 gap-3 sm:grid-cols-2" data-generation-image-options></div>
                         </div>
                     </div>
                     <div class="<?= $escaper->escapeHtmlAttr($modeRow) ?>">
-                        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> min-h-6 items-center">
-                            <input type="radio" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0" value=""
+                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> min-h-6 items-center">
+                            <input type="radio" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0" value=""
                                    name="product-variation-images-mode" form="product-variation-images-modes" data-generation-image-mode checked>
                             <span><?= $escaper->escapeHtml(__('Add them later')) ?></span>
                         </label>
@@ -453,7 +453,7 @@ $title = match (true) {
                     <li class="flex min-w-0 items-center gap-2 rounded-control border border-line bg-surface p-2">
                         <img class="size-10 shrink-0 rounded-control object-cover" alt="" referrerpolicy="no-referrer">
                         <span class="min-w-0 flex-1 truncate text-sm"></span>
-                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>" data-admin-tooltip>
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.icon-button')) ?>" data-admin-tooltip>
                             <?= $icons->xHtml('size-4') ?>
                         </button>
                     </li>
@@ -482,13 +482,13 @@ $title = match (true) {
         </template>
         <template data-generation-source-row>
             <div class="flex min-w-0 items-end gap-2">
-                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> min-w-0 flex-1">
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?> min-w-0 flex-1">
                     <span class="wrap-anywhere text-sm font-semibold"></span>
                     <input type="number" inputmode="numeric" required min="0" step="1"
                            max="<?= (int) ConfigurableSourceQuantities::MAX_QUANTITY ?>"
                            class="<?= $escaper->escapeHtmlAttr($input) ?>">
                 </label>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.icon-button')) ?>"
                         data-generation-source-remove data-admin-tooltip hidden
                         data-label="<?= $escaper->escapeHtmlAttr(__('Remove %1')) ?>">
                     <?= $icons->xHtml('size-4', ['stroke-width' => null]) ?>
@@ -497,20 +497,20 @@ $title = match (true) {
         </template>
     <?php endif; ?>
     <template data-generation-group-option>
-        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
             <span class="wrap-anywhere text-small font-medium text-secondary"></span>
             <input type="number" min="0" step="any" required class="<?= $escaper->escapeHtmlAttr($input) ?>">
         </label>
     </template>
 
-    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> auto-rows-max pt-5 text-ink" data-generation-review hidden>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> auto-rows-max pt-5 text-ink" data-generation-review hidden>
         <div class="grid gap-1">
             <h4 class="m-0 text-body font-medium text-ink" tabindex="-1" data-generation-count></h4>
             <p class="m-0 text-small text-muted" data-generation-retained hidden></p>
             <p class="m-0 text-small text-muted empty:hidden" data-generation-sku-pattern></p>
         </div>
         <div class="min-w-0 overflow-x-auto rounded-panel border border-line bg-surface">
-            <table class="<?= $escaper->escapeHtmlAttr(DataTable::TABLE) ?>">
+            <table class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.table')) ?>">
                 <caption class="sr-only"><?= $escaper->escapeHtml($edit ? __('Variants after this change') : __('New variants')) ?></caption>
                 <thead>
                     <tr data-generation-head>
@@ -538,7 +538,7 @@ $title = match (true) {
         <td class="<?= $escaper->escapeHtmlAttr($cell) ?> whitespace-nowrap" data-generation-option-value></td>
     </template>
     <template data-generation-row>
-        <tr class="<?= $escaper->escapeHtmlAttr(DataTable::ROW) ?>">
+        <tr class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.row')) ?>">
             <td class="<?= $escaper->escapeHtmlAttr($cell) ?>">
                 <?php if ($media): ?>
                     <div class="flex items-center gap-1" data-generation-media>
@@ -552,12 +552,12 @@ $title = match (true) {
                                  data-generation-thumbnail hidden>
                         </button>
                         <input type="file" accept="<?= $escaper->escapeHtmlAttr($imageAccept) ?>" data-generation-image hidden>
-                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?>"
                                 aria-label="<?= $escaper->escapeHtmlAttr(__('Remove variation image')) ?>"
                                 data-admin-tooltip data-generation-remove-image hidden>
                             <?= $icons->xHtml('size-4') ?>
                         </button>
-                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?>"
                                 data-generation-restore-image hidden>
                             <?= $escaper->escapeHtml(__('Use attribute image set')) ?>
                         </button>
@@ -573,8 +573,8 @@ $title = match (true) {
             </td>
             <th scope="row" class="<?= $escaper->escapeHtmlAttr($cell) ?> min-w-48 text-start font-normal">
                 <span class="grid min-w-0 gap-1">
-                    <span class="<?= $escaper->escapeHtmlAttr(DataTable::NAME) ?>" data-generation-label></span>
-                    <span class="<?= $escaper->escapeHtmlAttr(DataTable::SUB) ?>" data-generation-sku-text></span>
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.name')) ?>" data-generation-label></span>
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.sub')) ?>" data-generation-sku-text></span>
                     <input type="text" maxlength="<?= (int) $generation['skuLimit'] ?>" class="<?= $escaper->escapeHtmlAttr($input) ?> max-w-64"
                            data-generation-value="sku" data-label="<?= $escaper->escapeHtmlAttr(__('SKU for %1')) ?>" hidden>
                 </span>
@@ -582,20 +582,20 @@ $title = match (true) {
             <?php if ($edit): ?>
                 <td class="<?= $escaper->escapeHtmlAttr($cell) ?>">
                     <span data-generation-change
-                          data-kept="<?= $escaper->escapeHtmlAttr(DataTable::BADGE) ?>"
-                          data-new="<?= $escaper->escapeHtmlAttr(DataTable::BADGE_INFO) ?>"
-                          data-removed="<?= $escaper->escapeHtmlAttr(DataTable::BADGE_DANGER) ?>"
+                          data-kept="<?= $escaper->escapeHtmlAttr($styles->get('data-table.badge')) ?>"
+                          data-new="<?= $escaper->escapeHtmlAttr($styles->get('data-table.badge-info')) ?>"
+                          data-removed="<?= $escaper->escapeHtmlAttr($styles->get('data-table.badge-danger')) ?>"
                           data-labels="<?= $escaper->escapeHtmlAttr(json_encode([
                               'kept' => (string) __('Kept'), 'new' => (string) __('New'), 'removed' => (string) __('Removed'),
                           ], JSON_THROW_ON_ERROR)) ?>"></span>
                 </td>
             <?php endif; ?>
-            <td class="<?= $escaper->escapeHtmlAttr($cell . ' ' . DataTable::NUM) ?>" data-generation-price-cell>
+            <td class="<?= $escaper->escapeHtmlAttr($cell . ' ' . $styles->get('data-table.num')) ?>" data-generation-price-cell>
                 <span data-generation-price-text></span>
                 <input type="number" min="0" step="any" class="<?= $escaper->escapeHtmlAttr($smallInput) ?> w-28"
                        data-generation-value="price" data-label="<?= $escaper->escapeHtmlAttr(__('Price for %1')) ?>" hidden>
             </td>
-            <td class="<?= $escaper->escapeHtmlAttr($cell . ($inventory ? '' : ' ' . DataTable::NUM)) ?>">
+            <td class="<?= $escaper->escapeHtmlAttr($cell . ($inventory ? '' : ' ' . $styles->get('data-table.num'))) ?>">
                 <?php if ($inventory): ?>
                     <div class="grid w-56 min-w-0 gap-2" data-generation-source-quantities></div>
                 <?php else: ?>
@@ -608,24 +608,24 @@ $title = match (true) {
     </template>
 
     <p class="m-0 px-6 pb-3 text-small text-danger max-sm:px-5" role="alert" data-generation-error hidden></p>
-    <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
+    <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
         <p class="m-0 me-auto text-small text-muted tabular-nums" data-generation-step
            data-label="<?= $escaper->escapeHtmlAttr(__('Step %1 of %2')) ?>"></p>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>"
                 data-generation-clear hidden><?= $escaper->escapeHtml(__('Discard generated variants')) ?></button>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'menu')) ?>" data-generation-cancel>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'menu')) ?>" data-generation-cancel>
             <?= $escaper->escapeHtml(__('Cancel')) ?>
         </button>
         <button type="button" class="<?= $escaper->escapeHtmlAttr($button) ?>" data-generation-back disabled>
             <?= $escaper->escapeHtml(__('Back')) ?>
         </button>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-generation-next>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-generation-next>
             <?= $escaper->escapeHtml(__('Next')) ?>
         </button>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-generation-preview hidden>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-generation-preview hidden>
             <?= $escaper->escapeHtml(__('Next')) ?>
         </button>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-generation-apply hidden>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-generation-apply hidden>
             <?= $escaper->escapeHtml($edit ? __('Apply') : __('Apply configurations')) ?>
         </button>
     </footer>
