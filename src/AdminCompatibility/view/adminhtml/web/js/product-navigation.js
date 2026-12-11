@@ -196,6 +196,14 @@
                 card.hidden = words.length > 0 && cardMatches === 0;
                 // An Advanced card opens to show what the search found in it.
                 if (words.length > 0 && cardMatches > 0 && card.matches('details:not([open])')) card.open = true;
+                // So does a card folded behind a summary (Scheduled design update), without taking the search's focus.
+                const folded = words.length > 0 && cardMatches > 0 ? card.querySelector('[data-card-summary-body][hidden]') : null;
+                if (folded) {
+                    folded.hidden = false;
+                    const summary = folded.previousElementSibling?.matches('[data-card-summary]') ? folded.previousElementSibling : null;
+                    summary?.querySelector('[data-card-summary-open]')?.setAttribute('aria-expanded', 'true');
+                    if (summary) summary.hidden = true;
+                }
                 sectionMatches += cardMatches;
             }
             // A section joined into another one, or one the product's type does not use yet (data-product-dormant),
