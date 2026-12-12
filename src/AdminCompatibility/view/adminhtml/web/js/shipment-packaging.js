@@ -276,10 +276,7 @@
         draft?.dispatchEvent(new Event('hyva:admin-shipment:package-submitted'));
         form.setAttribute('aria-busy', 'true');
         try {
-            const response = await fetch(form.action, {
-                method: 'POST', body: data, mode: 'same-origin', redirect: 'error',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-            });
+            const response = await window.hyvaAdminUtils.post(form.action, data, { as: 'response', timeout: 0 });
             if (!response.ok || !response.headers.get('Content-Type')?.includes('application/json')) throw new Error();
             const result = await response.json();
             if (draft && typeof result.retryUrl === 'string') {

@@ -17,7 +17,7 @@
     const source = dialog.querySelector('[data-inline-widget-source]');
     const options = dialog.querySelector('[data-inline-widget-options]');
     const template = dialog.querySelector('[data-inline-widget-form]');
-    const headers = { 'X-Requested-With': 'XMLHttpRequest' };
+    const { get, post } = window.hyvaAdminUtils;
     let editor;
     let request;
 
@@ -81,11 +81,7 @@
             form.setAttribute('aria-busy', 'true');
             message();
             try {
-                const response = await fetch(form.action, {
-                    method: 'POST', headers, body, redirect: 'error',
-                    signal: AbortSignal.any([current.signal, AbortSignal.timeout(15000)]),
-                });
-                const value = response.ok ? (await response.text()).trim() : '';
+                const value = (await post(form.action, body, { as: 'text', signal: current.signal, timeout: 15000 })).trim();
                 if (current.signal.aborted) return;
                 if (!/^\{\{widget\b/i.test(value) || !(await active.insert(value))) throw new Error();
                 if (!current.signal.aborted) dialog.close('insert');
@@ -117,17 +113,12 @@
 
         const current = request = new AbortController();
         const url = new URL(dialog.dataset.optionsUrl);
-        const requestOptions = directive ? {
-            method: 'POST', body: new URLSearchParams({ directive, form_key: editor.formKey }),
-        } : {};
-        if (!directive) url.searchParams.set('type', type.value);
+        const requestOptions = { as: 'response', signal: current.signal, timeout: 15000, headers: { Accept: 'application/json' } };
         message(dialog.dataset.loading);
         try {
-            const response = await fetch(url, {
-                ...requestOptions,
-                headers: { ...headers, Accept: 'application/json' }, redirect: 'error',
-                signal: AbortSignal.any([current.signal, AbortSignal.timeout(15000)]),
-            });
+            const response = directive
+                ? await post(url, { directive, form_key: editor.formKey }, requestOptions)
+                : await get(url, { type: type.value }, requestOptions);
             if (current.signal.aborted) return;
             if (response.status === 422) {
                 message(editInSource ? dialog.dataset.editUnsupported : dialog.dataset.unsupported);

@@ -52,20 +52,22 @@
         announce(root.dataset.working);
 
         try {
-            const response = await fetch(form.action, {
-                method: 'POST', body: data, cache: 'no-store', mode: 'same-origin', redirect: 'error',
-            });
-            const result = await response.json();
-            if (!response.ok || typeof result.message !== 'string') {
-                announce(typeof result.error === 'string' ? result.error : root.dataset.error, true);
+            let refused = false;
+            const result = await window.hyvaAdminUtils.post(form.action, data, {ajax: false, timeout: 0, cache: 'no-store'})
+                .catch(failure => {
+                    if (!failure.response) throw failure;
+                    refused = !failure.response.ok;
+                    return failure.body;
+                });
+            if (refused || typeof result?.message !== 'string') {
+                announce(typeof result?.error === 'string' ? result.error : root.dataset.error, true);
                 return;
             }
 
             const parser = new DOMParser();
             const error = parser.parseFromString(result.message, 'text/html').querySelector('.message-error, .message-warning, .error');
-            const page = await fetch(location.href, { cache: 'no-store', mode: 'same-origin', redirect: 'error' });
-            if (!page.ok) throw new Error('Shipping refresh failed');
-            const next = parser.parseFromString(await page.text(), 'text/html').querySelector('[data-order-shipping]');
+            const page = await window.hyvaAdminUtils.get(location.href, null, { as: 'text', ajax: false, timeout: 0 });
+            const next = parser.parseFromString(page, 'text/html').querySelector('[data-order-shipping]');
             if (!next || next.dataset.quoteToken !== root.dataset.quoteToken) {
                 location.reload();
                 return;

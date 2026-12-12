@@ -54,9 +54,8 @@
                 url.searchParams.set('search', query.value.trim());
                 url.searchParams.set('created_for', types.value);
                 url.searchParams.set('page', target);
-                const response = await fetch(url, {
-                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                    signal: controller.signal, redirect: 'error', cache: 'no-store',
+                const response = await window.hyvaAdminUtils.get(url, null, {
+                    as: 'response', signal: controller.signal, timeout: 0, headers: { Accept: 'application/json' },
                 });
                 if (controller.signal.aborted || !dialog.open) return;
                 if (response.status === 422) {
@@ -259,12 +258,7 @@
                     search, keywordUpdated: String(Boolean(search)), 'paging[pageSize]': pageSize, 'paging[current]': target,
                     isAjax: 'true',
                 })) url.searchParams.set(name, value);
-                const response = await fetch(url, {
-                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                    signal: controller.signal, cache: 'no-store', redirect: 'error',
-                });
-                if (!response.ok) throw new Error();
-                const { items, totalRecords } = await response.json();
+                const { items, totalRecords } = await window.hyvaAdminUtils.get(url, null, { signal: controller.signal, timeout: 0 });
                 if (controller.signal.aborted || !dialog.open) return;
                 const rows = items.map(({ block_id, title, identifier, is_active_label }) => {
                     const blockId = String(block_id);
@@ -499,12 +493,8 @@
                 async apply([id], signal) {
                     if (!validId(id)) return false;
                     candidate.searchParams.set('productId', id);
-                    const response = await fetch(candidate, {
-                        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                        cache: 'no-store', redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
-                    });
-                    if (!response.ok) return false;
-                    const product = await response.json();
+                    const product = await window.hyvaAdminUtils.get(candidate, null, { signal, timeout: 10000 })
+                        .catch(failure => { if (failure.response) return null; throw failure; });
                     if (signal.aborted || String(product?.value) !== id || typeof product.label !== 'string') return false;
                     return context.insert(product);
                 },

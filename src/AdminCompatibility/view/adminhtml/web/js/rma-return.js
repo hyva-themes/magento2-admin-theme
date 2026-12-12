@@ -10,6 +10,7 @@
  * and Delete Line, new return lines, tracking numbers and Magento's client validation of the item fields.
  */
 (() => {
+    const { post } = window.hyvaAdminUtils;
     const page = document.querySelector('[data-rma-return], [data-rma-create]');
     const form = page?.querySelector('[data-rma-form]');
     if (!form) return;
@@ -140,13 +141,10 @@
 
     // Tracking numbers: Magento's addTrack and removeTrack answer with the refreshed block or a JSON error.
     const tracking = page.querySelector('[data-rma-tracking]');
-    async function post(url, body, message) {
+    async function track(url, body, message) {
         body.set('form_key', formKey);
         try {
-            const response = await fetch(url, {
-                method: 'POST', body, mode: 'same-origin', redirect: 'error',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-            });
+            const response = await post(url, body, { as: 'response', timeout: 0 });
             if (!response.ok) throw new Error();
             if (response.headers.get('Content-Type')?.includes('application/json')) {
                 const result = await response.json();
@@ -176,13 +174,13 @@
             const body = new URLSearchParams();
             for (const field of area.querySelectorAll('[name]')) body.set(field.name, field.value);
             add.disabled = true;
-            post(area.dataset.rmaTrackAdd, body, message).finally(() => { add.disabled = false; });
+            track(area.dataset.rmaTrackAdd, body, message).finally(() => { add.disabled = false; });
             return;
         }
         const remove = event.target.closest('[data-rma-track-remove]');
         if (remove && window.confirm(remove.dataset.rmaConfirm)) {
             remove.disabled = true;
-            post(remove.dataset.rmaTrackRemove, new URLSearchParams(), message).finally(() => { remove.disabled = false; });
+            track(remove.dataset.rmaTrackRemove, new URLSearchParams(), message).finally(() => { remove.disabled = false; });
         }
     });
 })();

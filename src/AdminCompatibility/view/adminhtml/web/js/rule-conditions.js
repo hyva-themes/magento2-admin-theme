@@ -8,6 +8,7 @@
  * condition is requested from the rule's newConditionHtml action, as Magento's rules.js does, and read the same way.
  */
 (() => {
+    const { post } = window.hyvaAdminUtils;
     const NAME = /^rule\[(conditions|actions)\]\[(1(?:--[1-9][0-9]*)*)\]\[([a-z_]+)\](\[\])?$/;
 
     function clean(text) {
@@ -235,12 +236,8 @@
                     id,
                 });
                 try {
-                    const response = await fetch(editor.dataset.ruleNewChildUrl, {
-                        method: 'POST', body, credentials: 'same-origin',
-                        headers: {'X-Requested-With': 'XMLHttpRequest'},
-                    });
-                    const html = await response.text();
-                    if (!response.ok || /^\s*\{/.test(html)) throw new Error('response');
+                    const html = await post(editor.dataset.ruleNewChildUrl, body, { as: 'text' });
+                    if (/^\s*\{/.test(html)) throw new Error('response');
                     const template = document.createElement('template');
                     template.innerHTML = html;
                     const child = parse([...template.content.childNodes], prefix, id);

@@ -872,11 +872,11 @@
             parts.apply.disabled = true;
             status.textContent = api.labels.uploadingFile.replace('%1', chosen.name);
             try {
-                const response = await fetch(field.uploadUrl, {
-                    method: 'POST', mode: 'same-origin', redirect: 'error', body,
+                const file = await window.hyvaAdminUtils.post(field.uploadUrl, body, { ajax: false, timeout: 0 }).catch(failure => {
+                    if (failure.response) return failure.body ?? {};
+                    throw failure;
                 });
-                const file = await response.json();
-                if (!response.ok || file.error || !file.file || (missingName && file[draft?.field] !== true)) {
+                if (file.error || !file.file || (missingName && file[draft?.field] !== true)) {
                     throw new Error(file?.error || 'Upload failed');
                 }
                 if (draft && file[draft.field] === true) api.config.markers[draft.field] = draft.reference;

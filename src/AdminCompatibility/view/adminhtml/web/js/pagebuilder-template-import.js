@@ -51,13 +51,12 @@
         status.removeAttribute('data-error');
         status.textContent = dialog.dataset.uploading;
         try {
-            const response = await fetch(url, {
-                method: 'POST', body: new FormData(form), mode: 'same-origin', cache: 'no-store', redirect: 'error',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            const result = await window.hyvaAdminUtils.post(url, new FormData(form), { timeout: 0 }).catch(failure => {
+                if (failure.response) return failure.body;
+                throw failure;
             });
-            const result = await response.json().catch(() => null);
             // The import action answers with Magento's upload result, or success: false and the error.
-            if (!response.ok || !result || result.success === false || !result.file) {
+            if (!result || result.success === false || !result.file) {
                 throw new Error(typeof result?.error === 'string' ? result.error : '');
             }
             dialog.dataset.imported = '';

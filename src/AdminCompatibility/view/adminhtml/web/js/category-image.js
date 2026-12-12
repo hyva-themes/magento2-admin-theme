@@ -36,8 +36,6 @@
     const remove = image.querySelector('[data-category-image-remove]');
     const status = image.querySelector('[data-category-image-message]');
     const formKey = utils.formKey(form);
-    const headers = {'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json'};
-    const request = {mode: 'same-origin', redirect: 'error', headers};
     let openPicker;
     const allowed = new Set(config.extensions.map(extension => extension.toLowerCase()));
     let current = config.preview;
@@ -125,8 +123,11 @@
 
     async function post(url, body) {
         body.set('form_key', formKey);
-        const response = await fetch(url, {...request, method: 'POST', body, signal: AbortSignal.timeout(30000)});
-        return response.ok ? response.json() : null;
+        // An OK answer with `error: true` is the upload's result; any other refusal reads as null.
+        return utils.post(url, body).catch(failure => {
+            if (!failure.response) throw failure;
+            return failure.response.ok ? failure.body : null;
+        });
     }
 
     const extension = name => name.split('.').at(-1).toLowerCase();

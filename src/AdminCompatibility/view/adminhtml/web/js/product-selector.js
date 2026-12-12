@@ -22,6 +22,7 @@
 
     if (window.hyvaAdminProductSelector) return;
 
+    const { get } = window.hyvaAdminUtils;
     const PAGE_SIZE = 20;
     const string = value => value === null || value === undefined ? '' : String(value);
     const format = (template, ...values) => values.reduce((text, value, index) => text.replace('%' + (index + 1), value), template);
@@ -61,11 +62,8 @@
                 request.searchParams.set('sorting[field]', sort.field);
                 request.searchParams.set('sorting[direction]', sort.direction);
             }
-            const response = await fetch(request, {
-                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                cache: 'no-store', mode: 'same-origin', redirect: 'error', signal,
-            });
-            const data = response.ok ? await response.json() : null;
+            const data = await get(request, null, { signal })
+                .catch(error => { if (error.name === 'AbortError') throw error; return null; });
             if (!Array.isArray(data?.items)) throw new Error('Product listing unavailable');
             return { items: data.items, total: Number(data.totalRecords) || 0 };
         };

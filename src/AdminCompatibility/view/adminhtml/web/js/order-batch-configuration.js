@@ -79,9 +79,8 @@
         dialog.showModal();
         title.focus();
         try {
-            const response = await fetch(url, {cache: 'no-store', mode: 'same-origin', redirect: 'error', signal: request.signal});
-            if (!response.ok) throw new Error('Configuration unavailable');
-            const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+            const html = await window.hyvaAdminUtils.get(url, null, {as: 'text', ajax: false, timeout: 0, signal: request.signal});
+            const page = new DOMParser().parseFromString(html, 'text/html');
             const prepared = page.querySelector('form[data-order-configuration]');
             if (!prepared || prepared.elements.namedItem('operation')?.value !== 'configure_add'
                 || prepared.elements.namedItem('item_id')?.value !== String(selection.id)

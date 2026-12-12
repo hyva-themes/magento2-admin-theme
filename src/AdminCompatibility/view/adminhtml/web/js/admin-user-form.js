@@ -82,16 +82,9 @@
             const data = payload();
             const snapshot = data.toString();
             data.delete('current_password');
-            const url = new URL(validation.dataset.adminUserValidate, window.location.href);
-            if (url.origin !== window.location.origin) throw new Error('Invalid validation URL');
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                redirect: 'error',
-                body: data,
-            });
-            if (!response.ok) throw new Error('Validation request failed');
-            const result = await response.json();
+            // Magento answers a refused validation with error: true and its messages: read them as a result.
+            const result = await window.hyvaAdminUtils.post(validation.dataset.adminUserValidate, data, { timeout: 0 })
+                .catch(failure => { if (failure.response?.ok && failure.body) return failure.body; throw failure; });
             if (result.error !== 0 && result.error !== false) {
                 const contents = new DOMParser().parseFromString(result.html_message || '', 'text/html');
                 const messages = [...contents.querySelectorAll('.message-error, .error-msg')].map(node => node.textContent.trim());

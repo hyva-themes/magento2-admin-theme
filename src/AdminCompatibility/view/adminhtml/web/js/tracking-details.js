@@ -7,6 +7,7 @@
 (() => {
     'use strict';
 
+    const { get } = window.hyvaAdminUtils;
     const dialog = document.querySelector('[data-tracking-dialog]');
     if (!dialog || !dialog.showModal) return;
     const status = dialog.querySelector('[data-tracking-status]');
@@ -36,10 +37,8 @@
         const pending = new AbortController();
         request = pending;
         try {
-            const response = await fetch(endpoint, {
-                headers: { 'X-Requested-With': 'XMLHttpRequest', [header]: 'fragment' },
-                mode: 'same-origin', cache: 'no-store', redirect: 'error',
-                signal: AbortSignal.any([pending.signal, AbortSignal.timeout(15000)]),
+            const response = await get(endpoint, null, {
+                headers: { [header]: 'fragment' }, signal: pending.signal, timeout: 15000, as: 'response',
             });
             if (!response.ok || response.headers.get(header) !== 'fragment') throw new Error();
             const page = new DOMParser().parseFromString(await response.text(), 'text/html');

@@ -123,9 +123,8 @@
         report.hidden = true;
         show(validate ? form.dataset.importChecking : form.dataset.importWorking);
         try {
-            const response = await fetch(url, {
-                method: 'POST', body: data,
-                headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-Hyva-Admin-Import': 'result' },
+            const response = await window.hyvaAdminUtils.post(url, data, {
+                as: 'response', timeout: 0, headers: { 'X-Hyva-Admin-Import': 'result' },
             });
             const resultType = response.headers.get('X-Hyva-Admin-Import');
             if (!validate && response.status === 409 && resultType === 'stale-check') {

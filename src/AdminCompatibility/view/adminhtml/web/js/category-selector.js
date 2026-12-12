@@ -31,7 +31,7 @@
     const SEARCH_DELAY = 150;
     const CHIP_LIMIT = 8;
     const string = value => value === null || value === undefined ? '' : String(value);
-    const { fill: format, json } = window.hyvaAdminUtils;
+    const { fill: format, json, get } = window.hyvaAdminUtils;
     const validId = id => /^[1-9][0-9]*$/.test(id);
     const attached = new WeakMap();
     // Categories as the endpoint returned them, and names guessed from a select's own labels until those arrive.
@@ -84,13 +84,11 @@
 
     async function request(params, signal) {
         const url = new URL(templates().dialog.dataset.url, location.href);
-        if (url.origin !== location.origin) throw new Error('Unexpected category endpoint');
         for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
-        const response = await fetch(url, {
-            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            cache: 'no-store', mode: 'same-origin', redirect: 'error', signal,
+        const data = await get(url, null, { signal, timeout: 0 }).catch(failure => {
+            if (failure.response) return null;
+            throw failure;
         });
-        const data = response.ok ? await response.json() : null;
         if (!Array.isArray(data?.items)) throw new Error('Categories unavailable');
         const store = string(params.store ?? 0);
         return { ...data, items: data.items.map(item => remember(store, item)).filter(Boolean) };

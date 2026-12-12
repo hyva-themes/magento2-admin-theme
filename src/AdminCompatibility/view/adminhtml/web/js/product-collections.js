@@ -245,11 +245,8 @@
                 uploads++;
                 status.textContent = '';
                 try {
-                    const response = await fetch(field.uploadUrl, {
-                        method: 'POST', mode: 'same-origin', redirect: 'error', body: data
-                    });
-                    const file = await response.json();
-                    if (!response.ok || file.error || !file.file || (missing && file[draft?.field] !== true)) {
+                    const file = await window.hyvaAdminUtils.post(field.uploadUrl, data, { ajax: false, timeout: 0 });
+                    if (file.error || !file.file || (missing && file[draft?.field] !== true)) {
                         throw new Error('Upload failed');
                     }
                     const result = [{ file: file.file, name: file.name, size: file.size, status: 'new' }];
@@ -1104,11 +1101,9 @@
                     for (let offset = 0; offset < missing.length; offset += 500) {
                         const body = new URLSearchParams({ form_key: form.elements.namedItem('form_key').value });
                         for (const id of missing.slice(offset, offset + 500)) body.append('product_ids[]', id);
-                        const response = await fetch(reachability.url, { method: 'POST', body, mode: 'same-origin',
-                            redirect: 'error', signal: request.signal,
-                            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
-                        if (!response.ok) throw new Error();
-                        const { inputs } = await response.json();
+                        const { inputs } = await window.hyvaAdminUtils.post(reachability.url, body, {
+                            signal: request.signal, timeout: 0,
+                        });
                         for (const [id, input] of Object.entries(inputs)) linkedInputs.set(id, input);
                     }
                 } catch {

@@ -6,6 +6,7 @@
 
 (() => {
     'use strict';
+    const { get, post } = window.hyvaAdminUtils;
 
     const scriptUrl = document.currentScript.src;
     const selectionModule = new URL('media-gallery-selection.js', scriptUrl);
@@ -33,15 +34,8 @@
     async function request(url, fallback, { body, signal } = {}) {
         const endpoint = new URL(url, location.href);
         endpoint.searchParams.set('isAjax', '1');
-        const response = await fetch(endpoint, {
-            method: body ? 'POST' : 'GET',
-            body,
-            signal,
-            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            cache: 'no-store',
-            mode: 'same-origin',
-            redirect: 'error',
-        });
+        const options = { signal, as: 'response', headers: { Accept: 'application/json' } };
+        const response = await (body ? post(endpoint, body, { ...options, timeout: 0 }) : get(endpoint, null, options));
         const data = await response.json().catch(() => null);
         if (!response.ok || data?.success !== true) {
             const message = data?.message ?? data?.error;

@@ -112,14 +112,8 @@
         retry.hidden = true;
         try {
             const url = new URL(content.dataset.orderTabUrl, location.href);
-            if (url.origin !== location.origin) throw new Error();
             url.searchParams.set('isAjax', 'true');
-            const response = await fetch(url, {
-                method: 'POST', mode: 'same-origin', redirect: 'error', cache: 'no-store',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                body: new URLSearchParams({ form_key: window.hyvaAdminUtils.formKey() }),
-                signal: AbortSignal.timeout(20000),
-            });
+            const response = await window.hyvaAdminUtils.post(url, {}, { as: 'response', timeout: 20000 });
             if (!response.ok) throw new Error();
             const text = await response.text();
             if (response.headers.get('Content-Type')?.includes('application/json')) throw new Error();

@@ -63,13 +63,12 @@ export async function uploadMediaImages(files, { url, folder, formKey, limit, ex
             body.set('target_folder', folder);
             body.set('image', file);
             try {
-                const response = await fetch(endpoint, {
-                    method: 'POST', body, mode: 'same-origin', redirect: 'error', cache: 'no-store',
-                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                    signal: AbortSignal.timeout(60000),
+                // The endpoint's own message counts whatever the HTTP status.
+                const result = await window.hyvaAdminUtils.post(endpoint, body, { timeout: 60000 }).catch(failure => {
+                    if (failure.response) return failure.body;
+                    throw failure;
                 });
-                const result = await response.json();
-                if (response.ok && result?.success === true) {
+                if (result?.success === true) {
                     uploaded++;
                 } else {
                     const detail = result?.message ?? result?.error;

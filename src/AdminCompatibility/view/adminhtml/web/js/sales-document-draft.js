@@ -160,19 +160,17 @@
             sync();
             message(error, '');
             try {
-                const response = await fetch(form.dataset.previewUrl, {
-                    method: 'POST',
-                    body: data,
-                    mode: 'same-origin',
-                    redirect: 'error',
-                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-Hyva-Admin-Document': 'preview' },
+                // A refused preview answers `error` with its message, whatever the status.
+                const result = await window.hyvaAdminUtils.post(form.dataset.previewUrl, data, {
+                    timeout: 0, headers: { 'X-Hyva-Admin-Document': 'preview' },
+                }).catch(failure => {
+                    if (failure.body?.error) return failure.body;
+                    throw failure;
                 });
-                const result = await response.json();
                 if (result.error) {
                     message(error, result.message || form.dataset.previewError);
                     return;
                 }
-                if (!response.ok) throw new Error('Preview failed');
                 if (amounts.some((field, index) => field.value !== requested[index])) return;
                 renderPreview(result);
                 message(status, form.dataset.previewSuccess);

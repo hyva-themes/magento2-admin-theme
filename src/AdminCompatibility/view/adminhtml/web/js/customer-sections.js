@@ -73,11 +73,8 @@
     }
 
     async function fetchPanel(tab, placeholder) {
-        const response = await fetch(tab.dataset.sectionUrl, {
-            headers: { [header]: 'fragment' },
-            cache: 'no-store',
-            mode: 'same-origin',
-            redirect: 'error',
+        const response = await window.hyvaAdminUtils.get(tab.dataset.sectionUrl, null, {
+            as: 'response', ajax: false, headers: { [header]: 'fragment' },
         });
         if (!response.ok || response.headers.get(header) !== 'fragment') throw new Error('Customer section unavailable');
 

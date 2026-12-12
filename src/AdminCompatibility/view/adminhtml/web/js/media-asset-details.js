@@ -23,16 +23,14 @@ export const openMediaAssetDetails = (() => {
         }
     }
 
-    async function request(url, fallback, options = {}) {
-        const response = await fetch(url, {
-            mode: 'same-origin',
-            redirect: 'error',
-            cache: 'no-store',
-            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            ...options,
+    async function request(url, fallback, { method, body, signal } = {}) {
+        const { get, post } = window.hyvaAdminUtils;
+        const options = { signal, timeout: 0 };
+        const result = await (method === 'POST' ? post(url, body, options) : get(url, null, options)).catch(failure => {
+            if (!failure.response) throw failure;
+            return failure.body ?? Promise.reject(new Error(fallback));
         });
-        const result = await response.json();
-        if (!response.ok || !result.success) throw new Error(result.message || result.error || fallback);
+        if (!result.success) throw new Error(result.message || result.error || fallback);
         return result;
     }
 

@@ -102,19 +102,13 @@
     }
 
     async function post(root, action, params) {
-        const endpoint = new URL(root.dataset.endpoint, location.href);
-        if (endpoint.origin !== location.origin) throw new Error(root.dataset.error);
         const body = new URLSearchParams({ form_key: root.dataset.formKey, namespace: root.dataset.namespace, action });
         for (const [key, value] of Object.entries(params)) {
             if (value !== undefined && value !== null && value !== '') body.set(key, value);
         }
-        let result;
-        try {
-            const response = await fetch(endpoint, { method: 'POST', credentials: 'same-origin', redirect: 'error', body });
-            result = await response.json();
-        } catch {
-            throw new Error(root.dataset.error);
-        }
+        // The endpoint's own answer (ok, message) counts whatever the HTTP status; anything else is the generic error.
+        const result = await window.hyvaAdminUtils.post(root.dataset.endpoint, body, { ajax: false })
+            .catch(failure => failure.body);
         if (!result?.ok) throw new Error(result?.message || root.dataset.error);
         return result;
     }

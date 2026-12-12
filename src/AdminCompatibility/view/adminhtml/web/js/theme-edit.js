@@ -5,22 +5,18 @@
  */
 
 (() => {
+    const { post } = window.hyvaAdminUtils;
     const form = document.querySelector('[data-virtual-theme] form[data-legacy-form]');
     if (!form) return;
 
-    async function uploadFile(endpoint, name, file) {
-        const url = new URL(endpoint, window.location.href);
-        if (url.origin !== window.location.origin) throw new Error();
+    // Magento answers a rejected file with `error: true` and its message: that answer is the result, not a failure.
+    function uploadFile(endpoint, name, file) {
         const data = new FormData();
         data.set(name, file);
-        data.set('form_key', form.elements.namedItem('form_key').value);
-        data.set('isAjax', 'true');
-        const response = await fetch(url, {
-            method: 'POST', body: data, redirect: 'error',
-            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        return post(endpoint, data, { form, timeout: 0 }).catch(error => {
+            if (error.response?.ok && error.body) return error.body;
+            throw new Error();
         });
-        if (!response.ok) throw new Error();
-        return response.json();
     }
 
     function show(status, message) {

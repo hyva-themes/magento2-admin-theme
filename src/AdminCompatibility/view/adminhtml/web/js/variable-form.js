@@ -5,6 +5,7 @@
  */
 
 (() => {
+    const { post } = window.hyvaAdminUtils;
     const settings = document.querySelector('[data-variable-validate]');
     if (!settings) return;
 
@@ -61,14 +62,9 @@
         form.setAttribute('aria-busy', 'true');
         const payload = serialize();
         try {
-            const response = await fetch(settings.dataset.variableValidate, {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/x-www-form-urlencoded' },
-                redirect: 'error',
-                body: payload,
-            });
-            if (!response.ok) throw new Error('Validation request failed');
-            const result = await response.json();
+            // A failed validation answers `error: true` with its messages: that is the result, not a failure.
+            const result = await post(settings.dataset.variableValidate, new URLSearchParams(payload))
+                .catch(error => { if (error.response?.ok && error.body) return error.body; throw error; });
             if (result.error !== false) {
                 const messages = new DOMParser().parseFromString(result.html_message || '', 'text/html');
                 showError(messages.querySelector('.message-error, .error-msg')?.textContent.trim());

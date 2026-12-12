@@ -5,6 +5,7 @@
  */
 
 (() => {
+    const { post } = window.hyvaAdminUtils;
     const widget = document.querySelector('[data-setting-search-url]');
     const directory = widget?.closest('.ha-config-directory');
     if (!directory || !widget) {
@@ -64,19 +65,9 @@
 
     async function loadResults(query, currentRequest) {
         try {
-            const url = new URL(widget.dataset.settingSearchUrl, window.location.href);
-            const response = await fetch(url, {
-                method: 'POST', body: new URLSearchParams({ q: query, form_key: widget.dataset.formKey }),
-                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                mode: 'same-origin',
+            const data = await post(widget.dataset.settingSearchUrl, { q: query, form_key: widget.dataset.formKey }, {
                 signal: currentRequest.signal,
-                redirect: 'error',
             });
-            if (!response.ok) {
-                throw new Error();
-            }
-
-            const data = await response.json();
             if (currentRequest.signal.aborted) {
                 return;
             }

@@ -45,12 +45,15 @@
         }
 
         async function saveAccount(data, target = account, fallbackError = account.dataset.error) {
-            const response = await fetch(target.action, {
-                method: 'POST', body: data, cache: 'no-store', mode: 'same-origin', redirect: 'error',
-            });
-            const result = await response.json();
-            if (!response.ok || typeof result.message !== 'string') {
-                throw new Error(typeof result.error === 'string' ? result.error : fallbackError);
+            let refused = false;
+            const result = await window.hyvaAdminUtils.post(target.action, data, {ajax: false, timeout: 0, cache: 'no-store'})
+                .catch(failure => {
+                    if (!failure.response) throw failure;
+                    refused = !failure.response.ok;
+                    return failure.body;
+                });
+            if (refused || typeof result?.message !== 'string') {
+                throw new Error(typeof result?.error === 'string' ? result.error : fallbackError);
             }
             const markup = new DOMParser().parseFromString(result.message, 'text/html');
             const message = markup.querySelector('.message-error, .message-warning, .error');
@@ -58,9 +61,9 @@
         }
 
         async function refreshReview(statusSelector = '[data-order-account-status]', updated = account.dataset.updated) {
-            const response = await fetch(location.href, { cache: 'no-store', mode: 'same-origin', redirect: 'error' });
-            if (!response.ok) throw new Error(account.dataset.error);
-            const markup = new DOMParser().parseFromString(await response.text(), 'text/html');
+            const html = await window.hyvaAdminUtils.get(location.href, null, { as: 'text', ajax: false, timeout: 0 })
+                .catch(failure => { throw failure.response ? new Error(account.dataset.error) : failure; });
+            const markup = new DOMParser().parseFromString(html, 'text/html');
             const next = markup.querySelector('[data-order-review]');
             if (next?.dataset.orderQuote !== review.dataset.orderQuote) throw new Error(account.dataset.error);
 

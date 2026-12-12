@@ -32,7 +32,7 @@
     const rowLink = node => node?.querySelector(':scope > [data-category-row]');
     const parentId = node => id(parent(node)) ?? '1';
     const previousId = node => id(node.previousElementSibling) ?? '0';
-    const format = window.hyvaAdminUtils.fill;
+    const { fill: format, get, post } = window.hyvaAdminUtils;
     const nodes = () => [...tree.querySelectorAll(nodeSelector)];
     const path = node => {
         const names = [];
@@ -187,12 +187,7 @@
         pickerState.textContent = text.loading;
         pickerState.hidden = false;
         picker.replaceChildren();
-        const request = loadRequest = fetch(tree.dataset.categoryTreeUrl, {
-            credentials: 'same-origin', cache: 'no-store', redirect: 'error',
-        }).then(response => {
-            if (!response.ok) throw new Error();
-            return response.text();
-        });
+        const request = loadRequest = get(tree.dataset.categoryTreeUrl, null, {as: 'text', ajax: false, timeout: 0});
         try {
             const page = new DOMParser().parseFromString(await request, 'text/html');
             const list = page.querySelector('[data-category-tree-response]');
@@ -330,11 +325,10 @@
         const destination = nodes().find(node => id(node) === move.pid);
         for (let node = destination; node; node = parent(node)) expanded.add(id(node));
         const allLoaded = tree.hasAttribute('data-category-all-loaded');
-        const response = await fetch(allLoaded ? tree.dataset.categoryTreeUrl : window.location.href, {
-            credentials: 'same-origin', cache: 'no-store', redirect: 'error',
+        const html = await get(allLoaded ? tree.dataset.categoryTreeUrl : window.location.href, null, {
+            as: 'text', ajax: false, timeout: 0,
         });
-        if (!response.ok) throw new Error();
-        const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const page = new DOMParser().parseFromString(html, 'text/html');
         const updated = page.querySelector(allLoaded ? '[data-category-tree-response]' : '[data-category-tree]');
         if (!updated) throw new Error();
         tree.replaceChildren(...(allLoaded ? [updated] : updated.childNodes));
@@ -353,13 +347,11 @@
         tree.setAttribute('aria-busy', 'true');
         status.textContent = '';
         try {
-            const response = await fetch(panel.dataset.categoryMoveUrl, {
-                method: 'POST', credentials: 'same-origin', redirect: 'error',
-                body: new URLSearchParams({...selection, form_key: formKey.value}),
+            // A refused move (`error: true`) rejects too: both show the move error.
+            const result = await post(panel.dataset.categoryMoveUrl, new URLSearchParams({...selection, form_key: formKey.value}), {
+                ajax: false, timeout: 0,
             });
-            if (!response.ok) throw new Error();
-            const result = await response.json();
-            status.textContent = result.error === false ? panel.dataset.categoryMoveSuccess : panel.dataset.categoryMoveError;
+            status.textContent = result?.error === false ? panel.dataset.categoryMoveSuccess : panel.dataset.categoryMoveError;
         } catch {
             status.textContent = panel.dataset.categoryMoveError;
         }

@@ -180,12 +180,8 @@
                 announcements.textContent = '';
             }
             try {
-                const response = await fetch(url, {
-                    headers: { [requestHeader]: 'fragment' },
-                    cache: 'no-store',
-                    mode: 'same-origin',
-                    redirect: 'error',
-                    signal: active.signal,
+                const response = await window.hyvaAdminUtils.get(url, null, {
+                    as: 'response', ajax: false, timeout: 0, signal: active.signal, headers: { [requestHeader]: 'fragment' },
                 });
                 if (!response.ok || response.headers.get(requestHeader) !== 'fragment') {
                     throw new Error('Grid fragment unavailable');

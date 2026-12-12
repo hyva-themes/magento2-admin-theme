@@ -75,15 +75,9 @@
         errors.hidden = true;
         let submitted = false;
         try {
-            const response = await fetch(form.dataset.validateUrl, {
-                method: 'POST',
-                credentials: 'same-origin',
-                redirect: 'error',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                body: new URLSearchParams(body),
-            });
-            if (!response.ok) throw new Error('Attribute validation failed');
-            const result = await response.json();
+            // An answer with `error: true` is the validation message, not a failure.
+            const result = await window.hyvaAdminUtils.post(form.dataset.validateUrl, new URLSearchParams(body), { timeout: 0 })
+                .catch(failure => { if (failure.response?.ok) return failure.body; throw failure; });
             if (result.error !== false) {
                 notify(typeof result.message === 'string' ? result.message : form.dataset.validationError);
                 return;

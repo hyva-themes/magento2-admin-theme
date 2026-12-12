@@ -80,11 +80,8 @@
     const wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
     const request = async (attempt = 1) => {
-        const response = await fetch(url, {
-            method: 'POST',
-            body: new URLSearchParams({ form_key: formKey, theme, surface }),
-            credentials: 'same-origin',
-            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        const response = await window.hyvaAdminUtils.post(url, { form_key: formKey, theme, surface }, {
+            headers: { Accept: 'application/json' }, as: 'response', timeout: 0,
         });
         const result = await response.json().catch(() => ({}));
         if (response.status === 202 && result.pending === true && attempt < MAX_ATTEMPTS) {

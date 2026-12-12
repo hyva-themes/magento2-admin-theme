@@ -6,6 +6,7 @@
 
 (() => {
     'use strict';
+    const { get } = window.hyvaAdminUtils;
 
     const gallerySelector = '[data-media-gallery]';
     const folderSelector = '[data-gallery-folders]';
@@ -284,11 +285,7 @@
             if (gallery.dataset.galleryView === view) return;
             gallery.dataset.galleryView = view;
             options.forEach(other => other.setAttribute('aria-pressed', String(other === option)));
-            fetch(option.dataset.url, {
-                headers: { 'X-Hyva-Admin-Grid': 'fragment', 'X-Requested-With': 'XMLHttpRequest' },
-                mode: 'same-origin',
-                redirect: 'error',
-            }).catch(() => {});
+            get(option.dataset.url, null, { headers: { 'X-Hyva-Admin-Grid': 'fragment' }, as: 'response' }).catch(() => {});
         }));
     }
 

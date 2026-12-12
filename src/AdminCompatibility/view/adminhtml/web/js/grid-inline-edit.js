@@ -321,15 +321,9 @@
         state.rows.forEach(row => { row.error.hidden = true; });
         setBusy(state, true);
         try {
-            const response = await fetch(state.form.action, {
-                method: 'POST',
-                mode: 'same-origin',
-                redirect: 'error',
-                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                body,
-            });
-            if (!response.ok) throw new Error('Unexpected save response');
-            const result = await response.json();
+            // Magento answers a refused row with `error: true` and its messages: data here, not a failure.
+            const result = await window.hyvaAdminUtils.post(state.form.action, body, { timeout: 0 })
+                .catch(failure => { if (failure.response?.ok) return failure.body; throw failure; });
             if (!result || !Object.hasOwn(result, 'error')) throw new Error('Unexpected save response');
             if (result.error !== false && result.error !== 0) {
                 const messages = Array.isArray(result.messages) ? result.messages.filter(message => typeof message === 'string') : [];

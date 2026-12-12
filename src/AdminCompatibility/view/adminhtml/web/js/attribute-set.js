@@ -365,14 +365,9 @@
                 removeGroups: removed,
             };
             try {
-                const response = await fetch(form.action, {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                    body: new URLSearchParams({ form_key: payload.form_key, data: JSON.stringify(payload) }),
-                });
-                if (!response.ok) throw new Error(labels.requestFailed);
-                const result = await response.json();
+                const result = await window.hyvaAdminUtils.post(form.action, {
+                    form_key: payload.form_key, data: JSON.stringify(payload),
+                }, { timeout: 0 }).catch(failure => { if (failure.response?.ok && failure.body) return failure.body; throw failure; });
                 if (result.ajaxExpired && result.ajaxRedirect) {
                     navigate(result.ajaxRedirect);
                     return;

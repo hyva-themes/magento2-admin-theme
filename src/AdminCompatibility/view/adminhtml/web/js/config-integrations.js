@@ -87,15 +87,10 @@
 
             let message = widget.invalid;
             try {
-                const response = await fetch(url, {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    redirect: 'error',
-                    signal: request.signal,
-                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                    body: new URLSearchParams({ form_key: formKey.value, googleMapsApiKey: source.value }),
-                });
-                if (response.ok && (await response.json()).success) {
+                const result = await window.hyvaAdminUtils.post(url, {
+                    form_key: formKey.value, googleMapsApiKey: source.value,
+                }, { signal: request.signal, timeout: 0 });
+                if (result?.success) {
                     message = widget.valid;
                 }
             } catch {

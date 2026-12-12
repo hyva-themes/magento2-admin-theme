@@ -52,7 +52,7 @@
     if (!section) return;
     const status = section.querySelector('[data-cart-coupon-status]');
     const confirmation = section.querySelector('[data-cart-coupon-confirm]');
-    const baseHeaders = {'X-Requested-With': 'XMLHttpRequest'};
+    const {get, post} = window.hyvaAdminUtils;
     let pending;
     let busy = false;
 
@@ -74,14 +74,6 @@
         section.querySelector('[data-cart-coupon-remove]').disabled = count === 0;
     }
 
-    async function request(url, options = {}) {
-        const endpoint = new URL(url, location.href);
-        if (endpoint.origin !== location.origin) throw new Error(section.dataset.error);
-        const result = await fetch(endpoint, {mode: 'same-origin', redirect: 'error', cache: 'no-store', ...options});
-        if (!result.ok) throw new Error(section.dataset.error);
-        return result;
-    }
-
     async function reload(url, trigger) {
         pending?.abort();
         const operation = new AbortController();
@@ -89,9 +81,9 @@
         const grid = section.querySelector('[data-cart-coupon-grid]');
         grid.setAttribute('aria-busy', 'true');
         try {
-            const response = await request(url, {signal: operation.signal});
+            const html = await get(url, null, {as: 'text', ajax: false, signal: operation.signal});
             const template = document.createElement('template');
-            template.innerHTML = await response.text();
+            template.innerHTML = html;
             const next = template.content.querySelector('[data-cart-coupon-grid]');
             if (operation.signal.aborted) return;
             if (!next) throw new Error(section.dataset.error);
@@ -117,9 +109,10 @@
         if (button) button.disabled = true;
         showMessage('');
         try {
-            const response = await request(target.action, {method: 'POST', headers: baseHeaders, body});
+            // The result's error is a message to show, not a failed request.
+            const data = await post(target.action, body, {timeout: 0})
+                .catch(failure => { if (failure.response?.ok) return failure.body; throw failure; });
             if (displayResult) {
-                const data = await response.json();
                 const template = document.createElement('template');
                 if (typeof data.messages === 'string') template.innerHTML = data.messages;
                 const message = typeof data.error === 'string' ? data.error : template.content.textContent.trim();

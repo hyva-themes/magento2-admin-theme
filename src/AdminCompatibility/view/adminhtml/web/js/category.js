@@ -7,6 +7,7 @@
 (() => {
     const editor = document.querySelector('[data-category-editor]');
     if (!editor) return;
+    const { get } = window.hyvaAdminUtils;
 
     const panel = editor.querySelector('[data-category-tree-panel]');
     const branchStatus = panel?.querySelector('[data-category-branch-status]');
@@ -39,9 +40,7 @@
         toggle.setAttribute('aria-busy', 'true');
         branchStatus.textContent = '';
         try {
-            const response = await fetch(url, {credentials: 'same-origin', cache: 'no-store', redirect: 'error'});
-            if (!response.ok) throw new Error();
-            const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+            const page = new DOMParser().parseFromString(await get(url, null, {as: 'text', ajax: false}), 'text/html');
             if (!toggle.isConnected) return true;
             const children = page.querySelector('[data-category-branch-response]');
             const node = toggle.closest('[data-category-node]');
@@ -81,11 +80,10 @@
             tree.setAttribute('aria-busy', 'true');
             expandToggle?.setAttribute('aria-disabled', 'true');
             try {
-                const response = await fetch(tree.dataset.categoryTreeUrl, {
-                    credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal: request.signal,
+                const html = await get(tree.dataset.categoryTreeUrl, null, {
+                    as: 'text', ajax: false, timeout: 0, signal: request.signal,
                 });
-                if (!response.ok) throw new Error();
-                const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+                const page = new DOMParser().parseFromString(html, 'text/html');
                 const list = page.querySelector('[data-category-tree-response]');
                 if (!list) throw new Error();
                 if (request.signal.aborted) return;
@@ -188,9 +186,7 @@
         try {
             const url = new URL(panel.dataset.categorySearchUrl, window.location.href);
             url.searchParams.set('q', term);
-            const response = await fetch(url, {credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal: request.signal});
-            if (!response.ok) throw new Error();
-            const data = await response.json();
+            const data = await get(url, null, {ajax: false, signal: request.signal});
             if (request.signal.aborted) return;
             const items = Array.isArray(data.items) ? data.items : [];
             const total = Number(data.total ?? items.length);

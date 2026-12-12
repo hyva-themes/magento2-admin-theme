@@ -463,15 +463,11 @@
         const fallback = form.dataset.productValidationFailed;
         let result;
         try {
-            const response = await fetch(url, {
-                method: 'POST',
-                body: new FormData(form),
-                headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
-                mode: 'same-origin',
-                redirect: 'error',
-                signal: AbortSignal.timeout(15000),
+            // An OK answer with `error: true` is the validation result; a refused one leaves only the fallback.
+            result = await window.hyvaAdminUtils.post(url, new FormData(form), { timeout: 15000 }).catch(failure => {
+                if (!failure.response) throw failure;
+                return failure.response.ok ? failure.body : undefined;
             });
-            if (response.ok) result = await response.json();
         } catch {
             throw new Error(fallback);
         }
@@ -507,8 +503,8 @@
         form.setAttribute('aria-busy', 'true');
         error.hidden = true;
         try {
-            const response = await fetch(url, { mode: 'same-origin', redirect: 'error', signal: AbortSignal.timeout(15000) });
-            const fresh = response.ok ? new DOMParser().parseFromString(await response.text(), 'text/html') : null;
+            const html = await window.hyvaAdminUtils.get(url, null, { as: 'text', ajax: false, timeout: 15000 });
+            const fresh = new DOMParser().parseFromString(html, 'text/html');
             const freshEditor = fresh?.querySelector('[data-product-editor]');
             const freshForm = freshEditor?.querySelector('[data-product-form]');
             const dialog = editor.querySelector('[data-product-attributes]');

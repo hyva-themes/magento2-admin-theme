@@ -92,23 +92,11 @@
             let message = widget.error;
             let valid = false;
             try {
-                const url = new URL(widget.url, document.baseURI);
-                if (url.origin !== window.location.origin) {
-                    return;
-                }
-                const response = await fetch(url, {
-                    method: 'POST',
-                    body,
-                    signal: request.signal,
-                    credentials: 'same-origin',
-                    redirect: 'error',
-                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                });
-                if (response.ok) {
-                    const result = await response.json();
-                    valid = Number(result.valid) === 1;
-                    message = typeof result.message === 'string' ? result.message : widget.error;
-                }
+                const result = await window.hyvaAdminUtils.post(new URL(widget.url, document.baseURI), body, {
+                    signal: request.signal, timeout: 0,
+                }).catch(failure => { if (failure.response?.ok) return failure.body; throw failure; });
+                valid = Number(result.valid) === 1;
+                message = typeof result.message === 'string' ? result.message : widget.error;
             } catch {
                 // Keep Magento's localized error when the request or response fails.
             } finally {

@@ -119,11 +119,8 @@
             url.searchParams.set('storage', selected.storage);
             url.searchParams.set('connection', selected.connection);
             try {
-                const response = await fetch(url, {
-                    cache: 'no-store',
-                    credentials: 'same-origin',
-                    redirect: 'error',
-                    headers: { Accept: 'application/json', 'X-Hyva-Media-Storage': 'status' },
+                const response = await window.hyvaAdminUtils.get(url, null, {
+                    as: 'response', ajax: false, headers: { Accept: 'application/json', 'X-Hyva-Media-Storage': 'status' },
                 });
                 if (!response.ok) throw new Error('Media status unavailable');
                 const result = await response.json();
@@ -174,17 +171,12 @@
             updateControls();
             schedule(1000);
             try {
-                const response = await fetch(startUrl, {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    redirect: 'error',
-                    body: new URLSearchParams({
-                        storage: selected.storage,
-                        connection: selected.connection,
-                        form_key: formKey.value,
-                    }),
-                });
-                if (!response.ok || (await response.text()).trim() !== '') throw new Error('Media sync failed');
+                const text = await window.hyvaAdminUtils.post(startUrl, {
+                    storage: selected.storage,
+                    connection: selected.connection,
+                    form_key: formKey.value,
+                }, { as: 'text', ajax: false, timeout: 0 });
+                if (text.trim() !== '') throw new Error('Media sync failed');
             } catch {
                 status.textContent = widget.failure;
             } finally {

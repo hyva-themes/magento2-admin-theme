@@ -435,12 +435,8 @@ document.addEventListener('alpine:init', () => {
                     container: group.id,
                     value: group.open ? '1' : '0',
                 });
-                groupStateRequests = groupStateRequests.then(() => fetch(url, {
-                    method: 'POST',
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                    redirect: 'error',
-                    keepalive: true,
-                    body: data,
+                groupStateRequests = groupStateRequests.then(() => window.hyvaAdminUtils.post(url, data, {
+                    as: 'response', keepalive: true,
                 })).catch(() => {});
             }, 0);
         },

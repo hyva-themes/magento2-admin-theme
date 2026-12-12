@@ -51,14 +51,7 @@
             url.searchParams.set('limit', String(pageSize));
 
             try {
-                const response = await fetch(url, {
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                    mode: 'same-origin',
-                    redirect: 'error',
-                    signal: controller.signal,
-                });
-                if (!response.ok) throw new Error('Lookup failed');
-                const data = await response.json();
+                const data = await window.hyvaAdminUtils.get(url, null, { signal: controller.signal });
                 if (data.success === false || (data.options && typeof data.options !== 'object')) {
                     throw new Error('Invalid lookup response');
                 }

@@ -589,15 +589,8 @@
             field?.setAttribute('aria-busy', 'true');
             announce(fill(texts.uploading, file.name));
             try {
-                const response = await fetch(image.upload, {
-                    method: 'POST',
-                    body: data,
-                    headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
-                    mode: 'same-origin',
-                    redirect: 'error',
-                    signal: AbortSignal.any([upload.signal, AbortSignal.timeout(30000)]),
-                });
-                const result = response.ok ? await response.json() : null;
+                const result = await utils.post(image.upload, data, { signal: upload.signal, timeout: 30000 })
+                    .catch(error => error.response ? (error.response.ok ? error.body : null) : Promise.reject(error));
                 if (state.upload !== upload) return;
                 finishUpload();
                 if (!imagePattern.test(result?.file_path ?? '')) {

@@ -6,6 +6,7 @@
 
 (() => {
     'use strict';
+    const { get } = window.hyvaAdminUtils;
 
     function identity(element, name, code, enabled, labels) {
         element.querySelector('[data-source-name]').textContent = name;
@@ -52,20 +53,15 @@
             previous.disabled = next.disabled = true;
             try {
                 const url = new URL(config.url, location.href);
-                if (url.origin !== location.origin) throw new Error('Unexpected source listing origin.');
                 url.searchParams.set('namespace', config.namespace);
                 url.searchParams.set('isAjax', 'true');
                 url.searchParams.set('paging[current]', page);
                 url.searchParams.set('paging[pageSize]', pageSize);
                 if (config.enabledOnly) url.searchParams.set('filters[enabled]', '1');
                 if (search.value.trim()) url.searchParams.set('filters[name]', search.value.trim());
-                const response = await fetch(url, {
-                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                    cache: 'no-store', mode: 'same-origin', redirect: 'error', signal,
-                });
-                const json = await response.json();
+                const json = await get(url, null, { signal });
                 if (signal.aborted) return;
-                if (!response.ok || !Array.isArray(json.items)) throw new Error('Source listing unavailable.');
+                if (!Array.isArray(json?.items)) throw new Error('Source listing unavailable.');
                 const available = json.items.filter(item => typeof item.source_code === 'string'
                     && !isAssigned(item.source_code) && typeof item.name === 'string'
                     && (!config.enabledOnly || item.enabled === true || Number(item.enabled) === 1));

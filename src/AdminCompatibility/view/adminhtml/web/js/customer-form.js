@@ -209,15 +209,10 @@
             let saved = false;
             try {
                 if (form.dataset.validateUrl) {
-                    const response = await fetch(form.dataset.validateUrl, {
-                        method: 'POST',
-                        credentials: 'same-origin',
-                        redirect: 'error',
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                        body: new URLSearchParams(body)
-                    });
-                    if (!response.ok) throw new Error('Customer validation request failed');
-                    const result = await response.json();
+                    // A refused validation answers with error: true and its messages: read them as a result.
+                    const result = await window.hyvaAdminUtils.post(form.dataset.validateUrl, new URLSearchParams(body), {
+                        timeout: 0,
+                    }).catch(failure => { if (failure.response?.ok && failure.body) return failure.body; throw failure; });
                     if (result.error !== false && result.error !== 0) {
                         const messages = (Array.isArray(result.messages) ? result.messages : [result.message])
                             .filter(message => typeof message === 'string' && message.trim() !== '');

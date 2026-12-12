@@ -29,8 +29,7 @@
     const attributes = new Map();
     const selected = new Map();
     const pageSize = 30;
-    const requestOptions = { mode: 'same-origin', redirect: 'error' };
-    const json = { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' };
+    const { get, post } = window.hyvaAdminUtils;
     let pending;
     let saving = false;
     let requestTimer;
@@ -62,9 +61,7 @@
         url.searchParams.set('paging[current]', number);
         url.searchParams.set('paging[pageSize]', pageSize);
         if (term) url.searchParams.set(`filters[${filter}]`, term);
-        const response = await fetch(url, { ...requestOptions, headers: json, signal });
-        if (!response.ok) throw new Error();
-        const result = await response.json();
+        const result = await get(url, null, { signal });
         if (!Array.isArray(result.items)) throw new Error();
         return result;
     }
@@ -131,9 +128,12 @@
     async function refreshFields(codes) {
         const url = new URL(editor.dataset.productFieldsUrl || window.location.href);
         url.hash = '';
-        const response = await fetch(url, { ...requestOptions, signal: AbortSignal.timeout(20000) });
-        if (!response.ok) return false;
-        const fresh = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const html = await get(url, null, { as: 'text', ajax: false, timeout: 20000 }).catch(failure => {
+            if (failure.response) return null;
+            throw failure;
+        });
+        if (html === null) return false;
+        const fresh = new DOMParser().parseFromString(html, 'text/html');
         const freshEditor = fresh.querySelector('[data-product-editor]');
         const freshForm = freshEditor?.querySelector('[data-product-form]');
         if (!freshForm) return false;
@@ -213,10 +213,11 @@
         busy(true);
         message(dialog.dataset.saving);
         try {
-            const response = await fetch(dialog.dataset.saveUrl, {
-                ...requestOptions, method: 'POST', headers: json, body: params, signal: AbortSignal.timeout(20000),
+            // Magento's `error: true` answer carries the message to show; another HTTP failure reads as none.
+            const result = await post(dialog.dataset.saveUrl, params, { timeout: 20000 }).catch(failure => {
+                if (failure.response) return failure.response.ok ? failure.body : null;
+                throw failure;
             });
-            const result = response.ok ? await response.json() : null;
             if (result?.error !== false) {
                 message(typeof result?.message === 'string' ? result.message : dialog.dataset.saveError, true);
                 return;
@@ -271,8 +272,8 @@
         createStatus.hidden = false;
         createStatus.removeAttribute('data-error');
         try {
-            const response = await fetch(dialog.dataset.createUrl, { ...requestOptions, signal: AbortSignal.timeout(20000) });
-            const fresh = response.ok ? new DOMParser().parseFromString(await response.text(), 'text/html') : null;
+            const html = await get(dialog.dataset.createUrl, null, { as: 'text', ajax: false, timeout: 20000 });
+            const fresh = new DOMParser().parseFromString(html, 'text/html');
             const popup = fresh?.querySelector('form#hyva-admin-product-attribute');
             const toolbar = popup?.querySelector('[data-legacy-form-toolbar]');
             const submit = toolbar?.querySelector('[data-legacy-save]');

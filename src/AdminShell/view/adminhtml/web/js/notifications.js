@@ -7,6 +7,7 @@
 (() => {
     'use strict';
 
+    const { post } = window.hyvaAdminUtils;
     const panel = document.querySelector('[data-admin-notifications]');
     const critical = document.querySelector('[data-admin-critical-notification]');
     if (critical && typeof critical.showModal === 'function') {
@@ -63,13 +64,8 @@
 
         let next = previous;
         try {
-            const response = await fetch(form.action, {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                body: new URLSearchParams(new FormData(form)),
-                redirect: 'error',
-            });
-            if (!response.ok || (await response.json()).success !== true) throw new Error('Mark as read failed');
+            const result = await post(form.action, new URLSearchParams(new FormData(form)));
+            if (result?.success !== true) throw new Error('Mark as read failed');
 
             const row = form.closest('[data-notification-row]');
             if (window.hyvaAdminMotion) await window.hyvaAdminMotion.leave(row);

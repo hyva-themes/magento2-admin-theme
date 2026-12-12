@@ -79,32 +79,6 @@
         }
     };
 
-    // The chosen asset, read only up to the field's size limit and only when the server says it is an image.
-    async function download(url, name, max) {
-        const response = await fetch(url, {
-            mode: 'same-origin', redirect: 'error', cache: 'no-store', credentials: 'same-origin',
-            signal: AbortSignal.timeout(30000),
-        });
-        const type = response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() || '';
-        if (!response.ok || !response.body || !type.startsWith('image/') || Number(response.headers.get('Content-Length')) > max) {
-            await response.body?.cancel();
-            return null;
-        }
-        const reader = response.body.getReader();
-        const chunks = [];
-        let bytes = 0;
-        while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            bytes += value.byteLength;
-            if (bytes > max) {
-                await reader.cancel();
-                return null;
-            }
-            chunks.push(value);
-        }
-        return bytes ? new File(chunks, name, { type }) : null;
-    }
 
     // The asset the picker inserted, as a media URL of this site and the file name to post, or null.
     function mediaFile(content, path, metadata, config) {

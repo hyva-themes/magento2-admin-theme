@@ -4,19 +4,20 @@
  * See COPYING.txt for license details.
  */
 
-const headers = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
 let pending = Promise.resolve();
 
+// A caller's own signal replaces the 15 s timeout.
 async function request(endpoint, params, options = {}) {
+    const { get, post } = window.hyvaAdminUtils;
     const url = new URL(endpoint, location.href);
     url.searchParams.set('isAjax', '1');
     for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
-    const response = await fetch(url, {
-        headers, mode: 'same-origin', cache: 'no-store', redirect: 'error',
-        signal: AbortSignal.timeout(15000), ...options,
+    const settings = { signal: options.signal, timeout: 'signal' in options ? 0 : 15000 };
+    const result = await (options.body ? post(url, options.body, settings) : get(url, null, settings)).catch(failure => {
+        if (failure.response) return null;
+        throw failure;
     });
-    const result = await response.json();
-    if (!response.ok || result?.success !== true) throw new Error('Media Gallery request failed');
+    if (result?.success !== true) throw new Error('Media Gallery request failed');
     return result;
 }
 
@@ -50,8 +51,10 @@ async function loadMediaFolders(endpoint, parent, wholeTree, signal) {
     const url = new URL(endpoint, location.href);
     url.searchParams.set('loadWholeTree', wholeTree ? '1' : '0');
     if (parent) url.searchParams.set('path', parent);
-    const response = await fetch(url, { headers, mode: 'same-origin', redirect: 'error', signal });
-    const data = response.ok ? await response.json() : null;
+    const data = await window.hyvaAdminUtils.get(url, null, { signal, timeout: 0 }).catch(failure => {
+        if (failure.response) return null;
+        throw failure;
+    });
     if (!Array.isArray(data)) throw new Error('Invalid Media Gallery folders');
     return parseMediaFolders(data, parent, wholeTree);
 }
@@ -127,7 +130,7 @@ export function updateMediaSettings(config, createPatch) {
         const patch = createPatch(settings);
         if (!patch) return settings;
         const body = new URLSearchParams({ form_key: config.formKey, settings: JSON.stringify(patch) });
-        const result = await request(config.save, {}, { method: 'POST', body });
+        const result = await request(config.save, {}, { body });
         return result.settings;
     });
     pending = update.catch(() => {});

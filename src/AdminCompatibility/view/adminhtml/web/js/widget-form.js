@@ -5,6 +5,7 @@
  */
 
 (() => {
+    const { post } = window.hyvaAdminUtils;
     const editor = document.querySelector('[data-widget-editor]');
     const form = editor?.querySelector('#hyva-admin-widget-form');
     const placements = form?.querySelector('[data-widget-placements]');
@@ -67,14 +68,7 @@
     }
 
     async function request(url, fields, signal) {
-        if (new URL(url, location.href).origin !== location.origin) throw new Error('Unexpected widget endpoint');
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: { 'X-Requested-With': 'XMLHttpRequest' },
-            redirect: 'error',
-            body: new URLSearchParams(fields),
-            signal,
-        });
+        const response = await post(url, new URLSearchParams(fields), { signal, as: 'response', timeout: 0 });
         if (!response.ok) throw new Error('Widget request failed');
         return response;
     }

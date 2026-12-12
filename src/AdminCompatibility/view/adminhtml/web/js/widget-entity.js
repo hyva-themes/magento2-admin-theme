@@ -5,6 +5,7 @@
  */
 
 (() => {
+    const utils = window.hyvaAdminUtils;
     const selectorUrl = document.currentScript?.src ? new URL('product-selector.js', document.currentScript.src) : null;
 
     function initialize(picker) {
@@ -30,6 +31,11 @@
         const next = pagination.querySelector('[data-widget-entity-next]');
         const url = new URL(picker.dataset.widgetEntityUrl, location.href);
         const post = picker.dataset.widgetEntityMethod === 'post';
+        // Magento's choosers answer POST (with the form key) or GET; neither expects the AJAX header.
+        const choices = (target, signal) => {
+            const options = { signal, ajax: false, as: 'response', headers: { Accept: 'application/json' } };
+            return post ? utils.post(target, {}, { ...options, form: input.form }) : utils.get(target, null, options);
+        };
         let current = 1;
         let pending = null;
         let applied = [];
@@ -90,12 +96,7 @@
             status.textContent = picker.dataset.widgetEntityLoading;
             pagination.hidden = true;
             try {
-                const response = await fetch(url, {
-                    method: post ? 'POST' : 'GET',
-                    body: post ? new URLSearchParams({ form_key: input.form.elements.namedItem('form_key').value }) : undefined,
-                    mode: 'same-origin', redirect: 'error', cache: 'no-store', signal: request.signal,
-                    headers: { Accept: 'application/json' },
-                });
+                const response = await choices(url, request.signal);
                 if (!response.ok) throw new Error('Widget choices unavailable');
                 const result = await response.json();
                 if (request.signal.aborted) return;
@@ -146,12 +147,7 @@
                     if (chosenFilters.type) request.searchParams.set(names.type, chosenFilters.type);
                     if (chosenFilters.status) request.searchParams.set(names.status, chosenFilters.status);
                     if (chosenFilters.category) request.searchParams.set('category', chosenFilters.category);
-                    const response = await fetch(request, {
-                        method: post ? 'POST' : 'GET',
-                        body: post ? new URLSearchParams({ form_key: input.form.elements.namedItem('form_key').value }) : undefined,
-                        mode: 'same-origin', redirect: 'error', cache: 'no-store', signal,
-                        headers: { Accept: 'application/json' },
-                    });
+                    const response = await choices(request, signal);
                     // An endpoint that does not answer the selector's query falls back to the field's own dialog.
                     if (!response.ok) throw Object.assign(new Error('Product selector unavailable'), { closeReason: 'legacy' });
                     const result = await response.json();

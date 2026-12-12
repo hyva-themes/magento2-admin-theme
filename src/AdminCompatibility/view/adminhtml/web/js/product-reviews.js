@@ -5,6 +5,7 @@
  */
 
 (() => {
+    const { get } = window.hyvaAdminUtils;
     const create = (tag, classes, text = '') => {
         const element = document.createElement(tag);
         element.className = classes;
@@ -175,11 +176,7 @@
             status.textContent = widget.dataset.loading;
             retry.hidden = true;
             try {
-                const response = await fetch(url, {
-                    credentials: 'same-origin', redirect: 'error', signal: pending.signal,
-                });
-                if (!response.ok) throw new Error('Product grid request failed');
-                const data = await response.json();
+                const data = await get(url, null, { signal: pending.signal, ajax: false });
                 if (!pending.signal.aborted) render(data);
             } catch {
                 if (!pending.signal.aborted) {

@@ -34,12 +34,11 @@
             // Magento's admin AJAX setup marks the request with isAjax, which its controllers read.
             const url = new URL(form.dataset.legacyValidationUrl, location.href);
             url.searchParams.set('isAjax', 'true');
-            fetch(url, {
-                method: 'POST',
-                body,
-                credentials: 'same-origin',
-                headers: {'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json'}
-            }).then(response => response.ok ? response.json() : Promise.reject(response)).then(result => {
+            // An answer with `error: true` is the validation result, not a failure.
+            window.hyvaAdminUtils.post(url, body, { timeout: 0 }).catch(failure => {
+                if (failure.response?.ok) return failure.body;
+                throw failure;
+            }).then(result => {
                 if (result && !result.error) {
                     show('');
                     approved = {submitter};

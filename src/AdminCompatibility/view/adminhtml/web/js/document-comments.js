@@ -5,6 +5,7 @@
  */
 
 (() => {
+    const { get, post } = window.hyvaAdminUtils;
     const documentView = document.querySelector('[data-sales-document]');
     const status = documentView?.querySelector('[data-document-comment-status]');
     if (!status) return;
@@ -39,9 +40,7 @@
     }
 
     async function refreshList() {
-        const response = await fetch(location.href, { cache: 'no-store', redirect: 'error', mode: 'same-origin' });
-        if (!response.ok) throw new Error();
-        const replacement = parse(await response.text()).querySelector('[data-sales-document]');
+        const replacement = parse(await get(location.href, null, { as: 'text', ajax: false })).querySelector('[data-sales-document]');
         const list = replacement?.querySelector(listSelector);
         if (!list || replacement.dataset.salesDocument !== documentView.dataset.salesDocument
             || replacement.dataset.salesDocumentId !== documentView.dataset.salesDocumentId
@@ -82,10 +81,7 @@
         error.hidden = status.hidden = true;
         updateControls();
         try {
-            const response = await fetch(form.action, {
-                method: 'POST', body: data, mode: 'same-origin', redirect: 'error',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-            });
+            const response = await post(form.action, data, { as: 'response', timeout: 0 });
             if (!response.ok) throw new Error();
             if (response.headers.get('Content-Type')?.includes('application/json')) {
                 const result = await response.json();

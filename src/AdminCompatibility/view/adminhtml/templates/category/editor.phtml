@@ -8,6 +8,7 @@
 use Hyva\AdminCompatibility\Block\Adminhtml\Category\Editor;
 use Hyva\AdminCompatibility\Model\Category\Placement;
 use Hyva\AdminCompatibility\Model\Staging\RecordSchedule;
+use Hyva\AdminCompatibility\Ui\AdvancedCard;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
@@ -306,32 +307,17 @@ foreach ($form['groups'] as $group) {
                         <?php endforeach; ?>
                         <?php if ($section['advanced']): ?>
                             <?php $count = count(array_filter($section['advanced'], static fn (array $field): bool => $field['type'] !== 'hidden')); ?>
-                            <details class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?> group/advanced" data-editor-find-section
-                                     data-category-advanced>
-                                <summary class="flex min-h-12 cursor-pointer list-none items-center gap-2 px-5 py-3 text-body font-semibold text-ink
-                                                focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus
-                                                [&::-webkit-details-marker]:hidden">
-                                    <span><?= $escaper->escapeHtml(__('Advanced')) ?></span>
-                                    <span class="ms-auto inline-flex items-center gap-1.5 rounded-control px-2 py-1 text-small font-medium
-                                                 text-secondary in-[summary:hover]:text-ink">
-                                        <span class="group-open/advanced:hidden">
-                                            <?= $escaper->escapeHtml($count === 1 ? __('Show 1 field') : __('Show %1 fields', $count)) ?>
-                                        </span>
-                                        <span class="hidden group-open/advanced:inline"><?= $escaper->escapeHtml(__('Hide')) ?></span>
-                                        <?= $icons->renderHtml(
-                                            'compatibility/chevron-down',
-                                            'size-3.5 shrink-0 group-open/advanced:rotate-180 motion-safe:transition-transform'
-                                        ) ?>
-                                    </span>
-                                </summary>
-                                <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-body')) ?> pt-1!">
-                                    <div class="<?= $escaper->escapeHtmlAttr($fieldGrid) ?>" data-editor-find-fields>
-                                        <?php foreach ($section['advanced'] as $field): ?>
-                                            <?= /* @noEscape */ $renderField($field) ?>
-                                        <?php endforeach; ?>
-                                    </div>
-                                </div>
-                            </details>
+                            <?php ob_start(); ?>
+                            <div class="<?= $escaper->escapeHtmlAttr($fieldGrid) ?>" data-editor-find-fields>
+                                <?php foreach ($section['advanced'] as $field): ?>
+                                    <?= /* @noEscape */ $renderField($field) ?>
+                                <?php endforeach; ?>
+                            </div>
+                            <?= /* @noEscape */ AdvancedCard::render($block, [
+                                'count' => $count,
+                                'body' => ob_get_clean(),
+                                'attributes' => ['data-editor-find-section' => true, 'data-category-advanced' => true],
+                            ]) ?>
                         <?php endif; ?>
                     </div>
                 </section>

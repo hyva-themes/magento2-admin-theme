@@ -7,6 +7,7 @@
 (() => {
     'use strict';
 
+    const { get } = window.hyvaAdminUtils;
     const report = document.querySelector('[data-admin-sales-report]');
     if (!report) return;
 
@@ -83,8 +84,8 @@
         results.setAttribute('aria-busy', 'true');
         status.textContent = report.dataset.reportLoading;
         try {
-            const response = await fetch(url, {
-                headers: { [header]: 'fragment' }, cache: 'no-store', mode: 'same-origin', redirect: 'error', signal: active.signal,
+            const response = await get(url, null, {
+                headers: { [header]: 'fragment' }, signal: active.signal, as: 'response', ajax: false, timeout: 0,
             });
             if (!response.ok || response.headers.get(header) !== 'fragment') throw new Error('Report fragment unavailable');
             const fragment = parse(await response.text());

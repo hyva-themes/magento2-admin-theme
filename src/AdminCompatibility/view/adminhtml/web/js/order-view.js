@@ -8,6 +8,8 @@
     const order = document.querySelector('[data-order-detail]');
     if (!order) return;
 
+    const { get, post } = window.hyvaAdminUtils;
+
     const toolbarSelector = '[data-order-toolbar]';
     const sidebarSelector = '[data-order-history-sidebar]';
     const timelineSelector = '[data-order-timeline]';
@@ -61,13 +63,7 @@
             retry.hidden = true;
             try {
                 const url = new URL(timeline.dataset.timelineUrl, location.href);
-                const response = await fetch(url, {
-                    cache: 'no-store', mode: 'same-origin', redirect: 'error',
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                    signal: AbortSignal.timeout(15000),
-                });
-                if (!response.ok) throw new Error();
-                const result = parse(await response.text()).firstElementChild;
+                const result = parse(await get(url, null, { as: 'text', timeout: 15000 })).firstElementChild;
                 if (result?.dataset.orderHistoryResult !== order.dataset.orderId) throw new Error();
                 content.replaceChildren(result);
                 status.textContent = '';
@@ -88,12 +84,7 @@
     }
 
     async function refreshOrder(url, toolbar, sidebar) {
-        const response = await fetch(url, {
-            cache: 'no-store', mode: 'same-origin', redirect: 'error', signal: AbortSignal.timeout(15000),
-        });
-        if (!response.ok) throw new Error();
-
-        const updated = parse(await response.text()).querySelector('[data-order-detail]');
+        const updated = parse(await get(url, null, { as: 'text', ajax: false, timeout: 15000 })).querySelector('[data-order-detail]');
         const newToolbar = updated?.querySelector(toolbarSelector);
         const newSidebar = updated?.querySelector(sidebarSelector);
         if (updated?.dataset.orderId !== order.dataset.orderId || !newToolbar || !newSidebar
@@ -213,11 +204,7 @@
         error.hidden = true;
         let saved = false;
         try {
-            const response = await fetch(form.action, {
-                method: 'POST', body: new URLSearchParams(data), mode: 'same-origin', redirect: 'error',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                signal: AbortSignal.timeout(30000),
-            });
+            const response = await post(form.action, new URLSearchParams(data), { as: 'response' });
             if (!response.ok) throw new Error();
             if (response.headers.get('Content-Type')?.includes('application/json')) {
                 const result = await response.json();

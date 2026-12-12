@@ -13,7 +13,6 @@
     'use strict';
 
     const ROOT = '[data-scope-switcher][data-sv-script]';
-    let loading = null;
 
     // Resolves once store-switcher.js runs; a failed load resolves too, and the next use tries again.
     function load(root) {

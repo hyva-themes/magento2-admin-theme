@@ -82,13 +82,10 @@
     });
 
     function post(url, data, signal) {
-        const body = new URLSearchParams({ form_key: utils.formKey(form), isAjax: 'true', ...data });
-        return fetch(url, {
-            method: 'POST', body, signal, credentials: 'same-origin', redirect: 'error',
-            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-        }).then(response => {
-            if (!response.ok) throw new Error(response.statusText);
-            return response.json();
+        // An OK answer with `error: true` is the caller's to read.
+        return utils.post(url, { form_key: utils.formKey(form), ...data }, { signal, timeout: 0 }).catch(failure => {
+            if (failure.response?.ok) return failure.body;
+            throw failure;
         });
     }
 
@@ -330,11 +327,10 @@
                 url.searchParams.set('store_id', String(config.store));
                 if (config.categoryId) url.searchParams.set('category_id', String(config.categoryId));
                 if (search) url.searchParams.set('search', search);
-                const response = await fetch(url, {
-                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                    cache: 'no-store', credentials: 'same-origin', redirect: 'error', signal,
+                const data = await utils.get(url, null, { signal }).catch(failure => {
+                    if (failure.response) return null;
+                    throw failure;
                 });
-                const data = response.ok ? await response.json() : null;
                 if (!Array.isArray(data?.items)) throw new Error(labels.error);
                 return { items: data.items, total: Number(data.totalRecords) || 0 };
             },

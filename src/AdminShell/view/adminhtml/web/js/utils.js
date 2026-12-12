@@ -11,6 +11,7 @@
  *     const { json, formKey, post, announce, place, element, fill } = window.hyvaAdminUtils;
  *     const config = json(root, 'pickerLabels', {});          // data-picker-labels, or {} with a console warning
  *     const result = await post(url, { id: 4 });              // form key added, JSON back, Error with its message
+ *     const html = await get(url, null, { as: 'text' });       // same origin, no redirects, 30 s timeout
  *     announce(fill(labels.added, name));                     // one polite live region for the page
  *     place(panel, button, { gap: 4, align: 'end' });         // below the button, or above when there is no room
  */
@@ -60,39 +61,94 @@
         return own?.value || window.FORM_KEY || document.querySelector('input[name="form_key"]')?.value || '';
     }
 
-    /**
-     * POST to an admin URL as Magento's AJAX controllers expect (form key, isAjax, X-Requested-With) and read the
-     * response as JSON. Resolves with the parsed body (null for an empty one); rejects with an Error whose message is
-     * the response's `message` (or the HTTP status) and whose `response` and `body` hold what came back.
-     *
-     * @param {string} url
-     * @param {Object|URLSearchParams|FormData} data
-     * @param {{ form?: Element, signal?: AbortSignal, headers?: Object }} options
-     */
-    async function post(url, data = {}, options = {}) {
-        const body = data instanceof FormData || data instanceof URLSearchParams ? data : new URLSearchParams();
-        if (body !== data) {
-            for (const [key, value] of Object.entries(data)) {
-                if (value !== undefined && value !== null) body.append(key, String(value));
+    /** An object's entries (undefined and null left out) appended to URLSearchParams or FormData. */
+    function append(target, data) {
+        if (data instanceof FormData || data instanceof URLSearchParams) {
+            for (const [key, value] of data) target.append(key, value);
+        } else {
+            for (const [key, value] of Object.entries(data ?? {})) {
+                if (value !== undefined && value !== null) target.append(key, String(value));
             }
         }
-        if (!body.has('form_key')) body.append('form_key', formKey(options.form));
-        if (!body.has('isAjax')) body.append('isAjax', 'true');
-        const response = await fetch(url, {
-            method: 'POST',
+        return target;
+    }
+
+    function failure(message, response, body) {
+        const error = new Error(String(message));
+        error.response = response;
+        error.body = body;
+        return error;
+    }
+
+    /**
+     * Every admin request goes through here, by the same rules: the admin's own origin only (another origin throws
+     * before anything is sent), no redirects followed (a redirect, such as to the login page, rejects), same-origin
+     * credentials, a timeout, and Magento's AJAX header. `as` says what the promise resolves with:
+     * 'json' (default) the parsed body, rejecting when the response is not OK or the body has `error: true`;
+     * 'text' the body text, rejecting when the response is not OK; 'response' the Response itself.
+     */
+    async function request(url, options = {}) {
+        const { method = 'GET', body, signal, timeout = 30000, as = 'json', ajax = true, keepalive = false } = options;
+        const target = new URL(url, location.href);
+        if (target.origin !== location.origin) throw new Error(`[Hyvä Admin] Refused a request to ${target.origin}`);
+        const signals = [signal, timeout > 0 ? AbortSignal.timeout(timeout) : null].filter(Boolean);
+        const response = await fetch(target, {
+            method,
             body,
+            keepalive,
+            mode: 'same-origin',
             credentials: 'same-origin',
-            signal: options.signal,
-            headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json', ...(options.headers ?? {}) },
+            redirect: 'error',
+            cache: options.cache ?? (method === 'GET' ? 'no-store' : 'default'),
+            signal: signals.length > 1 ? AbortSignal.any(signals) : signals[0],
+            headers: {
+                ...(ajax ? { 'X-Requested-With': 'XMLHttpRequest' } : {}),
+                ...(as === 'json' ? { Accept: 'application/json' } : {}),
+                ...(options.headers ?? {}),
+            },
         });
-        const parsed = parse(await response.text(), null, 'response from ' + url);
+        if (as === 'response') return response;
+        const text = await response.text();
+        if (as === 'text') {
+            if (!response.ok) throw failure(response.statusText || response.status, response, text);
+            return text;
+        }
+        const parsed = parse(text, null, 'response from ' + target.pathname);
         if (!response.ok || parsed?.error === true) {
-            const error = new Error(String(parsed?.message || response.statusText || response.status));
-            error.response = response;
-            error.body = parsed;
-            throw error;
+            throw failure(parsed?.message || response.statusText || response.status, response, parsed);
         }
         return parsed;
+    }
+
+    /**
+     * POST to an admin URL as Magento's AJAX controllers expect (form key, isAjax, X-Requested-With) and read the
+     * response as JSON (see request() for the rules and the `as` option). Resolves with the parsed body (null for an
+     * empty one); rejects with an Error whose message is the response's `message` (or the HTTP status) and whose
+     * `response` and `body` hold what came back.
+     *
+     * @param {string|URL} url
+     * @param {Object|URLSearchParams|FormData} data
+     * @param {{ form?: Element, signal?: AbortSignal, timeout?: number, headers?: Object, as?: string,
+     *           ajax?: boolean, keepalive?: boolean }} options
+     */
+    function post(url, data = {}, options = {}) {
+        const body = data instanceof FormData || data instanceof URLSearchParams ? data : append(new URLSearchParams(), data);
+        if (!body.has('form_key')) body.append('form_key', formKey(options.form));
+        if (options.ajax !== false && !body.has('isAjax')) body.append('isAjax', 'true');
+        return request(url, { ...options, method: 'POST', body });
+    }
+
+    /**
+     * GET an admin URL by the same rules, with `params` (an object or URLSearchParams) added to its query. Not cached.
+     *
+     * @param {string|URL} url
+     * @param {Object|URLSearchParams|null} params
+     * @param {{ signal?: AbortSignal, timeout?: number, headers?: Object, as?: string, ajax?: boolean }} options
+     */
+    function get(url, params = null, options = {}) {
+        const target = new URL(url, location.href);
+        if (params) append(target.searchParams, params);
+        return request(target, { ...options, method: 'GET', body: undefined });
     }
 
     let region = null;
@@ -233,7 +289,7 @@
     }
 
     window.hyvaAdminUtils = Object.freeze({
-        json, parse, formKey, post, announce, place, follow, debounce, throttle, element, styled, fill, formatNumber,
+        json, parse, formKey, post, get, announce, place, follow, debounce, throttle, element, styled, fill, formatNumber,
         formatSize, webUrl,
     });
 })();

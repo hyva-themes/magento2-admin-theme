@@ -20,7 +20,7 @@
     const previous = pagination.querySelector('[data-assignment-page="previous"]');
     const next = pagination.querySelector('[data-assignment-page="next"]');
     const sorts = [...panel.querySelectorAll('[data-assignment-sort]')];
-    const { json, parse, formKey } = window.hyvaAdminUtils;
+    const { json, parse, formKey, post } = window.hyvaAdminUtils;
     let positions = payload.disabled ? undefined : parse(payload.value, {}, 'category product positions');
     let initial = positions === undefined ? undefined : JSON.stringify(json(payload, 'assignmentOriginal', {}));
     let limit;
@@ -85,11 +85,9 @@
         });
         if (positions) body.set('selection', JSON.stringify(Object.keys(positions).map(Number)));
         try {
-            const response = await fetch(panel.dataset.assignmentsUrl, {
-                method: 'POST', body, signal: request.signal, credentials: 'same-origin', redirect: 'error',
+            const result = await post(panel.dataset.assignmentsUrl, body, {
+                ajax: false, signal: request.signal,
             });
-            if (!response.ok) throw new Error();
-            const result = await response.json();
             if (positions === undefined) {
                 positions = result.positions;
                 initial = JSON.stringify(positions);

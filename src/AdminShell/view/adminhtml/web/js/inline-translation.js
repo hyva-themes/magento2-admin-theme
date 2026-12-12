@@ -5,6 +5,7 @@
  */
 
 (() => {
+    const { post } = window.hyvaAdminUtils;
     const root = document.querySelector('[data-inline-translation]');
     if (!root) return;
 
@@ -107,14 +108,11 @@
         success.hidden = true;
         setControls();
         try {
-            const response = await fetch(form.action, {
-                method: 'POST',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                redirect: 'error',
-                body,
+            const result = await post(form.action, body, { timeout: 0 }).catch(problem => {
+                if (!problem.response) throw problem;
+                throw new Error(typeof problem.body?.message === 'string' ? problem.body.message : form.dataset.error);
             });
-            const result = await response.json();
-            if (!response.ok || !result || typeof result !== 'object'
+            if (!result || typeof result !== 'object'
                 || result.error === 'true' || result.inline === 'not allowed') {
                 throw new Error(typeof result?.message === 'string' ? result.message : form.dataset.error);
             }
