@@ -94,25 +94,7 @@ Do not create `hyva_admin_native_*.xml` files. A component named like an action 
 
 ### Describing a control
 
-```xml
-<type name="Hyva\AdminCompatibility\Model\Form\Compatibility">
-    <arguments>
-        <argument name="controls" xsi:type="array">
-            <item name="Vendor_Items/js/form/member-rows" xsi:type="array">
-                <item name="as" xsi:type="string">Magento_Ui/js/dynamic-rows/dynamic-rows-grid</item>
-                <item name="options" xsi:type="array">
-                    <item name="empty" xsi:type="string" translate="true">No members yet.</item>
-                </item>
-            </item>
-            <item name="Vendor_Items/js/form/member-banner" xsi:type="array">
-                <item name="ignore" xsi:type="boolean">true</item>
-            </item>
-        </argument>
-    </arguments>
-</type>
-```
-
-The key is the AMD component id the fallback reason reports as `javascript`. `as` is a claim that the native control behaves the same for the merchant, so check the component's source before writing it. Put a one-line comment above each entry saying what the component adds over stock.
+The `controls` example and its keys (`as`, `ignore`, `options`) are in [Describe a control that is not stock Magento](form-extensions.md#describe-a-control-that-is-not-stock-magento). The key is the AMD component id the fallback reason reports as `javascript`. `as` is a claim that the native control behaves the same for the merchant, so check the component's source before writing it, and put a one-line comment above each entry saying what the component adds over stock.
 
 ## Fallback reasons
 
