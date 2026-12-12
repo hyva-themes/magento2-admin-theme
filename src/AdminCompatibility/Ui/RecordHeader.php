@@ -106,9 +106,6 @@ class RecordHeader
     public const STATUS_ITEM = 'inline-flex max-w-full min-w-0 items-center gap-1.5 whitespace-nowrap'
         . ' [&>span]:min-w-0 [&>span]:truncate';
 
-    /** The dot before a status item, printed as its own element; the status line uses FACT instead. */
-    public const STATUS_SEPARATOR = 'shrink-0 text-hint';
-
     /** "+n more": quiet, a link to the same place as View, its tooltip naming the rest. */
     public const STATUS_MORE = 'ms-0.5 rounded-control text-muted no-underline hover:text-ink hover:underline focus-visible:outline-2'
         . ' focus-visible:outline-offset-2 focus-visible:outline-focus';

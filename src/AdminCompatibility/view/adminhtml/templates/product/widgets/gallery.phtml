@@ -189,7 +189,7 @@ $useDefault = 'flex w-fit items-center gap-2 text-small text-muted';
     <template data-gallery-uploading>
         <li class="<?= $escaper->escapeHtmlAttr($styles->get('image-gallery.item')) ?>" data-gallery-upload-item>
             <div class="<?= $escaper->escapeHtmlAttr($styles->get('image-gallery.uploading')) ?>">
-                <span class="truncate font-medium text-ink" data-gallery-upload-name></span>
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('image-upload.progress-name')) ?>" data-gallery-upload-name></span>
                 <span class="<?= $escaper->escapeHtmlAttr($styles->get('image-upload.progress-bar')) ?>">
                     <span class="<?= $escaper->escapeHtmlAttr($styles->get('image-upload.progress-fill')) ?>" data-gallery-upload-bar></span>
                 </span>

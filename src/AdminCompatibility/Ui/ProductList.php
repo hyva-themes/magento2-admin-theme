@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Ui;
 
+use Hyva\AdminShell\Ui\ControlClasses;
+
 /**
  * Lists of products on a record page and the controls that fill them: the Related list (a few products with a
  * neutral remove), the Add field (find products by name or SKU and add them), Paste a list (SKUs), and the Manage
@@ -20,9 +22,8 @@ class ProductList
     /** A card's title with its count after it ("Related 2"). */
     public const TITLE_ROW = 'flex min-w-0 items-center gap-2';
 
-    public const COUNT = 'inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5'
-        . ' text-micro'
-        . ' font-semibold text-secondary tabular-nums';
+    /** The tab count's look (control.tab-count). */
+    public const COUNT = ControlClasses::TAB_COUNT;
 
     /** Related list: one row per product, a 32px thumbnail, the name, and remove at the end. */
     public const RELATED = 'm-0 grid min-w-0 list-none gap-1 p-0';

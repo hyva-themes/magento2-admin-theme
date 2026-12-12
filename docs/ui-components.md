@@ -118,7 +118,7 @@ uses it in `product/toolbar/frame.phtml`; see also [Category page header](#categ
 | `title-row`, `title` | the h1 and its badges (`StatusPill`) |
 | `meta`, `meta-small`, `fact`, `id`, `id-value`, `copy`, `dirty` | "SKU **X** [copy] · € 549 · 12 in stock · Unsaved changes": every item is a `fact`, which draws the dot before it in the line's gap (CSS, hidden from screen readers); the line clips its start edge, so a fact that wraps to the start of a line loses its dot and no line starts or ends with one. A part that must not get a dot (an unsaved note) goes inside the fact before it |
 | `status`, `status-item`, `status-link`, `status-more` | one line for a dated state: the state, then `status-item fact` parts; View and "+n more" go inside the last part |
-| `separator`, `status-separator` | a dot printed as an element (`aria-hidden="true"`), for lines that do not wrap |
+| `separator` | a dot printed as an element (`aria-hidden="true"`), for lines that do not wrap |
 | `actions-slot`, `actions` | the actions: one row, right-aligned; left-aligned under the title on phones |
 | `slimbar`, `slim`, `slim-back`, `slim-title` | the slim bar that slides in once the header has scrolled away |
 | `tabs`, `tab`, `tab-count` | the last row of underline tabs, as links; the current one has `aria-current` (`"true"` for a panel on the page, `"page"` for the page itself); the row scrolls sideways and fades at a hidden end while it has `data-scroll-start` / `data-scroll-end` |

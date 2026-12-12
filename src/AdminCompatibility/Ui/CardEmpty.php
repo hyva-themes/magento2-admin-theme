@@ -22,7 +22,8 @@ class CardEmpty
     public const ICON = 'grid size-10 flex-none place-items-center rounded-tile bg-subtle text-secondary'
         . ' [&>svg]:size-5';
     public const TEXT = 'grid min-w-0 flex-1 basis-48 gap-0.5 pt-0.5';
-    public const TITLE = 'm-0 text-body font-semibold text-ink';
+    /** The card title's look (section-frame.card-title): an override of card.title reaches it too. */
+    public const TITLE = SectionFrame::CARD_TITLE;
     public const DESC = 'm-0 text-small text-secondary';
 
     /** A one-line empty state in a tinted box (no matches, nothing set up). */

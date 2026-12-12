@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Ui;
 
+use Hyva\AdminShell\Ui\ControlClasses;
+
 /**
  * Repeating rows (design system RepeatingRows, Record inputs I-21): a compact table of inputs such as tier prices or
  * gift card amounts. Column headings above the rows from 35rem of container width; under it each row is a small grid
@@ -43,7 +45,8 @@ class RepeatingRows
         . ' items-center'
         . ' gap-1.5 rounded-control-sm border border-transparent bg-transparent px-2 py-1 text-small font-[560]'
         . ' text-ink ha-accent-hover';
-    public const EMPTY = 'ha-help text-small text-muted';
+    /** Help text's look (control.help). */
+    public const EMPTY = ControlClasses::HELP;
 
     // Rows whose inputs take more than one line (category permissions): a hairline between rows, captions above the
     // inputs (CELL), two to a line from 35rem, and the remove button level with the first inputs. LINE lists further
