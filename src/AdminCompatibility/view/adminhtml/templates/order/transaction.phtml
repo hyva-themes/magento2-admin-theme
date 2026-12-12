@@ -64,7 +64,10 @@ $detailClass = 'rounded-panel border border-line bg-surface p-4 sm:p-5';
             <div class="min-w-0">
                 <dt class="text-xs font-medium text-muted"><?= $escaper->escapeHtml($label) ?></dt>
                 <dd class="mt-0.5 wrap-anywhere">
-                    <?php if ($url && $transaction[$key] !== ''): ?>
+                    <?php if (($transaction[$key . 'Iso'] ?? '') !== ''): ?>
+                        <time datetime="<?= $escaper->escapeHtmlAttr($transaction[$key . 'Iso']) ?>"
+                              title="<?= $escaper->escapeHtmlAttr($transaction[$key . 'Title']) ?>"><?= $escaper->escapeHtml($transaction[$key]) ?></time>
+                    <?php elseif ($url && $transaction[$key] !== ''): ?>
                         <a class="text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
                            href="<?= $escaper->escapeUrl($url) ?>"><?= $escaper->escapeHtml($transaction[$key]) ?></a>
                     <?php else: ?>

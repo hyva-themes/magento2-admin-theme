@@ -17,6 +17,7 @@ use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Magento\Backend\Block\Widget\Grid;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\App\Area;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\AuthorizationInterface;
@@ -42,6 +43,11 @@ class TransactionPage implements ThemeRouteCapabilityInterface, ArgumentInterfac
 
     private ?array $prepared = null;
 
+    private OrderDate $orderDate;
+
+    /**
+     * @param OrderDate|null $orderDate the order pages' date format; optional for subclasses written before it
+     */
     public function __construct(
         private readonly Registry $registry,
         private readonly Http $request,
@@ -52,8 +58,10 @@ class TransactionPage implements ThemeRouteCapabilityInterface, ArgumentInterfac
         private readonly StockSalesLayout $salesLayout,
         private readonly LegacyLayoutFactory $layouts,
         private readonly LegacyGrid $grids,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        ?OrderDate $orderDate = null
     ) {
+        $this->orderDate = $orderDate ?? ObjectManager::getInstance()->get(OrderDate::class);
     }
 
     public function beforeCreate(PageFactory $factory, $isView = false, array $arguments = []): ?array
@@ -178,7 +186,7 @@ class TransactionPage implements ThemeRouteCapabilityInterface, ArgumentInterfac
             $route['order_id'] = (int) $order->getId();
         }
 
-        $created = (string) $transaction->getCreatedAt();
+        $created = $this->orderDate->stamp($transaction->getCreatedAt());
         return [
             'number' => $transactionId,
             'numberUrl' => $transactionUrl,
@@ -192,7 +200,10 @@ class TransactionPage implements ThemeRouteCapabilityInterface, ArgumentInterfac
                 : '',
             'type' => __((string) $transaction->getTxnType()),
             'closed' => (bool) $transaction->getIsClosed(),
-            'created' => strtotime($created) ? $detail->formatDate($created, \IntlDateFormatter::MEDIUM, true) : __('N/A'),
+            // As the order pages show a date: no seconds, the full time in the title.
+            'created' => $created['iso'] !== '' ? $created['label'] : __('N/A'),
+            'createdTitle' => $created['title'],
+            'createdIso' => $created['iso'],
             'actions' => $actions,
             'details' => $raw,
             'children' => ['routeParams' => $route] + $children,
