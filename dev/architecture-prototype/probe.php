@@ -26,6 +26,7 @@ $root = getcwd();
 $path = trim($argv[1] ?? '', '/');
 if (!is_file("$root/app/bootstrap.php") || !preg_match('~\A[\w-]+/[\w-]+/[\w-]+\z~', $path)) {
     fwrite(STDERR, "Usage: php probe.php <frontName/controller/action> [name=value ...] (run from the Magento root)\n");
+    // phpcs:ignore Magento2.Security.LanguageConstruct.ExitUsage -- a CLI script ends with its exit status.
     exit(2);
 }
 $login = [];
@@ -42,6 +43,7 @@ foreach (array_slice($argv, 2) as $pair) {
 
 $_SERVER += ['HTTP_HOST' => 'admin-compat.test', 'SERVER_NAME' => 'admin-compat.test', 'SERVER_PORT' => 443,
     'HTTPS' => 'on', 'REMOTE_ADDR' => '127.0.0.1', 'SCRIPT_NAME' => '/index.php', 'REQUEST_METHOD' => 'GET'];
+// phpcs:ignore Magento2.Security.IncludeFile.FoundIncludeFile -- a CLI script loads Magento's bootstrap or its own helper.
 require "$root/app/bootstrap.php";
 $objects = Bootstrap::create(BP, $_SERVER)->getObjectManager();
 $objects->get(State::class)->setAreaCode(Area::AREA_ADMINHTML);
@@ -72,6 +74,7 @@ $theme = $objects->get(DesignInterface::class)->getDesignTheme()->getFullPath();
 $report = $objects->get(FallbackDiagnostics::class)->getReport();
 $location = $response->getHeader('Location');
 $magentoUi = str_contains($html, '"Magento_Ui/js/core/app"');
+// phpcs:ignore Magento2.Security.LanguageConstruct.DirectOutput -- a CLI script prints its report.
 echo json_encode([
     'route' => strtolower($request->getFullActionName()),
     'status' => $response->getHttpResponseCode(),

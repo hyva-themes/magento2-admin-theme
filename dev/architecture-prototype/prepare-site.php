@@ -52,6 +52,7 @@ Magento\Framework\Component\ComponentRegistrar::register(
 );
 REG);
 copy($source . '/pub/index.php', $site . '/pub/index.php');
+// phpcs:ignore Magento2.Security.IncludeFile.FoundIncludeFile -- a CLI script loads Magento's bootstrap or its own helper.
 $env = require $source . '/app/etc/env.php';
 $env['db']['connection'] = ['default' => [
     'host' => $db, 'dbname' => 'prototype', 'username' => 'root', 'password' => getenv('PROTOTYPE_DB_PASSWORD'),

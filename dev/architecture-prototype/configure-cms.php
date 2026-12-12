@@ -12,9 +12,11 @@ use Magento\Theme\Model\Theme\Registration;
 
 $site = getcwd();
 if (!preg_match('~^/tmp/hyva-admin-prototype\.[A-Za-z0-9]+$~D', $site)
+    // phpcs:ignore Magento2.Security.IncludeFile.FoundIncludeFile -- a CLI script loads Magento's bootstrap or its own helper.
     || (require $site . '/app/etc/env.php')['db']['connection']['default']['dbname'] !== 'prototype') {
     throw new RuntimeException('Expected the disposable Magento database.');
 }
+// phpcs:ignore Magento2.Security.IncludeFile.FoundIncludeFile -- a CLI script loads Magento's bootstrap or its own helper.
 require $site . '/app/bootstrap.php';
 $objects = Bootstrap::create(BP, $_SERVER)->getObjectManager();
 $objects->get(State::class)->setAreaCode('adminhtml');
