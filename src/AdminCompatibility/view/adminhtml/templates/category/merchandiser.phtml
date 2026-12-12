@@ -59,7 +59,8 @@ $config = [
 ?>
 <section id="category-section-assign_products" aria-labelledby="category-section-assign_products-title"
          class="@container min-w-0 scroll-mt-18 rounded-panel bg-subtle" data-category-section data-editor-find-section
-         data-category-merchandiser="<?= $escaper->escapeHtmlAttr($encode($config)) ?>">
+         data-category-merchandiser="<?= $escaper->escapeHtmlAttr($encode($config)) ?>"
+         <?= !empty($section['draft']) ? 'data-merchandiser-touched' : '' ?>>
     <h2 id="category-section-assign_products-title" class="px-4.5 pt-4 pb-1 text-[.9375rem] font-semibold"
         data-category-section-title tabindex="-1">
         <?= $escaper->escapeHtml($section['label']) ?>

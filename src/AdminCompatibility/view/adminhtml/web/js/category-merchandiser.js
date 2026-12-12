@@ -13,6 +13,10 @@
  *
  * Every change sends the whole order, so nothing can be changed until the current order has been read: a change made
  * from an unread list would replace the category's products with only the ones it names.
+ *
+ * Magento's page posts the merchandiser's fields only once Products in Category has been opened, so a save that did
+ * not touch the merchandiser leaves its attributes (automatic sorting) as they are. The section here is always open:
+ * it posts them once something in it changed, or when the form comes back from a rejected save with them.
  */
 (() => {
     'use strict';
@@ -63,6 +67,19 @@
     let failure = '';
 
     const editable = () => loaded && !smart?.checked && !saving;
+    // The form's inputs this section owns, and whether the merchant worked in it (paging and the view do not count).
+    const fieldNames = new Set([...root.querySelectorAll('[name]')].map(element => element.name));
+    let touched = root.hasAttribute('data-merchandiser-touched');
+    root.addEventListener('input', event => {
+        if (event.target !== limitSelect) touched = true;
+    });
+    root.addEventListener('change', event => {
+        if (event.target !== limitSelect) touched = true;
+    });
+    form.addEventListener('formdata', event => {
+        if (touched) return;
+        for (const name of fieldNames) event.formData.delete(name);
+    });
 
     function post(url, data, signal) {
         const body = new URLSearchParams({ form_key: utils.formKey(form), isAjax: 'true', ...data });
