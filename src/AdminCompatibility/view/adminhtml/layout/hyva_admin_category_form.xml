@@ -49,6 +49,8 @@
         <referenceBlock name="catalog_category_page_head_components" remove="true"/>
         <referenceBlock name="hyva.category.attribute.liveview" remove="true"/>
         <referenceBlock name="hyva.category.merchandiser.js" remove="true"/>
+        <!-- Hyvä CMS Tailwind JIT's watcher of the original form's description (RequireJS), named so by that module. -->
+        <referenceBlock name="product-content-observer" remove="true"/>
         <!-- Scripts of the original Visual Merchandiser and Catalog Permissions fieldsets. The native page renders only
              when its own merchandiser section replaced the first, and keeps an enabled permissions fieldset on Magento. -->
         <referenceBlock name="catalog.category.add.product.content" remove="true"/>
