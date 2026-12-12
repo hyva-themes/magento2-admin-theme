@@ -85,22 +85,12 @@
 
     // appearance-dialog.js binds the dialog the first time it opens, from the URL the dialog carries.
     function loadAppearanceDialog(dialog) {
-        if (appearance.openDialog) return Promise.resolve();
-        appearanceScript ??= new Promise((resolve, reject) => {
-            const script = document.createElement('script');
-            script.src = dialog.dataset.appearanceScript || '';
-            script.addEventListener('load', () => (appearance.openDialog ? resolve() : reject(new Error('The Appearance dialog did not start.'))), { once: true });
-            script.addEventListener('error', () => {
-                script.remove();
-                reject(new Error(`The Appearance dialog could not be loaded from ${script.src}.`));
-            }, { once: true });
-            document.head.append(script);
-        }).catch(error => {
-            // The next try loads it again.
-            appearanceScript = null;
-            throw error;
-        });
-
+        appearanceScript ??= window.hyvaAdminUtils.loadScript(dialog.dataset.appearanceScript || '', () => Boolean(appearance.openDialog))
+            .catch(error => {
+                // The next try loads it again.
+                appearanceScript = null;
+                throw error;
+            });
         return appearanceScript;
     }
 

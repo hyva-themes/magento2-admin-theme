@@ -504,32 +504,6 @@
         if (changed && payloadField) changed.hidden = payloadField.disabled;
     }
 
-    // The slim bar: once the header has scrolled out of the pane, the actions move into the bar that slides in.
-    const header = editor.querySelector('[data-category-toolbar]');
-    const actions = editor.querySelector('[data-category-actions]');
-    const actionSlots = {
-        header: editor.querySelector('[data-category-actions-slot="header"]'),
-        slim: editor.querySelector('[data-category-actions-slot="slim"]'),
-    };
-    const scroller = editor.closest('.ha-main');
-    if (header && actions && actionSlots.header && actionSlots.slim && scroller) {
-        let slim = false;
-        const busy = () => actions.querySelector(':popover-open, dialog[open]');
-        const place = () => {
-            const target = slim ? actionSlots.slim : actionSlots.header;
-            if (actions.parentElement === target || busy()) return;
-            const focused = actions.contains(document.activeElement) ? document.activeElement : null;
-            target.append(actions);
-            focused?.focus({preventScroll: true});
-        };
-        new IntersectionObserver(([entry]) => {
-            slim = !entry.isIntersecting && entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0) + 1;
-            editor.toggleAttribute('data-product-slim', slim);
-            place();
-        }, {root: scroller, threshold: 0}).observe(header);
-        actions.addEventListener('toggle', () => setTimeout(place, 0), true);
-    }
-
     // "Move to…" in the header's ⋯ menu opens the tree's Move dialog for this category, when the tree can move it.
     const headerMove = editor.querySelector('[data-category-header-move]');
     if (headerMove) {

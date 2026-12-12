@@ -34,19 +34,7 @@
         [SAMPLES]: ['title', 'type', 'sample_url', 'file'],
     };
 
-    function formatSize(bytes) {
-        const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte'];
-        let value = Number(bytes);
-        if (!Number.isFinite(value) || value < 0) return '';
-        let unit = 0;
-        while (value >= 1024 && unit < units.length - 1) {
-            value /= 1024;
-            unit++;
-        }
-        return new Intl.NumberFormat(document.documentElement.lang || undefined, {
-            style: 'unit', unit: units[unit], unitDisplay: 'short', maximumFractionDigits: unit < 2 ? 0 : 1,
-        }).format(value);
-    }
+    const formatSize = bytes => (Number(bytes) >= 0 ? window.hyvaAdminUtils.formatSize(Number(bytes)) : '');
 
     function currencyFormat(code) {
         try {

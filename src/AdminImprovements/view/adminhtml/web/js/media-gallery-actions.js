@@ -6,8 +6,8 @@
 
 (() => {
     'use strict';
-    const { get, post } = window.hyvaAdminUtils;
 
+    const { get, post, importModule } = window.hyvaAdminUtils;
     const scriptUrl = document.currentScript.src;
     const selectionModule = new URL('media-gallery-selection.js', scriptUrl);
     const folderBrowserModule = new URL('media-folder-browser.js', scriptUrl);
@@ -16,12 +16,6 @@
     const selectionSelector = '[data-gallery-select]';
     const moveActions = new Set(['move-assets', 'move-folder']);
 
-    function importOwnOrigin(value) {
-        const url = new URL(value, scriptUrl);
-        return url.origin === new URL(scriptUrl).origin
-            ? import(url.href)
-            : Promise.reject(new Error('Refusing a module from another origin.'));
-    }
     const notices = new WeakMap();
     const selections = new WeakMap();
 
@@ -175,7 +169,7 @@
             const root = state.dialog.querySelector('[data-media-folder-browser]');
             try {
                 const [{ createMediaFolderBrowser }, { getMediaFolderChildren }] = await Promise.all([
-                    import(folderBrowserModule.href), importOwnOrigin(gallery.dataset.galleryLibraryModule),
+                    import(folderBrowserModule.href), importModule(gallery.dataset.galleryLibraryModule, scriptUrl),
                 ]);
                 if (current !== state || !gallery.isConnected) return;
                 // The sidebar's top-level folders, and whether it knows they have none below them.
@@ -295,7 +289,7 @@
 
         if (uploadButton && uploadInput) {
             Promise.all([
-                importOwnOrigin(labels.uploadModule), importOwnOrigin(labels.uploadPanelModule),
+                importModule(labels.uploadModule, scriptUrl), importModule(labels.uploadPanelModule, scriptUrl),
             ]).then(([{ bindMediaDropTarget }, { createUploadPanel }]) => {
                 if (!gallery.isConnected) return;
                 uploadPanel = createUploadPanel(uploadDialog, {

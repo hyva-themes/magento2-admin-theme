@@ -66,18 +66,15 @@
         form.setAttribute('aria-busy', String(busy));
     };
 
-    const announce = (element, message, error = false) => {
-        element.textContent = message;
-        element.classList.toggle('text-danger', error);
-        element.classList.toggle('text-muted', !error);
-    };
+    const announce = window.hyvaAdminUtils.setStatus;
 
-    const post = async (url, body, signal) => {
-        const response = await fetch(url, {
-            method: 'POST', body, signal, cache: 'no-store', mode: 'same-origin', redirect: 'error',
-        });
-        return [response.ok, await response.json()];
-    };
+    // [whether the answer was OK, its body]: a refused answer still carries the message to show.
+    const post = (url, body, signal) => window.hyvaAdminUtils.post(url, body, {
+        ajax: false, timeout: 0, signal, cache: 'no-store',
+    }).then(result => [true, result], failure => {
+        if (!failure.response) throw failure;
+        return [failure.response.ok, failure.body];
+    });
 
     const save = async payload => {
         const [ok, result] = await post(form.action, payload);

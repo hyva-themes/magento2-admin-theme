@@ -17,6 +17,7 @@
         <remove src="Magento_Sales::js/bootstrap/order-post-action.js"/>
         <script src="Hyva_AdminCompatibility::js/grid-actions.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/order-view.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/slim-header.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/order-tabs.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/customer-assistance.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>

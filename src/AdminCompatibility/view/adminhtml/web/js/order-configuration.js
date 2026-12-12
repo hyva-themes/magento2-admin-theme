@@ -61,10 +61,7 @@
     }
 
     function announce(form, message, error = false) {
-        const status = form.querySelector('[data-order-configuration-status]');
-        status.textContent = message;
-        status.classList.toggle('text-danger', error);
-        status.classList.toggle('text-muted', !error);
+        window.hyvaAdminUtils.setStatus(form.querySelector('[data-order-configuration-status]'), message, error);
     }
 
     async function submit(event) {

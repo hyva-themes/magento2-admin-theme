@@ -148,7 +148,7 @@ foreach ($form['groups'] as $group) {
 ?>
 <?php // The Categories panel runs down the page's left edge (a drawer below 64rem); the editor fills the rest. ?>
 <div class="group/editor grid min-w-0 @min-[64rem]/category:min-h-full @min-[64rem]/category:grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)]
-            @min-[80rem]/category:grid-cols-[19rem_minmax(0,1fr)]" data-category-editor
+            @min-[80rem]/category:grid-cols-[19rem_minmax(0,1fr)]" data-category-editor data-slim-header
      data-confirm-leave="<?= $escaper->escapeHtmlAttr(__('Switch store views and discard unsaved changes?')) ?>"
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">

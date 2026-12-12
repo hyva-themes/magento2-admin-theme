@@ -37,14 +37,6 @@ export function bindMediaDropTarget(target, { canDrop, receive, indicator }) {
     });
 }
 
-export function stageMediaFiles(input, files) {
-    const transfer = new DataTransfer();
-    const staged = input.multiple ? [...input.files, ...files] : files;
-    for (const file of staged) transfer.items.add(file);
-    input.files = transfer.files;
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-}
-
 export async function uploadMediaImages(files, { url, folder, formKey, limit, extensions, messages, progress }) {
     const endpoint = new URL(url, location.href);
     endpoint.searchParams.set('isAjax', '1');

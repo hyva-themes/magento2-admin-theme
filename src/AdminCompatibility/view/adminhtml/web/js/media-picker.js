@@ -7,32 +7,20 @@
 const pageSize = 40;
 // Hyva\AdminCompatibility\ViewModel\SharedTemplates::ID
 const sharedId = 'hyva-shared-template-id';
-const { get, post } = window.hyvaAdminUtils;
-const request = {
-    mode: 'same-origin', redirect: 'error',
-    headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+const { get, post, importModule } = window.hyvaAdminUtils;
+// The endpoint's own answer (its message, error or empty result) whatever the HTTP status; a failed request rejects.
+const answer = failure => {
+    if (failure.response) return failure.body;
+    throw failure;
 };
 const gallerySort = {
     newest: ['created_at', 'desc'], oldest: ['created_at', 'asc'], name: ['title', 'asc'], name_desc: ['title', 'desc'],
     largest: ['size', 'desc'],
 };
-const sizeFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-function importOwnOrigin(value) {
-    const url = new URL(value, import.meta.url);
-    return url.origin === new URL(import.meta.url).origin
-        ? import(url.href)
-        : Promise.reject(new Error('Refusing a module from another origin.'));
-}
 
-function formatBytes(value) {
-    const bytes = Number(value);
-    if (!Number.isFinite(bytes) || bytes <= 0) return '';
-    const units = ['B', 'KB', 'MB', 'GB'];
-    const power = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
-    return sizeFormat.format(bytes / 1024 ** power) + ' ' + units[power];
-}
+const formatBytes = value => (Number(value) > 0 ? window.hyvaAdminUtils.formatSize(Number(value)) : '');
 
 function formatDate(value) {
     if (typeof value !== 'string' || !value) return '';
@@ -61,6 +49,37 @@ function writeState(key, patch) {
     } catch {
         // Private browsing or a full quota only loses the remembered folder.
     }
+}
+
+/**
+ * The image at `url` (this site's) as a File named `name`, read only up to `max` bytes and only when the server says
+ * its type is one `accepts` takes; null otherwise. Used by the image fields and the product gallery.
+ */
+export async function downloadImage(url, name, max, accepts = type => type.startsWith('image/')) {
+    const response = await fetch(url, {
+        mode: 'same-origin', redirect: 'error', cache: 'no-store', credentials: 'same-origin',
+        signal: AbortSignal.timeout(30000),
+    });
+    const type = response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() || '';
+    if (!response.ok || !response.body || !accepts(type) || Number(response.headers.get('Content-Length')) > max) {
+        await response.body?.cancel();
+        return null;
+    }
+    // Streamed, so a file over the limit stops downloading at the limit.
+    const reader = response.body.getReader();
+    const chunks = [];
+    let bytes = 0;
+    while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        bytes += value.byteLength;
+        if (bytes > max) {
+            await reader.cancel();
+            return null;
+        }
+        chunks.push(value);
+    }
+    return bytes ? new File(chunks, name, { type }) : null;
 }
 
 export function isImageMarkup(markup) {
@@ -1351,7 +1370,7 @@ export function createMediaPicker(dialog, {
         },
     };
     const extensions = Promise.all([...dialog.querySelectorAll('[data-media-picker-extension]')].map(element =>
-        importOwnOrigin(element.dataset.mediaPickerExtension)
+        importModule(element.dataset.mediaPickerExtension, import.meta.url)
             .then(module => module.register?.(Object.create(api, { element: { value: element } })))
             .catch(() => {})
     ));

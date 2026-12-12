@@ -107,7 +107,7 @@
     async function openMedia(field) {
         const dialog = media.dialog;
         if (!media.open) {
-            const { createMediaPicker } = await import(mediaBundle.href);
+            const { createMediaPicker, downloadImage } = await import(mediaBundle.href);
             const config = utils.json(dialog, 'mediaConfig', {});
             media.selectError = dialog.dataset.selectError || '';
             // A refused asset says why in the picker, which stays open for another choice.
@@ -130,7 +130,7 @@
                     if (known) return refuse(known);
                     let file = null;
                     try {
-                        file = await download(asset.url, asset.name, options.maxSize || Number.MAX_SAFE_INTEGER);
+                        file = await downloadImage(asset.url, asset.name, options.maxSize || Number.MAX_SAFE_INTEGER);
                     } catch {
                         file = null;
                     }

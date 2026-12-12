@@ -18,11 +18,7 @@
         root.setAttribute('aria-busy', String(pending));
     }
 
-    function announce(message, error = false) {
-        status.textContent = message;
-        status.classList.toggle('text-danger', error);
-        status.classList.toggle('text-muted', !error);
-    }
+    const announce = (message, error = false) => window.hyvaAdminUtils.setStatus(status, message, error);
 
     root.addEventListener('change', event => {
         const form = event.target.closest('[data-order-shipping-rates]');

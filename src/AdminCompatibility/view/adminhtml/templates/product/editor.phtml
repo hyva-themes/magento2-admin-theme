@@ -59,7 +59,7 @@ $renderSection = static fn (array $section, string $column): string => Partial::
     ['section' => $section, 'column' => $column, 'form' => $form, 'page' => $page]
 );
 ?>
-<div class="<?= $escaper->escapeHtmlAttr($classes['wrapper'] ?? '') ?>" data-product-editor data-leave-guard
+<div class="<?= $escaper->escapeHtmlAttr($classes['wrapper'] ?? '') ?>" data-product-editor data-slim-header data-leave-guard
      <?= !empty($form['restoredDraft']) ? 'data-product-dirty' : '' ?>
      <?= $native && !empty($form['id']) ? 'data-product-save-needs-changes' : '' ?>
      data-confirm-leave="<?= $escaper->escapeHtmlAttr(__('Leave this editor and discard unsaved changes?')) ?>"

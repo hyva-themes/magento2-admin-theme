@@ -16,15 +16,6 @@
 
     const kinds = window.hyvaAdminProductCollectionKinds ??= {};
 
-    function priceValue(value, format) {
-        if (typeof value === 'number') return Number.isFinite(value) ? value : null;
-        if (typeof value !== 'string') return null;
-        const { decimal = '.', group = ',' } = format ?? {};
-        let text = group ? value.split(group).join('') : value;
-        text = text.split(decimal).join('.').replace(/[^0-9.-]/g, '');
-        const number = parseFloat(text);
-        return Number.isFinite(number) ? number : null;
-    }
 
     function groupedList(api, card, collection, rows, readonly) {
         const { make, button, icon, labels, classes, string, read, write } = api;
@@ -232,7 +223,7 @@
             let cheapest = null;
             for (const row of rows) {
                 if (row.enabled === false || row.inStock === false) continue;
-                const value = typeof row.priceValue === 'number' ? row.priceValue : priceValue(row.price, collection.priceFormat);
+                const value = typeof row.priceValue === 'number' ? row.priceValue : api.priceValue(row.price, collection.priceFormat);
                 if (value !== null && (cheapest === null || value < cheapest.value)) cheapest = { value, row };
             }
             if (summary) {

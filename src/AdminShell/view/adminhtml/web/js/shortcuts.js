@@ -574,22 +574,12 @@
 
     // shortcuts-dialog.js sets api.openDialog when it runs; its URL comes from the page, never from this script's.
     function loadDialog() {
-        if (typeof api.openDialog === 'function') return Promise.resolve();
-        dialogScript ??= new Promise((resolve, reject) => {
-            const script = document.createElement('script');
-            script.src = dialog.dataset.shortcutsScript || '';
-            script.addEventListener('load', () => (typeof api.openDialog === 'function' ? resolve() : reject(new Error('The keyboard shortcuts dialog did not start.'))), { once: true });
-            script.addEventListener('error', () => {
-                script.remove();
-                reject(new Error(`The keyboard shortcuts dialog could not be loaded from ${script.src}.`));
-            }, { once: true });
-            document.head.append(script);
-        }).catch(error => {
-            // The next try loads it again.
-            dialogScript = null;
-            throw error;
-        });
-
+        dialogScript ??= window.hyvaAdminUtils.loadScript(dialog.dataset.shortcutsScript || '', () => typeof api.openDialog === 'function')
+            .catch(error => {
+                // The next try loads it again.
+                dialogScript = null;
+                throw error;
+            });
         return dialogScript;
     }
 

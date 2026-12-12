@@ -250,6 +250,13 @@
         return element(tag, window.hyvaAdminStyles?.get(style) ?? '', text);
     }
 
+    /** Show `message` in a status line (an element under a control or form): red for an error, muted otherwise. */
+    function setStatus(element, message, error = false) {
+        element.textContent = message;
+        element.classList.toggle('text-danger', error);
+        element.classList.toggle('text-muted', !error);
+    }
+
     /** A translated text with its %1, %2… placeholders filled in, every occurrence (a value's "$" stays as it is). */
     function fill(text, ...values) {
         return values.reduce((result, value, index) => result.replaceAll('%' + (index + 1), () => String(value)), String(text));
@@ -267,6 +274,53 @@
         } catch {
             return null;
         }
+    }
+
+    const scripts = new Map();
+
+    /**
+     * Load a classic script once, on demand, from a URL the page gave (a data attribute printed by PHP, so merging
+     * and minifying never change it). Resolves once it ran; with `isReady`, resolves at once when that is already
+     * true and rejects when the script ran without making it true. A failure rejects, and the next call tries again.
+     *
+     * @param {string|URL} src
+     * @param {(() => boolean)|null} isReady
+     */
+    function loadScript(src, isReady = null) {
+        if (isReady?.()) return Promise.resolve();
+        const url = new URL(src, document.baseURI).href;
+        if (!scripts.has(url)) {
+            scripts.set(url, new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = url;
+                script.addEventListener('load', () => resolve(), { once: true });
+                script.addEventListener('error', () => {
+                    script.remove();
+                    reject(new Error(`[Hyvä Admin] Could not load ${url}`));
+                }, { once: true });
+                document.head.append(script);
+            }));
+        }
+        return scripts.get(url).then(() => {
+            if (isReady && !isReady()) throw new Error(`[Hyvä Admin] ${url} loaded but did not start`);
+        }).catch(error => {
+            scripts.delete(url);
+            throw error;
+        });
+    }
+
+    /**
+     * Import an ES module from the same origin as `base` (the importing script's own URL: import.meta.url, or
+     * document.currentScript.src read while a classic script runs). A module from another origin is refused.
+     *
+     * @param {string|URL} path
+     * @param {string|URL} base
+     */
+    function importModule(path, base) {
+        const url = new URL(path, base);
+        return url.origin === new URL(base, location.href).origin
+            ? import(url.href)
+            : Promise.reject(new Error(`[Hyvä Admin] Refused a module from ${url.origin}`));
     }
 
     /** A number in the page's locale (the html lang), with Intl.NumberFormat options. */
@@ -290,6 +344,6 @@
 
     window.hyvaAdminUtils = Object.freeze({
         json, parse, formKey, post, get, announce, place, follow, debounce, throttle, element, styled, fill, formatNumber,
-        formatSize, webUrl,
+        formatSize, webUrl, loadScript, importModule, setStatus,
     });
 })();

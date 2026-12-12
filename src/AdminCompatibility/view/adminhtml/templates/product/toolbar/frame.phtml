@@ -54,11 +54,11 @@ $dirtyNote = static fn (string $extra = ''): string => '<span class="' . $escape
             <span class="hidden min-w-0 group-data-[product-dirty]/editor:contents max-[40rem]:sr-only">
                 <?= /* @noEscape */ $dirtyNote() ?>
             </span>
-            <div class="ms-auto flex min-w-0 flex-1 items-center justify-end" data-product-actions-slot="slim"></div>
+            <div class="ms-auto flex min-w-0 flex-1 items-center justify-end" data-product-actions-slot="slim" data-slim-slot="slim"></div>
         </div>
     </div>
 <?php endif; ?>
-<header class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.header')) ?>" data-product-header>
+<header class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.header')) ?>" data-product-header data-slim-watch>
     <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.top')) ?>">
         <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.left')) ?>">
             <?php if ($back): ?>
@@ -165,7 +165,7 @@ $dirtyNote = static fn (string $extra = ''): string => '<span class="' . $escape
             </p>
         <?php endif; ?>
         <?php if ($actions !== ''): ?>
-            <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.actions-slot')) ?>" data-product-actions-slot="header">
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.actions-slot')) ?>" data-product-actions-slot="header" data-slim-slot="header">
                 <?= /* @noEscape */ $actions ?>
             </div>
         <?php endif; ?>

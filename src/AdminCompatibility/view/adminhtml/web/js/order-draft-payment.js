@@ -11,11 +11,7 @@
     const status = root.querySelector('[data-order-payment-status]');
     let pending = false;
 
-    function announce(message, error = false) {
-        status.textContent = message;
-        status.classList.toggle('text-danger', error);
-        status.classList.toggle('text-muted', !error);
-    }
+    const announce = (message, error = false) => window.hyvaAdminUtils.setStatus(status, message, error);
 
     function sync() {
         for (const balance of root.querySelectorAll('[data-order-payment-balance] input[type="checkbox"]')) {

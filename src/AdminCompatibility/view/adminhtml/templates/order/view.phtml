@@ -64,7 +64,7 @@ if ((empty($order['paymentStatus']) || !in_array($order['state'], ['new', 'proce
 }
 ?>
 <article class="group/editor flex min-w-0 flex-col gap-5 sm:gap-6" aria-labelledby="hyva-order-title"
-         data-order-detail data-order-id="<?= (int) $order['id'] ?>"
+         data-order-detail data-slim-header data-order-id="<?= (int) $order['id'] ?>"
          data-admin-store-scope="<?= (int) ($order['storeId'] ?? 0) ?: '' ?>">
     <?php // Once the header has scrolled away a slim bar slides in with the order, its status and the actions. ?>
     <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slimbar')) ?>" data-order-slimbar>
@@ -76,10 +76,10 @@ if ((empty($order['paymentStatus']) || !in_array($order['state'], ['new', 'proce
             </a>
             <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slim-title')) ?> flex-none"><?= $escaper->escapeHtml(__('Order #%1', $order['number'])) ?></p>
             <span class="flex min-w-0 items-center gap-1.5 overflow-hidden max-[40rem]:hidden" data-order-slim-status><?= /* @noEscape */ $pills ?></span>
-            <div class="ms-auto flex min-w-0 flex-1 items-center justify-end" data-order-actions-slot="slim"></div>
+            <div class="ms-auto flex min-w-0 flex-1 items-center justify-end" data-order-actions-slot="slim" data-slim-slot="slim"></div>
         </div>
     </div>
-    <header class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.header')) ?>" data-order-toolbar>
+    <header class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.header')) ?>" data-order-toolbar data-slim-watch>
         <?php $neighbours = $block->getData('neighbours')?->get((int) $order['id']) ?? ['previous' => null, 'next' => null]; ?>
         <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.top')) ?>">
             <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.left')) ?>">
@@ -175,9 +175,9 @@ if ((empty($order['paymentStatus']) || !in_array($order['state'], ['new', 'proce
             : '';
         $separated = false;
         ?>
-            <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.actions-slot')) ?>" data-order-actions-slot="header">
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.actions-slot')) ?>" data-order-actions-slot="header" data-slim-slot="header">
             <nav class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.actions')) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Order actions')) ?>"
-                 data-admin-grid data-order-actions>
+                 data-admin-grid data-order-actions data-slim-actions>
                 <?php // Customer assistance opens from the Customer card's menu; only its dialog lives here. ?>
                 <?php foreach ($assistance as $action): ?>
                     <?= $block->getChildBlock('assistance')->setData('assistance', $action['assistance'])->setData('standalone', false)->toHtml() ?>

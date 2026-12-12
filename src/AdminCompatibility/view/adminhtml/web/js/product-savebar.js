@@ -5,9 +5,7 @@
  */
 
 /*
- * The product header:
- * - once the header has scrolled away, the slim bar slides in (data-product-slim on the editor) and the header's one
- *   set of actions moves into it, and back when the header returns; never while one of its menus or dialogs is open;
+ * The product header (its slim bar is slim-header.js's):
  * - an existing product with nothing changed has nothing to save: Save and its options look disabled and say so
  *   instead of submitting (data-product-save-needs-changes);
  * - Copy SKU, the status line's View (goes to the field and focuses it), and how many fields this store view
@@ -19,40 +17,6 @@
     const editor = document.querySelector('[data-product-editor]');
     if (!editor) return;
     const form = editor.querySelector('[data-product-form]');
-    const header = editor.querySelector('[data-product-header]');
-    const actions = editor.querySelector('[data-product-actions]');
-    const slots = {
-        header: editor.querySelector('[data-product-actions-slot="header"]'),
-        slim: editor.querySelector('[data-product-actions-slot="slim"]'),
-    };
-    const pane = editor.closest('.ha-main');
-
-    // Slim bar
-    if (header && actions && slots.header && slots.slim && pane) {
-        let slim = false;
-        const busy = () => actions.querySelector(':popover-open, dialog[open], details[open]');
-        const place = () => {
-            const target = slim ? slots.slim : slots.header;
-            if (actions.parentElement === target || busy()) return;
-            const focused = actions.contains(document.activeElement) ? document.activeElement : null;
-            target.append(actions);
-            focused?.focus({ preventScroll: true });
-        };
-        const bleed = () => {
-            const offset = editor.getBoundingClientRect().left - pane.getBoundingClientRect().left;
-            editor.style.setProperty('--ha-product-bleed', Math.max(0, Math.round(offset)) + 'px');
-        };
-        new IntersectionObserver(([entry]) => {
-            slim = !entry.isIntersecting && entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0) + 1;
-            editor.toggleAttribute('data-product-slim', slim);
-            place();
-        }, { root: pane, threshold: 0 }).observe(header);
-        // A move held back by an open menu or dialog happens once it closes.
-        actions.addEventListener('toggle', () => setTimeout(place, 0), true);
-        actions.addEventListener('close', () => setTimeout(place, 0), true);
-        new ResizeObserver(bleed).observe(pane);
-        bleed();
-    }
 
     // Save only once there is something to save
     if (form && editor.hasAttribute('data-product-save-needs-changes')) {

@@ -26,16 +26,6 @@
     const ITEM_FIELDS = ['is_default', 'selection_price_value', 'selection_price_type', 'selection_qty', 'selection_can_change_qty'];
     const TYPES = { radio: 'howRadio', select: 'howSelect', checkbox: 'howCheckbox', multi: 'howMulti' };
 
-    // A formatted price ("$1,049.00", "€ 1.049,00") as a number, read with the store's symbols.
-    function priceNumber(value, format) {
-        if (typeof value === 'number') return Number.isFinite(value) ? value : null;
-        if (typeof value !== 'string' || value.trim() === '') return null;
-        const { decimal = '.', group = ',' } = format ?? {};
-        let text = group ? value.split(group).join('') : value;
-        text = text.split(decimal).join('.').replace(/[^0-9.-]/g, '');
-        const number = parseFloat(text);
-        return Number.isFinite(number) ? number : null;
-    }
 
     // A price in the store's pattern; whole amounts without decimals, as the design writes a range.
     function formatPrice(value, format) {
@@ -451,7 +441,7 @@
                         if (item.is_in_stock !== undefined && item.is_in_stock !== null) {
                             row.inStock ??= string(item.is_in_stock) === '1';
                         }
-                        row.priceValue ??= priceNumber(item.price, format);
+                        row.priceValue ??= api.priceValue(item.price, format);
                         return row;
                     },
                     key: row => string(row[items.identityKey ?? 'product_id']),

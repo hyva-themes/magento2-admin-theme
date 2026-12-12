@@ -36,8 +36,15 @@
         }, object);
         parent[key] = value;
     };
-    const childName = (name, key) => key.split('.').reduce((result, part) => result + '[' + part + ']', name);
     const string = value => typeof value === 'boolean' ? String(Number(value)) : String(value ?? '');
+    // A formatted price ("$1,049.00", "€ 1.049,00") as a number, read with the store's symbols; null when it is none.
+    const priceValue = (value, format) => {
+        if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+        if (typeof value !== 'string' || value.trim() === '') return null;
+        const { decimal = '.', group = ',' } = format ?? {};
+        const number = parseFloat((group ? value.split(group).join('') : value).split(decimal).join('.').replace(/[^0-9.-]/g, ''));
+        return Number.isFinite(number) ? number : null;
+    };
     const { element: make, json } = window.hyvaAdminUtils;
     const button = (label, className, callback) => {
         const element = make('button', className, label);
@@ -1232,7 +1239,7 @@
             make, button, read, write, string, icon, array,
             control, thumbnail, sourceReadout, pickers, announce, changed, sync, refreshDependencies,
             orderRows, deleteRow, openPicker, reorderer, genericList, list,
-            productSelector, pickerSource, rowFromItem,
+            productSelector, pickerSource, rowFromItem, priceValue,
             nextId: name => 'product-collection-' + root.dataset.collectionId + '-' + name + '-' + (++sequence),
         };
         extension = kind.setup?.(api) ?? {};

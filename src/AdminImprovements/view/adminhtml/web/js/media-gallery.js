@@ -6,7 +6,7 @@
 
 (() => {
     'use strict';
-    const { get } = window.hyvaAdminUtils;
+    const { get, importModule } = window.hyvaAdminUtils;
 
     const gallerySelector = '[data-media-gallery]';
     const folderSelector = '[data-gallery-folders]';
@@ -156,7 +156,7 @@
                 tree.setAttribute('aria-busy', 'true');
                 showStatus(status.dataset.loading);
                 try {
-                    const { getMediaFolderTree } = await importOwnOrigin(gallery.dataset.galleryLibraryModule);
+                    const { getMediaFolderTree } = await importModule(gallery.dataset.galleryLibraryModule, scriptUrl);
                     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]);
                     const nodes = await getMediaFolderTree(endpoint, signal);
                     if (!tree.isConnected || signal.aborted) return;
@@ -206,7 +206,7 @@
             toggle.setAttribute('aria-busy', 'true');
             showStatus();
             try {
-                const { getMediaFolderChildren } = await importOwnOrigin(gallery.dataset.galleryLibraryModule);
+                const { getMediaFolderChildren } = await importModule(gallery.dataset.galleryLibraryModule, scriptUrl);
                 const children = await getMediaFolderChildren(endpoint, path, AbortSignal.timeout(15000));
                 if (!tree.isConnected || state.complete) return;
                 state.children.set(path, children);

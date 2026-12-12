@@ -67,23 +67,10 @@
     let pending = null;
 
     const load = () => {
-        loading ??= new Promise((resolve, reject) => {
-            const loaded = () => typeof window.hyvaAdminQuickSearch?.mount === 'function';
-            if (loaded()) {
-                resolve();
-                return;
-            }
-            if (!paletteUrl) {
-                reject(new Error('Quick Search palette URL is missing.'));
-                return;
-            }
-            const script = document.createElement('script');
-            script.src = paletteUrl;
-            script.async = true;
-            script.addEventListener('load', () => (loaded() ? resolve() : reject(new Error('Quick Search failed to load.'))));
-            script.addEventListener('error', () => reject(new Error('Quick Search failed to load.')));
-            document.head.append(script);
-        }).catch(error => {
+        loading ??= (paletteUrl
+            ? window.hyvaAdminUtils.loadScript(paletteUrl, () => typeof window.hyvaAdminQuickSearch?.mount === 'function')
+            : Promise.reject(new Error('Quick Search palette URL is missing.'))
+        ).catch(error => {
             // A later attempt may succeed, for example after a dropped connection.
             loading = undefined;
             throw error;

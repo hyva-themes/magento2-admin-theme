@@ -43,6 +43,7 @@
         <script src="Hyva_AdminCompatibility::js/scope.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/grid-actions.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-savebar.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/slim-header.js" defer="defer"/>
     </head>
     <body>
         <referenceBlock name="product_form" remove="true"/>

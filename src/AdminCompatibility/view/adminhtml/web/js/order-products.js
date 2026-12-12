@@ -57,11 +57,7 @@
         setQuantityButton();
     };
 
-    function announce(message, error = false) {
-        status.textContent = message;
-        status.classList.toggle('text-danger', error);
-        status.classList.toggle('text-muted', !error);
-    }
+    const announce = (message, error = false) => window.hyvaAdminUtils.setStatus(status, message, error);
 
     function syncGridSelection() {
         for (const checkbox of document.querySelectorAll('[data-order-select-product]')) {

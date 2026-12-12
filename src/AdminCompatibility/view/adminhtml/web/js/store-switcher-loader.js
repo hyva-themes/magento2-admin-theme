@@ -16,22 +16,8 @@
 
     // Resolves once store-switcher.js runs; a failed load resolves too, and the next use tries again.
     function load(root) {
-        if (window.hyvaAdminStoreSwitcher) return Promise.resolve();
-        loading ??= new Promise((resolve, reject) => {
-            const script = document.createElement('script');
-            script.src = root.dataset.svScript;
-            script.addEventListener('load', () => resolve(), { once: true });
-            script.addEventListener('error', () => {
-                script.remove();
-                reject(new Error(`The store view switcher could not be loaded from ${script.src}.`));
-            }, { once: true });
-            document.head.append(script);
-        }).catch(error => {
-            loading = null;
-            console.error(error);
-        });
-
-        return loading;
+        return window.hyvaAdminUtils.loadScript(root.dataset.svScript, () => Boolean(window.hyvaAdminStoreSwitcher))
+            .catch(error => console.error(error));
     }
 
     const use = event => {
