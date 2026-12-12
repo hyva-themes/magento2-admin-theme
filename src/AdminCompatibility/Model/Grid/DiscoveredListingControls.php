@@ -215,7 +215,9 @@ class DiscoveredListingControls
         array $sourceActions,
         array $scope
     ): ?array {
-        if (!$component instanceof MassAction || $component->getData('config/componentDisabled')
+        // The listing has already matched the component against its mass-action class, which need not extend Magento's
+        // (the product grid's is Magento\Catalog\Ui\Component\Product\MassAction).
+        if ($component === null || $component->getData('config/componentDisabled')
             || $component->getData('config/visible') === false
         ) {
             return [];
