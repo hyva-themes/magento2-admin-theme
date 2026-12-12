@@ -53,7 +53,7 @@ $order = $block->getData('order');
                             <?php if (!empty($entry['status'])): ?>
                                 <span class="font-medium text-ink"><?= $escaper->escapeHtml($entry['status']) ?></span>
                             <?php endif; ?>
-                            <time class="text-xs text-muted" datetime="<?= $escaper->escapeHtmlAttr($entry['dateIso']) ?>" title="<?= $escaper->escapeHtmlAttr($entry['dateTitle']) ?>"><?= $escaper->escapeHtml($entry['date']) ?></time>
+                            <time class="text-xs text-muted" datetime="<?= $escaper->escapeHtmlAttr($entry['dateIso'] ?? '') ?>" title="<?= $escaper->escapeHtmlAttr($entry['dateTitle'] ?? '') ?>"><?= $escaper->escapeHtml($entry['date']) ?></time>
                             <?php if (!empty($entry['editId'])): ?>
                                 <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?>"
                                         aria-label="<?= $escaper->escapeHtmlAttr(__('Edit comment')) ?>" data-admin-tooltip hidden

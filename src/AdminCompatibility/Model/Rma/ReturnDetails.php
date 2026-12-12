@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Rma;
 
+use Hyva\AdminCompatibility\Model\Sales\OrderDate;
 use Magento\Backend\Block\Widget\Form\Container;
 use Magento\Backend\Block\Widget\Grid\Extended;
 use Magento\Backend\Block\Widget\Tabs;
@@ -40,7 +41,8 @@ class ReturnDetails
     public function __construct(
         private readonly ReturnButtons $buttons,
         private readonly ReturnItemCells $cells,
-        private readonly UrlInterface $urls
+        private readonly UrlInterface $urls,
+        private readonly OrderDate $dates
     ) {
     }
 
@@ -305,7 +307,7 @@ class ReturnDetails
         foreach ($block->getComments() as $comment) {
             $history[] = [
                 'status' => $comment->getIsAdmin() ? (string) __('Customer Service') : $customer,
-                'date' => (string) $block->formatDate($comment->getCreatedAt(), \IntlDateFormatter::MEDIUM, true),
+                ...$this->dates->fields($comment->getCreatedAt()),
                 'note' => trim(strip_tags((string) $comment->getComment())),
                 'notified' => (bool) $comment->getIsCustomerNotified(),
                 'visible' => (bool) $comment->getIsVisibleOnFront(),
