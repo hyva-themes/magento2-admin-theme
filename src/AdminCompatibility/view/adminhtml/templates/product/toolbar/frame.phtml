@@ -95,8 +95,12 @@ $dirtyNote = static fn (string $extra = ''): string => '<span class="' . $escape
             </div>
             <?php if ($native): ?>
                 <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.meta')) ?>" data-product-meta>
+                    <?php
+                    // Each fact draws the dot before it, which the line hides where a fact starts a line.
+                    $fact = $styles->get('record-header.fact');
+                    ?>
                     <?php if ($sku !== ''): ?>
-                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.id')) ?>">
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.id') . ' ' . $fact) ?>">
                             <?= $escaper->escapeHtml(__('SKU')) ?>
                             <b class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.id-value')) ?>" data-product-sku><?= $escaper->escapeHtml($sku) ?></b>
                             <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.copy')) ?>"
@@ -107,17 +111,13 @@ $dirtyNote = static fn (string $extra = ''): string => '<span class="' . $escape
                             </button>
                         </span>
                     <?php endif; ?>
-                    <?php foreach ($facts as $index => $fact): ?>
-                        <?php if ($sku !== '' || $index > 0): ?>
-                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.separator')) ?>" aria-hidden="true">·</span>
-                        <?php endif; ?>
-                        <span><?= $escaper->escapeHtml($fact) ?></span>
+                    <?php foreach ($facts as $factText): ?>
+                        <span class="<?= $escaper->escapeHtmlAttr($fact) ?>"><?= $escaper->escapeHtml($factText) ?></span>
                     <?php endforeach; ?>
-                    <span class="hidden items-center gap-1.5 text-secondary" data-product-overridden
+                    <span class="<?= $escaper->escapeHtmlAttr($fact) ?> hidden items-center gap-1.5 text-secondary" data-product-overridden
                           data-one="<?= $escaper->escapeHtmlAttr(__('1 field overridden')) ?>"
                           data-many="<?= $escaper->escapeHtmlAttr(__('%1 fields overridden')) ?>"></span>
-                    <span class="hidden items-center gap-1.5 group-data-[product-dirty]/editor:inline-flex">
-                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.separator')) ?>" aria-hidden="true">·</span>
+                    <span class="<?= $escaper->escapeHtmlAttr($fact) ?> hidden items-center gap-1.5 group-data-[product-dirty]/editor:inline-flex">
                         <?= /* @noEscape */ $dirtyNote() ?>
                     </span>
                 </p>
@@ -127,8 +127,12 @@ $dirtyNote = static fn (string $extra = ''): string => '<span class="' . $escape
             <?php
             // Its own row under the title side and the actions; above the actions where they drop under the title.
             // The line wraps between whole items (state, name, dates, View, +n more), never inside one.
+            // Each part after the state draws the dot before it (hidden where it starts a line); View and "+n more"
+            // end the last part, so they never start a line on their own.
             $item = $styles->get('record-header.status-item');
-            $separator = $styles->get('record-header.status-separator');
+            $part = $item . ' ' . $styles->get('record-header.fact');
+            $parts = explode(' · ', (string) $status['text']);
+            $lastPart = count($parts) - 1;
             $statusLink = !empty($status['href'])
                 ? 'href="' . $escaper->escapeUrl($status['href']) . '"'
                 : 'href="#" data-product-reveal="' . $escaper->escapeHtmlAttr($status['target']) . '"';
@@ -139,21 +143,25 @@ $dirtyNote = static fn (string $extra = ''): string => '<span class="' . $escape
                     <?= $icons->renderHtml($status['icon'], 'size-3.5 flex-none text-accent-strong') ?>
                     <b class="font-semibold text-ink"><?= $escaper->escapeHtml($status['label']) ?></b>
                 </span>
-                <?php foreach (explode(' · ', (string) $status['text']) as $part): ?>
-                    <span class="<?= $escaper->escapeHtmlAttr($item) ?>"><span class="<?= $escaper->escapeHtmlAttr($separator) ?>" aria-hidden="true">·</span><span><?= $escaper->escapeHtml($part) ?></span></span>
+                <?php foreach ($parts as $index => $partText): ?>
+                    <span class="<?= $escaper->escapeHtmlAttr($part) ?>">
+                        <span><?= $escaper->escapeHtml($partText) ?></span>
+                        <?php if ($index === $lastPart): ?>
+                            <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status-link')) ?>"
+                               <?= /* @noEscape */ $statusLink ?>><?= $escaper->escapeHtml(__('View')) ?></a>
+                            <?php if (!empty($status['more'])): ?>
+                                <?php $moreText = implode('; ', $status['more']); ?>
+                                <?php // A link to the same place as View: reachable by keyboard and touch; its tooltip lists the rest. ?>
+                                <a class="<?= $escaper->escapeHtmlAttr($item . ' ' . $styles->get('record-header.status-more')) ?>"
+                                   <?= /* @noEscape */ $statusLink ?> data-admin-tooltip="<?= $escaper->escapeHtmlAttr($moreText) ?>"
+                                   aria-label="<?= $escaper->escapeHtmlAttr(__('+%1 more', count($status['more'])) . ': ' . $moreText) ?>">
+                                    <?php // Hidden from the label check so the tooltip shows; the link's name says the same and more. ?>
+                                    <span aria-hidden="true"><?= $escaper->escapeHtml(__('+%1 more', count($status['more']))) ?></span>
+                                </a>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    </span>
                 <?php endforeach; ?>
-                <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status-link')) ?>"
-                   <?= /* @noEscape */ $statusLink ?>><?= $escaper->escapeHtml(__('View')) ?></a>
-                <?php if (!empty($status['more'])): ?>
-                    <?php $moreText = implode('; ', $status['more']); ?>
-                    <?php // A link to the same place as View: reachable by keyboard and touch; its tooltip lists the rest. ?>
-                    <a class="<?= $escaper->escapeHtmlAttr($item . ' ' . $styles->get('record-header.status-more')) ?>"
-                       <?= /* @noEscape */ $statusLink ?> data-admin-tooltip="<?= $escaper->escapeHtmlAttr($moreText) ?>"
-                       aria-label="<?= $escaper->escapeHtmlAttr(__('+%1 more', count($status['more'])) . ': ' . $moreText) ?>">
-                        <?php // Hidden from the label check so the tooltip shows; the link's name says the same and more. ?>
-                        <span aria-hidden="true"><?= $escaper->escapeHtml(__('+%1 more', count($status['more']))) ?></span>
-                    </a>
-                <?php endif; ?>
             </p>
         <?php endif; ?>
         <?php if ($actions !== ''): ?>

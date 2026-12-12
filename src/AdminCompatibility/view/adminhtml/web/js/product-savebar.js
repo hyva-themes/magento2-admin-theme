@@ -128,8 +128,9 @@
         const update = () => {
             queued = false;
             const count = form.querySelectorAll('[data-product-section-fields] > [data-scope-field][data-scope-state="own"]').length;
+            // The facts line draws the dot before it.
             overridden.textContent = count
-                ? '· ' + (count === 1 ? overridden.dataset.one : overridden.dataset.many.replace('%1', String(count)))
+                ? (count === 1 ? overridden.dataset.one : overridden.dataset.many.replace('%1', String(count)))
                 : '';
             overridden.classList.toggle('hidden', count === 0);
             overridden.classList.toggle('inline-flex', count > 0);

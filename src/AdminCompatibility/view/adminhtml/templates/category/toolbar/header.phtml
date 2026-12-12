@@ -44,7 +44,8 @@ $links = $form['links'] ?? [];
 $canDelete = !empty($form['deleteUrl']);
 $menuItem = $styles->get('control.view-menu-item') . ' group/item';
 $iconButton = $styles->get('control.icon-button');
-$dot = '<span class="text-hint" aria-hidden="true">·</span>';
+// Each fact draws the dot before it, which the line hides where a fact starts a line.
+$fact = $styles->get('record-header.fact');
 $options = [];
 foreach ($stores as $group) {
     foreach ($group as $store) {
@@ -132,24 +133,24 @@ $hasMenu = $links || $canDelete || !empty($form['recoveryToken']) || $canMove ||
                     <?= /* @noEscape */ StatusPill::render($block, __('Not created yet'), 'neutral', 'before:hidden shrink-0') ?>
                 <?php endif; ?>
             </div>
-            <p class="m-0 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-small text-secondary">
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.meta-small')) ?>">
                 <?php if ($facts['catalogue'] !== null): ?>
-                    <span><?= $escaper->escapeHtml($facts['catalogue']
+                    <span class="<?= $escaper->escapeHtmlAttr($fact) ?>"><?= $escaper->escapeHtml($facts['catalogue']
                         ? __('Catalogue · used by %1', implode(', ', $facts['catalogue']))
                         : __('Catalogue · not used by a store')) ?></span>
                 <?php endif; ?>
                 <?php if ($facts['count'] !== null): ?>
-                    <span><?= $escaper->escapeHtml($facts['count'] === 1 ? __('1 product') : __('%1 products', $facts['count'])) ?></span>
+                    <span class="<?= $escaper->escapeHtmlAttr($fact) ?>"><?= $escaper->escapeHtml($facts['count'] === 1 ? __('1 product') : __('%1 products', $facts['count'])) ?></span>
                 <?php endif; ?>
                 <?php if ($facts['urlPath'] !== null): ?>
-                    <?= /* @noEscape */ $dot ?>
-                    <span class="min-w-0 truncate" data-admin-tooltip-overflow><?= $escaper->escapeHtml($facts['urlPath']) ?></span>
+                    <?php // The path truncates inside the fact, so the fact's dot, drawn outside it, is not cut off. ?>
+                    <span class="<?= $escaper->escapeHtmlAttr($fact) ?> flex min-w-0">
+                        <span class="min-w-0 truncate" data-admin-tooltip-overflow><?= $escaper->escapeHtml($facts['urlPath']) ?></span>
+                    </span>
                 <?php endif; ?>
+                <?php // The unsaved note ends the last fact, 6px after it and without a dot, so it never starts a line. ?>
                 <?php if (!$isNew && $form['id']): ?>
-                    <?php if ($facts['catalogue'] !== null || $facts['count'] !== null || $facts['urlPath'] !== null): ?>
-                        <?= /* @noEscape */ $dot ?>
-                    <?php endif; ?>
-                    <span class="inline-flex items-center gap-0.5">
+                    <span class="<?= $escaper->escapeHtmlAttr($fact) ?> inline-flex items-center gap-0.5">
                         <?= $escaper->escapeHtml(__('ID %1', $form['id'])) ?>
                         <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.copy')) ?>"
                                 aria-label="<?= $escaper->escapeHtmlAttr(__('Copy ID')) ?>" data-admin-tooltip
@@ -157,21 +158,24 @@ $hasMenu = $links || $canDelete || !empty($form['recoveryToken']) || $canMove ||
                                 data-copied-label="<?= $escaper->escapeHtmlAttr(__('ID copied')) ?>">
                             <?= $icons->renderHtml('tree/copy', 'size-3.5') ?>
                         </button>
-                    </span>
                 <?php elseif ($isNew): ?>
-                    <span><?= $escaper->escapeHtml($presentation['isSubcategory']
-                        ? __('Goes inside %1, last, number %2', $form['parent']['name'], (int) ($form['parent']['children'] ?? 0) + 1)
-                        : __('New catalogue for a store')) ?></span>
+                    <span class="<?= $escaper->escapeHtmlAttr($fact) ?> inline-flex items-center gap-0.5">
+                        <span><?= $escaper->escapeHtml($presentation['isSubcategory']
+                            ? __('Goes inside %1, last, number %2', $form['parent']['name'], (int) ($form['parent']['children'] ?? 0) + 1)
+                            : __('New catalogue for a store')) ?></span>
+                <?php else: ?>
+                    <span class="inline-flex">
                 <?php endif; ?>
-                <span role="status" class="inline-flex">
-                    <span class="inline-flex items-center gap-1.5 font-medium text-accent-strong" data-category-dirty
-                          data-unsaved="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>"
-                          data-saving="<?= $escaper->escapeHtmlAttr(__('Saving category')) ?>"
-                          <?= $form['draft'] ? '' : 'hidden' ?>>
-                        <span class="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true"></span>
-                        <span data-category-dirty-label><?= $escaper->escapeHtml(__('Unsaved changes')) ?></span>
+                        <span role="status" class="ms-1 inline-flex">
+                            <span class="inline-flex items-center gap-1.5 font-medium text-accent-strong" data-category-dirty
+                                  data-unsaved="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>"
+                                  data-saving="<?= $escaper->escapeHtmlAttr(__('Saving category')) ?>"
+                                  <?= $form['draft'] ? '' : 'hidden' ?>>
+                                <span class="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true"></span>
+                                <span data-category-dirty-label><?= $escaper->escapeHtml(__('Unsaved changes')) ?></span>
+                            </span>
+                        </span>
                     </span>
-                </span>
             </p>
             <?php if ($facts['enabled'] !== null || $facts['inMenu'] !== null): ?>
                 <p class="m-0 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-small font-medium text-ink empty:hidden
@@ -200,7 +204,7 @@ $hasMenu = $links || $canDelete || !empty($form['recoveryToken']) || $canMove ||
             // Adobe Commerce content staging (design: "Scheduled update · name · dates  View", "+n more"). Its own row
             // under the title side and the actions, above the actions on a narrow header; it wraps between whole items.
             $item = $styles->get('record-header.status-item');
-            $separator = $styles->get('record-header.status-separator');
+            $part = $item . ' ' . $fact;
             ?>
             <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status') . ' ' . $styles->get('record-header.status-row')) ?>
                       @max-[36rem]/category:order-none" data-category-schedule-line>
@@ -208,26 +212,28 @@ $hasMenu = $links || $canDelete || !empty($form['recoveryToken']) || $canMove ||
                     <?= $icons->renderHtml('media/calendar', 'size-3.5 flex-none text-accent-strong') ?>
                     <b class="font-semibold text-ink"><?= $escaper->escapeHtml(__('Scheduled update')) ?></b>
                 </span>
-                <?php foreach ([$scheduled[0]['name'], $scheduled[0]['dates']] as $part): ?>
-                    <span class="<?= $escaper->escapeHtmlAttr($item) ?>"><span class="<?= $escaper->escapeHtmlAttr($separator) ?>" aria-hidden="true">·</span><span><?= $escaper->escapeHtml($part) ?></span></span>
-                <?php endforeach; ?>
-                <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status-link')) ?>"
-                   href="#category-section-schedule"><?= $escaper->escapeHtml(__('View')) ?></a>
-                <?php if (count($scheduled) > 1): ?>
-                    <?php
-                    $moreText = implode('; ', array_map(
-                        static fn (array $update): string => $update['name'] . ' · ' . $update['dates'],
-                        array_slice($scheduled, 1)
-                    ));
-                    ?>
-                    <?php // A link to the Schedule section like View: reachable by keyboard and touch; its tooltip lists the rest. ?>
-                    <a class="<?= $escaper->escapeHtmlAttr($item . ' ' . $styles->get('record-header.status-more')) ?>"
-                       href="#category-section-schedule" data-admin-tooltip="<?= $escaper->escapeHtmlAttr($moreText) ?>"
-                       aria-label="<?= $escaper->escapeHtmlAttr(__('+%1 more', count($scheduled) - 1) . ': ' . $moreText) ?>">
-                        <?php // Hidden from the label check so the tooltip shows; the link's name says the same and more. ?>
-                        <span aria-hidden="true"><?= $escaper->escapeHtml(__('+%1 more', count($scheduled) - 1)) ?></span>
-                    </a>
-                <?php endif; ?>
+                <?php // Each part draws the dot before it; View and "+n more" end the last part, so they never start a line. ?>
+                <span class="<?= $escaper->escapeHtmlAttr($part) ?>"><span><?= $escaper->escapeHtml($scheduled[0]['name']) ?></span></span>
+                <span class="<?= $escaper->escapeHtmlAttr($part) ?>">
+                    <span><?= $escaper->escapeHtml($scheduled[0]['dates']) ?></span>
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status-link')) ?>"
+                       href="#category-section-schedule"><?= $escaper->escapeHtml(__('View')) ?></a>
+                    <?php if (count($scheduled) > 1): ?>
+                        <?php
+                        $moreText = implode('; ', array_map(
+                            static fn (array $update): string => $update['name'] . ' · ' . $update['dates'],
+                            array_slice($scheduled, 1)
+                        ));
+                        ?>
+                        <?php // A link to the Schedule section like View: reachable by keyboard and touch; its tooltip lists the rest. ?>
+                        <a class="<?= $escaper->escapeHtmlAttr($item . ' ' . $styles->get('record-header.status-more')) ?>"
+                           href="#category-section-schedule" data-admin-tooltip="<?= $escaper->escapeHtmlAttr($moreText) ?>"
+                           aria-label="<?= $escaper->escapeHtmlAttr(__('+%1 more', count($scheduled) - 1) . ': ' . $moreText) ?>">
+                            <?php // Hidden from the label check so the tooltip shows; the link's name says the same and more. ?>
+                            <span aria-hidden="true"><?= $escaper->escapeHtml(__('+%1 more', count($scheduled) - 1)) ?></span>
+                        </a>
+                    <?php endif; ?>
+                </span>
             </p>
         <?php endif; ?>
         <div class="ms-auto flex max-w-full min-w-0 items-center justify-end" data-category-actions-slot="header">

@@ -49,8 +49,30 @@ class RecordHeader
     public const TITLE = 'm-0 min-w-0 text-title-lg font-bold tracking-[-.01em] wrap-anywhere text-ink'
         . ' @min-[48rem]/header:text-display';
 
-    public const META = 'm-0 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-body text-secondary';
+    /**
+     * The facts line. Its items are FACTs, each drawing the dot before it in the gap, so the gap is the dot's width
+     * (.29em) with 6px on either side. The line is clipped at its start edge only: an item that wraps to the start of
+     * a line takes its dot past that edge, so no line starts or ends with a dot.
+     */
+    public const META = 'm-0 flex min-w-0 flex-wrap items-center gap-x-[calc(.75rem+.29em)] gap-y-1 text-body'
+        . ' text-secondary [clip-path:inset(-100vmax_-100vmax_-100vmax_0)]'
+        . ' rtl:[clip-path:inset(-100vmax_0_-100vmax_-100vmax)]';
 
+    /** The facts line in the smaller type of the category header. */
+    public const META_SMALL = 'm-0 flex min-w-0 flex-wrap items-center gap-x-[calc(.75rem+.29em)] gap-y-0.5'
+        . ' text-small text-secondary [clip-path:inset(-100vmax_-100vmax_-100vmax_0)]'
+        . ' rtl:[clip-path:inset(-100vmax_0_-100vmax_-100vmax)]';
+
+    /**
+     * One item of a facts or status line, with the dot that separates it from the item before: drawn in the gap,
+     * 6px from the item, and hidden from screen readers (empty alternative text).
+     */
+    public const FACT = 'relative before:pointer-events-none before:absolute before:inset-y-0 before:end-full'
+        . ' before:me-1.5 before:flex before:items-center before:font-normal before:text-hint'
+        // Double quotes: the build reads this file's text, so the class is written without escapes.
+        . " before:content-['·'_/_'']";
+
+    /** A dot printed as its own element between two items (aria-hidden); a facts line uses FACT instead. */
     public const SEPARATOR = 'text-hint';
 
     /** The record's ID (SKU, order number) with its copy button. */
@@ -66,7 +88,9 @@ class RecordHeader
     public const DIRTY = 'inline-flex items-center gap-1 text-small font-medium whitespace-nowrap text-warning';
 
     /** One line for a dated or explained state: an icon, the state in bold, the details, a View link. */
-    public const STATUS = 'm-0 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small text-secondary';
+    public const STATUS = 'm-0 flex min-w-0 flex-wrap items-center gap-x-[calc(.875rem+.29em)] gap-y-1 text-small'
+        . ' text-secondary [clip-path:inset(-100vmax_-100vmax_-100vmax_0)]'
+        . ' rtl:[clip-path:inset(-100vmax_0_-100vmax_-100vmax)]';
 
     /**
      * The status line's place: a row of its own under the title side and the actions, so it has the header's whole
@@ -74,18 +98,22 @@ class RecordHeader
      */
     public const STATUS_ROW = 'order-1 -mt-1 basis-full';
 
-    /** One item of the status line (the state, a name, dates, View, +n more): the line wraps between items only. */
+    /**
+     * One item of the status line (the state, a name, dates): the line wraps between items only. Every item but the
+     * state is also a FACT (its dot sits in the gap, 8px after the item before); View and "+n more" end the last
+     * item, so they never start a line.
+     */
     public const STATUS_ITEM = 'inline-flex max-w-full min-w-0 items-center gap-1.5 whitespace-nowrap'
         . ' [&>span]:min-w-0 [&>span]:truncate';
 
-    /** The dot before a status item; it keeps its width while the item's text gives way. */
+    /** The dot before a status item, printed as its own element; the status line uses FACT instead. */
     public const STATUS_SEPARATOR = 'shrink-0 text-hint';
 
     /** "+n more": quiet, a link to the same place as View, its tooltip naming the rest. */
-    public const STATUS_MORE = 'rounded-control text-muted no-underline hover:text-ink hover:underline focus-visible:outline-2'
+    public const STATUS_MORE = 'ms-0.5 rounded-control text-muted no-underline hover:text-ink hover:underline focus-visible:outline-2'
         . ' focus-visible:outline-offset-2 focus-visible:outline-focus';
 
-    public const STATUS_LINK = 'rounded-control font-medium text-accent-strong underline underline-offset-2'
+    public const STATUS_LINK = 'ms-0.5 rounded-control font-medium text-accent-strong underline underline-offset-2'
         . ' hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
     /** The actions keep their width; the title side gives way first. */

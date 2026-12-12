@@ -125,22 +125,18 @@ if ((empty($order['paymentStatus']) || !in_array($order['state'], ['new', 'proce
                     <?= /* @noEscape */ $pills ?>
                 </div>
                 <?php if ($meta || $storeView !== ''): ?>
+                    <?php // Each fact draws the dot before it, which the line hides where a fact starts a line. ?>
+                    <?php $factClass = $styles->get('record-header.fact'); ?>
                     <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.meta')) ?>" data-order-meta>
                         <?php foreach ($meta as $index => $fact): ?>
-                            <?php if ($index > 0): ?>
-                                <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.separator')) ?>" aria-hidden="true">·</span>
-                            <?php endif; ?>
                             <?php if ($index === 0 && !empty($order['dateIso']) && $fact === ($order['placed'] ?? null)): ?>
-                                <time datetime="<?= $escaper->escapeHtmlAttr($order['dateIso']) ?>" title="<?= $escaper->escapeHtmlAttr($order['dateTitle']) ?>"><?= $escaper->escapeHtml($fact) ?></time>
+                                <time class="<?= $escaper->escapeHtmlAttr($factClass) ?>" datetime="<?= $escaper->escapeHtmlAttr($order['dateIso']) ?>" title="<?= $escaper->escapeHtmlAttr($order['dateTitle']) ?>"><?= $escaper->escapeHtml($fact) ?></time>
                             <?php else: ?>
-                                <span><?= $escaper->escapeHtml($fact) ?></span>
+                                <span class="<?= $escaper->escapeHtmlAttr($factClass) ?>"><?= $escaper->escapeHtml($fact) ?></span>
                             <?php endif; ?>
                         <?php endforeach; ?>
                         <?php if ($storeView !== ''): ?>
-                            <?php if ($meta): ?>
-                                <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.separator')) ?>" aria-hidden="true">·</span>
-                            <?php endif; ?>
-                            <span class="inline-flex items-center gap-1">
+                            <span class="<?= $escaper->escapeHtmlAttr($factClass) ?> inline-flex items-center gap-1">
                                 <?= $icons->renderHtml('store', 'size-3.5 flex-none text-muted') ?>
                                 <?= $escaper->escapeHtml($storeView) ?>
                             </span>
