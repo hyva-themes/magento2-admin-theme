@@ -71,12 +71,7 @@ class ChoiceCards
     public static function render(Template $block, array $group): string
     {
         $group['options'] = self::options($group['options'] ?? [], $group['value'] ?? null);
-        $block->assign('hyvaAdminChoiceCards', $group);
-        try {
-            return $block->fetchView($block->getTemplateFile('Hyva_AdminCompatibility::ui/choice-cards.phtml'));
-        } finally {
-            $block->assign('hyvaAdminChoiceCards', null);
-        }
+        return Partial::render($block, 'Hyva_AdminCompatibility::ui/choice-cards.phtml', 'hyvaAdminChoiceCards', $group);
     }
 
     /**

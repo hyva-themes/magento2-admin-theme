@@ -23,11 +23,11 @@ class StatusPill
         string $classes = '',
         array $data = []
     ): string {
-        $block->assign('hyvaAdminStatusPill', ['label' => $label, 'tone' => $tone, 'classes' => $classes, 'data' => $data]);
-        try {
-            return $block->fetchView($block->getTemplateFile('Hyva_AdminCompatibility::ui/status-pill.phtml'));
-        } finally {
-            $block->assign('hyvaAdminStatusPill', null);
-        }
+        return Partial::render(
+            $block,
+            'Hyva_AdminCompatibility::ui/status-pill.phtml',
+            'hyvaAdminStatusPill',
+            ['label' => $label, 'tone' => $tone, 'classes' => $classes, 'data' => $data]
+        );
     }
 }

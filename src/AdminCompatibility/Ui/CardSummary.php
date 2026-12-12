@@ -40,13 +40,9 @@ class CardSummary
      *     `body` is the fields' HTML; `actionLabel` an accessible name when the action's words need more context
      * @return string
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- A renderer helper for templates, like StatusPill::render().
     public static function render(Template $block, array $summary): string
     {
-        $block->assign('hyvaAdminCardSummary', $summary);
-        try {
-            return $block->fetchView($block->getTemplateFile('Hyva_AdminCompatibility::ui/card-summary.phtml'));
-        } finally {
-            $block->assign('hyvaAdminCardSummary', null);
-        }
+        return Partial::render($block, 'Hyva_AdminCompatibility::ui/card-summary.phtml', 'hyvaAdminCardSummary', $summary);
     }
 }

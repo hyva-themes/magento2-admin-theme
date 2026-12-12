@@ -26,8 +26,8 @@ class EditorRow
     public const ROOT = 'grid min-w-0';
 
     /** The main part: a white box with a hairline; it gives up its bottom corners to a strip that is not hidden. */
-    public const MAIN = 'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-control border border-line bg-surface p-3'
-        . ' [&:has(+:not([hidden]))]:rounded-b-none';
+    public const MAIN = 'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-control border border-line'
+        . ' bg-surface p-3 [&:has(+:not([hidden]))]:rounded-b-none';
 
     /** A dashed main part: a draft that is not live yet (the live row stays above it). */
     public const MAIN_PENDING = 'border-dashed bg-subtle';
@@ -35,7 +35,8 @@ class EditorRow
     /** The 32px icon tile; TILE_BRAND tints it for Hyvä CMS. */
     public const TILE = 'grid size-8 flex-none place-items-center rounded-control-sm bg-subtle text-secondary';
 
-    public const TILE_BRAND = 'grid size-8 flex-none place-items-center rounded-control-sm bg-accent-subtle text-accent-strong';
+    public const TILE_BRAND = 'grid size-8 flex-none place-items-center rounded-control-sm bg-accent-subtle'
+        . ' text-accent-strong';
 
     public const TILE_ICON = 'size-3.5';
 
@@ -53,7 +54,8 @@ class EditorRow
     public const ACTIONS = 'ms-auto flex flex-none items-center gap-1';
 
     /** The strip under the main part: what shoppers see (STRIP_INFO) or an upgrade offer (STRIP_BRAND). */
-    public const STRIP = '-mt-px flex min-w-0 flex-wrap items-start gap-x-2 gap-y-2.5 rounded-b-control border p-3 text-small';
+    public const STRIP = '-mt-px flex min-w-0 flex-wrap items-start gap-x-2 gap-y-2.5 rounded-b-control border p-3'
+        . ' text-small';
 
     public const STRIP_INFO = 'border-line bg-subtle text-secondary';
 
@@ -81,6 +83,8 @@ class EditorRow
     public const BELOW = 'mt-2 grid min-w-0 gap-2';
 
     /**
+     * Print an editor row.
+     *
      * @param array{
      *     id: string,
      *     name: Phrase|string,
@@ -101,16 +105,11 @@ class EditorRow
     // phpcs:ignore Magento2.Functions.StaticFunction -- A renderer called from templates, like StatusPill::render().
     public static function render(Template $block, array $row): string
     {
-        $block->assign('hyvaAdminEditorRow', $row);
-        try {
-            return $block->fetchView($block->getTemplateFile('Hyva_AdminCompatibility::ui/editor-row.phtml'));
-        } finally {
-            $block->assign('hyvaAdminEditorRow', null);
-        }
+        return Partial::render($block, 'Hyva_AdminCompatibility::ui/editor-row.phtml', 'hyvaAdminEditorRow', $row);
     }
 
     /**
-     * data-* attributes as HTML (leading space, values escaped for a double-quoted attribute). Plain names only: an
+     * The data-* attributes as HTML (leading space, values escaped for a double-quoted attribute). Plain names only: an
      * escaped value is not safe as an attribute name, so any other key is dropped; null or true prints the bare name,
      * false prints nothing.
      *
