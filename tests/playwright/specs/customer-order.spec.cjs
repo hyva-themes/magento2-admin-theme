@@ -73,7 +73,7 @@ test('Create Order for an existing customer reaches the native order screen with
 });
 
 // Read-only: the order is reached from its first invoice, so it has at least one document.
-test('an order shows a tab for each kind of document it has and none for the kinds it has not', async ({ adminPage: page }) => {
+test('an order shows a tab for each kind of document it has: one goes to its page, several to a list', async ({ adminPage: page }) => {
     await openFromMenu(page, 'sales/invoice/');
     await expectNative(page);
     const invoice = page.getByRole('table', { name: 'Invoices' }).getByRole('rowheader').getByRole('link').first();
@@ -83,23 +83,43 @@ test('an order shows a tab for each kind of document it has and none for the kin
     await page.getByRole('link', { name: /^Order #/ }).first().click();
     await expect(page).toHaveURL(/\/sales\/order\/view\/order_id\/\d+\//);
     await expectNative(page);
+    const orderUrl = page.url();
 
-    const tabs = page.getByRole('tablist', { name: /^Order #/ });
-    await expect(tabs.getByRole('tab', { name: 'Information', exact: true })).toHaveAttribute('aria-selected', 'true');
+    const tabs = page.getByRole('navigation', { name: /^Order #/ });
+    await expect(tabs.getByRole('link', { name: 'Information', exact: true })).toHaveAttribute('aria-current', 'true');
+    await expect(tabs.getByRole('tab'), 'tabs that may leave the page are links').toHaveCount(0);
     const documents = page.getByRole('region', { name: 'Documents' });
-    for (const [tab, kind] of [['Invoices', 'Invoice'], ['Shipments', 'Shipment'], ['Credit memos', 'Credit memo']]) {
-        const listed = await documents.getByRole('link', { name: new RegExp(`^${kind} `) }).count();
-        const documentTab = tabs.getByRole('tab', { name: new RegExp(`^${tab}\\b`) });
-        if (listed) {
-            await expect(documentTab, `${tab} tab for ${listed} listed`).toHaveAccessibleName(new RegExp(`^${tab}\\s*${listed}$`));
-        } else {
+    for (const [tab, kind, hash] of [['Invoices', 'Invoice', 'invoices'], ['Shipments', 'Shipment', 'shipments'], ['Credit memos', 'Credit memo', 'credit-memos']]) {
+        const listed = documents.getByRole('link', { name: new RegExp(`^${kind} `) });
+        const count = await listed.count();
+        const documentTab = tabs.getByRole('link', { name: new RegExp(`^${tab}\\b`) });
+        if (!count) {
             await expect(documentTab, `no ${tab} tab without one`).toHaveCount(0);
+            continue;
+        }
+        await expect(documentTab, `${tab} tab for ${count} listed`).toHaveAccessibleName(new RegExp(`^${tab}\\s*${count}$`));
+        if (count === 1) {
+            await expect(documentTab, `one ${kind}: the tab is its page`).toHaveAttribute('href', await listed.getAttribute('href'));
+            await expect(page.locator(`#${hash}[data-order-panel]`)).toHaveCount(0);
+        } else {
+            await expect(documentTab, `several: the tab opens their list`).toHaveAttribute('href', `#${hash}`);
         }
     }
 
-    await tabs.getByRole('tab', { name: /^Invoices\b/ }).click();
-    await expect(page).toHaveURL(/#invoices$/);
-    const panel = page.getByRole('tabpanel', { name: /^Invoices\b/ });
-    await expect(panel.getByRole('table', { name: 'Invoices' }).getByRole('rowheader').getByRole('link').first()).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Items' })).toBeHidden();
+    // The invoice page shows the same row with Invoices current; Information returns to the order.
+    const invoices = tabs.getByRole('link', { name: /^Invoices\b/ });
+    if ((await invoices.getAttribute('href')) === '#invoices') {
+        await invoices.click();
+        await expect(page).toHaveURL(/#invoices$/);
+        await expect(page.locator('#invoices[data-order-panel]').getByRole('table', { name: 'Invoices' })).toBeVisible();
+        await expect(page.getByRole('region', { name: 'Items' })).toBeHidden();
+        return;
+    }
+    await invoices.click();
+    await expect(page).toHaveURL(/\/order_invoice\/view\/invoice_id\/\d+\//);
+    await expectNative(page);
+    const row = page.getByRole('navigation', { name: /^Order #/ });
+    await expect(row.getByRole('link', { name: /^Invoices\b/ })).toHaveAttribute('aria-current', 'page');
+    await row.getByRole('link', { name: 'Information', exact: true }).click();
+    await expect(page).toHaveURL(orderUrl.replace(/#.*$/, ''));
 });

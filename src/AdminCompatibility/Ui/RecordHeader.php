@@ -97,7 +97,7 @@ class RecordHeader
      * The record's tabs, the header's last row (order: Information, Invoices 1, Shipments 1…): underline tabs on a
      * 1px line, scrolling sideways on narrow screens, the hidden side fading out (data-scroll-start and
      * data-scroll-end, set by the page's script). The line is an inset shadow so the tabs' own lines cover it inside
-     * the scroll box. Mark each tab group/tab; the current one has aria-selected or aria-current="page".
+     * the scroll box. Mark each tab group/tab; the current one has aria-current ("page", or "true" for an in-page panel).
      */
     public const TABS = 'flex min-w-0 gap-5 overflow-x-auto overscroll-x-contain px-0.5'
         . ' shadow-[inset_0_-1px_0_var(--color-line)] [scrollbar-width:none]'
@@ -110,7 +110,7 @@ class RecordHeader
         . ' gap-2 rounded-control text-body font-medium whitespace-nowrap text-secondary hover:text-ink'
         . ' after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-bottom after:scale-y-0'
         . ' after:bg-line-hover hover:after:scale-y-100'
-        . ' aria-selected:text-ink aria-selected:after:scale-y-100 aria-selected:after:bg-accent'
+        . ' aria-[current=true]:text-ink aria-[current=true]:after:scale-y-100 aria-[current=true]:after:bg-accent'
         . ' aria-[current=page]:text-ink aria-[current=page]:after:scale-y-100 aria-[current=page]:after:bg-accent'
         . ' focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus'
         . ' motion-safe:transition-colors motion-safe:after:transition-transform'
@@ -119,7 +119,7 @@ class RecordHeader
     /** The number beside a tab's label; tinted on the current tab. */
     public const TAB_COUNT = 'inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5'
         . ' text-caption font-medium text-muted tabular-nums'
-        . ' group-aria-selected/tab:bg-accent-subtle group-aria-selected/tab:text-accent-strong'
+        . ' group-aria-[current=true]/tab:bg-accent-subtle group-aria-[current=true]/tab:text-accent-strong'
         . ' group-aria-[current=page]/tab:bg-accent-subtle group-aria-[current=page]/tab:text-accent-strong';
 
     /** The header of a step page (order creation): back link and title, actions at the end, a rule below. */

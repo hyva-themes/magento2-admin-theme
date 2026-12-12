@@ -15,6 +15,7 @@ use Magento\Backend\Block\Widget\Tab;
 use Magento\Backend\Block\Widget\Tabs;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\DataObject;
+use Magento\Framework\Registry;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Sales\Block\Adminhtml\Order\View\Tab\History;
 use Magento\Sales\Model\Order;
@@ -129,11 +130,76 @@ class OrderTabsTest extends TestCase
         self::assertArrayNotHasKey('html', $tabs[1]);
     }
 
+    public function testATabWithOneRecordLinksToItsPageAndOneWithSeveralOpensItsPanel(): void
+    {
+        $tabs = $this->prepare([
+            'order_invoices' => new DataObject(['label' => 'Invoices']),
+            'order_shipments' => new DataObject(['label' => 'Shipments']),
+            'order_creditmemos' => new DataObject(['label' => 'Credit Memos']),
+        ], ['order_invoices' => 1, 'order_shipments' => 3, 'order_creditmemos' => 1], true, [
+            'order_invoices' => 'https://example.test/admin/sales/order_invoice/view/invoice_id/4/',
+            // A link for a tab listing several is not used: the tab opens the panel listing them.
+            'order_shipments' => 'https://example.test/admin/admin/order_shipment/view/shipment_id/5/',
+        ]);
+
+        self::assertSame(
+            [
+                'information' => null,
+                'invoices' => 'https://example.test/admin/sales/order_invoice/view/invoice_id/4/',
+                'shipments' => null,
+                // One the admin may not open has no link: it keeps its panel.
+                'credit-memos' => null,
+            ],
+            array_combine(array_column($tabs, 'slug'), array_map(static fn (array $tab): ?string => $tab['href'] ?? null, $tabs))
+        );
+        self::assertSame([null, 1, 3, 1], array_column($tabs, 'count'));
+    }
+
+    public function testADocumentPageShowsTheOrdersTabsAsLinksWithItsOwnCurrent(): void
+    {
+        $authorization = $this->createStub(AuthorizationInterface::class);
+        $authorization->method('isAllowed')->willReturn(true);
+        $history = $this->createPartialMock(History::class, ['getFullHistory']);
+        $history->method('getFullHistory')->willReturn([['comment' => 'Left at the door'], ['comment' => '']]);
+        $layout = $this->createStub(LayoutInterface::class);
+        $layout->method('createBlock')->willReturn($history);
+        $registry = $this->createMock(Registry::class);
+        $registry->method('registry')->willReturn(null);
+        $registry->expects(self::once())->method('register');
+        $registry->expects(self::once())->method('unregister')->with('current_order');
+        $order = $this->createStub(Order::class);
+
+        $tabs = (new OrderTabs($authorization, $registry))->forDocument(
+            $layout,
+            $order,
+            ['order_invoices' => 2, 'order_shipments' => 1, 'order_creditmemos' => 0, 'order_transactions' => 0],
+            ['order_shipments' => 'https://example.test/shipment/7'],
+            'order_invoices',
+            'https://example.test/order/9'
+        );
+
+        self::assertSame([
+            ['information', 'https://example.test/order/9', false, null],
+            // Several invoices: the order's Invoices panel lists them.
+            ['invoices', 'https://example.test/order/9#invoices', true, 2],
+            ['shipments', 'https://example.test/shipment/7', false, 1],
+            ['comments', 'https://example.test/order/9#comments', false, 1],
+        ], array_map(static fn (array $tab): array => [$tab['slug'], $tab['href'], $tab['current'], $tab['count']], $tabs));
+        self::assertSame([], (new OrderTabs($authorization, $registry))->forDocument(
+            $layout,
+            $order,
+            [],
+            [],
+            'order_invoices',
+            ''
+        ));
+    }
+
     /**
      * @param array<string, DataObject> $registered
      * @param array<string, int> $counts
      */
-    private function prepare(array $registered, array $counts, bool $content = true): array
+    private function prepare(array $registered, array $counts, bool $content = true, array $links = []): array
     {
         $tabs = $this->getMockBuilder(Tabs::class)->disableOriginalConstructor()->onlyMethods(['getUrl'])->getMock();
         $tabs->method('getUrl')->willReturnCallback(
@@ -147,7 +213,8 @@ class OrderTabsTest extends TestCase
         $order = $this->createStub(Order::class);
         $order->method('getId')->willReturn(9);
 
-        return (new OrderTabs($authorization))->prepare($layout, $order, $counts, $content);
+        return (new OrderTabs($authorization, $this->createStub(Registry::class)))
+            ->prepare($layout, $order, $counts, $content, $links);
     }
 
     private function tab(array $data): Tab

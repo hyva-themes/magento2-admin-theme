@@ -29,7 +29,16 @@ $tone = match ($document['state']) {
 ?>
 <article class="grid min-w-0 gap-5 sm:gap-6" aria-labelledby="hyva-sales-document-title"
          data-sales-document="<?= $escaper->escapeHtmlAttr($document['type']) ?>" data-sales-document-id="<?= (int) $document['documentId'] ?>">
-    <header class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.page-wide')) ?>">
+    <?php
+    // The document keeps its own header (its number, state and actions); below it, the order's tab row with this
+    // document's tab current, so moving between the order and its documents is switching tabs.
+    $tabRow = $document['tabs'] ? $block->getChildBlock('order_tabs')?->setData('order', [
+        'number' => $document['orderNumber'] ?? '',
+        'tabs' => $document['tabs'],
+    ])->toHtml() : '';
+    ?>
+    <div class="grid min-w-0 gap-4">
+    <header class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.page-wide')) ?><?= $tabRow ? ' border-b-0! pb-0!' : '' ?>">
         <div class="min-w-0">
             <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.lead')) ?>">
                 <a class="inline-flex min-h-8 items-center gap-1.5 rounded-control text-sm font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
@@ -88,6 +97,8 @@ $tone = match ($document['state']) {
             </nav>
         <?php endif; ?>
     </header>
+    <?= /* @noEscape */ $tabRow ?>
+    </div>
 
     <dl class="flex min-w-0 flex-wrap gap-x-7 gap-y-2 text-sm" data-document-summary>
         <div>

@@ -379,7 +379,8 @@ if ((empty($order['paymentStatus']) || !in_array($order['state'], ['new', 'proce
             </div>
         </div>
     </section>
-    <?php foreach (array_slice($tabs, 1) as $tab): ?>
+    <?php // A tab with one record links to its page and has no panel. ?>
+    <?php foreach (array_filter(array_slice($tabs, 1), static fn (array $tab): bool => !isset($tab['href'])) as $tab): ?>
         <section id="<?= $escaper->escapeHtmlAttr($tab['slug']) ?>" class="<?= $escaper->escapeHtmlAttr($panelClass) ?>"
                  data-order-panel="<?= $escaper->escapeHtmlAttr($tab['slug']) ?>" aria-labelledby="hyva-order-tab-<?= $escaper->escapeHtmlAttr($tab['slug']) ?>">
             <?php if (in_array($tab['kind'], ['invoice', 'shipment', 'creditmemo'], true)): ?>

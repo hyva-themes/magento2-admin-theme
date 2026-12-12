@@ -5,11 +5,12 @@
  */
 
 /*
- * The order page's tabs ([data-order-tabs] in the header, one [data-order-panel] per tab). Without this script they
- * are links to sections one after another. With it they are a tab list showing one panel at a time:
+ * The order page's tabs ([data-order-tabs] in the header, one [data-order-panel] per tab with a panel). They are
+ * links: to a section below ([data-order-tab]) or, for a tab with one record, to that record's page (left alone here).
+ * Without this script the sections follow one another. With it one panel shows at a time, its link aria-current="true":
  * - the address names the panel (#invoices); Information has none. Opening the order with a hash opens that tab;
  *   nothing else is remembered;
- * - arrow keys, Home and End move between tabs and open them (roving tabindex);
+ * - the links stay in the tab order as links (Tab, Enter), since the row also holds links to other pages;
  * - a module's tab whose content Magento loads by URL ([data-order-tab-url]) is loaded the first time it is opened,
  *   with Magento's form key, as Magento's own tabs do;
  * - after a note is added, order-view.js replaces the header and the Comments panel (adding it for the order's first
@@ -17,6 +18,31 @@
  */
 (() => {
     'use strict';
+
+    // Every order tab row (the order, a document list, an invoice, shipment or credit memo page): the row scrolls
+    // sideways when the tabs do not fit, the side with hidden tabs fades out, and the current tab starts in view.
+    const rows = new ResizeObserver(entries => entries.forEach(entry => edges(entry.target)));
+    function edges(row) {
+        const start = Math.abs(row.scrollLeft);
+        const end = row.scrollWidth - row.clientWidth - start;
+        row.toggleAttribute('data-scroll-start', start > 1);
+        row.toggleAttribute('data-scroll-end', end > 1);
+    }
+    function reveal(row, tab) {
+        const box = tab.getBoundingClientRect();
+        const bounds = row.getBoundingClientRect();
+        if (box.left < bounds.left) row.scrollLeft += box.left - bounds.left;
+        else if (box.right > bounds.right) row.scrollLeft += box.right - bounds.right;
+    }
+    function watchRow(row) {
+        if (row.dataset.orderTabRowWatched !== undefined) return;
+        row.dataset.orderTabRowWatched = '';
+        rows.observe(row);
+        row.addEventListener('scroll', () => edges(row), { passive: true });
+        const current = row.querySelector('[aria-current]');
+        if (current) reveal(row, current);
+    }
+    document.querySelectorAll('[data-order-tab-row]').forEach(watchRow);
 
     const order = document.querySelector('[data-order-detail]');
     const container = order?.querySelector('[data-order-panels]');
@@ -34,30 +60,13 @@
         return panels.has(slug) ? slug : null;
     };
 
-    // The row scrolls sideways when the tabs do not fit; the side with hidden tabs fades out.
-    function edges() {
-        if (!tablist) return;
-        const start = Math.abs(tablist.scrollLeft);
-        const end = tablist.scrollWidth - tablist.clientWidth - start;
-        tablist.toggleAttribute('data-scroll-start', start > 1);
-        tablist.toggleAttribute('data-scroll-end', end > 1);
-    }
-    const resizes = new ResizeObserver(edges);
-
     function setup() {
         tablist = order.querySelector('[data-order-tabs]');
         if (!tablist) return;
-        resizes.disconnect();
-        resizes.observe(tablist);
-        tablist.addEventListener('scroll', edges, { passive: true });
-        tablist.setAttribute('role', 'tablist');
+        watchRow(tablist);
         for (const tab of tabs()) {
             const panel = panels.get(tab.dataset.orderTab);
-            tab.setAttribute('role', 'tab');
-            if (panel) {
-                tab.setAttribute('aria-controls', panel.id);
-                panel.setAttribute('role', 'tabpanel');
-            }
+            if (panel) tab.setAttribute('aria-controls', panel.id);
         }
     }
 
@@ -67,22 +76,22 @@
         location.reload();
     }
 
-    function mark(slug, focus = false) {
+    function mark(slug) {
         for (const tab of tabs()) {
-            const selected = tab.dataset.orderTab === slug;
-            tab.setAttribute('aria-selected', String(selected));
-            tab.tabIndex = selected ? 0 : -1;
-            if (selected && focus) {
-                tab.focus();
-                tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            if (tab.dataset.orderTab === slug) {
+                tab.setAttribute('aria-current', 'true');
+                // Into view sideways only, so the page itself does not move.
+                reveal(tablist, tab);
+            } else {
+                tab.removeAttribute('aria-current');
             }
         }
     }
 
-    function select(slug, { focus = false, push = false } = {}) {
+    function select(slug, { push = false } = {}) {
         if (!panels.has(slug)) slug = 'information';
         current = slug;
-        mark(slug, focus);
+        mark(slug);
         for (const [key, panel] of panels) panel.hidden = key !== slug;
         if (push) {
             const url = new URL(location.href);
@@ -142,30 +151,6 @@
             return;
         }
         select(tab.dataset.orderTab, { push: true });
-    });
-
-    order.addEventListener('keydown', event => {
-        const tab = event.target.closest('[data-order-tabs] [data-order-tab]');
-        if (!tab) return;
-        const all = tabs();
-        const index = all.indexOf(tab);
-        const rtl = getComputedStyle(tablist).direction === 'rtl';
-        const next = {
-            ArrowRight: rtl ? index - 1 : index + 1,
-            ArrowLeft: rtl ? index + 1 : index - 1,
-            Home: 0,
-            End: all.length - 1,
-        }[event.key];
-        if (next === undefined) {
-            if (event.key === ' ') {
-                event.preventDefault();
-                select(tab.dataset.orderTab, { push: true });
-            }
-            return;
-        }
-        event.preventDefault();
-        const target = all[(next + all.length) % all.length];
-        select(target.dataset.orderTab, { focus: true, push: true });
     });
 
     addEventListener('hashchange', () => select(fromHash() ?? 'information'));

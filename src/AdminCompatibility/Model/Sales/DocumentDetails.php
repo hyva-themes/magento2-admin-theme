@@ -57,7 +57,9 @@ class DocumentDetails
         private readonly BundleDocumentItems $bundleItems,
         private readonly InvoiceActions $invoiceActions,
         private readonly StockSalesLayout $salesLayout,
-        private readonly StockSalesItem $salesItem
+        private readonly StockSalesItem $salesItem,
+        private readonly OrderTabs $orderTabs,
+        private readonly OrderDocumentLinks $documentLinks
     ) {
     }
 
@@ -159,7 +161,21 @@ class DocumentDetails
             'actions' => $actions,
             'orderUrl' => $orderUrl,
             'orderLabel' => $orderLabel,
+            'orderNumber' => (string) $order->getIncrementId(),
             'back' => $back,
+            // The order's tabs, this document's current: moving between the order and its documents is switching tabs.
+            'tabs' => $this->orderTabs->forDocument(
+                $layout,
+                $order,
+                $this->documentLinks->counts($order),
+                $this->documentLinks->links($order),
+                match ($type) {
+                    'invoice' => 'order_invoices',
+                    'shipment' => 'order_shipments',
+                    default => 'order_creditmemos',
+                },
+                $orderUrl
+            ),
         ];
     }
 

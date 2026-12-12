@@ -362,7 +362,7 @@ editor presets). The product page uses it in `product/toolbar/frame.phtml`.
 | `STATUS`, `STATUS_LINK` | One line for a dated state, with a View link |
 | `ACTIONS_SLOT`, `ACTIONS` | The actions; one row, right-aligned, left-aligned under the title on phones |
 | `SLIMBAR`, `SLIM`, `SLIM_BACK`, `SLIM_TITLE` | The slim bar that slides in once the header has scrolled away |
-| `TABS`, `TAB`, `TAB_COUNT` | The header's last row of underline tabs ("Information · Invoices 1 · Shipments 1"); the current tab has `aria-selected` (tab panels) or `aria-current="page"` (links); the row scrolls sideways and fades at a hidden end while it has `data-scroll-start` / `data-scroll-end` |
+| `TABS`, `TAB`, `TAB_COUNT` | The header's last row of underline tabs ("Information · Invoices 1 · Shipments 1"); the tabs are links, the current one `aria-current` (`"true"` for a panel on the page, `"page"` for the page itself); the row scrolls sideways and fades at a hidden end while it has `data-scroll-start` / `data-scroll-end` |
 
 The page wrapper is `group/editor`. The slim bar shows while the wrapper has `data-product-slim`, and the unsaved
 parts while it has `data-product-dirty`. Wrap a button that hides with the state in a `hidden …:contents` span: a
@@ -382,15 +382,26 @@ block, so a tab another module adds there appears without further work:
 - Information comes first and holds the order's cards. Invoices, Shipments, Credit memos, Comments and Transactions
   follow in that order, each only when the admin user may see it (its ACL resource) and the order has at least one;
   the count shows beside the label. An order with nothing but Information shows no tab row.
+- A document tab with exactly one record (one invoice, one shipment, one credit memo, one transaction) links straight
+  to that record's page and has no panel; with several it opens the panel listing them, each row linking to its page.
+  The link is only given when the admin may open that page (`Model\Sales\OrderDocumentLinks`); otherwise the tab
+  keeps its panel. Comments is always a panel. Module tabs are unchanged.
+- The invoice, shipment and credit memo pages keep their own header (number, state, actions) and show the order's
+  row below it (`OrderTabs::forDocument()`, `order/tabs.phtml`) with their own tab `aria-current="page"`:
+  Information returns to the order, a tab with one record goes to its page, and any other tab (or the current one
+  when the order has several of its kind) to the order with that tab open (`#shipments`). Only Magento's own tabs
+  are shown there.
 - A module's tab follows, in its `after` order, when its `canShowTab()` is true and `isHidden()` false. A tab block
   whose class includes `ajax` (or `skip_generate_content`) and has a `getTabUrl()` loads that URL by POST, with the
   form key, the first time it opens; any other tab renders its block (or a DataObject tab's `content`) in its panel.
   Loaded markup has its scripts, iframes, objects and embeds removed, so a tab that needs its own scripts should be
   used through the panel's "Open on the original page" link, which opens the stock page on that tab. Blocks inside
   `sales_order_tabs` do not make the page fall back (`StockSalesLayout::prepare()` with `tabSlots`).
-- `order-tabs.js` turns the row into a `tablist`: arrow keys (mirrored in RTL), Home and End move between tabs with a
-  roving tabindex; the open tab is in the URL hash (`#invoices`), so it can be linked to and survives a reload.
-  Without scripts the tabs are links to panels shown one after another.
+- The row is a navigation landmark of links, not a `tablist`, because some of its tabs leave the page: Tab and Enter
+  move through and open them. `order-tabs.js` shows one panel at a time and marks its link `aria-current="true"`; the
+  open panel is in the URL hash (`#invoices`), so it can be linked to and survives a reload. Without scripts the
+  panel links jump to sections shown one after another. On every page the row scrolls sideways when it does not
+  fit, with the current tab in view.
 - The listing view (`?active_tab=order_invoices`) shows the same row as links, the current one `aria-current="page"`.
 
 To add a tab, add a block to `sales_order_tabs` as for the stock page:

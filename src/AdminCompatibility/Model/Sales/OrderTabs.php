@@ -15,6 +15,7 @@ use Magento\Backend\Block\Widget\Tab\TabInterface;
 use Magento\Backend\Block\Widget\Tabs;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\DataObject;
+use Magento\Framework\Registry;
 use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Sales\Block\Adminhtml\Order\View\Tab\History;
@@ -30,6 +31,9 @@ use Magento\Sales\Model\Order;
  * module registers follows in Magento's order whenever Magento would show it: its content is Magento's own (the tab's
  * block, or its AJAX URL loaded into the panel), with a link to the original page for controls that need Magento's
  * scripts.
+ *
+ * A document tab with exactly one record (one invoice, one shipment…) is a link to that record's page instead of a
+ * panel. The invoice, shipment and credit memo pages show the same row (forDocument()) with their own tab current.
  */
 class OrderTabs
 {
@@ -46,7 +50,8 @@ class OrderTabs
     private const COMMENTS_TEMPLATE = 'Hyva_AdminCompatibility::order/comments-history.phtml';
 
     public function __construct(
-        private readonly AuthorizationInterface $authorization
+        private readonly AuthorizationInterface $authorization,
+        private readonly Registry $registry
     ) {
     }
 
@@ -54,24 +59,24 @@ class OrderTabs
      * @param array<string, int> $counts What Magento's own tabs list for this order, by tab ID: invoices, shipments,
      *     credit memos and transactions the admin may see.
      * @param bool $content Whether to render the panels' content (the order overview), or only the tab row.
+     * @param array<string, string> $links By tab ID, the page of a tab's only record (OrderDocumentLinks): the tab
+     *     links there (href) and has no panel.
      * @return list<array{id: string, slug: string, label: string, kind: string, count: ?int, html?: string,
-     *     url?: string, original?: string}>
+     *     url?: string, original?: string, href?: string}>
      */
-    public function prepare(LayoutInterface $layout, Order $order, array $counts, bool $content = true): array
-    {
+    public function prepare(
+        LayoutInterface $layout,
+        Order $order,
+        array $counts,
+        bool $content = true,
+        array $links = []
+    ): array {
         $registered = $this->registered($layout);
         $tabs = [
             'order_info' => ['id' => 'order_info', 'slug' => 'information', 'label' => (string) __('Information'),
                 'kind' => 'information', 'count' => null],
         ];
-        $labels = [
-            'order_invoices' => __('Invoices'),
-            'order_shipments' => __('Shipments'),
-            'order_creditmemos' => __('Credit memos'),
-            'order_history' => __('Comments'),
-            'order_transactions' => __('Transactions'),
-        ];
-        foreach ($labels as $id => $label) {
+        foreach ($this->labels() as $id => $label) {
             $tab = $registered[$id] ?? null;
             if ($tab === null || !$this->visible($tab)) {
                 continue;
@@ -88,7 +93,8 @@ class OrderTabs
             }
             $count = (int) ($counts[$id] ?? 0);
             if ($count > 0) {
-                $tabs[$id] = $entry + ['count' => $count];
+                $tabs[$id] = $entry + ['count' => $count]
+                    + ($count === 1 && isset($links[$id]) ? ['href' => $links[$id]] : []);
             }
         }
 
@@ -118,6 +124,98 @@ class OrderTabs
         }
 
         return array_values($tabs);
+    }
+
+    /**
+     * The order's tab row on one of its documents' pages (invoice, shipment, credit memo): Magento's own tabs, each a
+     * link. Information goes to the order; a tab with one record to that record's page; any other to the order with
+     * that tab open (#shipments), which is also where the current tab leads when the order has several of its kind.
+     *
+     * @param string $current The tab of this document (order_invoices…), selected even if the admin may not list it.
+     * @return list<array{id: string, slug: string, label: string, kind: string, count: ?int, href: string,
+     *     current: bool}> Empty when the admin may not open the order.
+     */
+    public function forDocument(
+        LayoutInterface $layout,
+        Order $order,
+        array $counts,
+        array $links,
+        string $current,
+        string $orderUrl
+    ): array {
+        if ($orderUrl === '') {
+            return [];
+        }
+        $tabs = [[
+            'id' => 'order_info', 'slug' => 'information', 'label' => (string) __('Information'),
+            'kind' => 'information', 'count' => null, 'href' => $orderUrl, 'current' => false,
+        ]];
+        foreach ($this->labels() as $id => $label) {
+            [$slug, $kind] = self::STOCK[$id];
+            $count = $id === 'order_history' ? $this->writtenComments($layout, $order) : (int) ($counts[$id] ?? 0);
+            if ($count < 1 && $id !== $current) {
+                continue;
+            }
+            $tabs[] = [
+                'id' => $id, 'slug' => $slug, 'label' => (string) $label, 'kind' => $kind,
+                'count' => max(1, $count),
+                'href' => $count === 1 && isset($links[$id]) ? $links[$id] : $orderUrl . '#' . $slug,
+                'current' => $id === $current,
+            ];
+        }
+
+        return $tabs;
+    }
+
+    /**
+     * @return array<string, \Magento\Framework\Phrase> Magento's own tabs after Information, in the design's order.
+     */
+    private function labels(): array
+    {
+        return [
+            'order_invoices' => __('Invoices'),
+            'order_shipments' => __('Shipments'),
+            'order_creditmemos' => __('Credit memos'),
+            'order_history' => __('Comments'),
+            'order_transactions' => __('Transactions'),
+        ];
+    }
+
+    /**
+     * The written comments Magento's Comments History lists for the order, outside the order page (where its block
+     * reads the order from the registry).
+     */
+    private function writtenComments(LayoutInterface $layout, Order $order): int
+    {
+        if (!$this->authorization->isAllowed(CommentsHistory::ADMIN_RESOURCE)) {
+            return 0;
+        }
+        $registered = $this->registry->registry('current_order');
+        if ($registered !== null && $registered !== $order) {
+            return 0;
+        }
+        if ($registered === null) {
+            $this->registry->register('current_order', $order);
+        }
+        try {
+            $history = $layout->createBlock(History::class);
+
+            return $this->countWritten((array) $history->getFullHistory());
+        } finally {
+            if ($registered === null) {
+                $this->registry->unregister('current_order');
+            }
+        }
+    }
+
+    private function countWritten(array $history): int
+    {
+        $count = 0;
+        foreach ($history as $entry) {
+            $count += trim(strip_tags((string) ($entry['comment'] ?? ''))) !== '' ? 1 : 0;
+        }
+
+        return $count;
     }
 
     /**
@@ -187,10 +285,7 @@ class OrderTabs
         ) {
             return null;
         }
-        $count = 0;
-        foreach ((array) $tab->getFullHistory() as $entry) {
-            $count += trim(strip_tags((string) ($entry['comment'] ?? ''))) !== '' ? 1 : 0;
-        }
+        $count = $this->countWritten((array) $tab->getFullHistory());
         if ($count === 0) {
             return null;
         }
