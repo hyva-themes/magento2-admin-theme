@@ -31,7 +31,8 @@ const editors = {
     'CMS page': {
         open: async page => {
             await openFromMenu(page, 'cms/page/');
-            await gotoLink(page, await page.locator('[data-admin-grid] [data-grid-row] a[href*="/cms/page/edit/"]').first().getAttribute('href'));
+            // Adobe Commerce links CMS pages through Magento's admin route (admin/cms_page/edit/).
+            await gotoLink(page, await page.locator('[data-admin-grid] [data-grid-row] :is(a[href*="/cms/page/edit/"], a[href*="/cms_page/edit/"])').first().getAttribute('href'));
         },
         link: '[data-cms-section-link]',
         title: '[data-cms-section-title]',

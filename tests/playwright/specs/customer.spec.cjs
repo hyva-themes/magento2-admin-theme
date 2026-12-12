@@ -1,6 +1,15 @@
-const { test, expect, openFromMenu, expectNative, expectMessage, uniqueValue, throwawayName, allowWrites, throwawayPost, saveAndExpect } = require('../fixtures.cjs');
+const { test, expect, openFromMenu, expectNative, expectMessage, uniqueValue, throwawayName, allowWrites, throwawayPost } = require('../fixtures.cjs');
 
-const save = page => saveAndExpect(page, page.getByRole('region', { name: 'Customer editor controls' }).getByRole('button', { name: 'Save', exact: true }), 'You saved the customer.');
+// The save is a form submission that returns to the same edit URL, where the previous save's message may still
+// show: wait for the new page's load before reading the message, so a reload never cuts the save's redirect short.
+async function save(page) {
+    const button = page.getByRole('region', { name: 'Customer editor controls' }).getByRole('button', { name: 'Save', exact: true });
+    const reloaded = page.waitForEvent('load');
+    await button.click();
+    await reloaded;
+    await expectMessage(page, 'You saved the customer.');
+    await expectNative(page);
+}
 
 test('a customer saves a changed field natively', async ({ adminPage: page }) => {
     // A throwaway customer, created through Add New Customer and deleted at the end: the suite never saves sample
