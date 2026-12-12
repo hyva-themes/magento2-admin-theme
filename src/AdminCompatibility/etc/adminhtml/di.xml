@@ -4390,4 +4390,18 @@
             </argument>
         </arguments>
     </type>
+    <!-- Adobe Commerce's website permissions apply before a native page prepares its record (no-op without the module). -->
+    <type name="Hyva\AdminFoundation\Plugin\SelectTheme">
+        <arguments>
+            <argument name="routeInitializers" xsi:type="array">
+                <item name="admin_gws" xsi:type="object">Hyva\AdminCompatibility\Model\Routing\AdminGwsRole</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Routing\AdminGwsRole">
+        <arguments>
+            <argument name="session" xsi:type="object">Magento\Backend\Model\Auth\Session\Proxy</argument>
+            <argument name="systemStore" xsi:type="object">Magento\Store\Model\System\Store\Proxy</argument>
+        </arguments>
+    </type>
 </config>

@@ -1,0 +1,94 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Test\Unit\Model\Routing;
+
+use Hyva\AdminCompatibility\Model\Routing\AdminGwsRole;
+use Magento\Authorization\Model\Role;
+use Magento\Backend\Model\Auth\Session;
+use Magento\Framework\Module\Manager;
+use Magento\Framework\ObjectManagerInterface;
+use Magento\Store\Model\StoreManagerInterface;
+use Magento\Store\Model\System\Store as SystemStore;
+use Magento\User\Model\User;
+use PHPUnit\Framework\TestCase;
+
+class AdminGwsRoleTest extends TestCase
+{
+    public function testDoesNothingWithoutTheModule(): void
+    {
+        $objects = $this->createMock(ObjectManagerInterface::class);
+        $objects->expects($this->never())->method('get');
+
+        $this->initializer(false, $objects, $this->createMock(SystemStore::class))->beforeRoutePreparation();
+    }
+
+    public function testAppliesALimitedRoleAsMagentosPredispatchDoes(): void
+    {
+        $gws = $this->gws(false);
+        $objects = $this->createMock(ObjectManagerInterface::class);
+        $objects->expects($this->once())->method('get')->with('Magento\AdminGws\Model\Role')->willReturn($gws);
+        $systemStore = $this->createMock(SystemStore::class);
+        $systemStore->expects($this->once())->method('setIsAdminScopeAllowed')->with(false);
+        $systemStore->expects($this->once())->method('reload');
+
+        $this->initializer(true, $objects, $systemStore)->beforeRoutePreparation();
+
+        $this->assertInstanceOf(Role::class, $gws->role);
+    }
+
+    public function testLeavesTheStoreListsOfAnUnlimitedRole(): void
+    {
+        $gws = $this->gws(true);
+        $objects = $this->createMock(ObjectManagerInterface::class);
+        $objects->method('get')->willReturn($gws);
+        $systemStore = $this->createMock(SystemStore::class);
+        $systemStore->expects($this->never())->method('setIsAdminScopeAllowed');
+
+        $this->initializer(true, $objects, $systemStore)->beforeRoutePreparation();
+
+        $this->assertInstanceOf(Role::class, $gws->role);
+    }
+
+    private function initializer(bool $enabled, ObjectManagerInterface $objects, SystemStore $systemStore): AdminGwsRole
+    {
+        $modules = $this->createMock(Manager::class);
+        $modules->method('isEnabled')->with('Magento_AdminGws')->willReturn($enabled);
+        $role = $this->createMock(Role::class);
+        $role->method('__call')->willReturnMap([['getGwsDataIsset', [], true]]);
+        $user = $this->createMock(User::class);
+        $user->method('getRole')->willReturn($role);
+        $session = $this->createMock(Session::class);
+        $session->method('isLoggedIn')->willReturn(true);
+        $session->method('__call')->willReturnCallback(static fn (string $method) => $method === 'getUser' ? $user : null);
+
+        return new AdminGwsRole($modules, $session, $objects, $this->createMock(StoreManagerInterface::class), $systemStore);
+    }
+
+    private function gws(bool $all): object
+    {
+        return new class ($all) {
+            public ?object $role = null;
+
+            public function __construct(private readonly bool $all)
+            {
+            }
+
+            public function setAdminRole(object $role): void
+            {
+                $this->role = $role;
+            }
+
+            public function getIsAll(): bool
+            {
+                return $this->all;
+            }
+        };
+    }
+}

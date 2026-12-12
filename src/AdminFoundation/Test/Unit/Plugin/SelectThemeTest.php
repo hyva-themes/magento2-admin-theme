@@ -8,6 +8,8 @@ use Hyva\AdminFoundation\Model\Layout\ResetTheme;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Hyva\AdminFoundation\Model\Routing\NativeHandles;
 use Hyva\AdminFoundation\Model\Routing\PostPageCapabilityInterface;
+use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\Routing\RoutePreparationInitializerInterface;
 use Hyva\AdminFoundation\Model\Routing\RouteRegistry;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Backend\Model\Auth\Session;
@@ -146,5 +148,65 @@ class SelectThemeTest extends TestCase
             self::assertSame('Magento/backend', $theme);
             return $design;
         }, 'Magento/backend', Area::AREA_ADMINHTML);
+    }
+
+    public function testInitializersRunOnceBeforeTheFirstRouteIsPrepared(): void
+    {
+        // Adobe Commerce applies an admin's website permissions on predispatch, after the design is chosen.
+        $calls = [];
+        $request = $this->createStub(Http::class);
+        $request->method('getFullActionName')->willReturn('vendor_page_edit');
+        $request->method('isGet')->willReturn(true);
+        $request->method('isDispatched')->willReturn(true);
+        $request->method('getParam')->willReturn(null);
+        $session = $this->createStub(Session::class);
+        $session->method('isLoggedIn')->willReturn(true);
+        $config = $this->createStub(ScopeConfigInterface::class);
+        $config->method('isSetFlag')->willReturn(true);
+        $config->method('getValue')->willReturnCallback(
+            static fn (string $path) => $path === SelectTheme::XML_PATH_THEME ? 'Hyva/admin' : null
+        );
+        $native = $this->createStub(ThemeInterface::class);
+        $native->method('getArea')->willReturn(Area::AREA_ADMINHTML);
+        $native->method('getId')->willReturn(1);
+        $native->method('getFullPath')->willReturn(SelectTheme::SHELL_THEME);
+        $themes = $this->createStub(ThemeProviderInterface::class);
+        $themes->method('getThemeByFullPath')->willReturnCallback(
+            static fn (string $path) => $path === SelectTheme::SHELL_THEME ? $native : null
+        );
+        $route = $this->createStub(RouteCapabilityInterface::class);
+        $route->method('prepare')->willReturnCallback(static function () use (&$calls): bool {
+            $calls[] = 'prepare';
+            return true;
+        });
+        $initializer = $this->createStub(RoutePreparationInitializerInterface::class);
+        $initializer->method('beforeRoutePreparation')->willReturnCallback(static function () use (&$calls): void {
+            $calls[] = 'initialize';
+        });
+        $selector = new SelectTheme(
+            $config,
+            $request,
+            $session,
+            $this->createStub(AuthorizationInterface::class),
+            $themes,
+            new ResetTheme(),
+            $this->createStub(Initial::class),
+            $this->createStub(FallbackDiagnostics::class),
+            new RouteRegistry($this->createStub(ObjectManagerInterface::class), []),
+            new NativeHandles($config, $this->createStub(ProcessorFactory::class), new HyvaHandles()),
+            ['vendor_page_edit' => $route],
+            [],
+            [$initializer]
+        );
+        $design = $this->createStub(Design::class);
+        $design->method('getDesignTheme')->willReturn($native);
+        for ($i = 0; $i < 2; $i++) {
+            $selector->aroundSetDesignTheme($design, static function ($theme) use ($native, $design) {
+                self::assertSame($native, $theme);
+                return $design;
+            }, 'Magento/backend', Area::AREA_ADMINHTML);
+        }
+
+        self::assertSame(['initialize', 'prepare', 'prepare'], $calls);
     }
 }
