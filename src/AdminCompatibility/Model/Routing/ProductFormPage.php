@@ -137,8 +137,9 @@ class ProductFormPage implements RouteCapabilityInterface
                     || ($setPreview && $product->isLockedAttribute('attribute_set_id')) => 'product-editor-attribute-set-or-type-mismatch',
                 (bool) $product->isReadonly() => 'product-editor-read-only',
                 // Locked by a module for this admin, such as Adobe Commerce's website permissions for a role limited
-                // to some websites: Magento's form shows those fields read-only.
-                (bool) $product->getLockedAttributes() => 'product-editor-locked-attributes',
+                // to some of the product's websites: Magento's form shows those fields read-only. The websites alone
+                // are locked for every limited role; the product form shows their switches read-only itself.
+                (bool) array_diff($product->getLockedAttributes(), ['website_ids']) => 'product-editor-locked-attributes',
                 !$this->supportsInventory($productType, (int) $store) => 'product-editor-unsupported-inventory',
                 $request->getParam(ProductFrame::WORKSPACE_PARAM) === 'magento' => 'product-editor-original-workspace-requested',
                 default => null,

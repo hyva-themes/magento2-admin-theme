@@ -42,7 +42,7 @@ class ProductFormPageTest extends TestCase
         $diagnostics->expects($this->once())->method('record')
             ->with('product-editor-locked-attributes', ['productType' => 'simple']);
 
-        $this->assertTrue($this->page(['name' => true], $diagnostics)->prepare($this->request()));
+        $this->assertTrue($this->page(['website_ids', 'name'], $diagnostics)->prepare($this->request()));
     }
 
     public function testAProductWithoutLockedAttributesIsNotHeldBackByThem(): void
@@ -52,6 +52,16 @@ class ProductFormPageTest extends TestCase
             ->with($this->logicalNot($this->equalTo('product-editor-locked-attributes')));
 
         $this->page([], $diagnostics)->prepare($this->request());
+    }
+
+    public function testOnlyTheWebsitesLockedLeavesTheProductToTheNativePage(): void
+    {
+        // Adobe Commerce locks the websites alone for a limited role that has the product's every website.
+        $diagnostics = $this->createMock(FallbackDiagnostics::class);
+        $diagnostics->expects($this->atLeastOnce())->method('record')
+            ->with($this->logicalNot($this->equalTo('product-editor-locked-attributes')));
+
+        $this->page(['website_ids'], $diagnostics)->prepare($this->request());
     }
 
     private function page(array $locked, FallbackDiagnostics $diagnostics): ProductFormPage
