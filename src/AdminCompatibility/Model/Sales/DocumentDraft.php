@@ -13,6 +13,7 @@ use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Backend\Block\Template;
 use Magento\Bundle\Block\Adminhtml\Sales\Order\Items\Renderer as BundleRenderer;
 use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\LayoutInterface;
 use Magento\InventoryShippingAdminUi\Block\Adminhtml\Shipment\Inventory;
 use Magento\Sales\Block\Adminhtml\Order\Creditmemo\Create\Adjustments;
@@ -37,6 +38,9 @@ class DocumentDraft
 {
     public const SUBMIT_SLOTS = ['submit_before', 'submit_after'];
 
+    /** @var array<int,array<string,array<string,string>>|null> */
+    private array $submitBlocks = [];
+
     /**
      * @param array<string, array{class?: string, block?: string, visible: string, native?: bool, template?: string}>
      *        $optionalControls Controls other modules add to the document form, by layout name. `class` is the
@@ -53,8 +57,51 @@ class DocumentDraft
         private readonly BundleFinancialDraft $bundleDraft,
         private readonly BundleDocumentItems $bundleItems,
         private readonly FallbackDiagnostics $diagnostics,
-        private readonly array $optionalControls = []
+        private readonly array $optionalControls = [],
+        private readonly ?PlainBlockMarkup $markup = null
     ) {
+    }
+
+    /**
+     * What other modules' blocks print around the submit button, by slot and layout name.
+     *
+     * A block that prints nothing is left out. A block prints in place when its output is plain markup, or when it
+     * declares its template native (the `hyva_admin_native_template` argument or the sales layout's `nativeBlocks`).
+     * Null, with the reason recorded, when one needs Magento's script runtime or is a container.
+     *
+     * @param LayoutInterface $layout
+     * @return array<string,array<string,string>>|null
+     */
+    public function submitBlocks(LayoutInterface $layout): ?array
+    {
+        $key = spl_object_id($layout);
+        if (array_key_exists($key, $this->submitBlocks)) {
+            return $this->submitBlocks[$key];
+        }
+        $blocks = [];
+        foreach (self::SUBMIT_SLOTS as $slot) {
+            foreach (array_diff($layout->getChildNames($slot), array_keys($this->optionalControls)) as $name) {
+                $block = $layout->getBlock($name);
+                $html = trim((string) $layout->renderElement($name));
+                if ($html === '' && $block) {
+                    continue;
+                }
+                $blocker = !$block ? 'container' : (
+                    $block instanceof AbstractBlock && $this->documents->isNativeBlock($block)
+                        ? null : ($this->markup ?? new PlainBlockMarkup())->blocker($html)
+                );
+                if ($blocker !== null) {
+                    $this->diagnostics->record(
+                        'document-submit-block-unsupported',
+                        ['block' => (string) $name, 'needs' => $blocker]
+                    );
+                    return $this->submitBlocks[$key] = null;
+                }
+                $blocks[$slot][(string) $name] = $html;
+            }
+        }
+
+        return $this->submitBlocks[$key] = $blocks;
     }
 
     public function prepare(Invoice|Creditmemo|Shipment $entity, LayoutInterface $layout, ?array $restored = null): ?array
@@ -98,6 +145,7 @@ class DocumentDraft
             'canEmail' => $invoice ? $items->canSendInvoiceEmail() : $items->canSendCreditmemoEmail(),
             'comment' => (string) $entity->getCommentText(),
             'paymentDetails' => $paymentDetails,
+            'submitBlocks' => $this->submitBlocks($layout) ?? [],
         ];
         if ($invoice) {
             $data += $this->invoiceControls($form, $items, $layout);
@@ -227,6 +275,7 @@ class DocumentDraft
             'sourceName' => $source ? $inventory->getSourceName($source) : '',
             'paymentDetails' => $paymentDetails,
             'shippingCharges' => $shippingCharges,
+            'submitBlocks' => $this->submitBlocks($layout) ?? [],
         ] + $this->orders->context($order, $info);
     }
 
@@ -340,13 +389,8 @@ class DocumentDraft
                 }
             }
         }
-        foreach (self::SUBMIT_SLOTS as $slot) {
-            foreach (array_diff($layout->getChildNames($slot), array_keys($this->optionalControls)) as $name) {
-                if (!$layout->getBlock($name) || trim($layout->renderElement($name)) !== '') {
-                    $this->diagnostics->record('document-submit-block-unsupported', ['block' => (string) $name]);
-                    return false;
-                }
-            }
+        if ($this->submitBlocks($layout) === null) {
+            return false;
         }
         $children = array_merge(
             $layout->getChildNames('order_payment_additional'),

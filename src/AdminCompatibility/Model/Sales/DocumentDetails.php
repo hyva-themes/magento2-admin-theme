@@ -13,6 +13,7 @@ use Magento\Backend\Block\Widget\Button\Item as ButtonItem;
 use Magento\Bundle\Block\Adminhtml\Sales\Order\Items\Renderer as BundleRenderer;
 use Magento\Downloadable\Block\Adminhtml\Sales\Items\Column\Downloadable\Name as DownloadableName;
 use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\LayoutInterface;
 use Magento\InventoryShippingAdminUi\Block\Adminhtml\Shipment\Inventory;
 use Magento\Sales\Block\Adminhtml\Items\AbstractItems;
@@ -229,6 +230,17 @@ class DocumentDetails
     public function readsItemExtra(mixed $block): bool
     {
         return $this->salesLayout->readsItemExtra($block);
+    }
+
+    /**
+     * Whether the block declares a template the native pages print as it is.
+     *
+     * @param AbstractBlock $block
+     * @return bool
+     */
+    public function isNativeBlock(AbstractBlock $block): bool
+    {
+        return $this->salesLayout->isNativeBlock($block);
     }
 
     /**

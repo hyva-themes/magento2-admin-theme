@@ -142,6 +142,11 @@ $requirePreview = !empty($draft['requirePreview']);
             <?php if ($fields = $block->getChildBlock('refund_fields')): ?>
                 <?= $fields->setData('draft', $draft)->toHtml() ?>
             <?php endif; ?>
+            <?php foreach ($draft['submitBlocks']['submit_before'] ?? [] as $name => $html): ?>
+                <div class="<?= $escaper->escapeHtmlAttr($panel) ?> text-sm text-ink" data-draft-submit-block="<?= $escaper->escapeHtmlAttr($name) ?>">
+                    <?= /* @noEscape */ $html ?>
+                </div>
+            <?php endforeach; ?>
 
             <div class="grid gap-3">
                 <?php if ($invoice && $draft['capture'] === 'choice'): ?>
@@ -202,6 +207,11 @@ $requirePreview = !empty($draft['requirePreview']);
                         <?php endif; ?>
                     <?php endif; ?>
                 </div>
+                <?php foreach ($draft['submitBlocks']['submit_after'] ?? [] as $name => $html): ?>
+                    <div class="<?= $escaper->escapeHtmlAttr($panel) ?> text-sm text-ink" data-draft-submit-block="<?= $escaper->escapeHtmlAttr($name) ?>">
+                        <?= /* @noEscape */ $html ?>
+                    </div>
+                <?php endforeach; ?>
             </div>
         </div>
     </div>
