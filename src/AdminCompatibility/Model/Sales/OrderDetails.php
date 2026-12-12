@@ -301,6 +301,10 @@ class OrderDetails
                     || !is_string($attributes['option_label'] ?? null) || !is_numeric($attributes['qty'] ?? null)
                     || !is_numeric($attributes['price'] ?? null)
                 ) {
+                    $this->diagnostics->record('order-item-unsupported', [
+                        'type' => (string) $item->getProductType(),
+                        'parent' => (string) $parent->getProductType(),
+                    ]);
                     return null;
                 }
                 $option = (int) $attributes['option_id'];
