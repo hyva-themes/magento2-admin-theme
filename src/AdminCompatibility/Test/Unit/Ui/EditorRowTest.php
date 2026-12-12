@@ -11,8 +11,10 @@ namespace Hyva\AdminCompatibility\Test\Unit\Ui;
 
 use Hyva\AdminCompatibility\Ui\EditorRow;
 use Magento\Framework\Escaper;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
+#[AllowMockObjectsWithoutExpectations]
 class EditorRowTest extends TestCase
 {
     public function testDataAttributesKeepPlainNamesAndEscapeValues(): void

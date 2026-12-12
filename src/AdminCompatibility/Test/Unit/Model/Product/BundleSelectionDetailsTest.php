@@ -12,9 +12,11 @@ namespace Hyva\AdminCompatibility\Test\Unit\Model\Product;
 use Hyva\AdminCompatibility\Model\Product\BundleSelectionDetails;
 use Hyva\AdminCompatibility\Model\Product\LinkedProductDetails;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[AllowMockObjectsWithoutExpectations]
 class BundleSelectionDetailsTest extends TestCase
 {
     public function testOptionsWithoutSelectionsAreReturnedUnchanged(): void

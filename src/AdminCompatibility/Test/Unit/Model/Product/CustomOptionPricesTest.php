@@ -10,8 +10,10 @@ use Magento\Catalog\Model\Product;
 use Magento\Framework\Locale\FormatInterface;
 use Magento\Framework\View\Element\UiComponent\ContextInterface;
 use Magento\Framework\View\Element\UiComponentInterface;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
+#[AllowMockObjectsWithoutExpectations]
 class CustomOptionPricesTest extends TestCase
 {
     public function testOptionAndValuePricesWearTheCurrencyMagentoPutsBeforeThem(): void

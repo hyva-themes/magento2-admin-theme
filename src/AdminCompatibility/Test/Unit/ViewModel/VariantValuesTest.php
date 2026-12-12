@@ -13,9 +13,11 @@ use Hyva\AdminCompatibility\Model\Product\ConfigurableSwatches;
 use Hyva\AdminCompatibility\ViewModel\VariantValues;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Locale\ResolverInterface;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
+#[AllowMockObjectsWithoutExpectations]
 class VariantValuesTest extends TestCase
 {
     /**

@@ -16,8 +16,10 @@ use Hyva\AdminCompatibility\Model\Category\InheritedSettings;
 use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Catalog\Model\Category;
+use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
+#[AllowMockObjectsWithoutExpectations]
 class FormFieldsTest extends TestCase
 {
     private const MODES = [
