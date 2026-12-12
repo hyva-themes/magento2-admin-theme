@@ -30,12 +30,10 @@ class FormFields
     private const PAGE_BUILDER = 'Magento_PageBuilder/js/form/element/wysiwyg';
 
     /**
-     * Page and block data that Magento's form does not post as such, or that the editor posts in its own way.
+     * Page and block data the editor posts in its own way (ids, store views) or that Magento's form does not post as
+     * such (Adobe Commerce's staging ids). The rest of the record goes as Magento's form posts it.
      */
-    private const MAGENTO_DATA = [
-        'page_id', 'block_id', 'store_id', 'stores', '_first_store_id', 'store_code', 'creation_time', 'update_time',
-        'row_id', 'created_in', 'updated_in',
-    ];
+    private const MAGENTO_DATA = ['page_id', 'block_id', 'store_id', 'stores', 'row_id', 'created_in', 'updated_in'];
     private const ELEMENTS = [
         'input' => 'abstract',
         'select' => 'select',
@@ -290,6 +288,9 @@ class FormFields
             'savedLiveview' => $savedLiveview,
             'pageBuilder' => $pageBuilder,
             'providerValues' => $providerValues,
+            // Unchanged content goes back exactly as stored, as Magento's form posts it (a textarea's value loses
+            // carriage returns).
+            'originalContent' => $id ? $rawContent : null,
         ];
     }
 

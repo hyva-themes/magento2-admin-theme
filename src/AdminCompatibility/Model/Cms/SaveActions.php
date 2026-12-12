@@ -52,6 +52,9 @@ class SaveActions
 
         return [
             'label' => (string) $data['label'],
+            // Magento's page Save submits without a redirect, which its form client sends as "back/edit" in the URL;
+            // the block's Save sends back=continue.
+            'back' => $kind === 'page' ? null : 'continue',
             'optionsLabel' => (string) $data['dropdown_button_aria_label'],
             'options' => $options,
         ];

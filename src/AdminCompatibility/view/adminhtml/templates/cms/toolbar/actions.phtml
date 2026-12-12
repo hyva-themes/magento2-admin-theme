@@ -20,6 +20,9 @@ $toolbar = $block->getParentBlock();
 $editor = $toolbar->getEditor();
 $form = $toolbar->getPresentation()['form'];
 $save = $form['saveActions'];
+$primaryBack = array_key_exists('back', $save) ? $save['back'] : 'continue';
+// Without a back value Magento's form client appends "back/edit" to the save URL (Magento_Ui/js/form/client).
+$editUrl = $primaryBack === null ? preg_replace('/(?=\?|#|$)/', 'back/edit', (string) $form['saveUrl'], 1) : '';
 ?>
 <?php if (!empty($form['resetUrl'])): ?>
     <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.icon-button')) ?>"
@@ -32,7 +35,8 @@ $save = $form['saveActions'];
 <div class="flex items-center">
     <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?> relative shrink-0 focus-visible:z-2
                    <?= $save['options'] ? 'rounded-e-none' : '' ?>"
-            type="submit" name="back" value="continue" form="hyva-admin-cms-form"
+            type="submit" form="hyva-admin-cms-form"
+            <?php if ($primaryBack !== null): ?>name="back" value="<?= $escaper->escapeHtmlAttr($primaryBack) ?>"<?php else: ?>formaction="<?= $escaper->escapeUrl($editUrl) ?>"<?php endif; ?>
             aria-describedby="hyva-admin-cms-status" aria-label="<?= $escaper->escapeHtmlAttr($save['label']) ?>" data-cms-save
             data-admin-save aria-keyshortcuts="Meta+S Control+S">
         <span class="grid place-items-center" aria-hidden="true">
