@@ -193,6 +193,28 @@ $hasMenu = $links || $canDelete || !empty($form['recoveryToken']) || $canMove ||
                     <?php endif; ?>
                 </p>
             <?php endif; ?>
+            <?php $scheduled = $presentation['schedule'] ?? []; ?>
+            <?php if ($scheduled): ?>
+                <?php // Adobe Commerce content staging (design: "Scheduled update · name · dates  View", "+n more"). ?>
+                <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status')) ?>" data-category-schedule-line>
+                    <?= $icons->renderHtml('media/calendar', 'size-3.5 flex-none text-accent-strong') ?>
+                    <span><b class="font-semibold text-ink"><?= $escaper->escapeHtml(__('Scheduled update')) ?></b>
+                        · <?= $escaper->escapeHtml($scheduled[0]['name'] . ' · ' . $scheduled[0]['dates']) ?></span>
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status-link')) ?>"
+                       href="#category-section-schedule"><?= $escaper->escapeHtml(__('View')) ?></a>
+                    <?php if (count($scheduled) > 1): ?>
+                        <?php
+                        $moreText = implode('; ', array_map(
+                            static fn (array $update): string => $update['name'] . ' · ' . $update['dates'],
+                            array_slice($scheduled, 1)
+                        ));
+                        ?>
+                        <span class="text-muted" tabindex="0" data-admin-tooltip="<?= $escaper->escapeHtmlAttr($moreText) ?>">
+                            <?= $escaper->escapeHtml(__('+%1 more', count($scheduled) - 1)) ?><span class="sr-only">: <?= $escaper->escapeHtml($moreText) ?></span>
+                        </span>
+                    <?php endif; ?>
+                </p>
+            <?php endif; ?>
         </div>
         <div class="ms-auto flex max-w-full min-w-0 items-center justify-end" data-category-actions-slot="header">
         <div class="flex max-w-full min-w-0 items-center justify-end gap-1.5" data-category-actions>

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
+use Hyva\AdminCompatibility\Model\Staging\RecordSchedule;
 use Hyva\AdminCompatibility\Model\Staging\ScheduledChanges;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
@@ -24,6 +25,8 @@ use Magento\Framework\View\Element\Template;
  * entity) decides whether the panel applies, through its entity id and ACL checks, and then renders its children: a
  * Knockout toolbar and upcoming form. On a native page this plugin renders those children's content instead: the
  * entity's upcoming updates and links that open them in Magento's original editor, where the staging editor runs.
+ * The product and category editors show the updates themselves (header status line and Schedule section): there the
+ * block hands them to RecordSchedule and prints nothing in its own place above the header.
  */
 class RenderScheduledChanges
 {
@@ -33,7 +36,8 @@ class RenderScheduledChanges
         private readonly DesignInterface $design,
         private readonly ResetTheme $resetTheme,
         private readonly ScheduledChanges $scheduledChanges,
-        private readonly OriginalPage $originalPage
+        private readonly OriginalPage $originalPage,
+        private readonly RecordSchedule $recordSchedule
     ) {
     }
 
@@ -41,6 +45,16 @@ class RenderScheduledChanges
     {
         if (($arguments[0] ?? '') !== '' || !$this->resetTheme->matches($this->design->getDesignTheme(), SelectTheme::SHELL_THEME)) {
             return (string) $proceed(...$arguments);
+        }
+        if ($this->recordSchedule->isHosted($subject)) {
+            if (!$this->recordSchedule->isKnown($subject)) {
+                $this->recordSchedule->remember(
+                    $subject,
+                    $this->scheduledChanges->prepare($subject),
+                    (string) $this->originalPage->getCompatibilityUrl()
+                );
+            }
+            return '';
         }
         $layout = $subject->getLayout();
         /** @var Template $panel */

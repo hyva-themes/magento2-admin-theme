@@ -9,6 +9,7 @@ use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Product\Editor;
 use Hyva\AdminCompatibility\Model\Product\EditRevision;
+use Hyva\AdminCompatibility\Model\Staging\RecordSchedule;
 use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminCompatibility\ViewModel\ProductHeader;
@@ -201,6 +202,14 @@ if (($designFrom !== '' || $designTo !== '') && ($designTo === '' || substr($des
     }
     $statuses[] = ['icon' => 'media/calendar', 'label' => __('Design update'), 'text' => implode(' ', $details),
         'target' => 'product[custom_design_from]'];
+}
+// Adobe Commerce content staging: the product's upcoming updates, in the status line and the Schedule section.
+$recordSchedule = $viewModels->require(RecordSchedule::class);
+$schedule = $native && !empty($form['id']) ? $recordSchedule->forLayout($block->getLayout()) : null;
+foreach ($schedule['updates'] ?? [] as $update) {
+    $statuses[] = ['icon' => 'media/calendar', 'label' => __('Scheduled update'),
+        'text' => $update['name'] . ' · ' . $recordSchedule->shortDates($update),
+        'href' => '#product-section-schedule'];
 }
 $status = $statuses[0] ?? null;
 if ($status) {
@@ -422,7 +431,7 @@ foreach ($asideSections as $sectionIndex => $section) {
     }
     $asideSections[$sectionIndex]['label'] = $section['placed'] ? __($section['label']) : $section['label'];
 }
-$indexEntries = count($mainSections) + array_sum(array_map(
+$indexEntries = ($schedule !== null ? 2 : 0) + count($mainSections) + array_sum(array_map(
     static fn (array $section): int => count(array_filter($section['cards'], static fn (array $card): bool => (string) $card['label'] !== '')),
     $mainSections
 ));
@@ -764,6 +773,13 @@ $renderSection = static function (array $section, string $column) use ($styles, 
                                 </div>
                             <?php endif; ?>
                         <?php endforeach; ?>
+                        <?php if ($schedule !== null): ?>
+                            <a class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.item')) ?>"
+                               href="#product-section-schedule" data-product-section-link>
+                                <span class="min-w-0 flex-1"><?= $escaper->escapeHtml(__('Schedule')) ?></span>
+                                <span class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.dot')) ?>" data-product-index-dot></span>
+                            </a>
+                        <?php endif; ?>
                     </nav>
                 </div>
             </aside>
@@ -824,6 +840,23 @@ $renderSection = static function (array $section, string $column) use ($styles, 
                     <?php foreach ($mainSections as $section): ?>
                         <?= /* @noEscape */ $renderSection($section, ProductSections::MAIN) ?>
                     <?php endforeach; ?>
+                    <?php if ($schedule !== null): ?>
+                        <?php // Adobe Commerce: the product's scheduled updates (design: Schedule, after Design). ?>
+                        <section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.frame')) ?>" id="product-section-schedule"
+                                 aria-labelledby="product-section-schedule-title" data-product-section data-product-node="schedule">
+                            <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.band')) ?>">
+                                <h2 id="product-section-schedule-title" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?>"
+                                    data-product-section-title tabindex="-1"><?= $escaper->escapeHtml(__('Schedule')) ?></h2>
+                            </div>
+                            <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.cards')) ?>" data-product-cards>
+                                <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
+                                    ->setTemplate('Hyva_AdminCompatibility::staging/schedule-card.phtml')
+                                    ->setData(['schedule' => $schedule, 'card_id' => 'product-card-schedule-updates',
+                                        'card_hooks' => ['data-product-card'], 'title_hooks' => ['data-product-card-title']])
+                                    ->toHtml() ?>
+                            </div>
+                        </section>
+                    <?php endif; ?>
                     <p class="rounded-panel border border-line px-4 py-5 text-sm text-muted" data-product-no-results hidden>
                         <?= $escaper->escapeHtml(__('No fields match your search.')) ?>
                     </p>

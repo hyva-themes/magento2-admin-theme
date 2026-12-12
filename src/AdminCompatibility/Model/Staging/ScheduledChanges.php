@@ -94,6 +94,8 @@ class ScheduledChanges
             'name' => (string) $item['name'],
             'description' => (string) ($item['description'] ?? ''),
             'start' => $this->label((string) $item['start_time']),
+            'startTime' => (string) $item['start_time'],
+            'endTime' => $end,
             'end' => $end === '' ? '' : $this->label($end),
             'preview' => is_string($preview) && preg_match('~\Ahttps?://~', $preview) ? $preview : '',
             'campaign' => !empty($item['is_campaign']) ? '1' : '',

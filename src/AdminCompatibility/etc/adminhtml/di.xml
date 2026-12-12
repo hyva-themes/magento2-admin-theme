@@ -338,6 +338,15 @@
     <type name="Magento\Staging\Block\Adminhtml\Update\Upcoming">
         <plugin name="hyva_admin_scheduled_changes" type="Hyva\AdminCompatibility\Plugin\RenderScheduledChanges"/>
     </type>
+    <!-- Editors that show the scheduled updates in their header status line and Schedule section. -->
+    <type name="Hyva\AdminCompatibility\Model\Staging\RecordSchedule">
+        <arguments>
+            <argument name="hosts" xsi:type="array">
+                <item name="product" xsi:type="string">hyva.admin.product.editor</item>
+                <item name="category" xsi:type="string">hyva.admin.category.editor</item>
+            </argument>
+        </arguments>
+    </type>
     <type name="Magento\Catalog\Controller\Adminhtml\Product\AlertsPriceGrid">
         <plugin name="hyva_admin_product_alerts" type="Hyva\AdminCompatibility\Plugin\RenderProductAlerts"/>
     </type>

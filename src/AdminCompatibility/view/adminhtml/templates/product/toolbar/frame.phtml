@@ -126,8 +126,13 @@ $dirtyNote = static fn (string $extra = ''): string => '<span class="' . $escape
                         <?= $icons->renderHtml($status['icon'], 'size-3.5 flex-none text-accent-strong') ?>
                         <span><b class="font-semibold text-ink"><?= $escaper->escapeHtml($status['label']) ?></b>
                             · <?= $escaper->escapeHtml($status['text']) ?></span>
-                        <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status-link')) ?>" href="#"
-                           data-product-reveal="<?= $escaper->escapeHtmlAttr($status['target']) ?>"><?= $escaper->escapeHtml(__('View')) ?></a>
+                        <?php if (!empty($status['href'])): ?>
+                            <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status-link')) ?>"
+                               href="<?= $escaper->escapeUrl($status['href']) ?>"><?= $escaper->escapeHtml(__('View')) ?></a>
+                        <?php else: ?>
+                            <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status-link')) ?>" href="#"
+                               data-product-reveal="<?= $escaper->escapeHtmlAttr($status['target']) ?>"><?= $escaper->escapeHtml(__('View')) ?></a>
+                        <?php endif; ?>
                         <?php if (!empty($status['more'])): ?>
                             <?php $moreText = implode('; ', $status['more']); ?>
                             <span class="text-muted" tabindex="0" data-admin-tooltip="<?= $escaper->escapeHtmlAttr($moreText) ?>">

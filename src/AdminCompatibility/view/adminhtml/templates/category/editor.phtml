@@ -7,6 +7,7 @@
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Category\Editor;
 use Hyva\AdminCompatibility\Model\Category\Placement;
+use Hyva\AdminCompatibility\Model\Staging\RecordSchedule;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
@@ -41,6 +42,9 @@ $name = !$parent ? $form['name'] : ($isSubcategory ? __('Untitled category') : _
 $placement = $block->getData('placement');
 $toolbar = $block->getChildBlock('toolbar');
 $facts = $toolbar ? $toolbar->getData('header')->describe($form) : ['crumbs' => []];
+// Adobe Commerce content staging: the category's upcoming updates, in the header and the Schedule section.
+$recordSchedule = $viewModels->require(RecordSchedule::class);
+$schedule = !empty($form['id']) ? $recordSchedule->forLayout($block->getLayout()) : null;
 $crumbs = $facts['crumbs'];
 $parentName = $crumbs ? (string) end($crumbs)['name'] : '';
 $page = $placement->arrange($form['groups'], [
@@ -162,6 +166,10 @@ foreach ($form['groups'] as $group) {
             'hasContext' => (bool) $stores,
             'stores' => $stores,
             'back' => $parent ? ['url' => $block->getCancelUrl($form), 'label' => __('Cancel')] : null,
+            'schedule' => array_map(
+                static fn (array $update): array => ['name' => $update['name'], 'dates' => $recordSchedule->shortDates($update)],
+                $schedule['updates'] ?? []
+            ),
         ]); ?>
         <?= $block->getChildHtml('toolbar') ?>
     <?php endif; ?>
@@ -335,6 +343,25 @@ foreach ($form['groups'] as $group) {
             <?php endforeach; ?>
             <?php if (!$cmsPrinted): ?>
                 <?= /* @noEscape */ $cmsSlot ?>
+            <?php endif; ?>
+            <?php if ($schedule !== null): ?>
+                <?php // Adobe Commerce: the category's scheduled updates (design D-026: Schedule, after Design). ?>
+                <section id="category-section-schedule" aria-labelledby="category-section-schedule-title"
+                         class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.frame')) ?> scroll-mt-[calc(var(--ha-category-toolbar-height,7rem)+1rem)]"
+                         data-category-section>
+                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.band')) ?>">
+                        <h2 id="category-section-schedule-title" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?>"
+                            data-category-section-title tabindex="-1"><?= $escaper->escapeHtml(__('Schedule')) ?></h2>
+                    </div>
+                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.cards')) ?>">
+                        <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
+                            ->setTemplate('Hyva_AdminCompatibility::staging/schedule-card.phtml')
+                            ->setData(['schedule' => $schedule, 'card_id' => 'category-section-schedule-updates',
+                                'card_hooks' => ['data-category-subsection', 'data-editor-find-section'],
+                                'title_hooks' => ['data-category-subsection-title']])
+                            ->toHtml() ?>
+                    </div>
+                </section>
             <?php endif; ?>
             <?= $block->getChildHtml('styles') ?>
             <?php if (!empty($form['legacySections'])): ?>
