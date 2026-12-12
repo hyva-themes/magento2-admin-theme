@@ -1,4 +1,4 @@
-const { test, expect, openFromMenu, gotoLink, expectNative } = require('../fixtures.cjs');
+const { test, expect, openFromMenu, gotoLink, expectNative, fallbackReport } = require('../fixtures.cjs');
 
 // Read-only: no order is created, invoiced, shipped, cancelled or commented on. Each test finds the records it
 // needs in the store's own grids and skips when the store has none.
@@ -134,4 +134,132 @@ test('Sales > Orders row menus offer what each order\'s state allows', async ({ 
         await expectNative(page);
     }
     expect(sent).toEqual([]);
+});
+
+// Read-only: opens New Shipment and submits nothing. Other modules' blocks beside the submit button render in place
+// when they are plain markup; one that needs Magento's script runtime (Mollie's partial shipment warning, whose
+// inline script hides it) keeps Magento's original page, and the report names it and what it needs.
+test('New Shipment prints other modules\' plain blocks in place and names a block that needs scripts', async ({ adminPage: page }) => {
+    await openFromMenu(page, 'sales/order/');
+    await expectNative(page);
+    const region = page.getByRole('region', { name: 'Orders', exact: true });
+    const hrefs = await region.locator('tbody tr').filter({ hasText: 'Processing' }).getByRole('rowheader')
+        .getByRole('link').evaluateAll(links => links.slice(0, 8).map(link => link.href));
+    let opened = false;
+    for (const href of hrefs) {
+        await gotoLink(page, href);
+        const fulfil = page.getByRole('main').getByRole('link', { name: /^(Fulfil|Ship)\b/ });
+        if (!(await fulfil.count())) continue;
+        await fulfil.first().click();
+        await page.waitForLoadState('load');
+        opened = /\/order_shipment\/new\//.test(page.url());
+        if (opened) break;
+    }
+    test.skip(!opened, 'No processing order among the first rows opens New Shipment directly (one source)');
+
+    const report = await fallbackReport(page);
+    if (report) {
+        const blocks = report.reasons.filter(reason => reason.code === 'document-submit-block-unsupported');
+        expect(blocks, 'The page fell back for another reason than a block beside the submit button').not.toEqual([]);
+        for (const block of blocks) {
+            expect(block.needs, `${block.block} says what it needs`).toMatch(/^[a-z-]+$/);
+        }
+        return;
+    }
+    await expect(page.getByRole('button', { name: 'Submit shipment' })).toBeVisible();
+    for (const block of await page.locator('[data-draft-submit-block]').all()) {
+        await expect(block.locator('script, style, input, select, textarea, button, iframe')).toHaveCount(0);
+        await expect(block).toHaveText(/\S/);
+    }
+});
+
+// Changes only the admin's own order draft (like customer-order.spec.cjs) and places no order: the submit is
+// intercepted and aborted. A payment method whose form is Magento's empty stock form (Hyvä POS's methods, for one)
+// is offered natively, and the draft reaches Review with it.
+test('Create Order offers payment methods without a form of their own natively', async ({ adminPage: page }) => {
+    const saves = [];
+    await page.route(/\/sales\/order_create\/save\//, route => { saves.push(route.request().postData()); return route.abort(); });
+    await openFromMenu(page, 'customer/index/');
+    await page.getByRole('table', { name: 'Customers' }).getByRole('rowheader').getByRole('link').first().click();
+    await page.getByRole('tab', { name: 'Orders', exact: true }).click();
+    await page.getByRole('link', { name: 'Create Order', exact: true }).click();
+    await expectNative(page);
+    const createOrder = page.getByRole('region', { name: 'Create New Order' });
+    const storeView = createOrder.getByRole('button', { name: /^Store View/ });
+    if (await storeView.isVisible()) {
+        await storeView.click();
+        await page.getByRole('dialog', { name: 'Store View' }).getByRole('option').filter({ hasNotText: /^Choose/ }).last().click();
+        await createOrder.getByRole('button', { name: 'Continue to Order' }).click();
+        await expectNative(page);
+    }
+
+    const selected = page.getByRole('region', { name: 'Items Ordered', exact: true });
+    const rows = page.getByRole('table', { name: 'Products' }).getByRole('row')
+        .filter({ has: page.getByRole('button', { name: /^Add .+ to the order$/ }) });
+    // A priced physical product, so the draft has shipping and paid methods.
+    let remove = null;
+    for (let i = 0; i < Math.min(10, await rows.count()) && !remove; i++) {
+        const row = rows.nth(i);
+        if (/\$0\.00/.test(await row.innerText())) continue;
+        const add = row.getByRole('button', { name: /^Add .+ to the order$/ });
+        const product = (await add.getAttribute('aria-label')).replace(/^Add | to the order$/g, '');
+        await add.click();
+        const added = selected.getByRole('button', { name: `Remove ${product}`, exact: true });
+        if (await added.waitFor({ timeout: 10_000 }).then(() => true, () => false)) remove = added;
+    }
+    expect(remove, 'One of the first priced products can be added to an order').not.toBeNull();
+
+    try {
+        await page.getByRole('link', { name: 'Continue to Addresses' }).click();
+        await expectNative(page);
+        await page.getByRole('button', { name: 'Save and Continue' }).first().click();
+        await expect(page).toHaveURL(/hyva_order_step\/(shipping|payment)/);
+        if (/hyva_order_step\/shipping/.test(page.url())) {
+            const rates = page.getByRole('button', { name: /^(Get Shipping|Refresh) Rates$/ });
+            await rates.click();
+            const rate = page.locator('input[type=radio][name="shipping_method"]').first();
+            test.skip(!(await rate.waitFor({ timeout: 30_000 }).then(() => true, () => false)), 'No shipping method for the customer');
+            await rate.check();
+            const saved = page.waitForResponse(response => /operation=select_shipping/.test(response.request().postData() || ''));
+            await page.getByRole('button', { name: 'Save Shipping Method' }).click();
+            await saved;
+            await page.getByRole('link', { name: /Continue to Payment/ }).click();
+        }
+        await expect(page).toHaveURL(/hyva_order_step\/payment/);
+        await expectNative(page);
+
+        const methods = page.getByRole('region', { name: 'Payment Methods' });
+        const plain = await methods.locator('input[name="payment[method]"]').evaluateAll(inputs => inputs
+            .filter(input => !document.querySelector(`[data-payment-details="${input.value}"]`))
+            .map(input => input.value)
+            .filter(code => !['checkmo', 'free'].includes(code)));
+        test.skip(!plain.length, 'No payment method without a form of its own (Hyvä POS adds some)');
+        const method = methods.locator(`input[name="payment[method]"][value="${plain[0]}"]`);
+        const label = (await method.locator('xpath=..').innerText()).trim();
+        await method.check();
+        const choice = page.waitForRequest(request => request.method() === 'POST' && /operation=select_payment/.test(request.postData() || ''));
+        const chosen = page.waitForResponse(response => response.request() === choice || /operation=select_payment/.test(response.request().postData() || ''));
+        await methods.getByRole('button', { name: 'Save Payment Method' }).click();
+        const posted = new URLSearchParams((await choice).postData());
+        await chosen;
+        expect([...posted.keys()].filter(key => key.startsWith('payment['))).toEqual(['payment[method]']);
+        expect(posted.get('payment[method]')).toBe(plain[0]);
+
+        await page.getByRole('link', { name: 'Continue to Order Review' }).click();
+        await expect(page).toHaveURL(/hyva_order_step\/review/);
+        await expectNative(page);
+        await expect(page.getByRole('main')).toContainText(label);
+        await page.getByRole('button', { name: 'Submit Order' }).click();
+        await expect.poll(() => saves.length).toBe(1);
+    } finally {
+        // The aborted submit leaves the browser on its error page: go back to the draft to empty it again.
+        const products = page.getByRole('link', { name: 'Products', exact: true });
+        await page.waitForLoadState('load').catch(() => {});
+        for (let i = 0; i < 6 && !(await products.isVisible().catch(() => false)); i++) {
+            await page.goBack({ waitUntil: 'load' }).catch(() => page.waitForTimeout(1_000));
+        }
+        await products.click();
+        await remove.click();
+        await expect(remove).toHaveCount(0);
+    }
 });
