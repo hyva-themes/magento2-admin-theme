@@ -91,7 +91,7 @@ class Form
         private readonly ScopedCustomOptions $customOptions,
         private readonly FallbackDiagnostics $diagnostics,
         private readonly StructuralEditRevision $structuralRevision,
-        private readonly ProviderRemainder $providerRemainder = new ProviderRemainder()
+        private readonly ProviderRemainder $providerRemainder
     ) {
     }
 

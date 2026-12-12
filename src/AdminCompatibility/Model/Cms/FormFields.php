@@ -55,10 +55,10 @@ class FormFields
         private readonly FallbackDiagnostics $diagnostics,
         private readonly FieldExtensions $extensions,
         private readonly DataFactory $uiConfig,
+        private readonly ProviderRemainder $providerRemainder,
         private readonly array $externalEditor = [],
         private readonly array $legacyGroups = [],
-        private readonly array $blockFields = [],
-        private readonly ProviderRemainder $providerRemainder = new ProviderRemainder()
+        private readonly array $blockFields = []
     ) {
     }
 

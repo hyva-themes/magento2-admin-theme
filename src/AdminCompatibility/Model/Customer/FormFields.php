@@ -58,7 +58,7 @@ class FormFields
         private readonly FormDraft $drafts,
         private readonly CustomerMetadataInterface $metadata,
         private readonly FieldExtensions $extensions,
-        private readonly ProviderRemainder $providerRemainder = new ProviderRemainder()
+        private readonly ProviderRemainder $providerRemainder
     ) {
     }
 

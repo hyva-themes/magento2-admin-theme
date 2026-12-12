@@ -86,7 +86,7 @@ class Form
         private readonly Compatibility $compatibility,
         private readonly FieldExtensions $extensions,
         private readonly PreparedAdminAction $actions,
-        private readonly ProviderRemainder $providerRemainder = new ProviderRemainder()
+        private readonly ProviderRemainder $providerRemainder
     ) {
     }
 
