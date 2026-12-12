@@ -45,7 +45,7 @@
         const number = parseFloat((group ? value.split(group).join('') : value).split(decimal).join('.').replace(/[^0-9.-]/g, ''));
         return Number.isFinite(number) ? number : null;
     };
-    const { element: make, json } = window.hyvaAdminUtils;
+    const { element: make, json, fill } = window.hyvaAdminUtils;
     const button = (label, className, callback) => {
         const element = make('button', className, label);
         element.type = 'button';
@@ -396,6 +396,54 @@
                 if (collection.delete && string(row[collection.delete]) === collection.deleteValue) continue;
                 row[collection.orderKey] = position++;
             }
+        }
+
+        // A product row's pieces, shared by the kinds that list products (bundle items, grouped, related): its name,
+        // its link when it has a web address, and its text: the name (a link) over its stock and status badges and SKU.
+        const productName = (row, identityKey = 'id') => row.name || row.sku || ('#' + row[identityKey]);
+        const productUrl = row => (typeof row.url === 'string' && /^https?:/i.test(row.url) ? row.url : '');
+
+        function productText(row, name, { tag = 'div', sku = true } = {}) {
+            const text = make(tag, classes.identityText);
+            const url = productUrl(row);
+            const label = make(url ? 'a' : 'span', url ? classes.nameLink : classes.name, name);
+            label.dataset.rowText = '';
+            if (url) label.href = url;
+            label.title = name;
+            const sub = make(tag, classes.sub);
+            if (row.inStock === false) sub.append(make('span', classes.badgeWarning, labels.outOfStock));
+            if (row.enabled === false) sub.append(make('span', classes.badge, labels.disabled));
+            if (sku && row.sku) sub.append(make('span', 'truncate', string(row.sku)));
+            text.append(label);
+            if (sub.hasChildNodes()) text.append(sub);
+            return text;
+        }
+
+        // Open product and Remove on a plate at the end of a product row (ProductList::ROW_ACTIONS); null when empty.
+        function productActions(row, name, { removeLabel, remove } = {}) {
+            const plate = make('div', classes.rowActions);
+            plate.setAttribute('role', 'group');
+            plate.setAttribute('aria-label', fill(labels.actionsFor, name));
+            const url = productUrl(row);
+            if (url) {
+                const open = make('a', classes.action);
+                open.href = url;
+                open.append(icon('open'));
+                open.setAttribute('aria-label', fill(labels.open, name));
+                open.dataset.adminTooltip = '';
+                plate.append(open);
+            }
+            if (remove) plate.append(removeButton(removeLabel, remove, 'trash'));
+            return plate.childElementCount ? plate : null;
+        }
+
+        function removeButton(label, callback, iconName = 'remove') {
+            const remove = button('', classes.remove, callback);
+            remove.append(icon(iconName));
+            remove.setAttribute('aria-label', label);
+            remove.dataset.adminTooltip = '';
+            remove.dataset.collectionRemove = '';
+            return remove;
         }
 
         function thumbnail(value) {
@@ -1240,6 +1288,7 @@
             control, thumbnail, sourceReadout, pickers, announce, changed, sync, refreshDependencies,
             orderRows, deleteRow, openPicker, reorderer, genericList, list,
             productSelector, pickerSource, rowFromItem, priceValue,
+            productName, productUrl, productText, productActions, removeButton,
             nextId: name => 'product-collection-' + root.dataset.collectionId + '-' + name + '-' + (++sequence),
         };
         extension = kind.setup?.(api) ?? {};

@@ -638,7 +638,11 @@ block data `section` and `kind`. It may print:
 The `api` holds what the generic rendering uses: `root`, `form`, `config` (the spec), `classes`, `labels`, `target`;
 `make(tag, className, text)`, `button(text, className, onClick)`, `icon(name)`, `read`/`write(object, 'a.b', value)`,
 `string(value)`, `array(value)`; `control(field, value, update, missing, inline)` (one field's input, returns
-`{ wrapper, input }`), `thumbnail(url)`, `sourceReadout(items, label)`; `changed()` (after you change `rows`: syncs
+`{ wrapper, input }`), `thumbnail(url)`, `sourceReadout(items, label)`; for a row that is a product,
+`productName(row, identityKey)` (its name, else SKU, else `#id`), `productUrl(row)` (its `http(s)` address or `''`),
+`productText(row, name, { tag, sku })` (the name, a link when it has an address, over its stock, status and SKU),
+`productActions(row, name, { removeLabel, remove })` (Open product and Remove at the end of the row, or `null`) and
+`removeButton(label, onClick, icon)`; `changed()` (after you change `rows`: syncs
 the payload and tells the page), `sync()` (payload only), `announce(message)` (the section's alert);
 `refreshDependencies()` (re-checks the fields and lists that depend on another field);
 `orderRows(collection, rows)` (renumbers `orderKey` from `orderStart`), `deleteRow(collection, row, rows, index)`;

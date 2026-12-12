@@ -120,52 +120,12 @@
         if (headAdd) headActions?.append(headAdd);
         body.append(head, list, empty, status, help, tip);
 
-        function nameOf(row) {
-            return row.name || row.sku || ('#' + row[identityKey]);
-        }
+        const nameOf = row => api.productName(row, identityKey);
 
         function identity(row, name) {
             const wrapper = make('div', classes.identity);
-            const text = make('div', classes.identityText);
-            const url = typeof row.url === 'string' && /^https?:/i.test(row.url) ? row.url : '';
-            const label = make(url ? 'a' : 'span', url ? classes.nameLink : classes.name, name);
-            label.dataset.rowText = '';
-            if (url) label.href = url;
-            label.title = name;
-            const sub = make('div', classes.sub);
-            if (row.inStock === false) sub.append(make('span', classes.badgeWarning, labels.outOfStock));
-            if (row.enabled === false) sub.append(make('span', classes.badge, labels.disabled));
-            if (row.sku) {
-                const sku = make('span', 'truncate', string(row.sku));
-                sub.append(sku);
-            }
-            text.append(label);
-            if (sub.hasChildNodes()) text.append(sub);
-            wrapper.append(api.thumbnail(row.thumbnail), text);
+            wrapper.append(api.thumbnail(row.thumbnail), api.productText(row, name));
             return wrapper;
-        }
-
-        function rowActions(row, name, url) {
-            const plate = make('div', classes.rowActions);
-            plate.setAttribute('role', 'group');
-            plate.setAttribute('aria-label', labels.actionsFor.replace('%1', name));
-            if (url) {
-                const open = make('a', classes.action);
-                open.href = url;
-                open.append(icon('open'));
-                open.setAttribute('aria-label', labels.open.replace('%1', name));
-                open.dataset.adminTooltip = '';
-                plate.append(open);
-            }
-            if (!readonly) {
-                const remove = button('', classes.remove, () => removeRow(row, name));
-                remove.append(icon('trash'));
-                remove.setAttribute('aria-label', labels.removeProduct.replace('%1', name));
-                remove.dataset.adminTooltip = '';
-                remove.dataset.collectionRemove = '';
-                plate.append(remove);
-            }
-            return plate.childElementCount ? plate : null;
         }
 
         function removeRow(row, name) {
@@ -182,7 +142,6 @@
 
         function item(row) {
             const name = nameOf(row);
-            const url = typeof row.url === 'string' && /^https?:/i.test(row.url) ? row.url : '';
             const entry = make('li', classes.orderedRow);
             entry.dataset.collectionProduct = string(row[identityKey]);
             entry.dataset.productField = '';
@@ -209,7 +168,8 @@
                 input.disabled = Boolean(readonly || field.disabled);
                 entry.append(wrapper);
             }
-            const plate = rowActions(row, name, url);
+            const plate = api.productActions(row, name, readonly ? {}
+                : { removeLabel: labels.removeProduct.replace('%1', name), remove: () => removeRow(row, name) });
             if (plate) entry.append(plate);
             return entry;
         }

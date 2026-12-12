@@ -581,9 +581,7 @@
             const sorter = reorder && api.reorderer({ cards: list, rows: selections, collection: items, status: itemStatus, help });
             const stars = new Map();
 
-            function nameOf(row) {
-                return row.name || row.sku || ('#' + row[items.identityKey ?? 'product_id']);
-            }
+            const nameOf = row => api.productName(row, items.identityKey ?? 'product_id');
 
             function refreshStar(star, row) {
                 const on = isOn(row, defaultField);
@@ -627,17 +625,7 @@
                 star.disabled = Boolean(readonly || defaultField.disabled);
                 refreshStar(star, row);
                 stars.set(star, row);
-                const text = make('div', classes.identityText);
-                const url = typeof row.url === 'string' && /^https?:/i.test(row.url) ? row.url : '';
-                const label = make(url ? 'a' : 'span', url ? classes.nameLink : classes.name, name);
-                label.dataset.rowText = '';
-                if (url) label.href = url;
-                const sub = make('div', classes.sub);
-                if (row.inStock === false) sub.append(make('span', classes.badgeWarning, labels.outOfStock));
-                if (row.enabled === false) sub.append(make('span', classes.badge, labels.disabled));
-                if (row.sku) sub.append(make('span', 'truncate', string(row.sku)));
-                text.append(label);
-                if (sub.hasChildNodes()) text.append(sub);
+                const text = api.productText(row, name);
                 const thumbnail = api.thumbnail(row.thumbnail);
                 thumbnail.setAttribute('class', classes.thumbnail);
                 wrapper.append(star, thumbnail, text);
@@ -645,29 +633,10 @@
             }
 
             // Open product and Remove, on a plate at the end of the item (ProductList::ROW_ACTIONS).
-            function rowActions(row, name) {
-                const plate = make('div', classes.rowActions);
-                plate.setAttribute('role', 'group');
-                plate.setAttribute('aria-label', labels.actionsFor.replace('%1', name));
-                const url = typeof row.url === 'string' && /^https?:/i.test(row.url) ? row.url : '';
-                if (url) {
-                    const open = make('a', classes.action);
-                    open.href = url;
-                    open.append(icon('open'));
-                    open.setAttribute('aria-label', labels.open.replace('%1', name));
-                    open.dataset.adminTooltip = '';
-                    plate.append(open);
-                }
-                if (!readonly) {
-                    const remove = button('', classes.remove, () => removeItem(row));
-                    remove.append(icon('trash'));
-                    remove.setAttribute('aria-label', labels.removeFrom.replace('%1', name).replace('%2', optionName));
-                    remove.dataset.adminTooltip = '';
-                    remove.dataset.collectionRemove = '';
-                    plate.append(remove);
-                }
-                return plate.childElementCount ? plate : null;
-            }
+            const rowActions = (row, name) => api.productActions(row, name, readonly ? {} : {
+                removeLabel: labels.removeFrom.replace('%1', name).replace('%2', optionName),
+                remove: () => removeItem(row),
+            });
 
             // The default quantity, can change and fixed-price controls are the generic ones (validation, integer
             // quantities, switches), relabelled for the row.

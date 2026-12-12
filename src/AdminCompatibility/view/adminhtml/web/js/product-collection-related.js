@@ -38,7 +38,7 @@
         let canManage = false;
         let selector = null;
 
-        const nameOf = row => row.name || row.sku || ('#' + row[identityKey]);
+        const nameOf = row => api.productName(row, identityKey);
         const productId = string(collection.picker?.product ?? '');
 
         function refreshHead() {
@@ -56,19 +56,9 @@
             entry.dataset.collectionProduct = string(row[identityKey]);
             entry.dataset.productField = '';
             entry.dataset.productFieldCode = collection.name;
-            const text = make('span', classes.identityText);
-            const url = typeof row.url === 'string' && /^https?:/i.test(row.url) ? row.url : '';
-            const label = make(url ? 'a' : 'span', url ? classes.nameLink : classes.name, name);
-            if (url) label.href = url;
-            label.title = name;
-            text.append(label);
-            const sub = make('span', classes.sub);
-            if (row.inStock === false) sub.append(make('span', classes.badgeWarning, labels.outOfStock));
-            if (row.enabled === false) sub.append(make('span', classes.badge, labels.disabled));
-            if (sub.hasChildNodes()) text.append(sub);
-            entry.append(api.thumbnail(row.thumbnail), text);
+            entry.append(api.thumbnail(row.thumbnail), api.productText(row, name, { tag: 'span', sku: false }));
             if (!readonly) {
-                const remove = button('', classes.remove, () => {
+                entry.append(api.removeButton(labels.removeProduct.replace('%1', name), () => {
                     const index = rows.indexOf(row);
                     if (index < 0) return;
                     rows.splice(index, 1);
@@ -78,12 +68,7 @@
                     const next = list.children[Math.min(index, list.children.length - 1)];
                     (next?.querySelector('[data-collection-remove]') ?? field?.input)?.focus();
                     status.textContent = labels.removed.replace('%1', name);
-                });
-                remove.append(icon('remove'));
-                remove.setAttribute('aria-label', labels.removeProduct.replace('%1', name));
-                remove.dataset.adminTooltip = '';
-                remove.dataset.collectionRemove = '';
-                entry.append(remove);
+                }));
             }
             return entry;
         }
