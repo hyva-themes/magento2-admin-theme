@@ -15,7 +15,7 @@ use Magento\Framework\Escaper;
 $styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 ?>
-<dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-picker"
+<dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-form min-h-[min(16rem,calc(100dvh-2rem))]"
         aria-labelledby="hyva-order-batch-configuration-title" data-order-batch-configuration-dialog
         data-loading="<?= $escaper->escapeHtmlAttr(__('Loading configuration…')) ?>"
         data-stage-label="<?= $escaper->escapeHtmlAttr(__('Save to Selection')) ?>"
@@ -28,7 +28,8 @@ $icons = $viewModels->require(Icons::class);
             <?= $icons->xHtml('size-4') ?>
         </button>
     </header>
-    <?php /* The configuration form loads after opening; the picker tier fixes the height so it can't resize the box. */ ?>
+    <?php /* The configuration form loads after opening. Most are a few options, so the form tier grows to fit them
+             (its body scrolls past the screen height) instead of leaving a fixed-height box mostly empty. */ ?>
     <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> text-ink">
         <p class="text-sm text-muted empty:hidden" role="status" data-order-batch-configuration-status></p>
         <div class="min-w-0 empty:hidden" data-order-batch-configuration-content></div>

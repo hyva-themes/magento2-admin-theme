@@ -22,6 +22,7 @@ $batch = !empty($page['batchRevision']);
 $sku = is_scalar($row['sku'] ?? null) ? (string) $row['sku'] : '';
 ?>
 <?php if ($product['native']): ?>
+    <?php // The column is a grid's standard width: the select box gets its own line, quantity and Add share the next. ?>
     <form class="flex flex-wrap items-center gap-2 py-1" method="post" data-order-product-operation
           <?php if ($batch): ?>
           data-order-product-id="<?= (int) $product['id'] ?>"
@@ -30,7 +31,7 @@ $sku = is_scalar($row['sku'] ?? null) ? (string) $row['sku'] : '';
           <?php endif; ?>
           action="<?= $escaper->escapeUrl($page['action']) ?>">
         <?php if ($batch): ?>
-            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>">
+            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> basis-full">
                 <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" type="checkbox" data-order-select-product
                        aria-label="<?= $escaper->escapeHtmlAttr(__('Select %1', $product['name'])) ?>" disabled>
                 <?= $escaper->escapeHtml(__('Select')) ?>
@@ -38,7 +39,7 @@ $sku = is_scalar($row['sku'] ?? null) ? (string) $row['sku'] : '';
         <?php endif; ?>
         <input type="hidden" name="item_id" value="<?= (int) $product['id'] ?>">
         <input type="hidden" name="operation" value="add">
-        <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.inline-input')) ?> max-w-20" type="number" min="0.0001" step="any"
+        <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.inline-input')) ?> w-20! max-w-20!" type="number" min="0.0001" step="any"
                value="1" required name="qty" aria-label="<?= $escaper->escapeHtmlAttr(__('Quantity to add for %1', $product['name'])) ?>">
         <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" type="submit" disabled
                 aria-label="<?= $escaper->escapeHtmlAttr(__('Add %1 to the order', $product['name'])) ?>">
