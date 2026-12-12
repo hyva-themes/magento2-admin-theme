@@ -31,7 +31,7 @@
     const SEARCH_DELAY = 150;
     const CHIP_LIMIT = 8;
     const string = value => value === null || value === undefined ? '' : String(value);
-    const format = (template, ...values) => values.reduce((text, value, index) => text.replace('%' + (index + 1), value), template);
+    const { fill: format, json } = window.hyvaAdminUtils;
     const validId = id => /^[1-9][0-9]*$/.test(id);
     const attached = new WeakMap();
     // Categories as the endpoint returned them, and names guessed from a select's own labels until those arrive.
@@ -58,7 +58,7 @@
     }
 
     const clone = template => template.content.firstElementChild.cloneNode(true);
-    const labels = () => JSON.parse(templates().dialog.dataset.labels);
+    const labels = () => json(templates().dialog, 'labels', {});
     const keyOf = (store, id) => store + ':' + id;
 
     function normalise(node) {
@@ -127,7 +127,7 @@
         if (active) return Promise.resolve(null);
         const parts = templates();
         const inline = options.inline === true && parts.inline && options.anchor instanceof Element;
-        const text = { ...JSON.parse(parts.dialog.dataset.labels), ...(options.labels ?? {}) };
+        const text = { ...json(parts.dialog, 'labels', {}), ...(options.labels ?? {}) };
         const multiple = options.multiple !== false;
         const store = string(Number.parseInt(options.store, 10) || 0);
         const selected = new Map();
@@ -840,13 +840,7 @@
         if (!(control instanceof HTMLSelectElement || control instanceof HTMLInputElement)) return null;
         if (attached.has(control)) return attached.get(control);
         const parts = templates();
-        let config = {};
-        try {
-            config = JSON.parse(control.dataset.categorySelectorField || '{}') ?? {};
-        } catch {
-            config = {};
-        }
-        config = { ...config, ...settings };
+        const config = { ...json(control, 'categorySelectorField', {}), ...settings };
         const text = { ...labels(), ...(config.labels ?? {}) };
         const multiple = control instanceof HTMLSelectElement ? control.multiple && config.multiple !== false : config.multiple !== false;
         const store = string(Number.parseInt(config.store, 10) || 0);

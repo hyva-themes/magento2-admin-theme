@@ -20,11 +20,13 @@
     const root = document.querySelector('[data-category-merchandiser]');
     if (!root) return;
 
-    const config = JSON.parse(root.dataset.categoryMerchandiser);
+    const utils = window.hyvaAdminUtils;
+    const config = utils.json(root, 'categoryMerchandiser');
+    if (!config) return;
     const labels = config.labels;
     const form = root.closest('form');
     const find = selector => root.querySelector(selector);
-    const format = (template, ...values) => values.reduce((text, value, index) => text.replace('%' + (index + 1), () => value), template);
+    const format = utils.fill;
     const positionsInput = find('[data-merchandiser-positions]');
     const rulesInput = find('[data-merchandiser-rules]');
     const smart = find('[data-merchandiser-smart]');
@@ -63,7 +65,7 @@
     const editable = () => loaded && !smart?.checked && !saving;
 
     function post(url, data, signal) {
-        const body = new URLSearchParams({ form_key: form.elements.namedItem('form_key').value, isAjax: 'true', ...data });
+        const body = new URLSearchParams({ form_key: utils.formKey(form), isAjax: 'true', ...data });
         return fetch(url, {
             method: 'POST', body, signal, credentials: 'same-origin', redirect: 'error',
             headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
@@ -380,9 +382,9 @@
     }
 
     if (smart && rulePanel) {
-        const attributes = JSON.parse(rulePanel.dataset.ruleAttributes);
-        const operators = JSON.parse(rulePanel.dataset.ruleOperators);
-        const logic = JSON.parse(rulePanel.dataset.ruleLogic);
+        const attributes = utils.json(rulePanel, 'ruleAttributes', []);
+        const operators = utils.json(rulePanel, 'ruleOperators', {});
+        const logic = utils.json(rulePanel, 'ruleLogic', {});
         const ruleRows = rulePanel.querySelector('[data-merchandiser-rule-rows]');
         const ruleTemplate = rulePanel.querySelector('[data-merchandiser-rule-row]');
         const table = rulePanel.querySelector('[data-merchandiser-rule-table]');
@@ -435,7 +437,7 @@
             return row;
         };
 
-        JSON.parse(rulePanel.dataset.ruleValues).forEach(rule => addRule(rule));
+        utils.json(rulePanel, 'ruleValues', []).forEach(rule => addRule(rule));
         syncRows();
         ruleRows.addEventListener('change', serialize);
         ruleRows.addEventListener('input', event => {

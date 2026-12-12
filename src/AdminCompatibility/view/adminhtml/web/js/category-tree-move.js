@@ -32,7 +32,7 @@
     const rowLink = node => node?.querySelector(':scope > [data-category-row]');
     const parentId = node => id(parent(node)) ?? '1';
     const previousId = node => id(node.previousElementSibling) ?? '0';
-    const format = (value, ...values) => values.reduce((result, part, index) => result.replace('%' + (index + 1), part), value);
+    const format = window.hyvaAdminUtils.fill;
     const nodes = () => [...tree.querySelectorAll(nodeSelector)];
     const path = node => {
         const names = [];

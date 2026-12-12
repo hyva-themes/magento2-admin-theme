@@ -164,10 +164,11 @@
     const results = panel?.querySelector('[data-category-search-results]');
     const resultTemplate = panel?.querySelector('[data-category-search-result]')?.content.firstElementChild;
     const searchStatus = panel?.querySelector('[data-category-search-status]');
-    const rowUrls = JSON.parse(panel?.dataset.categoryRowUrls || '{}');
+    const utils = window.hyvaAdminUtils;
+    const rowUrls = utils.json(panel, 'categoryRowUrls', {});
     const placeholder = panel?.dataset.categoryIdPlaceholder || '00000';
     const urlFor = (action, id) => rowUrls[action]?.replace('/' + placeholder + '/', '/' + encodeURIComponent(id) + '/');
-    const format = (text, ...values) => values.reduce((result, value, index) => result.replace('%' + (index + 1), value), text);
+    const format = utils.fill;
     const currentId = editor.querySelector('[data-category-form] input[name="entity_id"]')?.value;
     let searchTimer;
     let searchRequest;
@@ -265,14 +266,7 @@
 
     function placeMenu() {
         if (!menuTrigger?.isConnected) return;
-        const anchor = menuTrigger.getBoundingClientRect();
-        const width = menu.offsetWidth;
-        const height = menu.offsetHeight;
-        let left = Math.min(anchor.left, window.innerWidth - width - 8);
-        let top = anchor.bottom + 4;
-        if (top + height > window.innerHeight - 8) top = Math.max(8, anchor.top - height - 4);
-        menu.style.left = Math.max(8, left) + 'px';
-        menu.style.top = top + 'px';
+        utils.place(menu, menuTrigger, { gap: 4, rtl: false, fallback: 'top' });
     }
 
     function openMenu(trigger) {
@@ -488,7 +482,7 @@
         const orderFigure = editor.querySelector('[data-category-products-order]');
         const sortBy = form.elements.namedItem('default_sort_by');
         if (orderFigure && sortBy instanceof HTMLSelectElement) {
-            const labels = JSON.parse(orderFigure.dataset.categoryProductsOrder);
+            const labels = utils.json(orderFigure, 'categoryProductsOrder', {});
             const useConfig = form.elements.namedItem('use_config[default_sort_by]');
             const showOrder = () => {
                 const value = useConfig instanceof HTMLInputElement && useConfig.checked ? '' : sortBy.value;

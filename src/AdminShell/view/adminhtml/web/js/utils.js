@@ -194,9 +194,9 @@
         return element(tag, window.hyvaAdminStyles?.get(style) ?? '', text);
     }
 
-    /** A translated text with its %1, %2… placeholders filled in, every occurrence. */
+    /** A translated text with its %1, %2… placeholders filled in, every occurrence (a value's "$" stays as it is). */
     function fill(text, ...values) {
-        return values.reduce((result, value, index) => result.replaceAll('%' + (index + 1), value), String(text));
+        return values.reduce((result, value, index) => result.replaceAll('%' + (index + 1), () => String(value)), String(text));
     }
 
     /** A number in the page's locale (the html lang), with Intl.NumberFormat options. */

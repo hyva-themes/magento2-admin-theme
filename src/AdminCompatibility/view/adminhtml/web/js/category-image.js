@@ -12,7 +12,9 @@
 
     const mediaBundle = new URL('media-picker.js', document.currentScript.src);
     const form = image.closest('form');
-    const config = JSON.parse(image.dataset.imageConfig);
+    const utils = window.hyvaAdminUtils;
+    const config = utils.json(image, 'imageConfig');
+    if (!config) return;
     const value = image.querySelector('[data-category-image-value]');
     const inherited = image.querySelector('[data-category-image-inherit]');
     const inheritDisabled = inherited?.disabled;
@@ -33,7 +35,7 @@
     const picker = browses.length ? document.getElementById(browses[0].getAttribute('aria-controls')) : null;
     const remove = image.querySelector('[data-category-image-remove]');
     const status = image.querySelector('[data-category-image-message]');
-    const formKey = form.elements.namedItem('form_key').value;
+    const formKey = utils.formKey(form);
     const headers = {'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json'};
     const request = {mode: 'same-origin', redirect: 'error', headers};
     let openPicker;

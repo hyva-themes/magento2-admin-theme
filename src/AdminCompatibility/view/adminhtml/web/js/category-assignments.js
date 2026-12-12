@@ -20,8 +20,9 @@
     const previous = pagination.querySelector('[data-assignment-page="previous"]');
     const next = pagination.querySelector('[data-assignment-page="next"]');
     const sorts = [...panel.querySelectorAll('[data-assignment-sort]')];
-    let positions = payload.disabled ? undefined : JSON.parse(payload.value);
-    let initial = positions === undefined ? undefined : JSON.stringify(JSON.parse(payload.dataset.assignmentOriginal));
+    const { json, parse, formKey } = window.hyvaAdminUtils;
+    let positions = payload.disabled ? undefined : parse(payload.value, {}, 'category product positions');
+    let initial = positions === undefined ? undefined : JSON.stringify(json(payload, 'assignmentOriginal', {}));
     let limit;
     let pending;
     let page = 1;
@@ -78,7 +79,7 @@
         pending = request;
         panel.setAttribute('aria-busy', 'true');
         const body = new URLSearchParams({
-            form_key: form.elements.namedItem('form_key').value,
+            form_key: formKey(form),
             query: search.value.trim(), field: field.value, membership: membership.value,
             sort, direction, page: String(target),
         });
