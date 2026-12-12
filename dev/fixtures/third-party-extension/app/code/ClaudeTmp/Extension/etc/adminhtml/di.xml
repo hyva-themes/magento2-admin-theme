@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <virtualType name="Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\Pool">
+        <arguments><argument name="modifiers" xsi:type="array">
+            <item name="claude_tmp" xsi:type="array"><item name="class" xsi:type="string">ClaudeTmp\Extension\Ui\Modifier\Product</item><item name="sortOrder" xsi:type="number">1000</item></item>
+        </argument></arguments>
+    </virtualType>
+    <type name="Magento\Catalog\Ui\Component\Listing\Columns\ProductActions"><plugin name="claude_tmp_row_actions" type="ClaudeTmp\Extension\Plugin\RowActions"/></type>
+    <type name="Magento\Sales\Ui\Component\Listing\Column\ViewAction"><plugin name="claude_tmp_row_actions" type="ClaudeTmp\Extension\Plugin\RowActions"/></type>
+    <type name="Magento\Sales\Block\Adminhtml\Order\View"><plugin name="claude_tmp_button" type="ClaudeTmp\Extension\Plugin\ToolbarButton"/></type>
+    <type name="Magento\Sales\Block\Adminhtml\Order\Invoice\View"><plugin name="claude_tmp_button" type="ClaudeTmp\Extension\Plugin\ToolbarButton"/></type>
+    <type name="Magento\Catalog\Model\Category\DataProvider"><plugin name="claude_tmp_values" type="ClaudeTmp\Extension\Plugin\FormValues"/></type>
+    <type name="Magento\Cms\Model\Page\DataProvider"><plugin name="claude_tmp_values" type="ClaudeTmp\Extension\Plugin\FormValues"/></type>
+</config>

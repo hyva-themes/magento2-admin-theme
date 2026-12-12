@@ -1,0 +1,25 @@
+{
+    "claude_tmp_extension_value": {
+        "column": {
+            "value_id": true,
+            "entity_type": true,
+            "entity_id": true,
+            "data": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "CLAUDE_TMP_EXTENSION_VALUE_ENTITY_TYPE_ENTITY_ID": true
+        }
+    },
+    "claude_tmp_extension_item": {
+        "column": {
+            "item_id": true,
+            "title": true,
+            "is_active": true,
+            "created_at": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    }
+}

@@ -1,0 +1,13 @@
+<?php /** @var \ClaudeTmp\Extension\Block\Adminhtml\Info $block */
+if ($block->isBroken('template')) {
+    throw new \RuntimeException('Claude Tmp template failed on purpose.');
+}
+if ($block->isBroken('warning')) {
+    $missing = [];
+    $value = $missing['claude_tmp'];
+}
+?>
+<div class="claude-tmp-info" data-claude-tmp-info>
+    <strong><?= $block->escapeHtml(__('Claude Tmp')) ?></strong>
+    <span><?= $block->escapeHtml($block->getData('note') ?: __('Third-party block')) ?></span>
+</div>

@@ -1,0 +1,4 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu><add id="ClaudeTmp_Extension::items" title="Claude Tmp Items" translate="title" module="ClaudeTmp_Extension" sortOrder="900" parent="Magento_Backend::content_elements" action="claude_tmp/item/index" resource="ClaudeTmp_Extension::items"/></menu>
+</config>

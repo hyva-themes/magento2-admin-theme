@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<listing xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
+    <listingToolbar name="listing_top">
+        <filters name="listing_filters">
+            <filterInput name="claude_tmp_filter" provider="${ $.parentName }" sortOrder="999">
+                <settings><dataScope>sku</dataScope><label translate="true">Claude Tmp sku</label></settings>
+            </filterInput>
+        </filters>
+        <massaction name="listing_massaction">
+            <action name="claude_tmp_mark">
+                <settings>
+                    <url path="claude_tmp/product/massMark"/>
+                    <type>claude_tmp_mark</type>
+                    <label translate="true">Claude Tmp: mark</label>
+                    <confirm><message translate="true">Mark the selected records?</message><title translate="true">Claude Tmp</title></confirm>
+                </settings>
+            </action>
+        </massaction>
+    </listingToolbar>
+    <columns name="product_columns">
+        <column name="claude_tmp_label" class="ClaudeTmp\Extension\Ui\Component\Listing\Column\Label" sortOrder="999">
+            <settings><label translate="true">Claude Tmp label</label><sortable>false</sortable></settings>
+        </column>
+    </columns>
+</listing>

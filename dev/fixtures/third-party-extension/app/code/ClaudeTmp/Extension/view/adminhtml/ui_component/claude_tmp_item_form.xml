@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<form xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
+    <argument name="data" xsi:type="array">
+        <item name="js_config" xsi:type="array"><item name="provider" xsi:type="string">claude_tmp_item_form.claude_tmp_item_form_data_source</item></item>
+        <item name="label" xsi:type="string" translate="true">Claude Tmp Item</item>
+        <item name="template" xsi:type="string">templates/form/collapsible</item>
+    </argument>
+    <settings>
+        <buttons>
+            <button name="back"><url path="*/*/"/><class>back</class><label translate="true">Back</label></button>
+
+            <button name="delete" class="ClaudeTmp\Extension\Block\Adminhtml\Item\DeleteButton"/>
+            <button name="save" class="ClaudeTmp\Extension\Block\Adminhtml\Item\SaveButton"/>
+        </buttons>
+        <namespace>claude_tmp_item_form</namespace>
+        <dataScope>data</dataScope>
+        <deps><dep>claude_tmp_item_form.claude_tmp_item_form_data_source</dep></deps>
+    </settings>
+    <dataSource name="claude_tmp_item_form_data_source">
+        <argument name="data" xsi:type="array"><item name="js_config" xsi:type="array"><item name="component" xsi:type="string">Magento_Ui/js/form/provider</item></item></argument>
+        <settings><submitUrl path="claude_tmp/item/save"/></settings>
+        <aclResource>ClaudeTmp_Extension::items</aclResource>
+        <dataProvider class="ClaudeTmp\Extension\Ui\DataProvider\ItemForm" name="claude_tmp_item_form_data_source">
+            <settings><requestFieldName>id</requestFieldName><primaryFieldName>item_id</primaryFieldName></settings>
+        </dataProvider>
+    </dataSource>
+    <fieldset name="general">
+        <settings><label/></settings>
+        <field name="item_id" formElement="input"><settings><dataType>text</dataType><visible>false</visible></settings></field>
+        <field name="title" formElement="input" sortOrder="10">
+            <settings><label translate="true">Title</label><dataType>text</dataType><validation><rule name="required-entry" xsi:type="boolean">true</rule></validation></settings>
+        </field>
+        <field name="is_active" formElement="checkbox" sortOrder="20">
+            <settings><label translate="true">Active</label><dataType>boolean</dataType></settings>
+            <formElements><checkbox><settings><valueMap><map name="false" xsi:type="number">0</map><map name="true" xsi:type="number">1</map></valueMap><prefer>toggle</prefer></settings></checkbox></formElements>
+        </field>
+    </fieldset>
+</form>

@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<form xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
+    <fieldset name="claude_tmp" sortOrder="1000">
+        <settings><label translate="true">Claude Tmp</label><collapsible>true</collapsible></settings>
+        <field name="claude_tmp_text" formElement="input" sortOrder="10">
+            <settings><label translate="true">Claude category text</label><dataType>text</dataType></settings>
+        </field>
+    </fieldset>
+</form>

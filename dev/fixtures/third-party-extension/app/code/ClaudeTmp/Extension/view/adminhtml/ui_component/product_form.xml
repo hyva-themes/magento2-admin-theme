@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<form xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
+    <fieldset name="claude_tmp" sortOrder="1000">
+        <settings><label translate="true">Claude Tmp</label><collapsible>true</collapsible><dataScope>data.product</dataScope></settings>
+        <field name="claude_tmp_text" formElement="input" sortOrder="10">
+            <settings><label translate="true">Claude text</label><dataType>text</dataType><validation><rule name="max_text_length" xsi:type="number">40</rule></validation></settings>
+        </field>
+        <field name="claude_tmp_select" formElement="select" sortOrder="20">
+            <settings><label translate="true">Claude select</label><dataType>text</dataType></settings>
+            <formElements><select><settings><options class="Magento\Config\Model\Config\Source\Yesno"/></settings></select></formElements>
+        </field>
+        <field name="claude_tmp_toggle" formElement="checkbox" sortOrder="30">
+            <settings><label translate="true">Claude toggle</label><dataType>boolean</dataType></settings>
+            <formElements><checkbox><settings><valueMap><map name="false" xsi:type="string">0</map><map name="true" xsi:type="string">1</map></valueMap><prefer>toggle</prefer></settings></checkbox></formElements>
+        </field>
+        <field name="claude_tmp_date" formElement="date" sortOrder="40">
+            <settings><label translate="true">Claude date</label><dataType>text</dataType></settings>
+        </field>
+        <field name="claude_tmp_custom" formElement="input" component="ClaudeTmp_Extension/js/form/custom-field" sortOrder="50">
+            <settings><label translate="true">Claude custom component</label><dataType>text</dataType></settings>
+        </field>
+        <field name="claude_tmp_mixin" formElement="input" component="ClaudeTmp_Extension/js/form/mixin-target" sortOrder="60">
+            <settings><label translate="true">Claude mixin field</label><dataType>text</dataType></settings>
+        </field>
+    </fieldset>
+</form>
