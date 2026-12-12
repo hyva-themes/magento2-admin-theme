@@ -115,4 +115,6 @@ Use the `layout` key for an additive handle that needs the original route's bloc
 
 For a conditional route, use a `capability` item whose string value names a DI service or virtual type implementing [RouteCapabilityInterface](../src/AdminFoundation/Model/Routing/RouteCapabilityInterface.php) or [ThemeRouteCapabilityInterface](../src/AdminFoundation/Model/Routing/ThemeRouteCapabilityInterface.php). Magento resolves the service when handling that route. Check the original ACL and inspect the prepared page. Return `false` when Magento should render it.
 
+A capability that also implements [PageHooksInterface](../src/AdminFoundation/Model/Routing/PageHooksInterface.php) can adjust Magento's page lifecycle for its own actions without plugin declarations: its `beforeCreate`, `afterCreate`, `beforeLoadLayout`, `afterLoadLayout`, `beforeRenderLayout`, `aroundRenderLayout` and `aroundRenderResult` methods run, with Magento's plugin signatures, on `PageFactory`, `ResultFactory`, `App\View` and `Result\Page` when the request's action is registered to it. It is built only for those requests.
+
 Test as both a full administrator and a role without the original action’s permission.

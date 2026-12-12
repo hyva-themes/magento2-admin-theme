@@ -77,6 +77,15 @@ These declarations are checked:
 
 Add a case to `src/AdminCompatibility/Test/Unit/Model/DeclarationChecksTest.php` for each new check.
 
+## Add a native page
+
+1. Write the page class: a [route capability](architecture.md#own-a-route) that also implements `Hyva\AdminFoundation\Model\Routing\PageHooksInterface`. Give it the plugin methods it needs, with Magento's plugin signatures: `beforeCreate`/`afterCreate` (`PageFactory` or `ResultFactory`), `beforeLoadLayout`/`afterLoadLayout`/`beforeRenderLayout`/`aroundRenderLayout` (`App\View`) or `aroundRenderResult` (`Result\Page`).
+2. Register the action on `RouteRegistry` with the class as its `capability`.
+
+No plugin declaration is needed. One dispatcher plugin per framework class (`AdminFoundation/Plugin/RoutePage`) asks the registry for the current action and builds only that page, so the page costs nothing on other requests. A page that also handles an action registered to another class (an editor that changes its listing) lists that action under `pages` on `Hyva\AdminFoundation\Model\Routing\RoutePages`. The page keeps its own action and record checks. Shared helpers for page code: `Hyva\AdminCompatibility\Model\Grid\LayoutProbe` builds a probe layout for a set of handles, `Hyva\AdminFoundation\Model\StockClass` tests for a stock class or its interceptor, `Hyva\AdminFoundation\Model\Value` checks ids and text.
+
+With compiled interceptors (`creatuity/magento2-interceptors`), plugin lists are written into `generated/code/Magento/.../Interceptor.php`. After adding, removing or renaming a plugin on a Magento class, delete the interceptors that name the old plugin as well as `generated/code/Hyva/Admin*` and `generated/metadata/*`, then clean the `config` cache.
+
 ## Tests
 
 There are two suites. Keep them small: add a test only when it guards a core workflow or a regression that has happened, not to cover every class.
