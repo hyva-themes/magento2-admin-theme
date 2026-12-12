@@ -48,9 +48,9 @@ class ControlClasses
 
     // Fields: an edge in border-control with shadow-xs; on every focus a 2px accent edge and a 3px halo that ease in;
     // read-only is a quiet grey fill; invalid is the same focus shape in red. 16px text under 768px for iOS.
-    private const INPUT_FRAME = 'ha-input min-w-0 rounded-control border border-line-strong bg-surface';
-    private const INPUT_BASE = self::INPUT_FRAME . ' px-3 py-1.5' . self::INPUT_STATES;
-    private const INPUT_STATES = ' text-body text-ink shadow-(--shadow-control) placeholder:text-hint hover:border-line-hover'
+    private const INPUT_EDGE = 'border border-line-strong bg-surface';
+    private const INPUT_BASE = 'ha-input min-w-0 rounded-control ' . self::INPUT_EDGE . ' px-3 py-1.5 text-body' . self::INPUT_STATES;
+    private const INPUT_STATES = ' text-ink shadow-(--shadow-control) placeholder:text-hint hover:border-line-hover'
         . ' max-md:text-large'
         . ' focus:border-focus focus:shadow-[0_0_0_1px_var(--color-focus),0_0_0_4px_var(--focus-halo)] focus:outline-none'
         . ' motion-safe:transition-[border-color,box-shadow] motion-safe:duration-(--duration-fast) motion-safe:ease-(--ease-out)'
@@ -101,10 +101,10 @@ class ControlClasses
     public const ICON_BUTTON = self::BUTTON_FRAME . ' ' . self::BUTTON_SIZE . ' ' . self::QUIET . ' w-(--size-control) flex-none px-0';
     // Fields follow the density (32px in Compact); buttons keep 36px in either density.
     public const INPUT = self::INPUT_BASE . ' min-h-(--size-field) w-full';
-    // A 30px field for dense places: wizard steps, quantities in a list row (the design system's input-sm). Touch
-    // screens get the full field height.
-    public const SMALL_INPUT = self::INPUT_FRAME . ' px-3 py-1' . self::INPUT_STATES
-        . ' min-h-(--size-control-sm) w-full pointer-coarse:min-h-(--size-field)';
+    // The design system's input-sm for dense places (wizard steps, a quantity in a list row): 30px, 13px text, the
+    // small radius. Touch screens get the full field height.
+    public const SMALL_INPUT = 'ha-input min-w-0 rounded-control-sm ' . self::INPUT_EDGE . ' px-3 py-1 text-small'
+        . self::INPUT_STATES . ' min-h-(--size-control-sm) w-full pointer-coarse:min-h-(--size-field)';
     public const INLINE_INPUT = self::INPUT_BASE . ' ha-input-inline min-h-(--size-field) w-auto max-w-full';
     public const TEXTAREA = self::INPUT_BASE . ' min-h-24 w-full resize-y';
     public const MULTISELECT = self::INPUT_BASE . ' min-h-24 w-full';

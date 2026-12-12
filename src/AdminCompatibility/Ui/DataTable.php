@@ -59,6 +59,10 @@ class DataTable
     public const BADGE = 'inline-flex h-4.5 flex-none items-center rounded-full bg-surface px-1.5 text-micro font-medium'
         . ' leading-none text-secondary shadow-[inset_0_0_0_1px_var(--color-line)]';
 
+    /** A filled neutral badge (Kept): a row that stays as it is, beside New and Removed ones. */
+    public const BADGE_NEUTRAL = 'inline-flex h-4.5 flex-none items-center rounded-full bg-muted-surface px-1.5 text-micro'
+        . ' font-medium leading-none text-secondary shadow-[inset_0_0_0_1px_var(--color-line)]';
+
     public const BADGE_INFO = 'inline-flex h-4.5 flex-none items-center rounded-full bg-info-subtle px-1.5 text-micro'
         . ' font-medium leading-none text-info shadow-[inset_0_0_0_1px_var(--color-info-line)]';
 

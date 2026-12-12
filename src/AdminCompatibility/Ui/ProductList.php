@@ -52,6 +52,10 @@ class ProductList
     public const BADGE = 'inline-flex h-4.5 flex-none items-center rounded-full bg-surface px-1.5 text-micro font-medium'
         . ' leading-none text-secondary shadow-[inset_0_0_0_1px_var(--color-line)]';
 
+    /** Disabled on a bundle or grouped item: filled neutral, as the bundle and grouped designs draw it. */
+    public const BADGE_NEUTRAL = 'inline-flex h-4.5 flex-none items-center rounded-full bg-muted-surface px-1.5 text-micro'
+        . ' font-medium leading-none text-secondary shadow-[inset_0_0_0_1px_var(--color-line)]';
+
     public const BADGE_WARNING = 'inline-flex h-4.5 flex-none items-center rounded-full bg-warning-subtle px-1.5 text-micro'
         . ' font-medium leading-none text-warning shadow-[inset_0_0_0_1px_var(--color-warning-line)]';
 
