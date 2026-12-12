@@ -48,6 +48,12 @@ Check the names with `bin/magento hyva:admin:styles:list "<prefix>.*"`.
 1. Add the option to `GridPresentation::OPTIONS` in `src/AdminCompatibility/ViewModel/GridPresentation.php`, with a short description of what it holds. The developer-mode error lists it from there.
 2. If the value has a shape, validate it in `checkShapes()` so a wrong value throws in developer mode and is logged in production.
 3. Read it where the grid is prepared, and add a case to `src/AdminCompatibility/Test/Unit/ViewModel/GridPresentationTest.php`.
+
+Any other argument a module declares (di.xml or layout) should report its mistakes the same way: inject
+`Hyva\AdminCompatibility\Model\DeclarationCheck` and call `names()` for unknown keys (it suggests the nearest one) or
+`report()` for a wrong value. It throws in developer mode and logs once per request otherwise. `GridPresentation`,
+`Model\Category\Placement` (a card or field in a section that does not exist) and `Model\Sales\ActionIcons` (an icon
+that is not an icon name) use it.
 4. Document it in the options table of [Grid presentation options](ui-components.md#grid-presentation-options).
 
 ## Tests

@@ -345,7 +345,7 @@ In a list the item values are the keys; item names are free.
 shape (from either place), throw in developer mode with what was expected:
 
 ```text
-Hyvä Admin grid: Unknown grid option "compact_column" in the options of the "Points" grid. Did you mean "compact_columns"? Known options: primary_column, identifier_columns, …
+Hyvä Admin: Unknown grid option "compact_column" in the options of the "Points" grid. Did you mean "compact_columns"? Known: primary_column, identifier_columns, …
 ```
 
 In production the message is logged once per request and the grid leaves out what it cannot use. The block reads only

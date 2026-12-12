@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Category;
 
+use Hyva\AdminCompatibility\Model\DeclarationCheck;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 
 /**
@@ -35,12 +37,14 @@ class Placement implements ArgumentInterface
      *        notice, placeholder, chips, sortOrder, options (option value => new label), emptyChoice (as choice
      *        chips: '' keeps the empty option as a chip, an option value shows that chip chosen while empty)]
      * @param array<string, string> $groups stock fieldset => section that takes its unmapped fields
+     * @param DeclarationCheck|null $check reports a card or field placed in a section that does not exist
      */
     public function __construct(
         private readonly array $sections = [],
         private readonly array $cards = [],
         private readonly array $fields = [],
-        private readonly array $groups = []
+        private readonly array $groups = [],
+        private ?DeclarationCheck $check = null
     ) {
     }
 
@@ -56,6 +60,7 @@ class Placement implements ArgumentInterface
         $sections = $this->sectionMap();
         $cards = $this->cardMap();
         $fields = $this->fieldMap($context);
+        $this->checkSections($sections);
         $groupSections = $this->groups + [
             'general' => 'general',
             'content' => 'content',
@@ -142,6 +147,35 @@ class Placement implements ArgumentInterface
     /**
      * @return array<string, array{label: string}>
      */
+    /**
+     * Report a card or field a module placed in a section the page does not have: it would move without a word.
+     *
+     * @param array<string, array<string, mixed>> $sections
+     * @return void
+     */
+    private function checkSections(array $sections): void
+    {
+        foreach (['cards' => $this->cards, 'fields' => $this->fields, 'groups' => $this->groups] as $argument => $map) {
+            foreach ($map as $id => $entry) {
+                $section = is_array($entry) ? ($entry['section'] ?? null) : $entry;
+                if ($section === null || isset($sections[(string) $section])) {
+                    continue;
+                }
+                $this->check ??= ObjectManager::getInstance()->get(DeclarationCheck::class);
+                $this->check->report(sprintf(
+                    '%s "%s" in %s\'s %s argument is placed in section "%s", which does not exist.%s Sections: %s.',
+                    $argument === 'groups' ? 'Fieldset' : ($argument === 'cards' ? 'Card' : 'Field'),
+                    $id,
+                    self::class,
+                    $argument,
+                    $section,
+                    $this->check->suggestion((string) $section, array_keys($sections)),
+                    implode(', ', array_keys($sections))
+                ));
+            }
+        }
+    }
+
     private function sectionMap(): array
     {
         $defaults = [

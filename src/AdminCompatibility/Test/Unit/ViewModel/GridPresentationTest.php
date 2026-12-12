@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Test\Unit\ViewModel;
 
+use Hyva\AdminCompatibility\Model\DeclarationCheck;
 use Hyva\AdminCompatibility\ViewModel\GridPresentation;
 use InvalidArgumentException;
 use Magento\Framework\App\State;
@@ -70,7 +71,7 @@ class GridPresentationTest extends TestCase
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects($this->once())->method('warning')
             ->with($this->stringContains('Unknown grid option "colum_order"'));
-        $presentation = new GridPresentation($this->state(State::MODE_PRODUCTION), $logger);
+        $presentation = new GridPresentation(new DeclarationCheck($this->state(State::MODE_PRODUCTION), $logger));
         $grid = ['listingLabel' => 'Products',
             'presentation' => ['colum_order' => ['sku'], 'record_noun' => 'products']];
 
@@ -114,7 +115,9 @@ class GridPresentationTest extends TestCase
 
     private function presentation(): GridPresentation
     {
-        return new GridPresentation($this->state(State::MODE_DEVELOPER), $this->createStub(LoggerInterface::class));
+        return new GridPresentation(
+            new DeclarationCheck($this->state(State::MODE_DEVELOPER), $this->createStub(LoggerInterface::class))
+        );
     }
 
     private function state(string $mode): State

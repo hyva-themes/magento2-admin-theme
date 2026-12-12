@@ -10,7 +10,11 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Test\Unit\Model\Category;
 
 use Hyva\AdminCompatibility\Model\Category\Placement;
+use Hyva\AdminCompatibility\Model\DeclarationCheck;
+use InvalidArgumentException;
+use Magento\Framework\App\State;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 
 class PlacementTest extends TestCase
 {
@@ -58,6 +62,20 @@ class PlacementTest extends TestCase
      * @param list<string> $names
      * @return array{id: string, label: string, fields: list<array<string, mixed>>}
      */
+    public function testACardInASectionThatDoesNotExistThrowsInDeveloperMode(): void
+    {
+        $state = $this->createStub(State::class);
+        $state->method('getMode')->willReturn(State::MODE_DEVELOPER);
+        $check = new DeclarationCheck($state, $this->createStub(LoggerInterface::class));
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Card "vendor_card"');
+        $this->expectExceptionMessage('Did you mean "content"?');
+
+        (new Placement([], ['vendor_card' => ['section' => 'contnet', 'label' => 'Vendor']], [], [], $check))
+            ->arrange([$this->group('general', 'Category Information', ['name'])]);
+    }
+
     private function group(string $id, string $label, array $names): array
     {
         return ['id' => $id, 'label' => $label, 'fields' => array_map(

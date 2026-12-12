@@ -9,9 +9,13 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminCompatibility\Model\DeclarationCheck;
+use Magento\Framework\App\ObjectManager;
+
 /**
  * The icon beside a sales page action in its "⋯" menu, by the toolbar button's key (its id without "_button").
- * An action without one shows its label alone.
+ * An action without one shows its label alone. An icon name that is not a path of lowercase words is reported
+ * (DeclarationCheck: an error in developer mode) and the action shows its label alone.
  *
  * A module names the icon for its own button in di.xml (an icon name from the admin's svg folders, such as
  * menu/mail, or an empty string for none):
@@ -46,20 +50,42 @@ class ActionIcons
 
     /**
      * @param array<string, string> $icons Button key => icon name; added to and overriding the defaults.
+     * @param DeclarationCheck|null $check
      */
     public function __construct(
-        private readonly array $icons = []
+        private readonly array $icons = [],
+        private ?DeclarationCheck $check = null
     ) {
     }
 
+    /**
+     * The icon of the action with this key, or null for none.
+     *
+     * @param string $key
+     * @return string|null
+     */
     public function icon(string $key): ?string
     {
         $icon = $this->icons[$key] ?? self::DEFAULTS[$key] ?? '';
+        if (is_string($icon) && preg_match('~\A[a-z0-9-]+(?:/[a-z0-9-]+)*\z~', $icon)) {
+            return $icon;
+        }
+        if ($icon !== '') {
+            $this->check ??= ObjectManager::getInstance()->get(DeclarationCheck::class);
+            $this->check->report(sprintf(
+                'The icon of the "%s" action in %s\'s icons must be an icon name such as menu/mail, or an empty string'
+                . ' for none.',
+                $key,
+                self::class
+            ));
+        }
 
-        return is_string($icon) && preg_match('~\A[a-z0-9-]+(?:/[a-z0-9-]+)*\z~', $icon) ? $icon : null;
+        return null;
     }
 
     /**
+     * The actions, each with its icon.
+     *
      * @param list<array> $actions
      * @return list<array> The actions, each with an icon (or null).
      */

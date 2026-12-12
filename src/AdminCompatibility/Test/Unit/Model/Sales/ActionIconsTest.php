@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Test\Unit\Model\Sales;
 
+use Hyva\AdminCompatibility\Model\DeclarationCheck;
 use Hyva\AdminCompatibility\Model\Sales\ActionIcons;
 use PHPUnit\Framework\TestCase;
 
@@ -16,11 +17,12 @@ class ActionIconsTest extends TestCase
 {
     public function testStockButtonsHaveIconsAndModulesNameTheirOwn(): void
     {
+        $reports = [];
         $icons = new ActionIcons([
             'vendor_fraud_review' => 'menu/eye',
             'order_reorder' => '',
             'vendor_bad' => '../secret',
-        ]);
+        ], $this->check($reports));
 
         self::assertSame(
             [
@@ -42,5 +44,24 @@ class ActionIconsTest extends TestCase
                 ['label' => 'No key'],
             ])
         );
+    }
+
+    public function testAnIconThatIsNotAnIconNameIsReported(): void
+    {
+        $reports = [];
+        (new ActionIcons(['vendor_bad' => '../secret'], $this->check($reports)))->icon('vendor_bad');
+
+        self::assertCount(1, $reports);
+        self::assertStringContainsString('"vendor_bad" action', $reports[0]);
+    }
+
+    private function check(array &$reports): DeclarationCheck
+    {
+        $check = $this->createStub(DeclarationCheck::class);
+        $check->method('report')->willReturnCallback(static function (string $message) use (&$reports): void {
+            $reports[] = $message;
+        });
+
+        return $check;
     }
 }
