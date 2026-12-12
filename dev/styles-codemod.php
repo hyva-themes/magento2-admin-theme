@@ -444,7 +444,8 @@ function helperUsesStyles(string $class, string $method, array $names): bool
                     return $cache[$key] = true;
                 }
             }
-            $cache[$key] = (bool) preg_match('/::button\\(|::(render|config|classes|\\w+Button)\\(/', $body);
+            // Partial::render() prints a template, which gets the Styles instance itself.
+            $cache[$key] = (bool) preg_match('/(?<!Partial)::(button|render|config|classes|\\w+Button)\\(/', $body);
         } catch (ReflectionException) {
             $cache[$key] = false;
         }
