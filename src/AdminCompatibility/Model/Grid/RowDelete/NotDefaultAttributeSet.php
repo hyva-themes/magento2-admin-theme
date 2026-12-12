@@ -9,28 +9,28 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid\RowDelete;
 
+use Hyva\AdminCompatibility\Model\Grid\RowMenu\RowGuardInterface;
 use Magento\Eav\Model\Config;
-use Magento\Framework\DataObject;
 use Magento\Framework\Exception\LocalizedException;
 
 /**
  * An attribute set can be deleted unless it is its entity type's default set (eav_entity_type
  * default_attribute_set_id), which Magento's attribute set repository refuses to delete.
  */
-class NotDefaultAttributeSet implements GuardInterface
+class NotDefaultAttributeSet implements RowGuardInterface
 {
     public function __construct(private readonly Config $eavConfig)
     {
     }
 
-    public function allows(DataObject $row): bool
+    public function allows(array $row, array $rows): bool
     {
         try {
-            $default = $this->eavConfig->getEntityType((int) $row->getData('entity_type_id'))->getDefaultAttributeSetId();
+            $default = $this->eavConfig->getEntityType((int) ($row['entity_type_id'] ?? 0))->getDefaultAttributeSetId();
         } catch (LocalizedException) {
             return false;
         }
 
-        return (string) $default !== (string) $row->getData('attribute_set_id');
+        return (string) $default !== (string) ($row['attribute_set_id'] ?? '');
     }
 }

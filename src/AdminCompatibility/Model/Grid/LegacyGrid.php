@@ -194,7 +194,7 @@ class LegacyGrid
             }
             if ($url && $url !== '#') {
                 $row['native_actions'] = ['edit' => ['href' => $url, 'label' => $rowLinkLabel]];
-                $delete = $this->rowDelete($grid, $item);
+                $delete = $this->rowDelete($grid, $item, $items);
                 if ($delete !== null) {
                     $row['native_actions']['delete'] = $delete;
                 }
@@ -256,11 +256,11 @@ class LegacyGrid
      * The Delete of a grid whose rows only link to their edit page, where that page's Delete posts the record's id to
      * a delete controller (rowDeletes in di.xml, keyed by the grid's layout name, or its class for a grid a container
      * creates): route, param (the request parameter), id (the row field), name (the row field that names it) and
-     * optionally when (row field => required value) and guard (a RowDelete\GuardInterface that rules out records Magento
-     * always refuses to delete). The route also needs its ACL resource in RowActions'
+     * optionally when (row field => required value) and guard (a RowMenu\RowGuardInterface, given the record's data,
+     * that rules out records Magento always refuses to delete). The route also needs its ACL resource in RowActions'
      * postResources, or the action is dropped.
      */
-    private function rowDelete(Grid $grid, DataObject $item): ?array
+    private function rowDelete(Grid $grid, DataObject $item, array $items): ?array
     {
         $declared = $this->rowDeletes[(string) $grid->getNameInLayout()]
             ?? $this->rowDeletes[$grid instanceof InterceptorInterface ? get_parent_class($grid) : $grid::class] ?? null;
@@ -269,7 +269,10 @@ class LegacyGrid
             return null;
         }
         $guard = $declared['guard'] ?? null;
-        if ($guard instanceof RowDelete\GuardInterface && !$guard->allows($item)) {
+        if ($guard instanceof RowMenu\RowGuardInterface && !$guard->allows(
+            $item->getData(),
+            array_map(static fn (DataObject $pageItem): array => $pageItem->getData(), array_values($items))
+        )) {
             return null;
         }
         foreach ((array) ($declared['when'] ?? []) as $field => $value) {

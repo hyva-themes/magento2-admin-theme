@@ -278,8 +278,8 @@ with no row actions but such a bulk delete still gets the "⋯" (newsletter subs
 - A legacy grid whose rows only link to an edit page with a Delete declares it in `Model\Grid\LegacyGrid`'s
   `rowDeletes` (di.xml, keyed by the grid's layout name): `route`, `param` (request param), `id` (row id field),
   `name` (row name field), optionally `when` (row field => value) and `guard`. The route also needs its ACL in
-  `Model\Grid\RowActions`' `postResources`. A `guard` (`Model\Grid\RowDelete\GuardInterface`) leaves Delete out for
-  records Magento always refuses (the default attribute set, a role the signed-in administrator has). Price rules, tax
+  `Model\Grid\RowActions`' `postResources`. A `guard` (`Model\Grid\RowMenu\RowGuardInterface`, the same contract as a
+  `row_menu` item's guard, given the record's data) leaves Delete out for records Magento always refuses (the default attribute set, a role the signed-in administrator has). Price rules, tax
   rules, ratings, attribute sets, user roles and merchant-added product attributes use it.
 
 ### Grid presentation options
