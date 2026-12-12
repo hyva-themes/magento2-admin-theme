@@ -248,14 +248,16 @@ class OrderProductConfiguration
                 continue;
             }
             $values = array_filter((array) $option['value'], 'is_scalar');
-            $summary[] = [
+            $line = [
                 'label' => (string) $option['label'],
                 'value' => implode(', ', array_map(static fn (mixed $value): string =>
                     // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode the saved option markup for display as plain text.
                     html_entity_decode(strip_tags((string) $value), ENT_QUOTES | ENT_HTML5, 'UTF-8'), $values)),
             ];
+            // Magento's configurable plugin on the catalog configuration helper already lists the chosen attributes.
+            $summary[$line['label'] . "\0" . $line['value']] = $line;
         }
-        return $summary;
+        return array_values($summary);
     }
 
     private function options(Options $block, Quote $quote, ?DataObject $saved): ?array
