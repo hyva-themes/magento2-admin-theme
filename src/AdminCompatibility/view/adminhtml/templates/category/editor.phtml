@@ -109,13 +109,17 @@ $renderField = static function (array $field) use ($styles, $fieldBlock, $schedu
     ob_start();
     ?>
     <div class="grid min-w-0 content-start gap-1.5<?= $wide ? ' col-span-full' : '' ?>" data-scope-field>
-        <fieldset id="<?= $escaper->escapeHtmlAttr($fieldsetId) ?>" class="m-0 min-w-0 border-0 p-0"
+        <?php // data-form-disabled-values: while inherited (or the redirect waits), Magento's form still posts the value. ?>
+        <fieldset id="<?= $escaper->escapeHtmlAttr($fieldsetId) ?>" class="m-0 min-w-0 border-0 p-0" data-form-disabled-values
                   <?= !empty($inherit['checked']) || $redirect ? ' disabled' : '' ?>
                   <?= $redirect ? ' data-category-redirect' : '' ?>>
             <?= $renderer->setData('field', $field)->toHtml() ?>
         </fieldset>
         <?php if ($inherit): ?>
             <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> text-[.8125rem] text-muted ha-scope-inherit">
+                <?php // Magento's box posts its "off" value too (use_default 0, use_config false). ?>
+                <input type="hidden" name="<?= $escaper->escapeHtmlAttr($inherit['name']) ?>"
+                       value="<?= $escaper->escapeHtmlAttr($inherit['offValue'] ?? '0') ?>">
                 <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>"
                        name="<?= $escaper->escapeHtmlAttr($inherit['name']) ?>"
                        value="<?= $escaper->escapeHtmlAttr($inherit['value'] ?? '1') ?>"

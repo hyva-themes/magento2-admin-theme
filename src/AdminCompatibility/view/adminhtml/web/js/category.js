@@ -472,7 +472,7 @@
         const sortBy = form.elements.namedItem('default_sort_by');
         if (orderFigure && sortBy instanceof HTMLSelectElement) {
             const labels = utils.json(orderFigure, 'categoryProductsOrder', {});
-            const useConfig = form.elements.namedItem('use_config[default_sort_by]');
+            const useConfig = form.querySelector('input[type="checkbox"][name="use_config[default_sort_by]"]');
             const showOrder = () => {
                 const value = useConfig instanceof HTMLInputElement && useConfig.checked ? '' : sortBy.value;
                 const label = value === '' ? labels.config

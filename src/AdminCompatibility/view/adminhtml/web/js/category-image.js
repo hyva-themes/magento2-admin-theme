@@ -203,10 +203,24 @@
         settle();
     });
     inherited?.addEventListener('change', render);
+    // Magento's image field posts the stored image's rows while it is unchanged and nothing without an image.
+    const posted = utils.json(image, 'imagePosted') ?? [];
+    const stored = value.value;
+    const postRows = (formData, rows) => rows.forEach((row, index) => Object.entries(row).forEach(([name, rowValue]) => {
+        if (rowValue !== null && typeof rowValue !== 'object') formData.set(`${value.name}[${index}][${name}]`, String(rowValue));
+    }));
     form.addEventListener('formdata', ({formData}) => {
-        if (!fields || inherited?.checked) return;
-        formData.delete(value.name);
-        for (const [name, fieldValue] of Object.entries(fields)) formData.set(`${value.name}[0][${name}]`, fieldValue);
+        if (fields && !inherited?.checked) {
+            formData.delete(value.name);
+            postRows(formData, [fields]);
+            return;
+        }
+        if (value.value === '') {
+            formData.delete(value.name);
+        } else if (value.value === stored && posted.length) {
+            formData.delete(value.name);
+            postRows(formData, posted);
+        }
     });
     form.addEventListener('submit', event => {
         if (!pending && !picker?.open) return;
