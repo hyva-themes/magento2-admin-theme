@@ -12,6 +12,8 @@
     <update handle="hyva_admin_shortcuts"/>
     <head>
         <meta name="viewport" content="width=device-width, initial-scale=1"/>
+        <!-- window.hyvaAdminUtils (docs/scripts.md): not deferred, so every deferred script can use it at once. -->
+        <script src="Hyva_AdminShell::js/utils.js"/>
         <script src="Hyva_AdminShell::js/notifications.js" defer="defer"/>
         <script src="Hyva_AdminShell::js/style-classes.js" defer="defer"/>
     </head>
