@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\ViewModel;
 
 use Hyva\AdminCompatibility\Model\Category\SelectorTree;
+use Hyva\AdminCompatibility\Model\DeclarationCheck;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\Escaper;
 use Magento\Framework\UrlInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
@@ -32,7 +34,8 @@ class CategorySelector implements ArgumentInterface
     public function __construct(
         private readonly UrlInterface $urls,
         private readonly SelectorTree $tree,
-        private readonly Escaper $escaper
+        private readonly Escaper $escaper,
+        private ?DeclarationCheck $check = null
     ) {
     }
 
@@ -78,6 +81,7 @@ class CategorySelector implements ArgumentInterface
      */
     public function fieldAttribute(array $options = []): string
     {
+        $this->checkOptions($options);
         $store = (int) ($options['store'] ?? 0);
         $config = array_filter([
             'multiple' => (bool) ($options['multiple'] ?? true),
@@ -98,5 +102,38 @@ class CategorySelector implements ArgumentInterface
         return 'data-category-selector-field="' . $this->escaper->escapeHtmlAttr(
             json_encode($config, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)
         ) . '"';
+    }
+
+    /**
+     * Report an option fieldAttribute() does not know, or an appearance or presentation the selector does not have.
+     *
+     * @param array $options
+     * @return void
+     */
+    private function checkOptions(array $options): void
+    {
+        $known = [
+            'multiple', 'store', 'selected', 'title', 'description', 'chooseLabel', 'chipLimit', 'appearance',
+            'summary', 'presentation', 'footerAction',
+        ];
+        $values = ['appearance' => ['tokens'], 'presentation' => ['inline']];
+        $unknown = array_diff(array_keys($options), $known);
+        $wrong = array_filter($values, static fn (array $allowed, string $key): bool
+            => isset($options[$key]) && !in_array($options[$key], $allowed, true), ARRAY_FILTER_USE_BOTH);
+        if (!$unknown && !$wrong) {
+            return;
+        }
+        $this->check ??= ObjectManager::getInstance()->get(DeclarationCheck::class);
+        $where = 'the options of ' . self::class . '::fieldAttribute()';
+        $this->check->names($unknown, $known, 'category selector option', $where);
+        foreach (array_keys($wrong) as $key) {
+            $this->check->report(sprintf(
+                '%s "%s" in %s is not one the selector has: %s.',
+                $key,
+                is_scalar($options[$key]) ? (string) $options[$key] : gettype($options[$key]),
+                $where,
+                implode(', ', $values[$key])
+            ));
+        }
     }
 }

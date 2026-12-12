@@ -9,7 +9,9 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminCompatibility\Model\DeclarationCheck;
 use Magento\Framework\App\Area;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Phrase;
 use Magento\Framework\View\Design\ThemeInterface;
@@ -35,7 +37,8 @@ class FieldExtensions
         private readonly array $elementTemplates = [],
         private readonly array $fieldValidators = [],
         private readonly array $valueAdapters = [],
-        private readonly array $presentations = []
+        private readonly array $presentations = [],
+        private ?DeclarationCheck $check = null
     ) {
     }
 
@@ -142,8 +145,12 @@ class FieldExtensions
      */
     private function present(array $config): array
     {
-        foreach ($this->presentations as $presentation) {
-            $hints = $presentation instanceof FieldPresentationInterface ? $presentation->present($config) : null;
+        foreach ($this->presentations as $key => $presentation) {
+            if (!$presentation instanceof FieldPresentationInterface) {
+                $this->invalidObject('presentations', (string) $key, FieldPresentationInterface::class);
+                continue;
+            }
+            $hints = $presentation->present($config);
             if ($hints) {
                 $config['nativePresentation'] = ($config['nativePresentation'] ?? []) + $hints;
                 break;
@@ -155,6 +162,9 @@ class FieldExtensions
     public function template(string $component, array $configuration, ?ThemeInterface $theme = null): ?string
     {
         $renderer = $this->renderers[$component] ?? null;
+        if ($renderer !== null && !$renderer instanceof FieldRendererInterface) {
+            $this->invalidObject('renderers', $component, FieldRendererInterface::class);
+        }
         $template = $renderer instanceof FieldRendererInterface ? $renderer->templateFor($configuration) : null;
         return $template === null ? null : $this->resolveTemplate($template, $theme);
     }
@@ -212,5 +222,25 @@ class FieldExtensions
             return null;
         }
         return ['nativePattern' => $constraint->pattern, 'nativePatternMessage' => $constraint->message];
+    }
+
+    /**
+     * Report a registered object that does not implement what its argument needs; it is left out.
+     *
+     * @param string $argument
+     * @param string $key
+     * @param string $interface
+     * @return void
+     */
+    private function invalidObject(string $argument, string $key, string $interface): void
+    {
+        $this->check ??= ObjectManager::getInstance()->get(DeclarationCheck::class);
+        $this->check->report(sprintf(
+            '"%s" in %s\'s %s argument does not implement %s, so it is left out.',
+            $key,
+            self::class,
+            $argument,
+            $interface
+        ));
     }
 }

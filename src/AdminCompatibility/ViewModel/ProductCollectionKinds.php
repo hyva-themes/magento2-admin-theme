@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\ViewModel;
 
+use Hyva\AdminCompatibility\Model\DeclarationCheck;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 
 /**
@@ -37,9 +39,12 @@ class ProductCollectionKinds implements ArgumentInterface
 
     /**
      * @param array<string, string> $templates kind => template, to add a kind or restyle one
+     * @param DeclarationCheck|null $check reports a template that is not a Module_Name::path.phtml file, or a
+     *     section asking for a kind nothing registered
      */
     public function __construct(
-        private readonly array $templates = []
+        private readonly array $templates = [],
+        private ?DeclarationCheck $check = null
     ) {
     }
 
@@ -49,6 +54,14 @@ class ProductCollectionKinds implements ArgumentInterface
         $kind = $data['kind'] ?? null;
         if (is_string($kind) && isset($this->templates()[$kind])) {
             return $kind;
+        }
+        if ($kind !== null) {
+            $this->check()->report(sprintf(
+                'A product collection section asks for kind "%s", which no module registered in %s\'s templates.%s',
+                is_scalar($kind) ? (string) $kind : gettype($kind),
+                self::class,
+                $this->check()->suggestion(is_scalar($kind) ? (string) $kind : '', array_keys($this->templates()))
+            ));
         }
         if (isset($data['downloadable'])) {
             return 'downloadable';
@@ -93,6 +106,28 @@ class ProductCollectionKinds implements ArgumentInterface
     /** @return array<string, string> */
     private function templates(): array
     {
+        foreach ($this->templates as $kind => $template) {
+            $file = '/\A[A-Z][A-Za-z0-9]*_[A-Z][A-Za-z0-9]*::[^\s]+\.phtml\z/';
+            if (!is_string($template) || !preg_match($file, $template)) {
+                $this->check()->report(sprintf(
+                    'The template of product collection kind "%s" in %s\'s templates must be a template file such as'
+                    . ' Vendor_Module::product/collection/kind.phtml.',
+                    $kind,
+                    self::class
+                ));
+            }
+        }
+
         return array_filter($this->templates, 'is_string') + self::TEMPLATES;
+    }
+
+    /**
+     * The declaration check, created on first use.
+     *
+     * @return DeclarationCheck
+     */
+    private function check(): DeclarationCheck
+    {
+        return $this->check ??= ObjectManager::getInstance()->get(DeclarationCheck::class);
     }
 }

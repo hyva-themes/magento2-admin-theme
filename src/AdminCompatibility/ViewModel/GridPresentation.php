@@ -65,6 +65,14 @@ class GridPresentation implements ArgumentInterface
         $label = (string) ($grid['listingLabel'] ?? $listing->getNameInLayout());
         $where = sprintf('the options of the "%s" grid', $label);
         $this->check->names(array_keys($declared), array_keys(self::OPTIONS), 'grid option', $where);
+        // The block holds other arguments too (template, view model…): only a near miss of an option is a typo.
+        $nearMisses = array_filter(
+            array_keys((array) $listing->getData()),
+            fn ($key): bool => is_string($key) && !isset(self::OPTIONS[$key])
+                && $this->check->suggestion($key, array_keys(self::OPTIONS)) !== ''
+        );
+        $this->check->names($nearMisses, array_keys(self::OPTIONS), 'grid option', 'the arguments of the grid block '
+            . $listing->getNameInLayout());
         $options = [];
         foreach (array_keys(self::OPTIONS) as $name) {
             $value = $listing->getData($name) ?? $declared[$name] ?? null;

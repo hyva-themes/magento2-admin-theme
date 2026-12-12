@@ -134,6 +134,14 @@ class Catalog
             if (!class_exists($class)) {
                 throw new InvalidArgumentException('Unknown style holder class ' . $class);
             }
+            if (isset($names[ltrim($class, '\\')])) {
+                throw new InvalidArgumentException(sprintf(
+                    'Style holder %s is registered twice, as "%s" and "%s": give each class one prefix',
+                    $class,
+                    $names[ltrim($class, '\\')],
+                    $prefix
+                ));
+            }
             $names[ltrim($class, '\\')] = $prefix;
         }
 

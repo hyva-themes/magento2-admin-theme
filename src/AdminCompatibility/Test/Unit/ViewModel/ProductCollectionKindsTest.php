@@ -36,7 +36,6 @@ class ProductCollectionKindsTest extends TestCase
             'tier prices' => [['collections' => [['name' => 'product[tier_price]']]], 'list'],
             'a listing picker' => [['collections' => [['name' => 'data[members]', 'linkRows' => true, 'fields' => []]]], 'list'],
             'named kind' => [['kind' => 'grouped', 'collections' => []], 'grouped'],
-            'unknown named kind' => [['kind' => 'nope', 'collections' => []], 'list'],
         ];
     }
 

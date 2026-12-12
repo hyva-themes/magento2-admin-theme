@@ -152,6 +152,22 @@ class StylesTest extends TestCase
         $this->styles([], State::MODE_DEVELOPER)->get('section-frame.nope');
     }
 
+    public function testAHolderRegisteredTwiceIsRefused(): void
+    {
+        $cache = $this->createStub(CacheInterface::class);
+        $cache->method('load')->willReturn(false);
+        $catalog = new Catalog(
+            $cache,
+            $this->state(State::MODE_PRODUCTION),
+            new ConstantRecipes(),
+            ['control' => ControlClasses::class, 'controls' => ControlClasses::class]
+        );
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('registered twice, as "control" and "controls"');
+        $catalog->entries();
+    }
+
     public function testLayoutItemsBecomeOperationsInDocumentOrder(): void
     {
         $xml = simplexml_load_string(<<<'XML'

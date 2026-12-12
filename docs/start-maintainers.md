@@ -49,13 +49,31 @@ Check the names with `bin/magento hyva:admin:styles:list "<prefix>.*"`.
 1. Add the option to `GridPresentation::OPTIONS` in `src/AdminCompatibility/ViewModel/GridPresentation.php`, with a short description of what it holds. The developer-mode error lists it from there.
 2. If the value has a shape, validate it in `checkShapes()` so a wrong value throws in developer mode and is logged in production.
 3. Read it where the grid is prepared, and add a case to `src/AdminCompatibility/Test/Unit/ViewModel/GridPresentationTest.php`.
-
-Any other argument a module declares (di.xml or layout) should report its mistakes the same way: inject
-`Hyva\AdminCompatibility\Model\DeclarationCheck` and call `names()` for unknown keys (it suggests the nearest one) or
-`report()` for a wrong value. It throws in developer mode and logs once per request otherwise. `GridPresentation`,
-`Model\Category\Placement` (a card or field in a section that does not exist) and `Model\Sales\ActionIcons` (an icon
-that is not an icon name) use it.
 4. Document it in the options table of [Grid presentation options](ui-components.md#grid-presentation-options).
+
+### Report declaration mistakes
+
+Any argument a module declares (di.xml, layout or a template option array) should report its mistakes instead of
+being ignored. Inject `Hyva\AdminCompatibility\Model\DeclarationCheck` as an optional last constructor argument
+(fall back to the ObjectManager when it is null, and only when there is something to report, so unit tests without an
+ObjectManager still pass). Call `names()` for unknown keys (it suggests the nearest one) or `report()` for a wrong
+value. It throws an `InvalidArgumentException` in developer mode and logs a warning once per request otherwise.
+
+These declarations are checked:
+
+| Declaration | Checked by | Reported |
+| --- | --- | --- |
+| Grid options (listing `presentation`, grid block arguments) | `ViewModel\GridPresentation` | Unknown option, a block argument one typo away from an option, wrong `row_menu` or `icon_columns` shape |
+| Category placement map | `Model\Category\Placement` | A card, field or group placed in a section that does not exist |
+| Order action icons | `Model\Sales\ActionIcons` | An icon that is not an icon name |
+| Product placement map (`sections`, `fields`, `groups`) | `ViewModel\ProductSections` | A placement naming no section or card, an unknown entry key, a `menuLink` without a label or route |
+| Product collection kinds (`templates`) | `ViewModel\ProductCollectionKinds` | A template that is not a `Module_Name::path.phtml` file, a section asking for a kind nothing registered |
+| Field presentations and renderers | `Model\Form\FieldExtensions` | An object that does not implement `FieldPresentationInterface` or `FieldRendererInterface` |
+| Category selector options | `ViewModel\CategorySelector::fieldAttribute()` | Unknown option, an `appearance` or `presentation` the selector does not have |
+| Card summary | `Ui\CardSummary::render()` | Unknown key, or a missing `id`, `text`, `action` or `body` (nothing is rendered) |
+| Style holders | `AdminShell\Model\Styles\Catalog` | A bad prefix, an unknown class, a class registered under two prefixes (always throws) |
+
+Add a case to `src/AdminCompatibility/Test/Unit/Model/DeclarationChecksTest.php` for each new check.
 
 ## Tests
 

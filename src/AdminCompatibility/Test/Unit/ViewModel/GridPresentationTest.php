@@ -133,7 +133,9 @@ class GridPresentationTest extends TestCase
         $block = $this->getMockBuilder(AbstractBlock::class)->disableOriginalConstructor()
             ->onlyMethods(['getData', 'getNameInLayout'])->getMock();
         $object = new DataObject($data);
-        $block->method('getData')->willReturnCallback(static fn (string $key) => $object->getData($key));
+        $block->method('getData')->willReturnCallback(
+            static fn (string $key = '') => $key === '' ? $object->getData() : $object->getData($key)
+        );
         $block->method('getNameInLayout')->willReturn('hyva.admin.grid');
 
         return $block;

@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Ui;
 
+use Hyva\AdminCompatibility\Model\DeclarationCheck;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\View\Element\Template;
 
 /**
@@ -44,6 +46,18 @@ class CardSummary
     // phpcs:ignore Magento2.Functions.StaticFunction -- A renderer helper for templates, like StatusPill::render().
     public static function render(Template $block, array $summary): string
     {
+        $missing = array_diff(['id', 'text', 'action', 'body'], array_keys($summary));
+        $unknown = array_diff(array_keys($summary), ['id', 'text', 'action', 'actionLabel', 'body', 'open']);
+        if ($missing || $unknown) {
+            $check = ObjectManager::getInstance()->get(DeclarationCheck::class);
+            $where = 'a ' . self::class . '::render() summary';
+            $check->names($unknown, ['id', 'text', 'action', 'actionLabel', 'body', 'open'], 'key', $where);
+            if ($missing) {
+                $check->report(ucfirst($where) . ' needs ' . implode(', ', $missing) . '.');
+                return '';
+            }
+        }
+
         return Partial::render($block, 'Hyva_AdminCompatibility::ui/card-summary.phtml', 'hyvaAdminCardSummary', $summary);
     }
 }

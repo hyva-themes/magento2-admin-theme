@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\ViewModel;
 
+use Hyva\AdminCompatibility\Model\DeclarationCheck;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 
 /**
@@ -223,16 +225,21 @@ class ProductSections implements ArgumentInterface
     /** The data scope of the attribute set picker the editor adds to the product's details. */
     public const ATTRIBUTE_SET = 'hyva_admin_attribute_set';
 
+    /** Whether the module declarations were checked (once per request). */
+    private bool $checked = false;
+
     /**
      * @param array<string, array> $sections extra or changed sections, merged over SECTIONS
      * @param array<string, string|array{place?: string, label?: string}> $fields field placements and labels,
      *     merged over FIELDS
      * @param array<string, string> $groups group placements, merged over GROUPS
+     * @param DeclarationCheck|null $check reports a placement that names no section or card, or an unknown key
      */
     public function __construct(
         private readonly array $sections = [],
         private readonly array $fields = [],
-        private readonly array $groups = []
+        private readonly array $groups = [],
+        private ?DeclarationCheck $check = null
     ) {
     }
 
@@ -249,6 +256,7 @@ class ProductSections implements ArgumentInterface
     public function arrange(array $groups, string $type): array
     {
         $definitions = $this->definitions();
+        $this->checkDeclarations($definitions);
         $fieldMap = array_merge(self::FIELDS, $this->fields);
         $groupMap = array_merge(self::GROUPS, $this->groups);
         $placed = $links = [];
@@ -362,6 +370,101 @@ class ProductSections implements ArgumentInterface
         uasort($definitions, static fn ($a, $b): int => (int) ($a['sortOrder'] ?? 0) <=> (int) ($b['sortOrder'] ?? 0));
 
         return $definitions;
+    }
+
+    /**
+     * Report a module's field or group entry that cannot work: a placement naming no section or card (the field would
+     * stay with its group without a word), an unknown key, or a More menu link without its route or label.
+     *
+     * @param array<string, array> $definitions
+     * @return void
+     */
+    private function checkDeclarations(array $definitions): void
+    {
+        if ($this->checked || (!$this->fields && !$this->groups)) {
+            return;
+        }
+        $this->checked = true;
+        $places = [];
+        foreach ($definitions as $section => $definition) {
+            foreach (array_keys($definition['cards']) as $card) {
+                $places[] = $section . '/' . $card;
+            }
+            $places[] = (string) $section;
+        }
+        $where = static fn (string $argument, string $key): string
+            => sprintf('%s\'s %s argument, entry "%s"', self::class, $argument, $key);
+        foreach ($this->fields as $key => $entry) {
+            if (is_array($entry)) {
+                $this->checkKeys($entry, ['place', 'label', 'wide'], 'key', $where('fields', (string) $key));
+            }
+            $place = is_array($entry) ? ($entry['place'] ?? null) : $entry;
+            $this->checkPlace($place, $places, $definitions, $where('fields', (string) $key));
+        }
+        foreach ($this->groups as $key => $entry) {
+            if (!is_array($entry)) {
+                $this->checkPlace($entry, $places, $definitions, $where('groups', (string) $key));
+                continue;
+            }
+            $this->checkKeys($entry, ['menuLink'], 'key', $where('groups', (string) $key));
+            $link = $entry['menuLink'] ?? null;
+            if (is_array($link)) {
+                $known = ['label', 'route', 'idParam', 'resource', 'icon'];
+                $this->checkKeys($link, $known, 'menuLink key', $where('groups', (string) $key));
+            }
+            $route = is_array($link) ? trim((string) ($link['route'] ?? '')) : '';
+            if ($route === '' || trim((string) ($link['label'] ?? '')) === '') {
+                $this->check()->report($where('groups', (string) $key) . ': a menuLink needs a label and a route.');
+            }
+        }
+    }
+
+    /**
+     * Report a "section/card" placement that names nothing that exists.
+     *
+     * @param mixed $place
+     * @param string[] $places
+     * @param array<string, array> $definitions
+     * @param string $where
+     * @return void
+     */
+    private function checkPlace(mixed $place, array $places, array $definitions, string $where): void
+    {
+        if ($place === null || $place === '' || $this->target($place, $definitions) !== null) {
+            return;
+        }
+        $this->check()->report(sprintf(
+            '%s places it in "%s", which is no section or "section/card".%s',
+            $where,
+            is_scalar($place) ? (string) $place : gettype($place),
+            $this->check()->suggestion(is_scalar($place) ? (string) $place : '', $places)
+        ));
+    }
+
+    /**
+     * Report the keys of an entry that are not known ones.
+     *
+     * @param array $entry
+     * @param string[] $known
+     * @param string $what
+     * @param string $where
+     * @return void
+     */
+    private function checkKeys(array $entry, array $known, string $what, string $where): void
+    {
+        if (array_diff(array_keys($entry), $known)) {
+            $this->check()->names(array_keys($entry), $known, $what, $where);
+        }
+    }
+
+    /**
+     * The declaration check, created on first use.
+     *
+     * @return DeclarationCheck
+     */
+    private function check(): DeclarationCheck
+    {
+        return $this->check ??= ObjectManager::getInstance()->get(DeclarationCheck::class);
     }
 
     /**
