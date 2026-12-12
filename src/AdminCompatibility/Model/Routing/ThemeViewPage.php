@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 use Hyva\AdminCompatibility\Model\Form\VirtualTheme;
 use Hyva\AdminCompatibility\Model\Form\VirtualThemeDraft;
 use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\Value;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
@@ -40,7 +41,7 @@ use Magento\Theme\Controller\Adminhtml\System\Design\Theme as ThemeController;
 use Magento\Theme\Model\Theme;
 use Psr\Log\LoggerInterface;
 
-class ThemeViewPage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class ThemeViewPage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const ACTION = 'adminhtml_system_design_theme_edit';
     private const BLOCK = 'hyva.admin.theme.view';

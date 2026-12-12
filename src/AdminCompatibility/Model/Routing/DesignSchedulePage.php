@@ -13,6 +13,7 @@ use Hyva\AdminCompatibility\Model\Design\ScheduleDraft;
 use Hyva\AdminCompatibility\Model\Design\ScheduleFields;
 use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\Value;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
@@ -43,7 +44,7 @@ use Magento\Framework\View\Result\PageFactory;
 use Magento\Theme\Model\Design;
 use Psr\Log\LoggerInterface;
 
-class DesignSchedulePage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class DesignSchedulePage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const ACTION = 'adminhtml_system_design_edit';
     private const FORM = 'hyva.admin.design.schedule.form';

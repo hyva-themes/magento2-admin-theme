@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Grid\SourceInterface;
 use Hyva\AdminCompatibility\Model\UrlRewrite\Editor;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
@@ -28,7 +29,7 @@ use Magento\Framework\View\Result\Page;
 use Magento\UrlRewrite\Controller\Adminhtml\Url\Rewrite;
 use Psr\Log\LoggerInterface;
 
-class UrlRewritePage implements SourceInterface, ThemeRouteCapabilityInterface
+class UrlRewritePage implements SourceInterface, ThemeRouteCapabilityInterface, PageHooksInterface
 {
     private const ACTION = 'adminhtml_url_rewrite_edit';
     private const SELECTOR = 'hyva.admin.url.rewrite.selection';

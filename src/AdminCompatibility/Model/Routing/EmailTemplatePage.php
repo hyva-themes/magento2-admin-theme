@@ -13,6 +13,7 @@ use Hyva\AdminCompatibility\Model\Form\EmailTemplateDraft;
 use Hyva\AdminCompatibility\Model\Form\LegacyFields;
 use Hyva\AdminCompatibility\Model\Form\TemplateFormExtensionInterface;
 use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
@@ -41,7 +42,7 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Framework\View\LayoutInterface;
 use Psr\Log\LoggerInterface;
 
-class EmailTemplatePage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class EmailTemplatePage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const ACTION = 'adminhtml_email_template_edit';
     private const INDEX = 'adminhtml_email_template_index';

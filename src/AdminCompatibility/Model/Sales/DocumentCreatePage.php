@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Sales;
 
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\PostPageCapabilityInterface;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
@@ -36,7 +37,7 @@ use Magento\Sales\Model\Order\Shipment;
 use Magento\Shipping\Controller\Adminhtml\Order\Shipment\NewAction as NewShipment;
 use Psr\Log\LoggerInterface;
 
-class DocumentCreatePage implements PostPageCapabilityInterface, ArgumentInterface
+class DocumentCreatePage implements PostPageCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     public const SHIPMENT = 'adminhtml_order_shipment_new';
     private const ROUTES = [

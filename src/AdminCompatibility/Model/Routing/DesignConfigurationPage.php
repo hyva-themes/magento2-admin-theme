@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 use Hyva\AdminCompatibility\Model\Design\Configuration;
 use Hyva\AdminCompatibility\Model\Design\ConfigurationDraft;
 use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Framework\App\Area;
@@ -26,7 +27,7 @@ use Magento\Framework\View\Result\PageFactory;
 use Magento\Theme\Block\Adminhtml\Design\Config\Edit\Scope;
 use Psr\Log\LoggerInterface;
 
-class DesignConfigurationPage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class DesignConfigurationPage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const ACTION = 'theme_design_config_edit';
     private ?array $prepared = null;

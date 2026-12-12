@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid;
 
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
@@ -27,7 +28,7 @@ use Magento\Newsletter\Block\Adminhtml\Template\Grid;
 use Magento\Newsletter\Controller\Adminhtml\Template;
 use Psr\Log\LoggerInterface;
 
-class NewsletterTemplates implements SourceInterface, ThemeRouteCapabilityInterface
+class NewsletterTemplates implements SourceInterface, ThemeRouteCapabilityInterface, PageHooksInterface
 {
     private const ACTION = 'newsletter_template_index';
     private const STOCK = 'template';

@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 use Hyva\AdminCompatibility\Model\Form\LegacyFields;
 use Hyva\AdminCompatibility\Model\Store\FormDraft;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Backend\Block\System\Store\Edit as StoreEdit;
@@ -36,7 +37,7 @@ use Magento\Store\Model\Store;
 use Magento\Store\Model\Website;
 use Psr\Log\LoggerInterface;
 
-class StoreFormPage implements RouteCapabilityInterface, ArgumentInterface
+class StoreFormPage implements RouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     public const EDIT_ACTION = 'adminhtml_system_store_editstore';
 

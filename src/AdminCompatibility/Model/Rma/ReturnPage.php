@@ -13,6 +13,7 @@ use Hyva\AdminCompatibility\Model\Grid\DiscoveredListing;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminCompatibility\Model\Sales\StockSalesLayout;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\Value;
 use Magento\Framework\App\Area;
@@ -35,7 +36,7 @@ use Psr\Log\LoggerInterface;
  * Magento_Rma is optional. The pages post Magento's field names to its save, comment, tracking and close
  * controllers. A shape the translation does not read keeps the original page with an `rma.*` fallback reason.
  */
-class ReturnPage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class ReturnPage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     public const EDIT = 'adminhtml_rma_edit';
     public const CREATE = 'adminhtml_rma_new';

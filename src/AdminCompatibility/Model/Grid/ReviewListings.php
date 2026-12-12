@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid;
 
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
@@ -36,7 +37,7 @@ use Magento\Review\Controller\Adminhtml\Product\Index;
 use Magento\Review\Controller\Adminhtml\Product\Pending;
 use Psr\Log\LoggerInterface;
 
-class ReviewListings implements SourceInterface, ThemeRouteCapabilityInterface
+class ReviewListings implements SourceInterface, ThemeRouteCapabilityInterface, PageHooksInterface
 {
     private const INDEX = 'review_product_index';
     private const PENDING = 'review_product_pending';

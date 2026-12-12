@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Sales;
 use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Grid\LegacyGrid;
 use Hyva\AdminCompatibility\Model\Grid\SourceInterface;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\Model\Value;
@@ -40,7 +41,7 @@ use Magento\Sales\Controller\Adminhtml\Order\Create\Index as CreateIndex;
 use Magento\Sales\Controller\Adminhtml\Order\Edit\Index as EditIndex;
 use Psr\Log\LoggerInterface;
 
-class OrderEntryPage implements ThemeRouteCapabilityInterface, SourceInterface
+class OrderEntryPage implements ThemeRouteCapabilityInterface, SourceInterface, PageHooksInterface
 {
     public const ACTION = 'sales_order_create_index';
     public const EDIT_ACTION = 'sales_order_edit_index';

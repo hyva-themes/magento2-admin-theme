@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Routing;
 
 use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\PostPageCapabilityInterface;
 use Magento\Backend\Block\Page;
 use Magento\Backend\Block\Store\Switcher;
@@ -29,7 +30,7 @@ use Magento\Newsletter\Controller\Adminhtml\Queue;
 use Magento\Newsletter\Controller\Adminhtml\Template as TemplateController;
 use Psr\Log\LoggerInterface;
 
-class EmailPreviewPage implements PostPageCapabilityInterface
+class EmailPreviewPage implements PostPageCapabilityInterface, PageHooksInterface
 {
     private const TRANSACTIONAL = 'adminhtml_email_template_preview';
     private const ACTIONS = [

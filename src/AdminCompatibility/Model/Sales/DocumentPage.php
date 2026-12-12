@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Model\Sales;
 
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Backend\App\Action;
@@ -36,7 +37,7 @@ use Magento\Sales\Model\Order\Shipment;
 use Magento\Shipping\Controller\Adminhtml\Order\Shipment\View as ShipmentView;
 use Psr\Log\LoggerInterface;
 
-class DocumentPage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class DocumentPage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const ROUTES = [
         'sales_order_invoice_view' => ['invoice', Invoice::class, InvoiceView::ADMIN_RESOURCE],

@@ -13,6 +13,7 @@ use Hyva\AdminCompatibility\Model\Form\LegacyFields;
 use Hyva\AdminCompatibility\Model\Form\RatingDraft;
 use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\Model\Value;
@@ -40,7 +41,7 @@ use Magento\Review\Controller\Adminhtml\Rating\Edit;
 use Magento\Review\Model\RatingFactory;
 use Psr\Log\LoggerInterface;
 
-class RatingFormPage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class RatingFormPage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const ACTION = 'review_rating_edit';
 

@@ -13,6 +13,7 @@ use Hyva\AdminCompatibility\Model\BulkInventory\GridSelection;
 use Hyva\AdminCompatibility\Model\BulkInventory\Selection;
 use Hyva\AdminCompatibility\Model\BulkInventory\Sources;
 use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\PostPageCapabilityInterface;
 use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
@@ -31,7 +32,7 @@ use Magento\InventoryCatalogAdminUi\Controller\Adminhtml\Source\BulkAssign;
 use Magento\InventoryCatalogAdminUi\ViewModel\SourcesSelection;
 use Psr\Log\LoggerInterface;
 
-class BulkInventoryPage implements PostPageCapabilityInterface, ArgumentInterface
+class BulkInventoryPage implements PostPageCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const ASSIGN = 'inventorycatalog_source_bulkassign';
     private const UNASSIGN = 'inventorycatalog_source_bulkunassign';

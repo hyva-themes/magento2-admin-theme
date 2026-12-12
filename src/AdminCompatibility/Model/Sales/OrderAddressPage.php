@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Sales;
 use Hyva\AdminCompatibility\Model\Form\OrderAddressFields;
 use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
@@ -35,7 +36,7 @@ use Magento\Sales\Model\Order\Address;
 use Magento\Store\Model\StoreManagerInterface;
 use Psr\Log\LoggerInterface;
 
-class OrderAddressPage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class OrderAddressPage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const ACTION = 'sales_order_address';
     private const STOCK = 'sales_order_address.form.container';

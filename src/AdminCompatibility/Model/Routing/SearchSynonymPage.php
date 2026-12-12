@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 use Hyva\AdminCompatibility\Model\Form\SearchSynonymDraft;
 use Hyva\AdminCompatibility\Model\Form\UiForm;
 use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\Value;
 use Magento\Backend\Model\UrlInterface;
@@ -31,7 +32,7 @@ use Magento\Search\Controller\Adminhtml\Synonyms\Edit;
 use Magento\Search\Controller\RegistryConstants;
 use Psr\Log\LoggerInterface;
 
-class SearchSynonymPage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class SearchSynonymPage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const ACTION = 'search_synonyms_edit';
     private const FORM = 'search_synonyms_form';

@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 use Hyva\AdminCompatibility\Model\Form\LegacyFields;
 use Hyva\AdminCompatibility\Model\Form\OrderStatusDraft;
 use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Magento\Framework\App\Area;
 use Magento\Framework\App\Request\Http;
@@ -35,7 +36,7 @@ use Magento\Sales\Controller\Adminhtml\Order\Status\Edit as EditAction;
 use Magento\Sales\Model\Order\Status;
 use Psr\Log\LoggerInterface;
 
-class OrderStatusFormPage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class OrderStatusFormPage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const FORMS = [
         'sales_order_status_new' => ['new', NewStatus::class, NewStatus\Form::class, 'save'],

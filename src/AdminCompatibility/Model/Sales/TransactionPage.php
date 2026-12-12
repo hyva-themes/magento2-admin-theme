@@ -13,6 +13,7 @@ use Hyva\AdminCompatibility\Model\Grid\LegacyGrid;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminCompatibility\Model\Grid\SourceInterface;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\Value;
 use Magento\Backend\Block\Widget\Grid;
@@ -38,7 +39,7 @@ use Magento\Sales\Model\Order;
 use Magento\Sales\Model\Order\Payment\Transaction;
 use Psr\Log\LoggerInterface;
 
-class TransactionPage implements ThemeRouteCapabilityInterface, ArgumentInterface, SourceInterface
+class TransactionPage implements ThemeRouteCapabilityInterface, ArgumentInterface, SourceInterface, PageHooksInterface
 {
     private const ACTION = 'sales_transactions_view';
 

@@ -13,6 +13,7 @@ use Hyva\AdminCompatibility\Model\Form\NewsletterQueueDraft;
 use Hyva\AdminCompatibility\Model\Form\NewsletterQueueFields;
 use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Newsletter\SourceControls;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\Model\Value;
@@ -34,7 +35,7 @@ use Magento\Newsletter\Controller\Adminhtml\Template as TemplateController;
 use Magento\Newsletter\Model\Queue;
 use Psr\Log\LoggerInterface;
 
-class NewsletterQueuePage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class NewsletterQueuePage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const ACTION = 'newsletter_queue_edit';
     private const STOCK = 'queue_edit';

@@ -14,6 +14,7 @@ use Hyva\AdminCompatibility\Model\Form\IntegrationExchange;
 use Hyva\AdminCompatibility\Model\Form\IntegrationPermissions;
 use Hyva\AdminCompatibility\Model\Form\LegacyFields;
 use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Model\Session;
@@ -38,7 +39,7 @@ use Magento\Integration\Controller\Adminhtml\Integration as Controller;
 use Magento\Integration\Model\Integration;
 use Psr\Log\LoggerInterface;
 
-class IntegrationPage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class IntegrationPage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const INDEX = 'adminhtml_integration_index';
     private const NEW = 'adminhtml_integration_new';

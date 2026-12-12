@@ -30,6 +30,14 @@ class RouteRegistry
         return isset($route['capability']) ? $this->objects->get($route['capability']) : ($route['resource'] ?? null);
     }
 
+    /**
+     * The capability's class or virtual type name for the action, without building it.
+     */
+    public function capabilityClass(string $action): ?string
+    {
+        return $this->routes[$action]['capability'] ?? null;
+    }
+
     public function layout(string $action): ?string
     {
         return $this->replacementLayout($action) ?? $this->routes[$action]['layout'] ?? null;

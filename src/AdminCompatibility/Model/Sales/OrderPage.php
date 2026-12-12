@@ -14,6 +14,7 @@ use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminCompatibility\Model\Grid\SourceInterface;
 use Hyva\AdminCompatibility\Plugin\OrderHistoryFragment;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Grid;
@@ -40,7 +41,7 @@ use Magento\Sales\Model\Order;
 use Magento\Sales\Model\ResourceModel\Transaction\Grid\Collection as Transactions;
 use Psr\Log\LoggerInterface;
 
-class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, SourceInterface
+class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, SourceInterface, PageHooksInterface
 {
     public const ACTION = 'sales_order_view';
 

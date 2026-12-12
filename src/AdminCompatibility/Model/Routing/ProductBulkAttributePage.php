@@ -14,6 +14,7 @@ use Hyva\AdminCompatibility\Model\ProductBulkAttribute\Attributes;
 use Hyva\AdminCompatibility\Model\ProductBulkAttribute\Draft;
 use Hyva\AdminCompatibility\Model\ProductBulkAttribute\Inventory;
 use Hyva\AdminCompatibility\Model\ProductBulkAttribute\Selection;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\PostPageCapabilityInterface;
 use Magento\Backend\Block\Store\Switcher;
 use Magento\Backend\Block\Widget\Button;
@@ -35,7 +36,7 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Framework\View\Result\PageFactory;
 use Psr\Log\LoggerInterface;
 
-class ProductBulkAttributePage implements PostPageCapabilityInterface, ArgumentInterface
+class ProductBulkAttributePage implements PostPageCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     public const ROUTE = 'catalog/product_action_attribute/';
     public const ACTION = 'catalog_product_action_attribute_edit';

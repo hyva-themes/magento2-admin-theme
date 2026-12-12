@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Routing;
 
 use Hyva\AdminCompatibility\Model\Form\LegacyFields;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\Model\Value;
@@ -34,7 +35,7 @@ use Magento\Store\Model\Store;
 use Magento\Store\Model\Website;
 use Psr\Log\LoggerInterface;
 
-class StoreDeletePage implements RouteCapabilityInterface
+class StoreDeletePage implements RouteCapabilityInterface, PageHooksInterface
 {
     private const NATIVE = 'hyva.admin.store.delete';
     private const CONFIRM = 'adminhtml_admin_delete_confirm';

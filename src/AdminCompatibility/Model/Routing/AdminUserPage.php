@@ -16,6 +16,7 @@ use Hyva\AdminCompatibility\Model\Form\AdminUserMfa;
 use Hyva\AdminCompatibility\Model\Form\AdminUserRoles;
 use Hyva\AdminCompatibility\Model\Form\PermissionScope;
 use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\Model\Value;
@@ -41,7 +42,7 @@ use Magento\User\Controller\Adminhtml\User as UserController;
 use Magento\User\Model\User;
 use Psr\Log\LoggerInterface;
 
-class AdminUserPage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class AdminUserPage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const EDIT = 'adminhtml_user_edit';
     private const CONTAINER = 'adminhtml.user.edit';

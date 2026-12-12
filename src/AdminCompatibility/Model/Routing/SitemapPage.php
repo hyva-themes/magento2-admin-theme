@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 use Hyva\AdminCompatibility\Model\Form\LegacyFields;
 use Hyva\AdminCompatibility\Model\Form\SitemapDraft;
 use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
@@ -38,7 +39,7 @@ use Magento\Sitemap\Controller\Adminhtml\Sitemap as Action;
 use Magento\Sitemap\Model\Sitemap;
 use Psr\Log\LoggerInterface;
 
-class SitemapPage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class SitemapPage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const EDIT = 'adminhtml_sitemap_edit';
     private const MODEL = 'sitemap_sitemap';

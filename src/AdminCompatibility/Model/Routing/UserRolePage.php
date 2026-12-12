@@ -16,6 +16,7 @@ use Hyva\AdminCompatibility\Model\Form\RoleMemberGrid;
 use Hyva\AdminCompatibility\Model\Form\UserRoleDraft;
 use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\Value;
 use Magento\Authorization\Model\Acl\Role\Group;
@@ -39,7 +40,7 @@ use Magento\User\Controller\Adminhtml\User\Role as RoleController;
 use Magento\User\Controller\Adminhtml\User\Role\SaveRole;
 use Psr\Log\LoggerInterface;
 
-class UserRolePage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class UserRolePage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const ACTION = 'adminhtml_user_role_editrole';
     private const TABS = 'adminhtml.user.editroles';

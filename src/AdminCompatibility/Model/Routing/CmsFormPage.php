@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 use Hyva\AdminCompatibility\Model\Cms\EditDraft;
 use Hyva\AdminCompatibility\Model\Cms\Form;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\Value;
 use Magento\Cms\Controller\Adminhtml\Block\Edit as BlockEdit;
@@ -28,7 +29,7 @@ use Magento\Framework\View\Result\Page;
 use Magento\Framework\View\Result\PageFactory;
 use Psr\Log\LoggerInterface;
 
-class CmsFormPage implements RouteCapabilityInterface
+class CmsFormPage implements RouteCapabilityInterface, PageHooksInterface
 {
     private bool $checked = false;
     private ?array $prepared = null;

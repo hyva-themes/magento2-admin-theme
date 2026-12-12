@@ -15,6 +15,7 @@ use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Grid\LegacyGrid;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
 use Hyva\AdminCompatibility\Model\Grid\SourceInterface;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
@@ -42,7 +43,7 @@ use Magento\Framework\View\LayoutInterface;
 use Magento\Framework\View\Result\Page;
 use Psr\Log\LoggerInterface;
 
-class AgreementPage implements SourceInterface, ThemeRouteCapabilityInterface, ArgumentInterface
+class AgreementPage implements SourceInterface, ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const INDEX = 'checkout_agreement_index';
     private const EDIT = 'checkout_agreement_edit';

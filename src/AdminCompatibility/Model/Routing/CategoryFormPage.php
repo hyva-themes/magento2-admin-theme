@@ -13,6 +13,7 @@ use Hyva\AdminCompatibility\Model\Category\DraftContext;
 use Hyva\AdminCompatibility\Model\Category\Form;
 use Hyva\AdminCompatibility\Model\Draft\DraftStore;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
 use Magento\Backend\Model\Session;
 use Magento\Catalog\Api\CategoryRepositoryInterface;
@@ -33,7 +34,7 @@ use Magento\Framework\View\Result\Page;
 use Magento\Framework\View\Result\PageFactory;
 use Psr\Log\LoggerInterface;
 
-class CategoryFormPage implements RouteCapabilityInterface
+class CategoryFormPage implements RouteCapabilityInterface, PageHooksInterface
 {
     public const EDIT_ACTION = 'catalog_category_edit';
     public const ADD_ACTION = 'catalog_category_add';

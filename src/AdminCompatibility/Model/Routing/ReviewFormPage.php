@@ -16,6 +16,7 @@ use Hyva\AdminCompatibility\Model\Review\ProductPicker;
 use Hyva\AdminCompatibility\Model\Review\ReviewAccess;
 use Hyva\AdminCompatibility\Model\Review\ReviewContext;
 use Hyva\AdminCompatibility\Model\Review\ReviewFormFields;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
@@ -45,7 +46,7 @@ use Magento\Review\Helper\Action\Pager;
 use Magento\Review\Model\Review;
 use Psr\Log\LoggerInterface;
 
-class ReviewFormPage implements SourceInterface, ThemeRouteCapabilityInterface, ArgumentInterface
+class ReviewFormPage implements SourceInterface, ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const EDIT = 'review_product_edit';
     private const NEW = 'review_product_new';

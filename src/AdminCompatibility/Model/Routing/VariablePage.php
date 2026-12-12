@@ -13,6 +13,7 @@ use Hyva\AdminCompatibility\Model\Form\LegacyFields;
 use Hyva\AdminCompatibility\Model\Form\VariableDraft;
 use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
@@ -41,7 +42,7 @@ use Magento\Variable\Controller\Adminhtml\System\Variable\Edit;
 use Magento\Variable\Model\Variable;
 use Psr\Log\LoggerInterface;
 
-class VariablePage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class VariablePage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const ACTION = 'adminhtml_system_variable_edit';
     private const FORM = 'hyva.admin.variable.form';

@@ -13,6 +13,7 @@ use Hyva\AdminCompatibility\Model\Form\LegacyFields;
 use Hyva\AdminCompatibility\Model\Form\SearchTermDraft;
 use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\Model\Value;
@@ -39,7 +40,7 @@ use Magento\Search\Controller\Adminhtml\Term\Edit;
 use Magento\Search\Model\Query;
 use Psr\Log\LoggerInterface;
 
-class SearchTermPage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class SearchTermPage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const ACTION = 'search_term_edit';
     private const BLOCK = 'adminhtml.search.term.edit';

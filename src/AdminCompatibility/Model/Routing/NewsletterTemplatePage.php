@@ -13,6 +13,7 @@ use Hyva\AdminCompatibility\Model\Form\LegacyFields;
 use Hyva\AdminCompatibility\Model\Form\TemplateFormExtensionInterface;
 use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Newsletter\SourceControls;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\Model\Value;
@@ -37,7 +38,7 @@ use Magento\Newsletter\Controller\Adminhtml\Template\Save;
 use Magento\Newsletter\Model\Template;
 use Psr\Log\LoggerInterface;
 
-class NewsletterTemplatePage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class NewsletterTemplatePage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const ACTION = 'newsletter_template_edit';
     private const STOCK = 'template_edit';

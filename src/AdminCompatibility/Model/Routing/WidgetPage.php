@@ -13,6 +13,7 @@ use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Widget\FormDraft;
 use Hyva\AdminCompatibility\Model\Widget\WidgetFields;
 use Hyva\AdminCompatibility\Model\Widget\WidgetPlacements;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Magento\Framework\App\Area;
 use Magento\Framework\App\Request\Http;
@@ -36,7 +37,7 @@ use Magento\Widget\Controller\Adminhtml\Widget\Instance as WidgetController;
 use Magento\Widget\Model\Widget\Instance;
 use Psr\Log\LoggerInterface;
 
-class WidgetPage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class WidgetPage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const ACTION = 'adminhtml_widget_instance_edit';
     private const ROUTE = 'adminhtml/widget_instance/';

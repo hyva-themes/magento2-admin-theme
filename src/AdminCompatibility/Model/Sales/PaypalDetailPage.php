@@ -13,6 +13,7 @@ use Hyva\AdminCompatibility\Model\Grid\LegacyGrid;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminCompatibility\Model\Grid\SourceInterface;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
@@ -49,7 +50,7 @@ use Magento\Paypal\Model\Billing\Agreement;
 use Magento\Paypal\Model\Report\Settlement\Row;
 use Psr\Log\LoggerInterface;
 
-class PaypalDetailPage implements ThemeRouteCapabilityInterface, SourceInterface, ArgumentInterface
+class PaypalDetailPage implements ThemeRouteCapabilityInterface, SourceInterface, ArgumentInterface, PageHooksInterface
 {
     private const AGREEMENT = 'paypal_billing_agreement_view';
     private const SETTLEMENT = 'paypal_paypal_reports_details';
