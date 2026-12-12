@@ -282,7 +282,9 @@ class FormFields
                     'name' => 'use_config[' . $scope . ']',
                     'checked' => !empty($record['use_config'][$scope]),
                     'label' => (string) ($configCheckbox['description'] ?? __('Use Config Settings')),
-                    'value' => '1',
+                    // Magento's box posts "true" or "false" (the record's booleans, as its form serializes them).
+                    'value' => 'true',
+                    'offValue' => 'false',
                 ];
                 $field = $this->withInherited($field, (int) $category->getStoreId());
             }

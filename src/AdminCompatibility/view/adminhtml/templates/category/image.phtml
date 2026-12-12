@@ -69,6 +69,7 @@ $thumbButton = 'grid aspect-square w-full max-w-20 cursor-pointer place-items-ce
 <?php // data-scope-field and ha-scope-inherit let scope.js present the scope tag and "Use Default Value" as on other fields. ?>
 <div class="relative grid min-w-0 gap-3 col-span-full" data-category-image data-scope-field
      data-image-config="<?= $escaper->escapeHtmlAttr(json_encode($config, JSON_THROW_ON_ERROR)) ?>"
+     data-image-posted="<?= $escaper->escapeHtmlAttr(json_encode($field['posted'] ?? [], JSON_THROW_ON_ERROR)) ?>"
      data-uploading="<?= $escaper->escapeHtmlAttr(__('Uploading category image…')) ?>"
      data-upload-error="<?= $escaper->escapeHtmlAttr(__('The image could not be uploaded.')) ?>"
      data-browse-error="<?= $escaper->escapeHtmlAttr(__('The Media Gallery could not be loaded.')) ?>"

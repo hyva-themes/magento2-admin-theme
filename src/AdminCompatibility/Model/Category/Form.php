@@ -15,6 +15,7 @@ use Hyva\AdminCompatibility\Model\Form\FormSectionDraftInterface;
 use Hyva\AdminCompatibility\Model\Form\NativeSection;
 use Hyva\AdminCompatibility\Model\Form\OriginalToolbarActions;
 use Hyva\AdminCompatibility\Model\Form\ProviderRemainder;
+use Hyva\AdminCompatibility\Model\Form\UiFormSubmission;
 use Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Catalog\Api\Data\CategoryInterface;
@@ -37,13 +38,12 @@ class Form
     private const NAMESPACE = 'category_form';
 
     /**
-     * Category form data that is not an attribute and that the editor posts in its own way (or Magento's page does
-     * not post). A module's other values are posted as Magento's form posts them.
+     * Category form data the editor posts in its own way: the record's ids, the inheritance flags (the fields post
+     * theirs; see UiFormSubmission for the others), the products in the category, and Adobe Commerce's staging ids.
+     * Everything else of the form data is posted as Magento's form posts it.
      */
     private const MAGENTO_DATA = [
-        'entity_id', 'id', 'store_id', 'parent', 'parent_id', 'path', 'path_ids', 'level', 'position', 'children_count',
-        'attribute_set_id', 'created_at', 'updated_at', 'url_path', 'use_config', 'use_default', 'url_key_create_redirect',
-        'category_products', 'row_id', 'created_in', 'updated_in',
+        'entity_id', 'store_id', 'use_default', 'category_products', 'row_id', 'created_in', 'updated_in',
     ];
 
     /**
@@ -67,6 +67,7 @@ class Form
      * @param FieldExtensions $extensions
      * @param PreparedAdminAction $actions
      * @param ProviderRemainder $providerRemainder
+     * @param UiFormSubmission $submission
      */
     public function __construct(
         private readonly LayoutFactory $layouts,
@@ -86,7 +87,8 @@ class Form
         private readonly Compatibility $compatibility,
         private readonly FieldExtensions $extensions,
         private readonly PreparedAdminAction $actions,
-        private readonly ProviderRemainder $providerRemainder
+        private readonly ProviderRemainder $providerRemainder,
+        private readonly UiFormSubmission $submission
     ) {
     }
 
@@ -195,12 +197,20 @@ class Form
         $hidden += ['store_id' => $record['store_id']];
         $hidden += $parent ? ['parent' => (int) $parent->getId()] : ['entity_id' => $record['entity_id']];
 
-        // What a module adds to the form data without a field: Magento's form posts it with every save. The
-        // category's attributes are left out, so an attribute the editor does not show keeps inheriting on a store view.
-        $providerValues = $this->providerRemainder->inputs(
-            array_diff_key($record, $category->getAttributes(), array_flip(self::MAGENTO_DATA)),
-            $hidden + $prepared['names'] + ($image ? [$image['name'] => true] : [])
-        );
+        // Magento's form posts its whole data source with every save: the record, with each field's starting value
+        // and, on a store view, each field's "Use Default Value" flag. The editor posts the fields it shows; the rest
+        // goes as it is, so a field the editor does not show keeps its value and its inheritance.
+        $submission = $this->submission->record($form, $record);
+        $data = array_diff_key($submission['record'], array_flip(self::MAGENTO_DATA));
+        if ((int) $category->getStoreId()) {
+            $data['use_default'] = $submission['useDefault'];
+        }
+        $handled = $hidden + $prepared['names'] + ($image ? [$image['name'] => true] : []);
+        if (!$parent) {
+            // An existing category posts the form's parent field as Magento's page does (0: not a new subcategory).
+            unset($handled['parent']);
+        }
+        $providerValues = $this->providerRemainder->inputs($data, $handled, ['use_default']);
         if ($providerValues === null) {
             $this->diagnostics->record('form-provider-data-unsupported', ['component' => $namespace]);
             return null;
@@ -365,34 +375,24 @@ class Form
     }
 
     /**
-     * Hidden inputs that keep the category's image attributes, which Magento clears when a save omits them.
+     * Check the category's image attributes: each holds a file name or nothing.
+     *
+     * Magento's form posts a stored image with the rest of the record (the provider's image rows) and nothing for an
+     * empty one, which the save then clears; the editor's provider values do the same.
      *
      * @param Category $category
-     * @return array<string,string>|null Null when an image attribute holds a value other than a file name.
+     * @return array<string,string>|null Empty, or null when an image attribute holds a value other than a file name.
      */
     private function preserveImages(Category $category): ?array
     {
-        $fields = [];
-        $store = (int) $category->getStoreId();
         foreach ($category->getAttributes() as $attribute) {
-            if (!$attribute->getBackend() instanceof Image) {
-                continue;
-            }
-            $name = $attribute->getAttributeCode();
-            $value = $category->getData($name);
+            $value = $attribute->getBackend() instanceof Image ? $category->getData($attribute->getAttributeCode()) : null;
             if ($value !== null && !is_string($value)) {
                 return null;
             }
-            // Magento clears category image attributes when omitted from the POST.
-            $fields[$name] = $value ?? '';
-            if ($store && !$attribute->isScopeGlobal()
-                && !$this->overriddenValues->containsValue(CategoryInterface::class, $category, $name, $store)
-            ) {
-                $fields['use_default[' . $name . ']'] = '1';
-            }
         }
 
-        return $fields;
+        return [];
     }
 
     /**

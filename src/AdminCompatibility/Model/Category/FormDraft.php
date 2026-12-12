@@ -24,7 +24,10 @@ class FormDraft
     {
         $identity = ['store_id' => (int) $category->getStoreId()] + ($parent
             ? ['parent' => (int) $parent->getId()] : ['entity_id' => (int) $category->getId()]);
-        if (!is_string($draft['form_key'] ?? null) || array_key_exists($parent ? 'entity_id' : 'parent', $draft)) {
+        // An existing category posts parent 0, as Magento's form does; a new one posts no entity id.
+        if (!is_string($draft['form_key'] ?? null)
+            || ($parent ? array_key_exists('entity_id', $draft) : !in_array($draft['parent'] ?? '0', ['', '0'], true))
+        ) {
             return false;
         }
         foreach ($identity as $key => $id) {
@@ -186,8 +189,8 @@ class FormDraft
     private function flag(mixed $value): ?bool
     {
         return match ($value) {
-            '1', 1, true => true,
-            '0', 0, false => false,
+            '1', 1, true, 'true' => true,
+            '0', 0, false, 'false' => false,
             default => null,
         };
     }
