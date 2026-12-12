@@ -20,6 +20,8 @@ class SampleClasses
     public const CARD = self::BASE . ' ' . self::PART . ' text-ink';
     /** Built from another holder's constant. */
     public const ERROR = Controls::HELP_ERROR . ' mt-1';
+    /** The same look as another style: an override of that style reaches it. */
+    public const HINT = Controls::HELP;
     public const QUOTED = "flex gap-2";
     public const SIZES = ['small' => 'p-1'];
     public const A = 'grid', B = self::A . ' gap-4';

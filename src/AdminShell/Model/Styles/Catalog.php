@@ -160,7 +160,8 @@ class Catalog
 
         // A recipe refers to holder constants by style name; other constants are inlined as text.
         foreach ($recipes as $name => $recipe) {
-            if ($recipe === null || count($recipe) < 2) {
+            // A lone literal is the constant itself; a lone reference (X = Other::Y) is a part like any other.
+            if ($recipe === null || (count($recipe) < 2 && !is_array($recipe[0] ?? null))) {
                 continue;
             }
             $parts = [];

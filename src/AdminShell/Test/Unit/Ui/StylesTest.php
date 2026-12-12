@@ -50,6 +50,7 @@ class StylesTest extends TestCase
         // A constant of another holder is a part by name; a literal stays text.
         $this->assertSame([['sample.base'], ' ', ['sample.part'], ' text-ink'], $entries['sample.card']['parts']);
         $this->assertSame([['control.help-error'], ' mt-1'], $entries['sample.error']['parts']);
+        $this->assertSame([['control.help']], $entries['sample.hint']['parts']);
     }
 
     public function testWithoutOverridesEveryStyleIsItsConstant(): void
@@ -102,10 +103,12 @@ class StylesTest extends TestCase
             ['name' => 'sample.card', 'add' => ['shadow-lg']],
             ['name' => 'button.primary', 'set' => 'bg-black text-white'],
             ['name' => 'control.help-error', 'set' => 'text-red-700'],
+            ['name' => 'control.help', 'add' => ['italic']],
         ]);
 
         $this->assertSame('rounded-none bg-subtle p-5 text-ink shadow-lg', $styles->get('sample.card'));
         $this->assertSame('text-red-700 mt-1', $styles->get('sample.error'));
+        $this->assertSame(ControlClasses::HELP . ' italic', $styles->get('sample.hint'), 'A lone reference follows.');
         $this->assertStringEndsWith(' px-4 bg-black text-white', $styles->get('control.primary-button'));
         $this->assertStringContainsString(' bg-black text-white', $styles->button('small', 'primary'));
         $this->assertSame(ControlClasses::button('small'), $styles->button('small'), 'Other variants keep theirs.');
