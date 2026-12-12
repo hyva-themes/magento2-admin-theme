@@ -89,7 +89,7 @@
         const syncWeight = () => {
             weight.disabled = hasWeight.value === '0';
             if (weightField) {
-                // The index's search shows a field again unless its condition says otherwise (product-navigation.js).
+                // The index's search shows a field again unless its condition says otherwise (section-index.js).
                 weightField.dataset.productConditionMet = String(!weight.disabled);
                 weightField.hidden = weight.disabled;
             }
