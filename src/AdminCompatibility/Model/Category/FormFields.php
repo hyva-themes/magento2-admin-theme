@@ -307,6 +307,12 @@ class FormFields
             ) {
                 return null;
             }
+            if ($type === 'select' && (string) $value === '' && empty($config['caption']) && $optionValues
+                && !in_array('', $optionValues, true)
+            ) {
+                // Magento's select without a caption shows its first option for a missing value, and the form posts it.
+                $value = $optionValues[0];
+            }
             if ($type === 'select' && (string) $value === '' && !in_array('', $optionValues, true)) {
                 array_unshift($options, ['value' => '', 'label' => (string) ($config['caption'] ?? __('Please select'))]);
             }
