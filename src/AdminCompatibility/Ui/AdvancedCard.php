@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Ui;
 
+use Magento\Framework\Phrase;
+use Magento\Framework\View\Element\Template;
+
 /**
  * The "Advanced" card that ends a section: settings few people change, folded behind a disclosure ("Advanced …
  * Show 9 fields"), as the category and product page designs do in Content, Stock and shipping, SEO and Design.
@@ -34,4 +37,30 @@ class AdvancedCard
 
     /** Add to SectionFrame::CARD_BODY: the summary already gives the body its top space. */
     public const BODY = 'pt-1!';
+
+    /**
+     * Print an Advanced card around fields already rendered (`body`). `attributes` go on the `<details>` and
+     * `summaryAttributes` on its summary (plain names, as Partial::attributesHtml() takes them).
+     *
+     * @param array{
+     *     body: string,
+     *     count: int,
+     *     id?: string,
+     *     label?: Phrase|string,
+     *     titleId?: string,
+     *     open?: bool,
+     *     attributes?: array<string, Phrase|string|int|bool|null>,
+     *     summaryAttributes?: array<string, Phrase|string|int|bool|null>
+     * } $card
+     */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- A renderer called from templates, like EditorRow::render().
+    public static function render(Template $block, array $card): string
+    {
+        return Partial::render(
+            $block,
+            'Hyva_AdminCompatibility::ui/advanced-card.phtml',
+            'hyvaAdminAdvancedCard',
+            $card
+        );
+    }
 }

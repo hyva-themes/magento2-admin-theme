@@ -6,9 +6,9 @@
  */
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Product\Editor;
+use Hyva\AdminCompatibility\Ui\AdvancedCard;
 use Hyva\AdminCompatibility\ViewModel\ProductEditorPage;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
-use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
@@ -23,7 +23,6 @@ use Magento\Framework\Escaper;
  * @var array{section: array, card: array, key: string, templates: string[]} $hyvaProductAdvancedCard
  */
 $styles = $viewModels->require(Styles::class);
-$icons = $viewModels->require(Icons::class);
 $page = $viewModels->require(ProductEditorPage::class);
 $fieldBlock = $block->getChildBlock('field');
 ['section' => $section, 'card' => $card, 'key' => $key, 'templates' => $templates] = $hyvaProductAdvancedCard;
@@ -43,24 +42,22 @@ foreach ($card['fields'] as $field) {
     $fieldBlock->setData('field', $field);
     $fieldsHtml .= $block->getChildHtml('field', false);
 }
+$bodyHtml = '<div class="' . $escaper->escapeHtmlAttr($styles->get('section-frame.field-grid') . ' items-start empty:hidden') . '"'
+    . ' data-product-section-fields data-product-fields="' . $escaper->escapeHtmlAttr($key) . '">' . $fieldsHtml . '</div>';
+foreach ($templates as $template) {
+    $bodyHtml .= '<div class="min-w-0" data-product-template>' . $template . '</div>';
+}
+if ($mirrorsHtml !== '') {
+    $bodyHtml .= '<div hidden data-product-fields="' . $escaper->escapeHtmlAttr($key . '#copies') . '">' . $mirrorsHtml . '</div>';
+}
 ?>
-    <details class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card') . ' ' . $styles->get('advanced-card.details')) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
-             data-product-card data-product-advanced data-product-node="<?= $escaper->escapeHtmlAttr($key) ?>"<?= $open ? ' open' : '' ?>>
-        <summary class="<?= $escaper->escapeHtmlAttr($styles->get('advanced-card.summary')) ?>" data-product-card-title>
-            <?= $icons->renderHtml('compatibility/chevron-right', $styles->get('advanced-card.chevron')) ?>
-            <span id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"><?= $escaper->escapeHtml($card['label'] !== '' ? $card['label'] : __('Advanced')) ?></span>
-            <span class="<?= $escaper->escapeHtmlAttr($styles->get('advanced-card.count')) ?>">
-                <?= $escaper->escapeHtml($count === 1 ? __('Show 1 field') : __('Show %1 fields', $count)) ?>
-            </span>
-        </summary>
-        <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-body') . ' ' . $styles->get('advanced-card.body')) ?>">
-            <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.field-grid') . ' items-start empty:hidden') ?>"
-                 data-product-section-fields data-product-fields="<?= $escaper->escapeHtmlAttr($key) ?>"><?= /* @noEscape */ $fieldsHtml ?></div>
-            <?php foreach ($templates as $template): ?>
-                <div class="min-w-0" data-product-template><?= /* @noEscape */ $template ?></div>
-            <?php endforeach; ?>
-            <?php if ($mirrorsHtml !== ''): ?>
-                <div hidden data-product-fields="<?= $escaper->escapeHtmlAttr($key . '#copies') ?>"><?= /* @noEscape */ $mirrorsHtml ?></div>
-            <?php endif; ?>
-        </div>
-    </details>
+<?= /* @noEscape */ AdvancedCard::render($block, [
+    'id' => $id,
+    'titleId' => $id . '-title',
+    'label' => $card['label'],
+    'count' => $count,
+    'open' => $open,
+    'body' => $bodyHtml,
+    'attributes' => ['data-product-card' => true, 'data-product-advanced' => true, 'data-product-node' => $key],
+    'summaryAttributes' => ['data-product-card-title' => true],
+]) ?>

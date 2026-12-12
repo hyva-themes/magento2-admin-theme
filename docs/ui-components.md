@@ -159,6 +159,9 @@ the default (a setting off the configuration or default scope, text someone wrot
 `advanced-card.summary`, the `advanced-card.chevron` icon (`compatibility/chevron-right`), "Advanced" and
 `advanced-card.count` ("Show 9 fields", hidden while open); then the fields in `section-frame.card-body` and
 `advanced-card.body`.
+`AdvancedCard::render($block, ['body' => $fieldsHtml, 'count' => 9])` prints it
+(`ui/advanced-card.phtml`), with `id`, `titleId`, `label`, `open`, `attributes` and `summaryAttributes`; the product and
+category pages both use it.
 
 **Script and events.** On the product page a placement map card with `advanced` prints it (`ProductSections`);
 `product-navigation.js` opens it for a field that is invalid, matches a search or is the target of a link.
