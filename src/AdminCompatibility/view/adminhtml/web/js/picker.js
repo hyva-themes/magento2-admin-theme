@@ -442,8 +442,13 @@
         }
     }
 
+    let selectId = 0;
+
     class SelectControl {
         constructor(select, dialog, labels) {
+            // The trigger, value, error and label ids are built from the select's own: one without an id (the category
+            // Products section's search field and membership selects) gets its own, so two of them never share ids.
+            select.id ||= 'hyva-admin-picker-' + (++selectId);
             this.select = select;
             this.dialog = dialog;
             this.labels = labels;
