@@ -109,18 +109,19 @@ class OrderTabs
             }
             $slug = $this->slug($id, $taken);
             $taken[] = $slug;
+            $original = $this->url($layout, 'sales/order/view', [
+                'order_id' => (int) $order->getId(),
+                'active_tab' => $id,
+                '_query' => [SelectTheme::LEGACY_PARAM => 1],
+            ]);
             $tabs[$id] = [
                 'id' => $id,
                 'slug' => $slug,
                 'label' => $label,
                 'kind' => 'module',
                 'count' => null,
-                'original' => $this->url($layout, 'sales/order/view', [
-                    'order_id' => (int) $order->getId(),
-                    'active_tab' => $id,
-                    '_query' => [SelectTheme::LEGACY_PARAM => 1],
-                ]),
-            ] + ($content ? $this->moduleContent($tab) : []);
+                'original' => $original,
+            ] + ($content ? $this->moduleContent($tab, $original) : []);
         }
 
         return array_values($tabs);
@@ -297,11 +298,13 @@ class OrderTabs
     }
 
     /**
-     * A module's tab: its AJAX URL (loaded into the panel when opened) or its rendered content.
+     * A module's tab: its AJAX URL (loaded into the panel when opened) or its rendered content. Content that runs
+     * Magento's scripts (an inline script, a RequireJS widget, such as Adobe Commerce's Returns grid) cannot work on
+     * this page, so the tab links to the original page with that tab open instead.
      *
-     * @return array{url?: string, html?: string}
+     * @return array{url?: string, html?: string, href?: string}
      */
-    private function moduleContent(DataObject $tab): array
+    private function moduleContent(DataObject $tab, string $original): array
     {
         $isTab = $tab instanceof TabInterface;
         $url = $isTab ? (method_exists($tab, 'getTabUrl') ? (string) $tab->getTabUrl() : '') : (string) $tab->getData('url');
@@ -316,6 +319,10 @@ class OrderTabs
             $html = $isTab && $tab instanceof AbstractBlock ? $tab->toHtml() : (string) $tab->getData('content');
         } catch (\Throwable) {
             return [];
+        }
+
+        if (preg_match('~<script\b|\bdata-mage-init\s*=~i', $html)) {
+            return ['href' => $original];
         }
 
         return trim($html) === '' && $url !== '' && $url !== '#' ? ['url' => $url] : ['html' => $html];

@@ -119,6 +119,22 @@ class OrderTabsTest extends TestCase
         self::assertSame('sales/order/view|order_warranty', $tabs[4]['original']);
     }
 
+    public function testAModulesTabThatRunsMagentosScriptsLinksToTheOriginalPage(): void
+    {
+        $returns = $this->tab(['label' => 'Returns']);
+        $returns->method('toHtml')->willReturn('<div id="order_rma"><table></table></div><script>order_rmaJsObject = 1;</script>');
+        $widget = $this->tab(['label' => 'Notes']);
+        $widget->method('toHtml')->willReturn('<div data-mage-init=\'{"notes":{}}\'></div>');
+
+        $tabs = $this->prepare(['order_rma' => $returns, 'vendor_notes' => $widget], []);
+
+        self::assertSame(['information', 'rma', 'vendor-notes'], array_column($tabs, 'slug'));
+        foreach ([1 => 'order_rma', 2 => 'vendor_notes'] as $index => $id) {
+            self::assertArrayNotHasKey('html', $tabs[$index]);
+            self::assertSame('sales/order/view|' . $id, $tabs[$index]['href']);
+        }
+    }
+
     public function testTheTabRowAloneRendersNoContent(): void
     {
         $block = $this->tab(['label' => 'Warranty claims']);
