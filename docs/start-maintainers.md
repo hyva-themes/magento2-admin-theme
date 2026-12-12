@@ -98,6 +98,8 @@ npx playwright install chromium
 HYVA_ADMIN_URL=https://example.test/admin HYVA_ADMIN_USER=playwright HYVA_ADMIN_PASSWORD=... npm test
 ```
 
+[tests/playwright/README.md](../tests/playwright/README.md) lists what each spec checks, how to run one spec, the throwaway `claude-tmp-` records some specs create and delete, and how tests skip per edition.
+
 [playwright/README.md](../tests/playwright/README.md) lists the variables and what each spec checks.
 
 ## Before a release

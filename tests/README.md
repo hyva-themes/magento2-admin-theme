@@ -18,7 +18,7 @@ Use the package's own path instead of `vendor/hyva-themes/...` when it is instal
 
 ## Browser tests
 
-`tests/playwright` is left out of Composer package archives, so it needs a checkout of this repository. It drives a running developer-mode installation with Playwright: Catalog > Products, the product and customer editors, an order and Create Order, Stores > Configuration with its scope switcher, and one page and one configuration section that keep Magento's original screen. See [playwright/README.md](playwright/README.md) for prerequisites, variables and what each spec checks.
+`tests/playwright` is left out of Composer package archives, so it needs a checkout of this repository. It drives a running developer-mode installation with Playwright: grids and row menus, the product page and product types, the category page, the customer editor, orders and Create Order, Stores > Configuration with its scope switcher, shared fields and dialogs, named styles, an accessibility smoke check, and one page and one configuration section that keep Magento's original screen. See [playwright/README.md](playwright/README.md) for prerequisites, variables and what each spec checks.
 
 ```sh
 cd tests/playwright
