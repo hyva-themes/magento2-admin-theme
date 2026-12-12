@@ -18,6 +18,7 @@ The module adds:
 - a product grid column, filter, mass action and row actions;
 - an order grid column, an order view tab, an AJAX order tab (its `getClass()` returns `ajax only`), an `order_additional_info` block, and a view toolbar
   button that only opens a page;
+- a plain-markup notice beside New Shipment's submit button (`submit_before`), which the native page prints in place;
 - its own listing and form (a menu item under Content > Elements, ACL `ClaudeTmp_Extension::items`, delete with confirm, mass delete);
 - plugins and observers on product save and order save.
 
@@ -37,6 +38,7 @@ Switch these on one at a time with `bin/magento config:set claude_tmp/broken/<pa
 | `js_field` | the product field's custom JS component throws when it loads |
 | `unknown_component` | the product field names a JS component that does not exist |
 | `ajax_tab` | the AJAX order tab's controller throws |
+| `submit_script` | New Shipment gets a block with an inline script beside the submit button, so that page keeps Magento's original (reason `document-submit-block-unsupported`, `needs: script`) |
 
 For each file in `parts/broken/`, replace the file of the same name in the module, or in the child theme for
 `hyva_admin_styles.unknown.xml`, then clean the layout and config caches:

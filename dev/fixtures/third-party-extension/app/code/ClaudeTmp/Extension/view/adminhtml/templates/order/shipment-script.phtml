@@ -1,0 +1,10 @@
+<?php
+/** @var \ClaudeTmp\Extension\Block\Adminhtml\Info $block */
+/** @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer */
+?>
+<div class="claude-tmp-shipment-warning message message-warning" data-claude-tmp-shipment-warning>
+    <?= $block->escapeHtml(__('Claude Tmp: shown by a script when a quantity changes.')) ?>
+</div>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], "
+    document.querySelector('[data-claude-tmp-shipment-warning]').style.display = 'none';
+", false) ?>

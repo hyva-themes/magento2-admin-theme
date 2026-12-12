@@ -24,6 +24,7 @@
                 <field id="js_field" type="select" sortOrder="40" showInDefault="1"><label>Break: js_field</label><source_model>Magento\Config\Model\Config\Source\Yesno</source_model></field>
                 <field id="unknown_component" type="select" sortOrder="50" showInDefault="1"><label>Break: unknown_component</label><source_model>Magento\Config\Model\Config\Source\Yesno</source_model></field>
                 <field id="ajax_tab" type="select" sortOrder="60" showInDefault="1"><label>Break: ajax_tab</label><source_model>Magento\Config\Model\Config\Source\Yesno</source_model></field>
+                <field id="submit_script" type="select" sortOrder="70" showInDefault="1"><label>Break: submit_script</label><source_model>Magento\Config\Model\Config\Source\Yesno</source_model></field>
             </group>
             <group id="parts" translate="label" sortOrder="30" showInDefault="1">
                 <label>Optional parts</label>
