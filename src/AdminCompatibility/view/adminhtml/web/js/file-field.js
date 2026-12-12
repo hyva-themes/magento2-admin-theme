@@ -28,26 +28,8 @@
     const trashIcon = svg('<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>'
         + '<path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>', 'size-4');
 
-    const element = (tag, className, text) => {
-        const node = document.createElement(tag);
-        if (className) node.className = className;
-        if (text !== undefined) node.textContent = text;
-        return node;
-    };
-    const fill = (text, ...values) => values.reduce((result, value, index) => result.replace('%' + (index + 1), value), text);
-
-    function size(bytes) {
-        const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte'];
-        let value = bytes;
-        let unit = 0;
-        while (value >= 1024 && unit < units.length - 1) {
-            value /= 1024;
-            unit++;
-        }
-        return new Intl.NumberFormat(document.documentElement.lang || undefined, {
-            style: 'unit', unit: units[unit], unitDisplay: unit ? 'short' : 'long', maximumFractionDigits: unit < 2 ? 0 : 1,
-        }).format(value);
-    }
+    const utils = window.hyvaAdminUtils;
+    const { element, fill, formatSize: size } = utils;
 
     // The accept attribute as a reader would say it: ".csv,text/csv" → "CSV", "image/*" → "images".
     function describeAccept(accept, texts) {
@@ -90,7 +72,7 @@
     // gallery is not offered rather than letting every choice fail.
     const sameOriginMedia = dialog => {
         try {
-            const { mediaUrl } = JSON.parse(dialog.dataset.mediaConfig);
+            const { mediaUrl } = utils.json(dialog, 'mediaConfig', {});
             return Boolean(mediaUrl) && new URL(mediaUrl, location.href).origin === location.origin;
         } catch {
             return false;
@@ -152,7 +134,7 @@
         const dialog = media.dialog;
         if (!media.open) {
             const { createMediaPicker } = await import(mediaBundle.href);
-            const config = JSON.parse(dialog.dataset.mediaConfig);
+            const config = utils.json(dialog, 'mediaConfig', {});
             media.selectError = dialog.dataset.selectError || '';
             // A refused asset says why in the picker, which stays open for another choice.
             const refuse = message => {
@@ -161,7 +143,7 @@
             };
             dialog.addEventListener('hyva:media-picker:selection', () => { dialog.dataset.selectError = media.selectError; });
             media.open = createMediaPicker(dialog, {
-                formKey: window.FORM_KEY || document.querySelector('input[name="form_key"]')?.value || '',
+                formKey: utils.formKey(),
                 pathStore: config.filesystem ? undefined : 0,
                 acceptAsset: path => Boolean(media.field)
                     && accepts(media.field.input, { name: path, type: imageType(path) }),
@@ -194,7 +176,7 @@
         dialog.dataset.selectError = media.selectError;
         // The dialog gives the focus back to the button that opened it.
         field.button.focus({ preventScroll: true });
-        media.open(undefined, JSON.parse(dialog.dataset.mediaConfig).filesystem ? { forceStaticPath: true } : undefined);
+        media.open(undefined, utils.json(dialog, 'mediaConfig', {}).filesystem ? { forceStaticPath: true } : undefined);
     }
 
     // A small menu (Replace: Upload, From the gallery) under its button; the arrow keys move, Escape closes it.
@@ -224,13 +206,7 @@
         panel.addEventListener('toggle', event => {
             button.setAttribute('aria-expanded', String(event.newState === 'open'));
             if (event.newState !== 'open') return;
-            const rect = button.getBoundingClientRect();
-            const left = Math.max(8, Math.min(document.dir === 'rtl' ? rect.left : rect.right - panel.offsetWidth,
-                innerWidth - panel.offsetWidth - 8));
-            const below = rect.bottom + 4;
-            panel.style.left = left + 'px';
-            panel.style.top = (below + panel.offsetHeight <= innerHeight - 8 ? below
-                : Math.max(8, rect.top - panel.offsetHeight - 4)) + 'px';
+            utils.place(panel, button, { gap: 4, align: 'end', rtl: document.dir === 'rtl', fallback: 'top' });
             panel.querySelector('button')?.focus({ preventScroll: true });
         });
         panel.addEventListener('keydown', event => {
@@ -249,7 +225,7 @@
     function enhance(input) {
         if (input.dataset.fileFieldReady !== undefined) return;
         input.dataset.fileFieldReady = '';
-        const options = JSON.parse(input.dataset.fileField || '{}');
+        const options = utils.json(input, 'fileField', {});
         const texts = options.texts || {};
         const classes = options.classes || {};
         const list = options.list !== false;
