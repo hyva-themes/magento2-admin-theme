@@ -12,18 +12,53 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\View\Element\UiComponent\ContextInterface;
 use Magento\Framework\View\Element\UiComponent\Control\ButtonProviderFactory;
 use Magento\Ui\Component\Listing\Columns;
+use Magento\Ui\Component\MassAction;
 use Magento\Ui\Component\MassAction\Columns\Column as Selection;
 use PHPUnit\Framework\TestCase;
 
 class DiscoveredBulkActionsTest extends TestCase
 {
+    private const ACTION = [
+        'type' => 'vendor_mark', 'url' => '/admin/vendor/product/massMark/', 'label' => 'Vendor: mark',
+        'component' => 'uiComponent', 'confirm' => ['title' => 'Vendor', 'message' => 'Mark the selected records?'],
+    ];
+
     public function testAddsAnotherModulesActionToAListingWhoseMassActionIsNotMagentosClass(): void
     {
         // The product grid's mass action is Magento\Catalog\Ui\Component\Product\MassAction, which does not extend
         // Magento\Ui\Component\MassAction; an action another module adds to it is still a plain confirmed post.
+        [$massAction, $columns, $controls] = $this->listing(
+            ProductMassAction::class,
+            'Magento_Ui/js/grid/columns/multiselect'
+        );
+
+        $bulk = $controls->bulkActions($massAction, $columns, 'product_listing', [], false, [self::ACTION], []);
+
+        self::assertSame('entity_id', $bulk['id']);
+        self::assertSame(['vendor_mark'], array_keys($bulk['actions']));
+        self::assertSame('/admin/vendor/product/massMark/', $bulk['actions']['vendor_mark']['url']);
+        self::assertSame('Mark the selected records?', $bulk['actions']['vendor_mark']['message']);
+        self::assertSame('product_listing', $bulk['actions']['vendor_mark']['fields']['namespace']);
+        self::assertSame([], $controls->bulkActions(null, $columns, 'product_listing', [], false, [], []));
+    }
+
+    public function testAcceptsADeclaredSelectionComponentOnly(): void
+    {
+        // Magento's sales grids select rows with Magento_Sales/js/grid/columns/multiselect.
+        $sales = 'Magento_Sales/js/grid/columns/multiselect';
+        [$massAction, $columns, $controls] = $this->listing(MassAction::class, $sales);
+        self::assertNull($controls->bulkActions($massAction, $columns, 'sales_order_grid', [], false, [self::ACTION], []));
+
+        [$massAction, $columns, $controls] = $this->listing(MassAction::class, $sales, [$sales => true]);
+        $bulk = $controls->bulkActions($massAction, $columns, 'sales_order_grid', [], false, [self::ACTION], []);
+        self::assertSame(['vendor_mark'], array_keys($bulk['actions']));
+    }
+
+    private function listing(string $massActionClass, string $selector, array $selectionComponents = []): array
+    {
         $context = $this->createStub(ContextInterface::class);
         $context->method('getRequestParam')->willReturnArgument(1);
-        $massAction = $this->createStub(ProductMassAction::class);
+        $massAction = $this->createStub($massActionClass);
         $massAction->method('getContext')->willReturn($context);
         $massAction->method('getData')->willReturnMap([
             ['config/componentDisabled', null, null],
@@ -33,7 +68,7 @@ class DiscoveredBulkActionsTest extends TestCase
         $selection = $this->createStub(Selection::class);
         $selection->method('getData')->willReturnMap([
             ['config/indexField', null, 'entity_id'],
-            ['config/component', null, 'Magento_Ui/js/grid/columns/multiselect'],
+            ['config/component', null, $selector],
             ['config/componentDisabled', null, null],
         ]);
         $columns = $this->createStub(Columns::class);
@@ -47,19 +82,12 @@ class DiscoveredBulkActionsTest extends TestCase
             $authorization,
             $this->createStub(ListingEditor::class),
             $this->createStub(ButtonProviderFactory::class),
-            $this->createStub(FallbackDiagnostics::class)
+            $this->createStub(FallbackDiagnostics::class),
+            [],
+            [],
+            $selectionComponents
         );
 
-        $bulk = $controls->bulkActions($massAction, $columns, 'product_listing', [], false, [[
-            'type' => 'vendor_mark', 'url' => '/admin/vendor/product/massMark/', 'label' => 'Vendor: mark',
-            'component' => 'uiComponent', 'confirm' => ['title' => 'Vendor', 'message' => 'Mark the selected records?'],
-        ]], []);
-
-        self::assertSame('entity_id', $bulk['id']);
-        self::assertSame(['vendor_mark'], array_keys($bulk['actions']));
-        self::assertSame('/admin/vendor/product/massMark/', $bulk['actions']['vendor_mark']['url']);
-        self::assertSame('Mark the selected records?', $bulk['actions']['vendor_mark']['message']);
-        self::assertSame('product_listing', $bulk['actions']['vendor_mark']['fields']['namespace']);
-        self::assertSame([], $controls->bulkActions(null, $columns, 'product_listing', [], false, [], []));
+        return [$massAction, $columns, $controls];
     }
 }

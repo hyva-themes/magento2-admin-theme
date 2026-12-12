@@ -34,7 +34,8 @@ class DiscoveredListingControls
         private readonly ButtonProviderFactory $buttonProviders,
         private readonly FallbackDiagnostics $diagnostics,
         private readonly array $listings = [],
-        private readonly array $filterComponents = []
+        private readonly array $filterComponents = [],
+        private readonly array $selectionComponents = []
     ) {
     }
 
@@ -231,8 +232,10 @@ class DiscoveredListingControls
         $selections = array_filter($columns->getChildComponents(), static fn ($column) => $column instanceof Selection);
         $selection = count($selections) === 1 ? reset($selections) : null;
         $id = $selection ? $selection->getData('config/indexField') : null;
-        if (!is_string($id) || !preg_match('/\A[a-zA-Z0-9_]+\z/', $id)
-            || $selection->getData('config/component') !== 'Magento_Ui/js/grid/columns/multiselect'
+        $selector = $selection?->getData('config/component');
+        $selects = $selector === 'Magento_Ui/js/grid/columns/multiselect'
+            || (is_string($selector) && ($this->selectionComponents[$selector] ?? false) === true);
+        if (!is_string($id) || !preg_match('/\A[a-zA-Z0-9_]+\z/', $id) || !$selects
             || $selection->getData('config/componentDisabled')
         ) {
             $this->rejectControl('grid.controls.mass_action_selection', $namespace, $selection ?? $component);

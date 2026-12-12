@@ -3928,6 +3928,12 @@
                 <!-- Adobe Commerce Webhooks logs: hides the filter of the hook the log page is opened for. -->
                 <item name="Magento_AdobeCommerceWebhooks/js/grid/filters/logs-filter" xsi:type="string">hide_scoped_filters</item>
             </argument>
+            <!-- Row selection components that select rows as Magento_Ui/js/grid/columns/multiselect does, for the mass
+                 actions other modules add. -->
+            <argument name="selectionComponents" xsi:type="array">
+                <!-- Sales grids: only stops Magento's own grid from selecting all once every row is ticked by hand. -->
+                <item name="Magento_Sales/js/grid/columns/multiselect" xsi:type="boolean">true</item>
+            </argument>
         </arguments>
     </type>
     <type name="Hyva\AdminCompatibility\Model\Grid\DiscoveredListing">
