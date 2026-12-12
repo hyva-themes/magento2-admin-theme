@@ -251,27 +251,20 @@
         const node = event.target.closest(nodeSelector);
         if (node && choosable(node) && event.target.closest('[data-category-row]') && !confirm.disabled) confirm.click();
     });
+    // The tree keys move between nodes: the node holds the treeitem the focus is on.
+    const pickShape = {
+        items: pickVisible,
+        isOpen: node => (pickBranch(node) ? !pickBranch(node).hidden : null),
+        setOpen,
+        firstChild: node => pickBranch(node)?.querySelector(nodeSelector),
+        parent,
+        focus: focusPick,
+    };
     picker.addEventListener('keydown', event => {
         const node = event.target.closest(nodeSelector);
         if (!node || !event.target.matches('[role="treeitem"]')) return;
-        const visible = pickVisible();
-        const index = visible.indexOf(node);
-        const group = pickBranch(node);
-        const isOpen = group && !group.hidden;
-        let next = null;
+        if (window.hyvaAdminUtils.treeKey(event, node, pickShape)) return;
         switch (event.key) {
-            case 'ArrowDown': next = visible[index + 1]; break;
-            case 'ArrowUp': next = visible[index - 1]; break;
-            case 'Home': next = visible[0]; break;
-            case 'End': next = visible.at(-1); break;
-            case 'ArrowRight':
-                if (group && !isOpen) setOpen(node, true);
-                else if (isOpen) next = group.querySelector(nodeSelector);
-                break;
-            case 'ArrowLeft':
-                if (isOpen) setOpen(node, false);
-                else next = parent(node);
-                break;
             case 'Enter':
             case ' ':
                 if (choosable(node)) {
@@ -283,7 +276,6 @@
                 return;
         }
         event.preventDefault();
-        if (next) focusPick(next);
     });
     expandAll.addEventListener('click', () => {
         const expand = expandAll.getAttribute('aria-pressed') !== 'true';

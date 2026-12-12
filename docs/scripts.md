@@ -238,6 +238,17 @@ Shows `message` in a status line: the text in red for an error, muted otherwise.
 setStatus(form.querySelector('[data-vendor-status]'), labels.saved);
 ```
 
+### treeKey(event, item, tree)
+
+Gives a tree the arrow keys of a WAI-ARIA tree view, for a `keydown` on `item` (a treeitem): Up and Down move to the visible items before and after, Home and End to the first and last, Right opens a closed item or moves into an open one, Left closes an open item or moves to its parent. In a right-to-left tree Left and Right swap. `tree` describes the tree: `items()` (its visible items in order), `isOpen(item)` (`true`, `false`, or `null` for an item without children), `setOpen(item, open)`, `firstChild(item)`, `parent(item)` and `focus(item)`. It returns `true` when it handled the key (and called `preventDefault()`), so your handler goes on to its own keys (Enter, Space, typing) only when it returns `false`.
+
+```js
+tree.addEventListener('keydown', event => {
+    const item = event.target.closest('[role="treeitem"]');
+    if (item && !treeKey(event, item, shape)) handleOwnKeys(event, item);
+});
+```
+
 ### webUrl(value, base = location.href)
 
 Returns `value` (a string or a `URL`) as a `URL` resolved against `base`, when it is an `http:` or `https:` address without a user name or password. Anything else returns `null`. Check an address that comes from data before you use it as an image source or a link.
@@ -256,6 +267,10 @@ A menu your script opens itself (a context menu on right-click) uses `window.hyv
 ### Slim header
 
 An editor whose header should leave a slim bar at the top once it scrolls away needs no script of its own: mark the editor `data-slim-header`, the header to watch `data-slim-watch`, the two places for the actions `data-slim-slot="header"` and `data-slim-slot="slim"`, and the actions `data-slim-actions`. `Hyva_AdminCompatibility::js/slim-header.js` sets `data-product-slim` on the editor while the bar shows and moves the actions between the slots, never while one of their menus or dialogs is open. After you replace the header, dispatch `hyva:admin-slim-header:refresh` on the editor.
+
+### Section index
+
+A record editor's "On this page" index and its field search need no script of their own: put `data-section-index` on the editor's root with a JSON object of selectors (`form`, `section`, `title`, `nav`, `link`, and optionally cards, the search, a folded picker for narrow pages and the other options listed at the top of `Hyva_AdminCompatibility::js/section-index.js`). `section-index.js` is loaded by the `hyva_admin_record_editor` layout handle. `editor/sections.phtml` prints a ready-made index beside a long form whose sections carry `data-editor-find-section`. What the search hides gets the class `ha-find-miss`.
 
 ### Class names in scripts
 
@@ -425,7 +440,7 @@ These globals are part of what you can rely on. Each lists the keys of the objec
 
 | Global | Keys | More |
 | --- | --- | --- |
-| `hyvaAdminUtils` | `json`, `parse`, `formKey`, `post`, `get`, `announce`, `place`, `follow`, `debounce`, `throttle`, `element`, `styled`, `fill`, `formatNumber`, `formatSize`, `webUrl`, `loadScript`, `importModule`, `reducedMotion`, `setStatus`, `viewTransition` | [Shared helpers](#shared-helpers) |
+| `hyvaAdminUtils` | `json`, `parse`, `formKey`, `post`, `get`, `announce`, `place`, `follow`, `debounce`, `throttle`, `element`, `styled`, `fill`, `formatNumber`, `formatSize`, `webUrl`, `loadScript`, `importModule`, `reducedMotion`, `setStatus`, `treeKey`, `viewTransition` | [Shared helpers](#shared-helpers) |
 | `hyvaAdminMenus` | `items`, `navigate`, `place`, `openAt`, `close`, `current` | [Menus](#menus) |
 | `hyvaAdminStyles` | `get`, `has`, `button`, `from` | [In scripts](theme-styles.md#in-scripts) |
 | `hyvaAdminToasts` | `show(text)` for a success toast, `change(options)` for a reversible change with Undo | |

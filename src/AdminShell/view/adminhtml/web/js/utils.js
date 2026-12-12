@@ -257,6 +257,42 @@
         element.classList.toggle('text-muted', !error);
     }
 
+    /**
+     * The tree keys (WAI-ARIA tree view) on `item`, a treeitem: Up and Down to the visible items before and after,
+     * Home and End to the first and last, Right opens a closed item or moves into an open one, Left closes an open item
+     * or moves to its parent; Left and Right swap in a right-to-left tree. `tree` tells the tree's shape: items() (the
+     * visible items in order), isOpen(item) (true, false, or null for an item without children), setOpen(item, open),
+     * firstChild(item), parent(item) and focus(item). Returns true when it handled the key.
+     */
+    function treeKey(event, item, tree) {
+        if (event.altKey || event.ctrlKey || event.metaKey) return false;
+        const rtl = getComputedStyle(item).direction === 'rtl';
+        const key = rtl && event.key === 'ArrowLeft' ? 'ArrowRight' : rtl && event.key === 'ArrowRight' ? 'ArrowLeft' : event.key;
+        const items = tree.items();
+        const index = items.indexOf(item);
+        const open = tree.isOpen(item);
+        let target = null;
+        switch (key) {
+            case 'ArrowDown': target = items[index + 1]; break;
+            case 'ArrowUp': target = index > 0 ? items[index - 1] : null; break;
+            case 'Home': target = items[0]; break;
+            case 'End': target = items.at(-1); break;
+            case 'ArrowRight':
+                if (open === false) tree.setOpen(item, true);
+                else if (open) target = tree.firstChild(item);
+                break;
+            case 'ArrowLeft':
+                if (open) tree.setOpen(item, false);
+                else target = tree.parent(item);
+                break;
+            default:
+                return false;
+        }
+        event.preventDefault();
+        if (target) tree.focus(target);
+        return true;
+    }
+
     /** A translated text with its %1, %2… placeholders filled in, every occurrence (a value's "$" stays as it is). */
     function fill(text, ...values) {
         return values.reduce((result, value, index) => result.replaceAll('%' + (index + 1), () => String(value)), String(text));
@@ -394,6 +430,6 @@
 
     window.hyvaAdminUtils = Object.freeze({
         json, parse, formKey, post, get, announce, place, follow, debounce, throttle, element, styled, fill, formatNumber,
-        formatSize, webUrl, loadScript, importModule, reducedMotion, setStatus, viewTransition,
+        formatSize, webUrl, loadScript, importModule, reducedMotion, setStatus, treeKey, viewTransition,
     });
 })();

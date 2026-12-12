@@ -10,7 +10,7 @@
  * - one tab stop: the current row (aria-current), else the first; the row in focus also lets Tab reach its "⋯";
  * - Up and Down move between visible rows, Home and End to the first and last;
  * - Right opens a closed row (its [aria-controls] toggle in the row), or moves into an open one; Left closes an open
- *   row or moves to its parent; Enter follows the link;
+ *   row or moves to its parent (hyvaAdminUtils.treeKey, which swaps them right to left); Enter follows the link;
  * - Shift+F10 or the context menu key opens the row's "⋯" ([data-ui-tree-more]);
  * - a toggle's aria-expanded is mirrored on its row's treeitem, so the row reads as open or closed.
  * Rows load and open through their own page script (the toggle's click); this file only moves focus.
@@ -50,6 +50,17 @@
             const owner = item.closest('[role="group"]')?.parentElement;
             return owner?.querySelector(':scope > [data-category-row] ' + ITEM + ', :scope > [data-ui-tree-row] ' + ITEM) ?? null;
         };
+        const shape = {
+            items,
+            isOpen: item => {
+                const toggle = toggleOf(item);
+                return toggle ? toggle.getAttribute('aria-expanded') === 'true' : null;
+            },
+            setOpen: item => toggleOf(item)?.click(),
+            firstChild: item => document.getElementById(toggleOf(item)?.getAttribute('aria-controls') ?? '')?.querySelector(ITEM),
+            parent: parentItem,
+            focus: focusItem,
+        };
         const reset = () => {
             const all = items();
             const current = all.find(item => item.getAttribute('aria-current') === 'page') ?? all[0];
@@ -62,39 +73,18 @@
             if (!item && !more) return;
             const from = item ?? rowOf(more)?.querySelector(ITEM);
             if (!from) return;
-            const all = items();
-            const index = all.indexOf(from);
-            const toggle = toggleOf(from);
-            const expanded = toggle?.getAttribute('aria-expanded') === 'true';
-            let handled = true;
 
             if ((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu') {
+                event.preventDefault();
                 rowOf(from)?.querySelector(MORE)?.click();
             } else if (more) {
-                handled = false;
-            } else if (event.key === 'ArrowDown') {
-                focusItem(all[index + 1]);
-            } else if (event.key === 'ArrowUp') {
-                focusItem(all[index - 1]);
-            } else if (event.key === 'Home') {
-                focusItem(all[0]);
-            } else if (event.key === 'End') {
-                focusItem(all.at(-1));
-            } else if (event.key === 'ArrowRight') {
-                if (toggle && !expanded) toggle.click();
-                else if (toggle) {
-                    const group = document.getElementById(toggle.getAttribute('aria-controls'));
-                    focusItem(group?.querySelector(ITEM));
-                }
-            } else if (event.key === 'ArrowLeft') {
-                if (toggle && expanded) toggle.click();
-                else focusItem(parentItem(from));
+                return;
             } else if (event.key === ' ') {
+                event.preventDefault();
                 from.click();
             } else {
-                handled = false;
+                window.hyvaAdminUtils.treeKey(event, from, shape);
             }
-            if (handled) event.preventDefault();
         });
         tree.addEventListener('focusin', event => {
             const item = event.target.closest(ITEM);

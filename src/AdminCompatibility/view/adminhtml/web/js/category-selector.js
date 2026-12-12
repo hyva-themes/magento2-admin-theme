@@ -31,7 +31,7 @@
     const SEARCH_DELAY = 150;
     const CHIP_LIMIT = 8;
     const string = value => value === null || value === undefined ? '' : String(value);
-    const { fill: format, json, get } = window.hyvaAdminUtils;
+    const { fill: format, json, get, treeKey } = window.hyvaAdminUtils;
     const validId = id => /^[1-9][0-9]*$/.test(id);
     const attached = new WeakMap();
     // Categories as the endpoint returned them, and names guessed from a select's own labels until those arrive.
@@ -444,35 +444,22 @@
             if (scrollIntoView) item.querySelector('[data-cs-row]').scrollIntoView({ block: 'nearest' });
         }
 
+        const treeShape = {
+            items: visibleItems,
+            isOpen: item => (item.hasAttribute('aria-expanded') ? item.getAttribute('aria-expanded') === 'true' : null),
+            setOpen: setExpanded,
+            firstChild: item => item.querySelector(':scope > [data-cs-children] > [role="treeitem"]'),
+            parent: item => item.parentElement.closest('[role="treeitem"]'),
+            focus: focusItem,
+        };
+
         function onTreeKey(event) {
             const item = event.target.closest('[role="treeitem"]');
             if (!item || event.target !== item) return;
-            const items = visibleItems();
-            const index = items.indexOf(item);
             const node = nodes.get(item);
-            const rtl = item.matches(':dir(rtl)');
-            const key = rtl && event.key === 'ArrowLeft' ? 'ArrowRight' : rtl && event.key === 'ArrowRight' ? 'ArrowLeft' : event.key;
-            const expandable = item.hasAttribute('aria-expanded');
-            const expanded = item.getAttribute('aria-expanded') === 'true';
-            const go = target => {
-                event.preventDefault();
-                focusItem(target);
-            };
+            if (treeKey(event, item, treeShape)) return;
+            const key = event.key;
             switch (key) {
-                case 'ArrowDown': return go(items[index + 1]);
-                case 'ArrowUp': return go(items[index - 1]);
-                case 'Home': return go(items[0]);
-                case 'End': return go(items[items.length - 1]);
-                case 'ArrowRight':
-                    event.preventDefault();
-                    if (expandable && !expanded) setExpanded(item, true);
-                    else if (expanded) focusItem(item.querySelector(':scope > [data-cs-children] > [role="treeitem"]'));
-                    return;
-                case 'ArrowLeft':
-                    event.preventDefault();
-                    if (expanded) setExpanded(item, false);
-                    else focusItem(item.parentElement.closest('[role="treeitem"]'));
-                    return;
                 case '*': {
                     event.preventDefault();
                     const siblings = item.parentElement.querySelectorAll(':scope > [role="treeitem"][aria-expanded="false"]');
