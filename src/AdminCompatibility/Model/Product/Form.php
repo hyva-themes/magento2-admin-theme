@@ -366,7 +366,7 @@ class Form
         // Every field with Magento's "Use Default Value" box posts its flag: on a store view, and wherever a module
         // gives a field the box on the default store too (Gift Options).
         $data = ['product' => $record] + array_diff_key($source, array_flip(self::MAGENTO_DATA))
-            + ['use_default' => $submission['useDefault']];
+            + ['use_default' => $submission['useDefault'] + $this->imageRoleFlags($product)];
         foreach ($groups as $group) {
             foreach ($group['replaces'] ?? [] as $prefix) {
                 $posted[$prefix] = true;
@@ -383,6 +383,32 @@ class Form
         }
 
         return $this->providerRemainder->inputs($data, $posted, ['product', 'use_default']);
+    }
+
+    /**
+     * The image roles' "Use Default Value" flags Magento's gallery posts on a store view, as its usedDefault() works
+     * them out: 1 without a store-view value, 0 with one (unless there is no default value, and the role is required
+     * or the product has no image).
+     *
+     * @param Product $product
+     * @return array<string,string>
+     */
+    private function imageRoleFlags(Product $product): array
+    {
+        if (!$product->getStoreId()) {
+            return [];
+        }
+        $flags = [];
+        foreach ($product->getMediaAttributes() as $code => $attribute) {
+            if ($attribute->isScopeGlobal()) {
+                continue;
+            }
+            $inherits = !$product->getExistsStoreValueFlag($code)
+                || ($product->getAttributeDefaultValue($code) === false
+                    && ($attribute->getIsRequired() || !$product->getMediaGallery('images')));
+            $flags[(string) $code] = $inherits ? '1' : '0';
+        }
+        return $flags;
     }
 
     /**

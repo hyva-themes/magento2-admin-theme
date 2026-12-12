@@ -225,11 +225,15 @@
                 formData.set(control.name, control.value);
             }
         }
+        // A field left untouched posts what Magento's form posts for it (its stored value, or empty); an empty
+        // multiselect posts nothing, as there.
         for (const [control, initial] of unset) {
             if (control.form === form && valueOf(control) === initial) {
                 formData.delete(control.name);
                 if (control.multiple) {
                     formData.delete(control.name.slice(0, -2));
+                } else if (control.dataset.productUnsetValue !== undefined) {
+                    formData.set(control.name, control.dataset.productUnsetValue);
                 }
             }
         }

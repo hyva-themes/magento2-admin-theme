@@ -23,11 +23,7 @@
             const values = field.querySelector('[data-product-scope-values]');
             const control = document.getElementById(toggle.dataset.productInherit);
             const defaultValue = toggle.dataset.productInheritDefault;
-            scoped.push({
-                toggle, values, control, defaultValue,
-                initial: toggle.dataset.productInheritInitial ?? value(control, values),
-                inherited: (toggle.dataset.productInheritOriginal ?? String(Number(toggle.checked))) === '1',
-            });
+            scoped.push({ toggle, values, control });
             let override = toggle.checked ? (toggle.dataset.productInheritInitial ?? control.value) : control.value;
             if (defaultValue !== undefined && toggle.checked) control.value = defaultValue;
             toggle.addEventListener('change', () => {
@@ -43,28 +39,21 @@
             fields.forEach(field => field.querySelectorAll('[data-product-inherit]').forEach(register));
         });
 
+        // Magento's form posts every "Use Default Value" flag with its field's value, changed or not: 1 with the default
+        // value, or 0 with the store view's own.
         form.addEventListener('formdata', ({ formData }) => {
-            for (const { toggle, values, control, defaultValue, initial, inherited } of scoped) {
+            for (const { toggle, values, control } of scoped) {
                 const current = value(control, values);
                 const name = control.multiple ? control.name.slice(0, -2) : control.name;
-                // A "Use Config Settings" choice submits its flag with the value, so both stay or go together.
+                // A "Use Config Settings" choice submits its flag with the value.
                 const flag = control.dataset.productUseConfig;
-                if (defaultValue !== undefined && inherited === toggle.checked && (inherited || current === initial)) {
-                    formData.delete(toggle.name);
-                    formData.delete(name);
-                    if (flag) formData.delete(flag);
-                } else if (toggle.checked && flag) {
+                if (toggle.checked && flag) {
                     formData.set(toggle.name, '1');
                     formData.set(flag, current === '2' ? '1' : '0');
                     formData.set(name, current === '2' ? control.dataset.productConfigValue : current);
                 } else if (toggle.checked) {
                     formData.set(toggle.name, '1');
                     formData.set(name, current);
-                } else if (!inherited && current === initial) {
-                    formData.delete(toggle.name);
-                    formData.delete(name);
-                    formData.delete(control.name);
-                    if (flag) formData.delete(flag);
                 } else {
                     formData.set(toggle.name, '0');
                 }
