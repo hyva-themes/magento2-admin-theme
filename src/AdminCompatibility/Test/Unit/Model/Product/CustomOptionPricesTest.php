@@ -1,4 +1,10 @@
 <?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Test\Unit\Model\Product;
@@ -25,10 +31,7 @@ class CustomOptionPricesTest extends TestCase
         self::assertArrayNotHasKey('prefix', $fields['title']);
         $values = array_column($fields['values']['collection']['fields'], null, 'path');
         self::assertSame('€', $values['price']['prefix']);
-    }
 
-    public function testWithoutACurrencyNothingIsAdded(): void
-    {
         $collection = $this->translate(null)['data']['collections'][0];
         $fields = array_column($collection['fields'], null, 'path');
 

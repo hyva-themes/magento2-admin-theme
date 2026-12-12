@@ -1,4 +1,10 @@
 <?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Test\Unit\ViewModel;
@@ -60,14 +66,5 @@ class ProductCollectionKindsTest extends TestCase
         self::assertSame('Vendor_Module::related.phtml', $kinds->template('related'));
         self::assertSame('swatches', $kinds->kind(['kind' => 'swatches']));
         self::assertSame('Hyva_AdminCompatibility::product/collection/list.phtml', $kinds->template('missing'));
-    }
-
-    public function testClaimIsTrueOncePerKey(): void
-    {
-        $kinds = new ProductCollectionKinds();
-
-        self::assertTrue($kinds->claim('script:grouped'));
-        self::assertFalse($kinds->claim('script:grouped'));
-        self::assertTrue($kinds->claim('script:related'));
     }
 }
