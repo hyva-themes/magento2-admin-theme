@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
 use Magento\Backend\Model\Session;
 use Magento\Framework\AuthorizationInterface;
@@ -67,7 +68,7 @@ class OrderPickup
             return $button ? null : [];
         }
         if (!$pickup instanceof ReadyForPickup
-            || !in_array($pickup::class, [ReadyForPickup::class, ReadyForPickup::class . '\\Interceptor'], true)
+            || !StockClass::is($pickup, ReadyForPickup::class)
             || !$this->locationCode->execute($order)
         ) {
             return null;

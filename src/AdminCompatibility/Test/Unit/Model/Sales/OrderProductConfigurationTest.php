@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Test\Unit\Model\Sales;
 
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminCompatibility\Model\Sales\OrderDateOptions;
 use Hyva\AdminCompatibility\Model\Sales\OrderFileOptions;
@@ -57,8 +58,7 @@ class OrderProductConfigurationTest extends TestCase
 
         $configuration = new OrderProductConfiguration(
             $this->createStub(ProductRepositoryInterface::class),
-            $this->createStub(ProcessorFactory::class),
-            $this->createStub(LegacyLayoutFactory::class),
+            new LayoutProbe($this->createStub(ProcessorFactory::class), $this->createStub(LegacyLayoutFactory::class)),
             $this->createStub(ConfigurableData::class),
             $this->createStub(ConfigurableAttributeData::class),
             $pool,

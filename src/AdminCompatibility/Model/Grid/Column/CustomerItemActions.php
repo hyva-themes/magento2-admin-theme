@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Model\Grid\Column;
 
 use Hyva\AdminCompatibility\Model\Customer\Activity;
 use Hyva\AdminCompatibility\Model\Customer\ItemConfiguration;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Grid\Column;
 use Magento\Customer\Block\Adminhtml\Edit\Tab\Cart;
 use Magento\Customer\Block\Adminhtml\Grid\Renderer\Multiaction;
@@ -33,7 +34,7 @@ class CustomerItemActions implements LegacyRowLinkRendererInterface
         $grid = $column->getGrid();
         $cart = $grid instanceof Cart;
         $actions = array_values((array) $column->getActions());
-        return in_array($column->getRenderer()::class, [Multiaction::class, Multiaction::class . '\\Interceptor'], true)
+        return StockClass::is($column->getRenderer(), Multiaction::class)
             && ($cart || $grid->getNameInLayout() === 'customer.wishlist.edit.tab')
             && $column->getIndex() === ($cart ? 'quote_item_id' : 'wishlist_item_id')
             && !$column->getFilter() && !$column->getSortable() && count($actions) === 2

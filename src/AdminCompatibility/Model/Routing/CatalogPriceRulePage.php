@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 use Hyva\AdminCompatibility\Model\CatalogPriceRule\Form;
 use Hyva\AdminCompatibility\Model\CatalogPriceRule\FormDraft;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Backend\Model\Session;
 use Magento\CatalogRule\Controller\Adminhtml\Promo\Catalog;
 use Magento\Framework\App\Request\DataPersistorInterface;
@@ -43,7 +44,7 @@ class CatalogPriceRulePage implements RouteCapabilityInterface, ArgumentInterfac
     {
         $id = $request->getParam('id');
         if (!$request instanceof Http || !$this->authorization->isAllowed(Catalog::ADMIN_RESOURCE) || $request->getParam('isAjax')
-            || ($id !== null && ((!is_string($id) && !is_int($id)) || !ctype_digit((string) $id) || (int) $id < 1))
+            || ($id !== null && Value::id($id) === null)
         ) {
             return false;
         }

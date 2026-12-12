@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Payment\Block\Info;
@@ -56,7 +57,7 @@ class OrderPaymentDetails
         }
         $credit = self::CREDIT_METHODS[$method] ?? null;
 
-        return $credit === null || in_array($payment->getMethodInstance()::class, [$credit, $credit . '\\Interceptor'], true);
+        return $credit === null || StockClass::is($payment->getMethodInstance(), $credit);
     }
 
     public function supportsPaymentActions(Order $order): bool
@@ -134,7 +135,7 @@ class OrderPaymentDetails
     {
         $block = $layout->getBlock('order_payment');
         if (!$block instanceof Payment
-            || !in_array($block::class, [Payment::class, Payment::class . '\\Interceptor'], true)
+            || !StockClass::is($block, Payment::class)
             || (string) $block->getTemplate() !== '' || $layout->getChildNames('order_payment')
             || $layout->getBlock('order_payment_additional') || $layout->getChildNames('order_payment_additional')
             || $layout->getBlock('payment_additional_info') || $this->hasUntranslatedPaymentInfo($layout)
@@ -145,7 +146,7 @@ class OrderPaymentDetails
         $block->setPayment($order->getPayment());
         $info = $block->getChildBlock('info');
         if (!$info instanceof $expected
-            || !in_array($info::class, [$expected, $expected . '\\Interceptor'], true)
+            || !StockClass::is($info, $expected)
             || $info->getTemplate() !== $template
             || $layout->getChildNames($info->getNameInLayout())
         ) {

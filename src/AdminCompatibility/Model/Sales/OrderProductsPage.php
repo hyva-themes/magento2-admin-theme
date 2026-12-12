@@ -9,12 +9,12 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Grid\LegacyGrid;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\View\Design\ThemeInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Sales\Block\Adminhtml\Order\Create\Search;
 use Magento\Sales\Block\Adminhtml\Order\Create\Search\Grid;
 use Magento\Store\Model\StoreManagerInterface;
@@ -25,8 +25,7 @@ class OrderProductsPage
     public const HANDLE = 'hyva_admin_order_products';
 
     public function __construct(
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly LegacyGrid $translator,
         private readonly OrderQuoteProducts $products,
         private readonly OrderQuotePrice $prices,
@@ -55,16 +54,17 @@ class OrderProductsPage
                 return null;
             }
 
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => self::HANDLE]);
-            $update->load(['admin-1column', 'default', 'sales_order_create_load_block_search']);
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->build(
+                $theme,
+                self::HANDLE,
+                ['admin-1column', 'default', 'sales_order_create_load_block_search']
+            );
             $search = $layout->getBlock('search');
             $block = $layout->getBlock('search.grid');
-            if (!$search instanceof Search || !$this->usesStockClass($search, Search::class)
+            if (!$search instanceof Search || !StockClass::is($search, Search::class)
                 || $search->getTemplate() !== 'Magento_Sales::order/create/abstract.phtml'
                 || $layout->getChildNames('search') !== ['search.grid']
-                || !$block instanceof Grid || !$this->usesStockClass($block, Grid::class)
+                || !$block instanceof Grid || !StockClass::is($block, Grid::class)
                 || $block->getRowClickCallback() !== 'order.productGridRowClick.bind(order)'
                 || $block->getCheckboxCheckCallback() !== 'order.productGridCheckboxCheck.bind(order)'
                 || $block->getRowInitCallback() !== 'order.productGridRowInit.bind(order)'
@@ -172,10 +172,5 @@ class OrderProductsPage
         } finally {
             $this->stores->setCurrentStore($previousStore);
         }
-    }
-
-    private function usesStockClass(object $block, string $class): bool
-    {
-        return in_array($block::class, [$class, $class . '\\Interceptor'], true);
     }
 }

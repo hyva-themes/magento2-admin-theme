@@ -9,14 +9,14 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Exception\InputException;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Quote\Model\Quote;
 
@@ -40,8 +40,7 @@ class OrderQuoteGiftWrapping
         private readonly OrderQuoteProducts $context,
         private readonly OrderQuotePayment $payment,
         private readonly DesignInterface $design,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly FallbackDiagnostics $diagnostics,
         private readonly array $blocks = []
     ) {
@@ -60,11 +59,11 @@ class OrderQuoteGiftWrapping
      */
     public function layout(ThemeInterface $theme, string $cacheSuffix): LegacyLayout
     {
-        $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => $cacheSuffix]);
-        $update->load(['admin-1column', 'default', 'sales_order_create_load_block_data']);
-        $layout = $this->layouts->create(['cacheable' => false]);
-        $layout->prepare($update);
-        return $layout;
+        return $this->probe->build(
+            $theme,
+            $cacheSuffix,
+            ['admin-1column', 'default', 'sales_order_create_load_block_data']
+        );
     }
 
     /**
@@ -258,7 +257,7 @@ class OrderQuoteGiftWrapping
     private function stock(mixed $block, array $definition): bool
     {
         $class = (string) ($definition['class'] ?? '');
-        return is_object($block) && $class !== '' && in_array($block::class, [$class, $class . '\\Interceptor'], true)
+        return is_object($block) && $class !== '' && StockClass::is($block, $class)
             && $block->getTemplate() === (string) ($definition['template'] ?? '');
     }
 }

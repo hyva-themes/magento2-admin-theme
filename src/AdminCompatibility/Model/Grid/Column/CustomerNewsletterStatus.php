@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid\Column;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Grid\Column;
 use Magento\Backend\Block\Widget\Grid\Column\Filter\AbstractFilter;
 use Magento\Customer\Block\Adminhtml\Edit\Tab\Newsletter\Grid\Filter\Status as Filter;
@@ -20,7 +21,7 @@ class CustomerNewsletterStatus implements LegacySelectFilterInterface
 {
     public function supports(Column $column): bool
     {
-        return in_array($column->getRenderer()::class, [Status::class, Status::class . '\\Interceptor'], true)
+        return StockClass::is($column->getRenderer(), Status::class)
             && $column->getIndex() === 'queue_status';
     }
 
@@ -36,7 +37,7 @@ class CustomerNewsletterStatus implements LegacySelectFilterInterface
 
     public function filterOptions(AbstractFilter $filter): ?array
     {
-        if (!in_array($filter::class, [Filter::class, Filter::class . '\\Interceptor'], true)) {
+        if (!StockClass::is($filter, Filter::class)) {
             return null;
         }
         return array_map(static fn (int $status): array => ['value' => (string) $status, 'label' => (string) Status::getStatus($status)], [

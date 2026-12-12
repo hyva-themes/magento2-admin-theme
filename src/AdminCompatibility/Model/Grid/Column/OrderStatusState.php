@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid\Column;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Grid\Column;
 use Magento\Framework\DataObject;
 use Magento\Sales\Block\Status\Grid\Column\State;
@@ -17,7 +18,7 @@ class OrderStatusState implements LegacyFrameRendererInterface
 {
     public function supports(Column $column): bool
     {
-        return in_array($column::class, [State::class, State::class . '\\Interceptor'], true)
+        return StockClass::is($column, State::class)
             && $column->getIndex() === 'state'
             && $column->getFrameCallback() === [$column, 'decorateState'];
     }

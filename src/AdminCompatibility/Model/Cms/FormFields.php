@@ -15,8 +15,8 @@ use Hyva\AdminCompatibility\Model\Form\ProviderRemainder;
 use Hyva\AdminCompatibility\Model\Form\SelectInitialValue;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Framework\App\Config\ScopeConfigInterface;
-use Magento\Framework\Phrase;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Ui\Component\DataSource;
 use Magento\Ui\Component\Form\Field;
@@ -124,7 +124,7 @@ class FormFields
             }
             $config = (array) $group->getData('config');
             if (!$group instanceof Fieldset || $this->hasBehavior($config)
-                || !empty($config['dataScope']) || !$this->isText($config['label'] ?? '')
+                || !empty($config['dataScope']) || !Value::isText($config['label'] ?? '')
             ) {
                 $this->diagnostics->record('form-group-unsupported', [
                     'component' => $namespace, 'group' => $group->getName(), 'class' => $group::class,
@@ -436,7 +436,7 @@ class FormFields
         $label = $config['label'] ?? '';
         $notice = $config['notice'] ?? '';
         $validation = $config['validation'] ?? [];
-        if (!$this->isText($label) || !$this->isText($notice) || !is_array($validation)) {
+        if (!Value::isText($label) || !Value::isText($notice) || !is_array($validation)) {
             return null;
         }
         $component = $config['component'] ?? '';
@@ -510,7 +510,7 @@ class FormFields
         $values = [];
         foreach (PickerConfig::optionGroups($options) as $group) {
             foreach ($group as $option) {
-                if (!isset($option['value'], $option['label']) || !is_scalar($option['value']) || !$this->isText($option['label'])) {
+                if (!isset($option['value'], $option['label']) || !is_scalar($option['value']) || !Value::isText($option['label'])) {
                     return null;
                 }
                 if (empty($option['disabled'])) {
@@ -533,7 +533,7 @@ class FormFields
         }
         // Magento's select without a caption shows its first option for a missing value, and the form posts it.
         $value = SelectInitialValue::resolve($value, $config, $options);
-        if ($this->isText($caption) && !in_array('', $values, true)) {
+        if (Value::isText($caption) && !in_array('', $values, true)) {
             $options = [['label' => $caption, 'value' => ''], ...$options];
             $values[] = '';
         }
@@ -541,7 +541,7 @@ class FormFields
             if ((string) $value !== '') {
                 return null;
             }
-            $options = [['label' => $this->isText($caption) ? $caption : __('Please select'), 'value' => ''], ...$options];
+            $options = [['label' => Value::isText($caption) ? $caption : __('Please select'), 'value' => ''], ...$options];
         }
 
         return [$options, $values, $value];
@@ -576,11 +576,6 @@ class FormFields
         }
 
         return false;
-    }
-
-    private function isText(mixed $value): bool
-    {
-        return is_string($value) || $value instanceof Phrase;
     }
 
     private function ordered(UiComponentInterface $parent): array

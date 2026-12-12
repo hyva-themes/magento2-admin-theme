@@ -9,8 +9,8 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Grid\LegacyGrid;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction;
 use Hyva\AdminCompatibility\Model\Grid\SourceInterface;
 use Magento\Backend\Block\Widget\Grid;
@@ -20,7 +20,6 @@ use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\Route\ConfigInterface;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\View\Element\Text\ListText;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\LayoutInterface;
 
 /**
@@ -51,8 +50,7 @@ class LegacyGridTabs implements SourceInterface
         private readonly AuthorizationInterface $authorization,
         private readonly Http $request,
         private readonly UrlInterface $urls,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly ConfigInterface $routes,
         private readonly array $tabs = []
     ) {
@@ -118,16 +116,14 @@ class LegacyGridTabs implements SourceInterface
         if (!is_string($name) || $theme === null) {
             return null;
         }
-        $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_legacy_grid_tab']);
-        $update->load([$declaration['handle']]);
+        $update = $this->probe->update($theme, 'hyva_admin_legacy_grid_tab', [$declaration['handle']]);
         // The blocks around the grid (a grid container adds its buttons to Magento's shared button list) only hold it.
         foreach ((array) ($declaration['wrappers'] ?? []) as $wrapper) {
             if (is_string($wrapper) && preg_match('/\A[\w.-]+\z/', $wrapper)) {
                 $update->addUpdate('<referenceBlock name="' . $wrapper . '" class="' . ListText::class . '" template=""/>');
             }
         }
-        $tabLayout = $this->layouts->create(['cacheable' => false]);
-        $tabLayout->prepare($update);
+        $tabLayout = $this->probe->layout($update);
         return $tabLayout->getBlock($name);
     }
 

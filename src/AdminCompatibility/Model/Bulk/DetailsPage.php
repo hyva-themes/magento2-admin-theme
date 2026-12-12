@@ -14,6 +14,7 @@ use Hyva\AdminCompatibility\Model\Grid\UiExports;
 use Hyva\AdminCompatibility\Model\Grid\UiListing;
 use Hyva\AdminCompatibility\Plugin\BulkOperationAccess;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\AsynchronousOperations\Block\Adminhtml\Bulk\Details\BackButton;
 use Magento\AsynchronousOperations\Block\Adminhtml\Bulk\Details\RetryButton;
 use Magento\AsynchronousOperations\Ui\Component\Operation\DataProvider;
@@ -109,7 +110,7 @@ class DetailsPage implements ArgumentInterface, RouteCapabilityInterface, Source
         $general = $form->getComponent('general');
         $provider = $form->getContext()->getDataProvider();
         if (!$form instanceof Form || !$general || !$provider instanceof DataProvider
-            || !in_array($provider::class, [DataProvider::class, DataProvider::class . '\\Interceptor'], true)
+            || !StockClass::is($provider, DataProvider::class)
             || $provider->getPrimaryFieldName() !== 'uuid' || $provider->getRequestFieldName() !== 'uuid'
             || ($provider->getConfigData()['submit_url'] ?? null) !== $this->urls->getUrl('bulk/bulk/retry')
             || $form->getData('buttons') !== ['save' => RetryButton::class, 'back' => BackButton::class]

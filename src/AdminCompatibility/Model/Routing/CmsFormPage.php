@@ -13,6 +13,7 @@ use Hyva\AdminCompatibility\Model\Cms\EditDraft;
 use Hyva\AdminCompatibility\Model\Cms\Form;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Cms\Controller\Adminhtml\Block\Edit as BlockEdit;
 use Magento\Cms\Controller\Adminhtml\Page\Edit as PageEdit;
 use Magento\Framework\App\Area;
@@ -57,7 +58,7 @@ class CmsFormPage implements RouteCapabilityInterface
 
         $idField = $kind . '_id';
         $id = $request->getParam($idField);
-        if ($id !== null && ((!is_string($id) && !is_int($id)) || !ctype_digit((string) $id) || (int) $id < 1)) {
+        if ($id !== null && Value::id($id) === null) {
             return false;
         }
         if (!$this->checked) {

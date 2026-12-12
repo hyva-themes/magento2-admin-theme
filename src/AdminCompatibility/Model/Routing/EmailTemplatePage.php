@@ -12,8 +12,9 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 use Hyva\AdminCompatibility\Model\Form\EmailTemplateDraft;
 use Hyva\AdminCompatibility\Model\Form\LegacyFields;
 use Hyva\AdminCompatibility\Model\Form\TemplateFormExtensionInterface;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
 use Magento\Backend\Model\Session;
@@ -37,7 +38,6 @@ use Magento\Framework\Message\ManagerInterface;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\LayoutInterface;
 use Psr\Log\LoggerInterface;
 
@@ -58,8 +58,7 @@ class EmailTemplatePage implements ThemeRouteCapabilityInterface, ArgumentInterf
         private readonly AuthorizationInterface $authorization,
         private readonly Session $session,
         private readonly DesignInterface $design,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly BackendTemplateFactory $templates,
         private readonly TemplateResource $resource,
         private readonly LegacyFields $fields,
@@ -169,10 +168,7 @@ class EmailTemplatePage implements ThemeRouteCapabilityInterface, ArgumentInterf
 
     private function prepareForm(ThemeInterface $theme, BackendTemplate $model, int|string $owner, ?array $draft): ?array
     {
-        $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_email_template']);
-        $update->load(['admin-1column', 'default', self::ACTION]);
-        $layout = $this->layouts->create(['cacheable' => false]);
-        $layout->prepare($update);
+        $layout = $this->probe->build($theme, 'hyva_admin_email_template', ['admin-1column', 'default', self::ACTION]);
         if (array_diff($layout->getChildNames('content'), $this->extension?->layoutBlockNames() ?? [])) {
             return null;
         }
@@ -272,7 +268,7 @@ class EmailTemplatePage implements ThemeRouteCapabilityInterface, ArgumentInterf
 
     private function stockForm(LayoutInterface $layout, mixed $editor, int $id): ?StockForm
     {
-        if (!$editor instanceof Edit || !in_array($editor::class, [Edit::class, Edit::class . '\\Interceptor'], true)
+        if (!StockClass::is($editor, Edit::class)
             || $editor->getTemplate() !== 'Magento_Email::template/edit.phtml'
             || (int) $editor->getEmailTemplate()->getId() !== $id
         ) {
@@ -292,7 +288,7 @@ class EmailTemplatePage implements ThemeRouteCapabilityInterface, ArgumentInterf
             array_push($expected, 'convert_button_button', 'convert_button_back_button');
         }
         if (!$form instanceof StockForm
-            || !in_array($form::class, [StockForm::class, StockForm::class . '\\Interceptor'], true)
+            || !StockClass::is($form, StockForm::class)
             || $form->getTemplate() !== 'Magento_Backend::widget/form.phtml'
             || !$load instanceof ToolbarButton || $load->getButtonItem()?->getButtonKey() !== 'load_button'
             || array_diff($layout->getChildNames(self::STOCK), [$form->getNameInLayout(), $load->getNameInLayout()])

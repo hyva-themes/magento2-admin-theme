@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Form;
 use Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction;
 use Hyva\AdminCompatibility\Model\Ui\JsOverrides;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\AuthorizationInterface;
@@ -175,7 +176,7 @@ class UiForm
     private function supportsForm(Form $form, string $namespace): bool
     {
         $provider = $form->getContext()->getDataProvider();
-        if ($provider === null || !in_array($form::class, [Form::class, Form::class . '\\Interceptor'], true)
+        if ($provider === null || !StockClass::is($form, Form::class)
             || !in_array($form->getData('template'), ['templates/form/default', 'templates/form/collapsible'], true)
             || $form->getData('actions') || $form->getData('html_blocks')
         ) {
@@ -190,7 +191,7 @@ class UiForm
         $sourceComponent = $sourceJs['component'] ?? $provider->getConfigData()['component'] ?? null;
 
         return $source instanceof DataSource
-            && in_array($source::class, [DataSource::class, DataSource::class . '\\Interceptor'], true)
+            && StockClass::is($source, DataSource::class)
             && $sourceComponent === 'Magento_Ui/js/form/provider'
             && !array_diff(array_keys($sourceJs), ['component'])
             && !$source->getData('config')

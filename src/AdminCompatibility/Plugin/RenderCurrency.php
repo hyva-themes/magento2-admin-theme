@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Plugin;
 use Hyva\AdminCompatibility\Model\Form\CurrencyFields;
 use Hyva\AdminCompatibility\Model\Form\CurrencyRatePreview;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
+use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
 use Magento\Backend\Block\Widget\Button;
@@ -87,7 +88,7 @@ class RenderCurrency
         ));
         $source = count($sources) === 1 ? $sources[0] : null;
         $data = null;
-        if ($native && $source && in_array($source::class, [$class, $class . '\\Interceptor'], true)
+        if ($native && $source && StockClass::is($source, $class)
             && $source->getTemplate() === $template && $this->supportsChildren($source, $rates)
         ) {
             $data = $rates ? $this->fields->rates($source) : $this->fields->symbols($source);

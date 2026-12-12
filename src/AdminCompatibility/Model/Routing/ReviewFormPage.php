@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Routing;
 
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Grid\SourceInterface;
 use Hyva\AdminCompatibility\Model\Review\EditDraft;
 use Hyva\AdminCompatibility\Model\Review\ProductPicker;
@@ -17,6 +17,7 @@ use Hyva\AdminCompatibility\Model\Review\ReviewAccess;
 use Hyva\AdminCompatibility\Model\Review\ReviewContext;
 use Hyva\AdminCompatibility\Model\Review\ReviewFormFields;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
 use Magento\Backend\Block\Widget\Form\Container;
@@ -33,7 +34,6 @@ use Magento\Framework\Registry;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Framework\View\Result\Page;
 use Magento\Review\Block\Adminhtml\Add;
@@ -60,8 +60,7 @@ class ReviewFormPage implements SourceInterface, ThemeRouteCapabilityInterface, 
         private readonly DesignInterface $design,
         private readonly AuthorizationInterface $authorization,
         private readonly ReviewAccess $access,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly Registry $registry,
         private readonly ProductRepositoryInterface $products,
         private readonly ProductPicker $picker,
@@ -107,10 +106,11 @@ class ReviewFormPage implements SourceInterface, ThemeRouteCapabilityInterface, 
         }
 
         try {
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_review_form']);
-            $update->load(['admin-1column', 'default', $request->getFullActionName()]);
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->build(
+                $theme,
+                'hyva_admin_review_form',
+                ['admin-1column', 'default', $request->getFullActionName()]
+            );
             if ($layout->getChildNames('content')) {
                 return false;
             }
@@ -124,8 +124,8 @@ class ReviewFormPage implements SourceInterface, ThemeRouteCapabilityInterface, 
             $formBlock = $container->getChildBlock('form');
             $class = $creating
                 ? \Magento\Review\Block\Adminhtml\Add\Form::class : \Magento\Review\Block\Adminhtml\Edit\Form::class;
-            if (!in_array($container::class, [$expected, $expected . '\\Interceptor'], true)
-                || !$formBlock || !in_array($formBlock::class, [$class, $class . '\\Interceptor'], true)
+            if (!StockClass::is($container, $expected)
+                || !$formBlock || !StockClass::is($formBlock, $class)
                 || $container->getTemplate() !== 'Magento_Backend::widget/form/container.phtml'
                 || $formBlock->getTemplate() !== 'Magento_Backend::widget/form.phtml'
                 || $layout->getChildNames($container->getNameInLayout()) !== [$formBlock->getNameInLayout()]

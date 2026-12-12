@@ -10,8 +10,8 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Grid;
 
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Framework\AuthorizationInterface;
-use Magento\Framework\Phrase;
 use Magento\Framework\View\Element\UiComponent\Control\ButtonProviderFactory;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Ui\Component\Bookmark;
@@ -152,13 +152,13 @@ class DiscoveredListingControls
             if (is_string($acl) && $acl !== '' && !$this->authorization->isAllowed($acl)) {
                 continue;
             }
-            if (!is_array($button) || !$this->isText($button['label'] ?? null)
+            if (!is_array($button) || !Value::isText($button['label'] ?? null)
                 || ($acl !== null && (!is_string($acl) || $acl === ''))
                 || array_diff(array_keys($button), [
                     'url', 'on_click', 'name', 'id', 'title', 'label', 'class', 'type', 'sort_order', 'aclResource',
                 ])
                 || ($button['type'] ?? 'button') !== 'button' || !is_string($button['class'] ?? '')
-                || (isset($button['title']) && !$this->isText($button['title']))
+                || (isset($button['title']) && !Value::isText($button['title']))
                 || (isset($button['id']) && !is_string($button['id']))
                 || !preg_match('/\A[\w\s-]*\z/', $button['class'] ?? '')
             ) {
@@ -315,11 +315,11 @@ class DiscoveredListingControls
                 continue;
             }
             if (!$resource || !is_string($type) || isset($actions[$type]) || !preg_match('/\A[a-zA-Z0-9_-]+\z/', $type)
-                || ($action['component'] ?? null) !== 'uiComponent' || !$this->isText($action['label'] ?? null)
+                || ($action['component'] ?? null) !== 'uiComponent' || !Value::isText($action['label'] ?? null)
                 || ($action['isAjax'] ?? false) !== false
                 || (array_key_exists('aclResource', $action) && (!is_string($acl) || $acl === ''))
                 || (array_key_exists('confirm', $action) && (!is_array($confirm)
-                    || !$this->isText($confirm['message'] ?? null)
+                    || !Value::isText($confirm['message'] ?? null)
                     || array_diff(array_keys($confirm), ['title', 'message'])))
                 // sortOrder only places the action in Magento's list (Adobe Commerce's Move to Archive sets it).
                 || array_diff(array_keys($action), [
@@ -390,16 +390,5 @@ class DiscoveredListingControls
             'class' => $control::class,
             'javascript' => $control->getData('config/component'),
         ]);
-    }
-
-    /**
-     * Check whether a value is a label: a string or a translatable phrase.
-     *
-     * @param mixed $value
-     * @return bool
-     */
-    private function isText(mixed $value): bool
-    {
-        return is_string($value) || $value instanceof Phrase;
     }
 }

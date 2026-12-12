@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid\Column;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Grid\Column;
 use Magento\Backend\Block\Widget\Grid\Column\Filter\AbstractFilter;
 use Magento\Email\Block\Adminhtml\Template\Grid\Filter\Type as TypeFilter;
@@ -21,7 +22,7 @@ class EmailTemplateType implements LegacySelectFilterInterface
     public function supports(Column $column): bool
     {
         return $column->getIndex() === 'template_type'
-            && in_array($column->getRenderer()::class, [TypeRenderer::class, TypeRenderer::class . '\\Interceptor'], true);
+            && StockClass::is($column->getRenderer(), TypeRenderer::class);
     }
 
     public function getCell(): string
@@ -31,7 +32,7 @@ class EmailTemplateType implements LegacySelectFilterInterface
 
     public function filterOptions(AbstractFilter $filter): ?array
     {
-        if (!in_array($filter::class, [TypeFilter::class, TypeFilter::class . '\\Interceptor'], true)) {
+        if (!StockClass::is($filter, TypeFilter::class)) {
             return null;
         }
 

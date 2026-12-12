@@ -9,13 +9,13 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Bundle\Model\Product\Type as Bundle;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Element\Template;
 use Magento\Framework\View\Element\AbstractBlock;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Quote\Model\Quote\Item;
 use Magento\Sales\Block\Adminhtml\Order\Create\Items;
 use Magento\Sales\Block\Adminhtml\Order\Create\Items\Grid;
@@ -37,8 +37,7 @@ class OrderQuotePrice
      *        quote items grid that a native order control renders instead (Adobe Commerce gift card accounts).
      */
     public function __construct(
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly Tax $tax,
         private readonly PriceCurrencyInterface $currency,
         private readonly FixedTax $fixedTax,
@@ -64,16 +63,17 @@ class OrderQuotePrice
 
     public function grid(ThemeInterface $theme): ?Grid
     {
-        $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_order_quote_price']);
-        $update->load(['admin-1column', 'default', 'sales_order_create_load_block_items']);
-        $layout = $this->layouts->create(['cacheable' => false]);
-        $layout->prepare($update);
+        $layout = $this->probe->build(
+            $theme,
+            'hyva_admin_order_quote_price',
+            ['admin-1column', 'default', 'sales_order_create_load_block_items']
+        );
         $items = $layout->getBlock('items');
         $grid = $layout->getBlock('items_grid');
-        if (!$items instanceof Items || !in_array($items::class, [Items::class, Items::class . '\\Interceptor'], true)
+        if (!StockClass::is($items, Items::class)
             || $items->getTemplate() !== 'Magento_Sales::order/create/items.phtml'
             || $layout->getChildNames('items') !== ['items_grid']
-            || !$grid instanceof Grid || !in_array($grid::class, [Grid::class, Grid::class . '\\Interceptor'], true)
+            || !StockClass::is($grid, Grid::class)
             || $grid->getTemplate() !== 'Magento_Sales::order/create/items/grid.phtml'
             || array_diff($layout->getChildNames('items_grid'), ['coupons', 'popup_window', ...array_keys($this->itemControls)])
         ) {

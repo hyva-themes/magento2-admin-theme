@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid\Column;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Grid\Column;
 use Magento\Framework\DataObject;
 use Magento\Sitemap\Block\Adminhtml\Grid\Renderer\Action;
@@ -19,7 +20,7 @@ class SitemapActions implements LegacyRowLinkRendererInterface
     public function supports(Column $column): bool
     {
         return !$column->getIndex() && !$column->getFilter() && !$column->getSortable()
-            && in_array($column->getRenderer()::class, [Action::class, Action::class . '\\Interceptor'], true)
+            && StockClass::is($column->getRenderer(), Action::class)
             && $column->getGrid()->getColumnSet()->getData('rowUrl') === [
                 'path' => '*/*/edit',
                 'extraParamsTemplate' => ['sitemap_id' => 'getId'],

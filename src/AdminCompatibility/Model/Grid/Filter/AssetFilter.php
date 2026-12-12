@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Grid\Filter;
 
 use Hyva\AdminCompatibility\Model\Grid\ListingFilterAdapterInterface;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\View\Element\UiComponentInterface;
@@ -55,7 +56,7 @@ class AssetFilter implements ListingFilterAdapterInterface
     {
         $config = $component->getData('config');
         $url = $this->urls->getUrl('media_gallery/asset/search');
-        if (!$component instanceof Asset || !in_array($component::class, [Asset::class, Asset::class . '\\Interceptor'], true)
+        if (!StockClass::is($component, Asset::class)
             || $component->getName() !== 'asset_id' || ($config['searchUrl'] ?? null) !== $url
             || !$this->isAllowed()
         ) {

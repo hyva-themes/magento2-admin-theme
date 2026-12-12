@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Store\Switcher\Form\Renderer\Fieldset as StoreSwitcherFieldset;
 use Magento\Backend\Block\Store\Switcher\Form\Renderer\Fieldset\Element as StoreSwitcherElement;
 use Magento\Backend\Block\Widget\Form\Renderer;
@@ -154,7 +155,7 @@ class LegacyFields
         $renderer = $element->getRenderer();
 
         return $renderer instanceof StoreSwitcherFieldset
-            && in_array($renderer::class, [StoreSwitcherFieldset::class, StoreSwitcherFieldset::class . '\\Interceptor'], true)
+            && StockClass::is($renderer, StoreSwitcherFieldset::class)
             && $renderer->getTemplate() === 'Magento_Backend::store/switcher/form/renderer/fieldset.phtml'
             && !$element->getFieldsetContainerId() && !$element->getNoContainer() && !$element->getHeaderBar()
             && !$element->getComment() && !$element->hasHtmlContent();

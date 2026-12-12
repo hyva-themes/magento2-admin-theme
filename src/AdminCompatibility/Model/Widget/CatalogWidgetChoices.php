@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Widget;
 
 use Hyva\AdminCompatibility\Model\Product\SelectorFields;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Catalog\Block\Adminhtml\Category\Widget\Chooser as CategoryChooser;
 use Magento\Catalog\Block\Adminhtml\Product\Widget\Chooser as ProductChooser;
 use Magento\Catalog\Controller\Adminhtml\Category\Widget\Chooser as CategoryAction;
@@ -142,7 +143,7 @@ class CatalogWidgetChoices
                 'use_massaction' => $type !== null, 'product_type_id' => $type,
             ],
         ]);
-        if (!in_array($grid::class, [ProductChooser::class, ProductChooser::class . '\\Interceptor'], true)
+        if (!StockClass::is($grid, ProductChooser::class)
             || $grid->getTemplate() !== 'Magento_Backend::widget/grid/extended.phtml'
         ) {
             return null;
@@ -308,7 +309,7 @@ class CatalogWidgetChoices
     {
         $class = $placement ? PlacementCategoryChooser::class : CategoryChooser::class;
         $tree = $this->layouts->create()->createBlock($class, 'hyva.admin.widget.category.chooser');
-        if (!in_array($tree::class, [$class, $class . '\\Interceptor'], true)
+        if (!StockClass::is($tree, $class)
             || $tree->getTemplate() !== 'Magento_Catalog::catalog/category/widget/tree.phtml'
         ) {
             return null;

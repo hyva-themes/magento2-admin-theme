@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Sales;
 
 use Hyva\AdminCompatibility\Model\Form\LegacyFields;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Customer\Api\Data\AttributeMetadataInterface;
 use Magento\Framework\Data\Form\Element\AbstractElement;
 use Magento\Framework\Data\Form\Element\Date;
@@ -50,7 +51,7 @@ class CheckoutAccountFields extends LegacyFields
         $attribute = $element->getEntityAttribute();
         $format = $element->getDateFormat();
         $value = $element->getValueInstance()?->format('Y-m-d') ?? '';
-        if ($field === null || !in_array($element::class, [Date::class, Date::class . '\\Interceptor'], true)
+        if ($field === null || !StockClass::is($element, Date::class)
             || !$attribute instanceof AttributeMetadataInterface || $attribute->getFrontendInput() !== 'date'
             || ($attribute->getInputFilter() !== 'date' && ($attribute->getInputFilter() || !$attribute->isUserDefined()))
             || !is_string($format) || $format === '' || $format !== $this->timezone->getDateFormat(\IntlDateFormatter::SHORT)
@@ -84,7 +85,7 @@ class CheckoutAccountFields extends LegacyFields
         $nonNegative = array_intersect($classes, ['validate-zero-or-greater', 'validate-not-negative-number']);
         $numeric = in_array($rule, ['validate-digits', 'validate-number'], true);
         if (count($patterns) !== 1 || ($nonNegative && !$numeric) || $element->getAfterElementJs()
-            || !in_array($element::class, [Text::class, Text::class . '\\Interceptor'], true)
+            || !StockClass::is($element, Text::class)
         ) {
             return null;
         }
@@ -107,7 +108,7 @@ class CheckoutAccountFields extends LegacyFields
     {
         $attribute = $element->getEntityAttribute();
         $size = (int) $element->getLineCount();
-        if (!in_array($element::class, [Multiline::class, Multiline::class . '\\Interceptor'], true)
+        if (!StockClass::is($element, Multiline::class)
             || !$attribute instanceof AttributeMetadataInterface || $attribute->getFrontendInput() !== 'multiline'
             || $size < 1 || $size !== (int) $attribute->getMultilineCount() || $element->getAfterElementJs()
         ) {

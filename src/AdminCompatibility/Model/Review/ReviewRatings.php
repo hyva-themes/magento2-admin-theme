@@ -9,13 +9,14 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Review;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Review\Block\Adminhtml\Rating\Detailed;
 
 class ReviewRatings
 {
     public function translate(Detailed $block): ?array
     {
-        if (!in_array($block::class, [Detailed::class, Detailed::class . '\\Interceptor'], true)
+        if (!StockClass::is($block, Detailed::class)
             || $block->getTemplate() !== 'Magento_Review::rating/detailed.phtml'
         ) {
             return null;

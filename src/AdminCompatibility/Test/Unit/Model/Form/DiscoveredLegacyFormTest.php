@@ -8,6 +8,7 @@ use Hyva\AdminCompatibility\Model\Form\LegacyFormButtons;
 use Hyva\AdminCompatibility\Model\Form\LegacyFormElements;
 use Hyva\AdminCompatibility\Model\Form\LegacyFormExtensions;
 use Hyva\AdminCompatibility\Model\Form\ProviderDraft;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction;
 use Hyva\AdminCompatibility\Model\Ui\LayoutPresentation;
@@ -109,8 +110,7 @@ class DiscoveredLegacyFormTest extends TestCase
         $session = $this->createStub(Session::class);
         $session->method('getData')->willReturn([]);
         return new DiscoveredLegacyForm(
-            $this->updates,
-            $this->createStub(LegacyLayoutFactory::class),
+            new LayoutProbe($this->updates, $this->createStub(LegacyLayoutFactory::class)),
             $this->createStub(HyvaHandles::class),
             $this->createStub(LegacyFormElements::class),
             $this->createStub(LegacyFormButtons::class),

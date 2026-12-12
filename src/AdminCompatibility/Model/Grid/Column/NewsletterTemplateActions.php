@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid\Column;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Grid\Column;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\DataObject;
@@ -29,7 +30,7 @@ class NewsletterTemplateActions implements LegacyRowLinkRendererInterface
 
     protected function supportsRenderer(Column $column): bool
     {
-        return in_array($column->getRenderer()::class, [Action::class, Action::class . '\\Interceptor'], true);
+        return StockClass::is($column->getRenderer(), Action::class);
     }
 
     public function getCell(): string

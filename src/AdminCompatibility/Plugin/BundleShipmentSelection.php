@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Sales\BundleShipmentSourceSelection;
 use Hyva\AdminCompatibility\Model\Sales\ShipmentSourcePage;
+use Hyva\AdminFoundation\Model\Value;
 use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Backend\Model\View\Result\RedirectFactory;
 use Magento\Framework\App\Request\Http;
@@ -57,7 +58,7 @@ class BundleShipmentSelection
         if (!$marked && (!$this->currentTheme->isSwitchedOn() || $action instanceof Validate || !$request->isPost() || !$request->getParam('sourceCode'))) {
             return $proceed();
         }
-        $id = $this->id($request->getParam('order_id'));
+        $id = Value::id($request->getParam('order_id'), true) ?? 0;
         try {
             $order = $id ? $this->orders->create()->get($id) : null;
         } catch (NoSuchEntityException) {
@@ -112,7 +113,7 @@ class BundleShipmentSelection
         }
         $quantities = [];
         foreach ($rows as $row) {
-            $id = $this->id($row['orderItemId'] ?? null);
+            $id = Value::id($row['orderItemId'] ?? null, true) ?? 0;
             $entries = $row['sources'] ?? null;
             $remaining = $this->quantity($row['qtyToShip'] ?? null);
             if (!$id || isset($quantities[$id]) || !is_array($entries) || $remaining === null
@@ -151,7 +152,7 @@ class BundleShipmentSelection
         }
         $quantities = [];
         foreach ($shipment['items'] as $key => $quantity) {
-            $id = $this->id($key);
+            $id = Value::id($key, true) ?? 0;
             $qty = $this->quantity($quantity);
             if (!$id || isset($quantities[$id]) || $qty === null) {
                 return null;
@@ -160,11 +161,6 @@ class BundleShipmentSelection
         }
 
         return $quantities;
-    }
-
-    private function id(mixed $value): int
-    {
-        return (is_int($value) || is_string($value)) && ctype_digit((string) $value) ? (int) $value : 0;
     }
 
     private function quantity(mixed $value): ?float

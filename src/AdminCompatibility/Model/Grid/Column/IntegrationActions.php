@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Grid\Column;
 
 use Hyva\AdminCompatibility\Model\Form\IntegrationExchange;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Grid\Column;
 use Magento\Framework\DataObject;
 use Magento\Integration\Block\Adminhtml\Widget\Grid\Column\Renderer\Button\Edit;
@@ -20,7 +21,7 @@ class IntegrationActions implements LegacyRowLinkRendererInterface
     public function supports(Column $column): bool
     {
         return $column->getIndex() === 'edit' && !$column->getFilter() && !$column->getSortable()
-            && in_array($column->getRenderer()::class, [Edit::class, Edit::class . '\\Interceptor'], true);
+            && StockClass::is($column->getRenderer(), Edit::class);
     }
 
     public function getCell(): string

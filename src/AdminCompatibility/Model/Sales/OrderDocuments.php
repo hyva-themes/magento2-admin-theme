@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Sales;
 use Hyva\AdminCompatibility\Model\Grid\SalesBulkActions;
 use Hyva\AdminCompatibility\Model\Grid\UiExports;
 use Hyva\AdminCompatibility\Model\Grid\UiListingFactory;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\View\LayoutInterface;
@@ -86,7 +87,7 @@ class OrderDocuments
                 continue;
             }
             $tab = $layout->getBlock("sales_order_$type.grid.container");
-            if (!$tab instanceof $class || !in_array($tab::class, [$class, $class . '\\Interceptor'], true)) {
+            if (!StockClass::is($tab, $class)) {
                 if ($key === $active) {
                     return null;
                 }

@@ -10,9 +10,9 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Sales;
 
 use Hyva\AdminCompatibility\Model\Form\OrderAddressFields;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Framework\View\Design\ThemeInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Quote\Model\Quote;
 use Magento\Sales\Block\Adminhtml\Order\Create\Billing\Address as Billing;
 use Magento\Sales\Block\Adminhtml\Order\Create\Form\Address;
@@ -28,8 +28,7 @@ class OrderAddressesPage
     public const PARAM = 'hyva_order_step';
 
     public function __construct(
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly OrderQuoteProducts $products,
         private readonly OrderAddressFields $fields,
         private readonly OrderDraftVat $vat,
@@ -52,10 +51,7 @@ class OrderAddressesPage
             if (!$virtual) {
                 $handles[] = 'sales_order_create_load_block_shipping_address';
             }
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => self::HANDLE]);
-            $update->load($handles);
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->build($theme, self::HANDLE, $handles);
             $billing = $layout->getBlock('billing_address');
             $shipping = $layout->getBlock('shipping_address');
             if (!$this->matches($billing, Billing::class) || (!$virtual && !$this->matches($shipping, Shipping::class))) {
@@ -88,7 +84,7 @@ class OrderAddressesPage
 
     private function matches(mixed $block, string $class): bool
     {
-        return $block instanceof $class && in_array($block::class, [$class, $class . '\\Interceptor'], true)
+        return StockClass::is($block, $class)
             && $block->getTemplate() === 'Magento_Sales::order/create/form/address.phtml';
     }
 

@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Routing\ConfigurationPage;
 use Hyva\AdminCompatibility\Model\Routing\LegacyFrame;
+use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Backend\Model\Auth\Session;
 use Magento\Config\Block\System\Config\Form\Fieldset;
@@ -36,7 +37,7 @@ class OpenConfigurationFieldsets
         }
 
         $user = $this->authSession->getUser();
-        if (!in_array($subject::class, [Fieldset::class, Fieldset::class . '\\Interceptor'], true)
+        if (!StockClass::is($subject, Fieldset::class)
             || !$user?->getId()
             || !empty($element->getGroup()['depends']['fields'])
         ) {

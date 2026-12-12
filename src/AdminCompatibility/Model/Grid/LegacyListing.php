@@ -17,7 +17,6 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Interception\InterceptorInterface;
 use Magento\Framework\View\Design\ThemeInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Psr\Log\LoggerInterface;
 
 class LegacyListing implements SourceInterface, ThemeRouteCapabilityInterface
@@ -26,8 +25,7 @@ class LegacyListing implements SourceInterface, ThemeRouteCapabilityInterface
 
     public function __construct(
         private readonly AuthorizationInterface $authorization,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly LegacyGrid $translator,
         private readonly LoggerInterface $logger,
         private readonly string $blockName,
@@ -64,10 +62,11 @@ class LegacyListing implements SourceInterface, ThemeRouteCapabilityInterface
 
     private function readGrid(Http $request, ThemeInterface $theme): ?array
     {
-        $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_legacy_grid']);
-        $update->load([$this->pageLayout, 'default', $request->getFullActionName()]);
-        $layout = $this->layouts->create(['cacheable' => false]);
-        $layout->prepare($update);
+        $layout = $this->probe->build(
+            $theme,
+            'hyva_admin_legacy_grid',
+            [$this->pageLayout, 'default', $request->getFullActionName()]
+        );
         $block = $layout->getBlock($this->blockName);
 
         if (!$block instanceof Grid || $this->baseClass($block) !== $this->gridClass) {

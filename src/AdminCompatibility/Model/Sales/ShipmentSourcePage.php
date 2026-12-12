@@ -9,8 +9,10 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Inventory\UiFormFields;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\RequestInterface;
@@ -18,7 +20,6 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Framework\View\Element\UiComponentInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\InventoryShippingAdminUi\Controller\Adminhtml\SourceSelection\Index;
 use Magento\InventoryShippingAdminUi\Model\IsOrderSourceManageable;
 use Magento\InventoryShippingAdminUi\Model\IsWebsiteInMultiSourceMode;
@@ -54,7 +55,7 @@ class ShipmentSourcePage implements ThemeRouteCapabilityInterface, ArgumentInter
         private readonly AuthorizationInterface $authorization,
         private readonly UrlInterface $urls,
         private readonly UiFormFields $forms,
-        private readonly ProcessorFactory $updates,
+        private readonly LayoutProbe $probe,
         private readonly StockSalesLayout $salesLayout,
         private readonly OrderRepositoryInterface $orders,
         private readonly IsWebsiteInMultiSourceMode $multiSource,
@@ -73,7 +74,7 @@ class ShipmentSourcePage implements ThemeRouteCapabilityInterface, ArgumentInter
         $id = $request->getParam('order_id');
         if (!$request instanceof Http || !$request->isGet() || $request->isAjax()
             || strtolower($request->getFullActionName()) !== self::ACTION || !$this->authorization->isAllowed(Index::ADMIN_RESOURCE)
-            || (!is_int($id) && !is_string($id)) || !ctype_digit((string) $id) || (int) $id < 1
+            || Value::id($id) === null
         ) {
             return false;
         }
@@ -105,8 +106,7 @@ class ShipmentSourcePage implements ThemeRouteCapabilityInterface, ArgumentInter
         ) {
             return null;
         }
-        $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_shipment_source']);
-        $update->load([self::ACTION]);
+        $update = $this->probe->update($theme, 'hyva_admin_shipment_source', [self::ACTION]);
         if (!$this->salesLayout->supports($update->asSimplexml(), [self::FORM])) {
             return null;
         }

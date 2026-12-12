@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid\Column;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Grid\Column;
 use Magento\UrlRewrite\Block\Cms\Page\Grid;
 
@@ -18,7 +19,7 @@ class RewriteCmsStore extends LegacyStore implements LegacyFilterCallbackInterfa
     {
         $grid = $column->getGrid();
 
-        return $grid instanceof Grid && in_array($grid::class, [Grid::class, Grid::class . '\\Interceptor'], true)
+        return StockClass::is($grid, Grid::class)
             && $column->getIndex() === 'store_id'
             && $column->getFilterConditionCallback() === [$grid, '_filterStoreCondition']
             && parent::supports($column);

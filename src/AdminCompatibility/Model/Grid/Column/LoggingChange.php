@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Grid\Column;
 
 use Hyva\AdminCompatibility\Model\Grid\PreparedHtml;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Grid\Column;
 use Magento\Framework\DataObject;
 
@@ -36,7 +37,7 @@ class LoggingChange implements LegacyRendererInterface
 
     public function supports(Column $column): bool
     {
-        return in_array($column->getRenderer()::class, [self::RENDERER, self::RENDERER . '\\Interceptor'], true);
+        return StockClass::is($column->getRenderer(), self::RENDERER);
     }
 
     public function getCell(): string

@@ -10,14 +10,14 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Routing;
 
 use Hyva\AdminCompatibility\Model\Form\ImportFields;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Data\Form;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\ImportExport\Block\Adminhtml\Import\Edit;
 use Magento\ImportExport\Block\Adminhtml\Import\Edit\Form as StockForm;
 use Magento\ImportExport\Controller\Adminhtml\Import as ImportController;
@@ -30,8 +30,7 @@ class ImportPage implements ThemeRouteCapabilityInterface, ArgumentInterface
 
     public function __construct(
         private readonly AuthorizationInterface $authorization,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly ImportFields $fields,
         private readonly Import $import,
         private readonly LoggerInterface $logger
@@ -48,18 +47,19 @@ class ImportPage implements ThemeRouteCapabilityInterface, ArgumentInterface
         }
 
         try {
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_import']);
-            $update->load(['admin-1column', 'default', 'adminhtml_import_index']);
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->build(
+                $theme,
+                'hyva_admin_import',
+                ['admin-1column', 'default', 'adminhtml_import_index']
+            );
             $editor = $layout->getBlock('import.form.container');
-            if (!$editor instanceof Edit || !in_array($editor::class, [Edit::class, Edit::class . '\\Interceptor'], true)
+            if (!StockClass::is($editor, Edit::class)
                 || $editor->getTemplate() !== 'Magento_Backend::widget/form/container.phtml'
             ) {
                 return false;
             }
             $source = $editor->getChildBlock('form');
-            if (!$source instanceof StockForm || !in_array($source::class, [StockForm::class, StockForm::class . '\\Interceptor'], true)
+            if (!StockClass::is($source, StockForm::class)
                 || $layout->getChildNames($editor->getNameInLayout()) !== [$source->getNameInLayout()]
             ) {
                 return false;

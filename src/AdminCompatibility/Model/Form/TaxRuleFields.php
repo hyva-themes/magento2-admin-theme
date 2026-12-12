@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Framework\Api\SearchCriteriaBuilderFactory;
 use Magento\Framework\Data\Form;
 use Magento\Framework\Data\Form\Element\Checkbox;
@@ -90,7 +91,7 @@ class TaxRuleFields
     {
         $control = $form->getElement($name);
         if (!$control instanceof Editablemultiselect || $control->getName() !== $name . '[]'
-            || !in_array($control::class, [Editablemultiselect::class, Editablemultiselect::class . '\\Interceptor'], true)
+            || !StockClass::is($control, Editablemultiselect::class)
             || (string) $control->getElementJsClass() !== $js
         ) {
             return null;

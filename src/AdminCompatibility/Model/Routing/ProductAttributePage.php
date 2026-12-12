@@ -9,10 +9,11 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Routing;
 
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\ProductAttribute\Form;
 use Hyva\AdminCompatibility\Model\ProductAttribute\FormDraft;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Backend\Model\Session;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Catalog\Api\Data\ProductAttributeInterface;
@@ -30,7 +31,6 @@ use Magento\Framework\Message\ManagerInterface;
 use Magento\Framework\Registry;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\Result\Page;
 use Psr\Log\LoggerInterface;
 
@@ -48,8 +48,7 @@ class ProductAttributePage implements ThemeRouteCapabilityInterface, ArgumentInt
         private readonly Config $eav,
         private readonly Presentation $presentation,
         private readonly Registry $registry,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly Form $form,
         private readonly UrlInterface $urls,
         private readonly LoggerInterface $logger,
@@ -67,7 +66,7 @@ class ProductAttributePage implements ThemeRouteCapabilityInterface, ArgumentInt
             || $request->getParam('popup') || $request->getParam('isAjax') || $request->getParam('attribute')
             || $request->getParam('set') || $request->getParam('group') || $this->untranslatedDraft
             || ($stockDraft && $stockDraft !== ($draft['stock'] ?? null))
-            || ($id !== null && ((!is_int($id) && !is_string($id)) || !ctype_digit((string) $id) || (int) $id < 1))
+            || ($id !== null && Value::id($id) === null)
         ) {
             return false;
         }
@@ -90,10 +89,11 @@ class ProductAttributePage implements ThemeRouteCapabilityInterface, ArgumentInt
             $this->replaceRegistry('entity_attribute', $attribute);
             $this->registry->unregister('attribute_type_hidden_fields');
 
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_product_attribute']);
-            $update->load(['admin-2columns-left', 'default', 'catalog_product_attribute_edit']);
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->build(
+                $theme,
+                'hyva_admin_product_attribute',
+                ['admin-2columns-left', 'default', 'catalog_product_attribute_edit']
+            );
             $additional = json_decode((string) $attribute->getData('additional_data'), true);
             $swatch = $additional['swatch_input_type'] ?? '';
             $fields = $this->form->prepare($layout, in_array($swatch, ['visual', 'text'], true) ? 'swatch_' . $swatch : null);

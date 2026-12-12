@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Customer\Assistance;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\ResultInterface;
@@ -42,7 +43,7 @@ class CustomerAssistanceAction
         if ($this->request->isPost() && $this->authorization->isAllowed(Login::ADMIN_RESOURCE)
             && is_string($data['form_key'] ?? null) && $this->formKey->validate($this->request)
             && !array_diff_key($data, array_fill_keys(['form_key', Assistance::TOKEN, 'store_id'], true))
-            && (is_string($customer) || is_int($customer)) && ctype_digit((string) $customer) && (int) $customer > 0
+            && Value::id($customer) !== null
             && is_string($token) && $token === $this->request->getParam(Assistance::TOKEN)
             && $store === $this->request->getParam('store_id')
         ) {

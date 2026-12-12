@@ -11,9 +11,10 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 
 use Hyva\AdminCompatibility\Model\Design\ScheduleDraft;
 use Hyva\AdminCompatibility\Model\Design\ScheduleFields;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\Value;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
 use Magento\Backend\Block\System\Design\Edit as Editor;
@@ -37,7 +38,6 @@ use Magento\Framework\Registry;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\Result\Page;
 use Magento\Framework\View\Result\PageFactory;
 use Magento\Theme\Model\Design;
@@ -61,8 +61,7 @@ class DesignSchedulePage implements ThemeRouteCapabilityInterface, ArgumentInter
         private readonly DesignInterfaceFactory $changes,
         private readonly DesignInterface $design,
         private readonly ResetTheme $resetTheme,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly ScheduleFields $fields,
         private readonly ManagerInterface $messageManager,
         private readonly OriginalPage $original,
@@ -95,7 +94,7 @@ class DesignSchedulePage implements ThemeRouteCapabilityInterface, ArgumentInter
             return true;
         }
         $id = $request->getParam('id');
-        if (($id !== null && ((!is_string($id) && !is_int($id)) || !ctype_digit((string) $id) || (int) $id < 1))
+        if (($id !== null && Value::id($id) === null)
             || $this->registry->registry('design') !== null
         ) {
             return false;
@@ -110,10 +109,11 @@ class DesignSchedulePage implements ThemeRouteCapabilityInterface, ArgumentInter
             }
             $values = $draft['values'];
             unset($draft['values'], $draft['bound']);
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_design_schedule_edit']);
-            $update->load(['admin-2columns-left', 'default', self::ACTION]);
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->build(
+                $theme,
+                'hyva_admin_design_schedule_edit',
+                ['admin-2columns-left', 'default', self::ACTION]
+            );
             if ($layout->getChildNames('content') || $layout->getChildNames('left') || $layout->getChildNames(self::TOOLBAR)) {
                 return false;
             }

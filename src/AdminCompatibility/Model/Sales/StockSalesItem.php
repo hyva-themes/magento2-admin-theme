@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Downloadable\Block\Adminhtml\Sales\Items\Column\Downloadable\Name as DownloadableName;
 use Magento\Framework\View\Element\Template;
 use Magento\GroupedProduct\Block\Adminhtml\Items\Column\Name\Grouped as GroupedName;
@@ -81,6 +82,6 @@ class StockSalesItem
 
     public function matches(Template $block, string $class, string $template): bool
     {
-        return in_array($block::class, [$class, $class . '\\Interceptor'], true) && $block->getTemplate() === $template;
+        return StockClass::is($block, $class) && $block->getTemplate() === $template;
     }
 }

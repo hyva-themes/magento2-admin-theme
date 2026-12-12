@@ -9,12 +9,12 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Framework\View\Design\ThemeInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\GiftMessage\Helper\Message;
 use Magento\Quote\Model\Quote;
 use Magento\Sales\Block\Adminhtml\Order\Create\Comment;
@@ -43,8 +43,7 @@ class OrderReviewControls
     ];
 
     public function __construct(
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly CheckoutAccountFields $fields,
         private readonly OrderQuoteGiftWrapping $wrapping,
         private readonly FallbackDiagnostics $diagnostics
@@ -92,20 +91,14 @@ class OrderReviewControls
 
     private function layout(ThemeInterface $theme, array $names, string $cacheSuffix): LegacyLayout
     {
-        $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => $cacheSuffix]);
-        $update->load(['admin-1column', 'default', ...array_map(
-            static fn (string $name): string => 'sales_order_create_load_block_' . $name,
-            $names
-        )]);
-        $layout = $this->layouts->create(['cacheable' => false]);
-        $layout->prepare($update);
-        return $layout;
+        $handles = array_map(static fn (string $name): string => 'sales_order_create_load_block_' . $name, $names);
+        return $this->probe->build($theme, $cacheSuffix, ['admin-1column', 'default', ...$handles]);
     }
 
     private function matches(LegacyLayout $layout, string $name, string $class, string $path): bool
     {
         $block = $layout->getBlock($name);
-        return $block instanceof $class && in_array($block::class, [$class, $class . '\\Interceptor'], true)
+        return StockClass::is($block, $class)
             && $block->getTemplate() === "Magento_Sales::order/create/$path.phtml" && !$layout->getChildNames($name);
     }
 
@@ -268,7 +261,7 @@ class OrderReviewControls
         $gifts = [];
         foreach ($entities as $id => [$entity, $type, $label]) {
             $form = $layout->createBlock(GiftForm::class);
-            if (!$form || !in_array($form::class, [GiftForm::class, GiftForm::class . '\\Interceptor'], true)) {
+            if (!$form || !StockClass::is($form, GiftForm::class)) {
                 return null;
             }
             $form->setEntity($entity)->setEntityType($type);

@@ -14,9 +14,10 @@ use Hyva\AdminCompatibility\Model\Form\PermissionScope;
 use Hyva\AdminCompatibility\Model\Form\RoleGwsScope;
 use Hyva\AdminCompatibility\Model\Form\RoleMemberGrid;
 use Hyva\AdminCompatibility\Model\Form\UserRoleDraft;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Authorization\Model\Acl\Role\Group;
 use Magento\Authorization\Model\Role;
 use Magento\Authorization\Model\UserContextInterface;
@@ -30,7 +31,6 @@ use Magento\Framework\Registry;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\User\Block\Buttons;
 use Magento\User\Block\Role\Edit;
 use Magento\User\Block\Role\Tab\Edit as Resources;
@@ -55,8 +55,7 @@ class UserRolePage implements ThemeRouteCapabilityInterface, ArgumentInterface
         private readonly AuthorizationInterface $authorization,
         private readonly Registry $registry,
         private readonly DesignInterface $design,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly LegacyFields $fields,
         private readonly PermissionScope $scope,
         private readonly LoggerInterface $logger,
@@ -101,7 +100,7 @@ class UserRolePage implements ThemeRouteCapabilityInterface, ArgumentInterface
         $role = $this->registry->registry('current_role');
         $id = $request->getParam('rid');
         if (!$role instanceof Role
-            || ($id !== null && ((!is_int($id) && !is_string($id)) || !ctype_digit((string) $id) || (int) $id < 1))
+            || ($id !== null && Value::id($id) === null)
             || (int) $role->getId() !== (int) $id
             || ($id !== null && ($role->getRoleType() !== Group::ROLE_TYPE
                 || (int) $role->getUserType() !== UserContextInterface::USER_TYPE_ADMIN))
@@ -136,10 +135,11 @@ class UserRolePage implements ThemeRouteCapabilityInterface, ArgumentInterface
 
     private function prepare(ThemeInterface $theme, Role $role): ?array
     {
-        $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_user_role_form']);
-        $update->load(['admin-2columns-left', 'default', self::ACTION]);
-        $layout = $this->layouts->create(['cacheable' => false]);
-        $layout->prepare($update);
+        $layout = $this->probe->build(
+            $theme,
+            'hyva_admin_user_role_form',
+            ['admin-2columns-left', 'default', self::ACTION]
+        );
         $tabs = $layout->getBlock(self::TABS);
         $resources = $layout->getBlock(self::RESOURCES);
         $buttons = $layout->getBlock(self::BUTTONS);

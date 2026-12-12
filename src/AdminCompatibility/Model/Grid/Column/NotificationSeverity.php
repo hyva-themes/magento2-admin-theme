@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid\Column;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\AdminNotification\Block\Grid\Renderer\Severity;
 use Magento\AdminNotification\Model\Inbox;
 use Magento\Backend\Block\Widget\Grid\Column;
@@ -20,7 +21,7 @@ class NotificationSeverity implements LegacyRendererInterface
     public function supports(Column $column): bool
     {
         return $column->getIndex() === 'severity'
-            && in_array($column->getRenderer()::class, [Severity::class, Severity::class . '\\Interceptor'], true);
+            && StockClass::is($column->getRenderer(), Severity::class);
     }
 
     public function getCell(): string

@@ -9,7 +9,9 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Catalog\Api\Data\ProductCustomOptionInterface as Option;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Block\Adminhtml\Product\Composite\Fieldset;
@@ -65,8 +67,7 @@ class OrderProductConfiguration
      */
     public function __construct(
         private readonly ProductRepositoryInterface $products,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly ConfigurableData $variants,
         private readonly ConfigurableAttributeData $attributes,
         private readonly ConfigurationPool $configurations,
@@ -180,14 +181,11 @@ class OrderProductConfiguration
         $store = $this->stores->getStore()->getId();
         $this->stores->setCurrentStore($quote->getStoreId());
         try {
-            $update = $this->updates->create(
-                ['theme' => $theme, 'cacheSuffix' => 'hyva_order_product_configuration']
-            );
-            $update->load(
+            $layout = $this->probe->build(
+                $theme,
+                'hyva_order_product_configuration',
                 ['CATALOG_PRODUCT_COMPOSITE_CONFIGURE', 'catalog_product_view_type_' . $product->getTypeId()]
             );
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
             $name = 'product.composite.fieldset';
             $fieldset = $layout->getBlock($name);
             $options = $layout->getBlock($name . '.options');
@@ -196,8 +194,8 @@ class OrderProductConfiguration
             if ($composite || $type === ConfigurableType::TYPE_CODE) {
                 $children[] = $name . '.' . $type;
             }
-            if (!$this->matches($fieldset, Fieldset::class)
-                || !($this->matches($options, Options::class)
+            if (!StockClass::is($fieldset, Fieldset::class)
+                || !(StockClass::is($options, Options::class)
                     && $options->getTemplate() === 'Magento_Catalog::catalog/product/composite/fieldset/options.phtml')
                 || array_diff($layout->getChildNames($name), $children)
                 || array_diff($layout->getChildNames($name . '.options'), array_map(
@@ -213,7 +211,7 @@ class OrderProductConfiguration
             }
             $variantChoices = ['variants' => [], 'variantAttributes' => []];
             if ($type === ConfigurableType::TYPE_CODE) {
-                if (!$this->matches($variant, Configurable::class)
+                if (!StockClass::is($variant, Configurable::class)
                     || $variant->getTemplate()
                         !== 'Magento_ConfigurableProduct::catalog/product/composite/fieldset/configurable.phtml'
                     || $layout->getChildNames($name . '.configurable')) {
@@ -390,7 +388,7 @@ class OrderProductConfiguration
             ];
             if ($type === 'file') {
                 $renderer = $block->getChildBlock('file');
-                if (!$this->matches($renderer, FileOption::class)
+                if (!StockClass::is($renderer, FileOption::class)
                     || $renderer->getTemplate()
                         !== 'Magento_Catalog::catalog/product/composite/fieldset/options/type/file.phtml'
                     || ($field['file'] = $this->files->prepare($option, $selected[$id] ?? null)) === null
@@ -399,7 +397,7 @@ class OrderProductConfiguration
                 }
             } elseif (in_array($type, self::DATE_TYPES, true)) {
                 $renderer = $block->getChildBlock('date');
-                if (!$this->matches($renderer, DateOption::class)
+                if (!StockClass::is($renderer, DateOption::class)
                     || $renderer->getTemplate()
                         !== 'Magento_Catalog::catalog/product/composite/fieldset/options/type/date.phtml'
                     || ($field['date'] = $this->dates->prepare($type, $selected[$id] ?? null)) === null
@@ -512,18 +510,6 @@ class OrderProductConfiguration
             $quote->getQuoteCurrencyCode()
         );
         return $amount > 0 ? ' +' . $value : ' −' . $value;
-    }
-
-    /**
-     * Check that a block is exactly the given class or its interceptor, not a subclass a module swapped in.
-     *
-     * @param mixed $block
-     * @param string $class
-     * @return bool
-     */
-    private function matches(mixed $block, string $class): bool
-    {
-        return $block instanceof $class && in_array($block::class, [$class, $class . '\\Interceptor'], true);
     }
 
     /**

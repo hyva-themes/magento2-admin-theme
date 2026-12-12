@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Phrase;
 use Magento\Framework\View\LayoutInterface;
@@ -36,7 +37,7 @@ class OrderGiftMessages
         foreach ($layout->getChildNames('gift_options') as $name) {
             $block = $layout->getBlock($name);
             if (!$this->salesLayout->isOptionalBlock($block)
-                || !in_array($block::class, [self::WRAPPING_INFO, self::WRAPPING_INFO . '\\Interceptor'], true)
+                || !StockClass::is($block, self::WRAPPING_INFO)
             ) {
                 continue;
             }
@@ -168,7 +169,7 @@ class OrderGiftMessages
 
     private function stock(mixed $block, string $class, string $template): bool
     {
-        return is_object($block) && in_array($block::class, [$class, $class . '\\Interceptor'], true)
+        return StockClass::is($block, $class)
             && $block->getTemplate() === $template;
     }
 }

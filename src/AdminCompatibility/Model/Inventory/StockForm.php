@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Model\Inventory;
 
 use Hyva\AdminCompatibility\Model\Form\InsertListing;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\Api\SearchCriteriaBuilder;
 use Magento\Framework\App\Request\Http;
@@ -70,7 +71,7 @@ class StockForm implements RouteCapabilityInterface, ArgumentInterface
             || !$this->authorization->isAllowed(Edit::ADMIN_RESOURCE)
             || !in_array($action, ['inventory_stock_new', 'inventory_stock_edit'], true)
             || ($action === 'inventory_stock_new' ? $id !== null
-                : ((!is_int($id) && !is_string($id)) || !ctype_digit((string) $id) || (int) $id < 1))
+                : (Value::id($id) === null))
         ) {
             return false;
         }

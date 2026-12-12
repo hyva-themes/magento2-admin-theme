@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Checkout\Helper\Cart;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Exception\InputException;
@@ -138,7 +139,7 @@ class OrderQuoteCoupon
     private function matches(mixed $block, string $class, string $template): bool
     {
         return $block instanceof $class
-            && in_array($block::class, [$class, $class . '\\Interceptor'], true)
+            && StockClass::is($block, $class)
             && $block->getTemplate() === $template;
     }
 }

@@ -11,11 +11,12 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 
 use Hyva\AdminCompatibility\Model\Form\AgreementDraft;
 use Hyva\AdminCompatibility\Model\Form\AgreementFields;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Grid\LegacyGrid;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminCompatibility\Model\Grid\SourceInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
 use Magento\CheckoutAgreements\Block\Adminhtml\Agreement as Listing;
@@ -37,7 +38,6 @@ use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Framework\View\Result\Page;
 use Psr\Log\LoggerInterface;
@@ -55,8 +55,7 @@ class AgreementPage implements SourceInterface, ThemeRouteCapabilityInterface, A
         private readonly DesignInterface $design,
         private readonly AuthorizationInterface $authorization,
         private readonly Registry $registry,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly LegacyGrid $translator,
         private readonly AgreementFields $fields,
         private readonly OriginalPage $original,
@@ -93,10 +92,11 @@ class AgreementPage implements SourceInterface, ThemeRouteCapabilityInterface, A
         }
 
         try {
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_checkout_agreement']);
-            $update->load(['admin-1column', 'default', $action]);
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->build(
+                $theme,
+                'hyva_admin_checkout_agreement',
+                ['admin-1column', 'default', $action]
+            );
             if ($layout->getChildNames('content')) {
                 return false;
             }
@@ -191,13 +191,13 @@ class AgreementPage implements SourceInterface, ThemeRouteCapabilityInterface, A
         [$class, $template, $alias, $childClass] = $editing
             ? [Editor::class, 'form', 'form', StockForm::class]
             : [Listing::class, 'grid', 'grid', StockGrid::class];
-        if (!in_array($block::class, [$class, $class . '\\Interceptor'], true)
+        if (!StockClass::is($block, $class)
             || $block->getTemplate() !== "Magento_Backend::widget/$template/container.phtml"
         ) {
             return null;
         }
         $child = $block->getChildBlock($alias);
-        if (!$child || !in_array($child::class, [$childClass, $childClass . '\\Interceptor'], true)
+        if (!$child || !StockClass::is($child, $childClass)
             || $layout->getChildNames($block->getNameInLayout()) !== [$child->getNameInLayout()]
         ) {
             return null;

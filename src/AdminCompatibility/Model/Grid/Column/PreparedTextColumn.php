@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid\Column;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Grid\Column;
 use Magento\Backend\Block\Widget\Grid\Column\Filter\Text as TextFilter;
 use Magento\Backend\Block\Widget\Grid\Column\Renderer\Text as TextRenderer;
@@ -23,8 +24,8 @@ class PreparedTextColumn implements LegacyFrameRendererInterface, LegacyFilterCa
         $filter = $column->getFilter();
         $condition = $column->getFilterConditionCallback();
 
-        return in_array($renderer::class, [TextRenderer::class, TextRenderer::class . '\\Interceptor'], true)
-            && (!$filter || in_array($filter::class, [TextFilter::class, TextFilter::class . '\\Interceptor'], true))
+        return StockClass::is($renderer, TextRenderer::class)
+            && (!$filter || StockClass::is($filter, TextFilter::class))
             && !$column->getHtmlDecorators()
             && $this->isColumnCallback($column, $column->getFrameCallback())
             && (!$condition || $this->isColumnCallback($column, $condition));

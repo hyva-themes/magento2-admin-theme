@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid\Column;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Grid\Column;
 use Magento\Customer\Block\Adminhtml\Edit\Tab\Wishlist\Grid\Renderer\Description;
 use Magento\Framework\DataObject;
@@ -17,7 +18,7 @@ class CustomerWishlistDescription implements LegacyRendererInterface
 {
     public function supports(Column $column): bool
     {
-        return in_array($column->getRenderer()::class, [Description::class, Description::class . '\\Interceptor'], true)
+        return StockClass::is($column->getRenderer(), Description::class)
             && $column->getIndex() === 'description';
     }
 

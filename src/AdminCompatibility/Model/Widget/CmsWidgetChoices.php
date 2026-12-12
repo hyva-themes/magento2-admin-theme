@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Widget;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Cms\Block\Adminhtml\Block\Widget\Chooser as BlockChooser;
 use Magento\Cms\Block\Adminhtml\Page\Widget\Chooser as PageChooser;
 use Magento\Framework\App\Request\Http;
@@ -74,7 +75,7 @@ class CmsWidgetChoices
         }
 
         $grid = $this->layouts->create()->createBlock($class, 'hyva.admin.widget.cms.chooser', ['data' => ['id' => 'hyva-widget-cms']]);
-        if (!in_array($grid::class, [$class, $class . '\\Interceptor'], true)
+        if (!StockClass::is($grid, $class)
             || $grid->getTemplate() !== 'Magento_Backend::widget/grid/extended.phtml'
         ) {
             return null;

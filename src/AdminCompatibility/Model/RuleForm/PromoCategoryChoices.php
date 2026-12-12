@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\RuleForm;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Catalog\Block\Adminhtml\Category\Checkboxes\Tree;
 use Magento\Catalog\Model\Category;
 use Magento\CatalogRule\Controller\Adminhtml\Promo\Widget\Chooser;
@@ -59,7 +60,7 @@ class PromoCategoryChoices
         }
 
         $tree = $this->layouts->create()->createBlock(Tree::class, 'promo_widget_chooser_category_ids');
-        if (!in_array($tree::class, [Tree::class, Tree::class . '\\Interceptor'], true)
+        if (!StockClass::is($tree, Tree::class)
             || $tree->getTemplate() !== 'Magento_Catalog::catalog/category/checkboxes/tree.phtml'
         ) {
             return $result->setHttpResponseCode(422)->setData([]);

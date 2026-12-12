@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Routing;
 
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\ProductBulkAttribute\Attributes;
 use Hyva\AdminCompatibility\Model\ProductBulkAttribute\Draft;
 use Hyva\AdminCompatibility\Model\ProductBulkAttribute\Inventory;
@@ -32,7 +32,6 @@ use Magento\Framework\Data\Form;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\Result\PageFactory;
 use Psr\Log\LoggerInterface;
 
@@ -49,8 +48,7 @@ class ProductBulkAttributePage implements PostPageCapabilityInterface, ArgumentI
         private readonly Http $request,
         private readonly AuthorizationInterface $authorization,
         private readonly DesignInterface $design,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly Selection $selection,
         private readonly Attributes $attributes,
         private readonly Inventory $inventory,
@@ -106,16 +104,11 @@ class ProductBulkAttributePage implements PostPageCapabilityInterface, ArgumentI
 
     private function prepareEditor(ThemeInterface $theme, array $ids, int $store): ?array
     {
-        $args = ['theme' => $theme, 'cacheSuffix' => 'hyva_admin_product_bulk_attribute'];
-        $action = $this->updates->create($args);
-        $action->load([self::ACTION]);
-        if ($action->asSimplexml()->xpath('//head|//uiComponent|//move')) {
+        $suffix = 'hyva_admin_product_bulk_attribute';
+        if ($this->probe->update($theme, $suffix, [self::ACTION])->asSimplexml()->xpath('//head|//uiComponent|//move')) {
             return null;
         }
-        $update = $this->updates->create($args);
-        $update->load(['admin-2columns-left', 'default', self::ACTION]);
-        $layout = $this->layouts->create(['cacheable' => false]);
-        $layout->prepare($update);
+        $layout = $this->probe->build($theme, $suffix, ['admin-2columns-left', 'default', self::ACTION]);
         $blocks = [
             'attribute' => [Editor::class, 'Magento_Catalog::catalog/product/edit/action/attribute.phtml'],
             'attributes_tabs' => [Tabs::class, 'Magento_Backend::widget/tabs.phtml'],

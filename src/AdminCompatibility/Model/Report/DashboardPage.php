@@ -10,9 +10,10 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Report;
 
 use Hyva\AdminCompatibility\Model\AdminStoreScope;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Grid\LegacyColumns;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\AdminAnalytics\Model\Condition\CanViewNotification as CanViewUsageNotice;
 use Magento\Backend\Block\Dashboard\Grid;
 use Magento\Backend\Block\Dashboard\Orders\Grid as Orders;
@@ -35,7 +36,6 @@ use Magento\Framework\App\RequestInterface;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\ReleaseNotification\Model\Condition\CanViewNotification;
 use Magento\Search\Block\Adminhtml\Dashboard\Last;
 use Magento\Search\Block\Adminhtml\Dashboard\Top;
@@ -60,8 +60,7 @@ class DashboardPage implements ThemeRouteCapabilityInterface, ArgumentInterface
     public function __construct(
         private readonly AuthorizationInterface $authorization,
         private readonly ScopeConfigInterface $config,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly LegacyColumns $columns,
         private readonly Period $periods,
         private readonly Chart $chart,
@@ -107,8 +106,7 @@ class DashboardPage implements ThemeRouteCapabilityInterface, ArgumentInterface
         }
 
         try {
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_dashboard']);
-            $update->load(['admin-1column', self::ACTION]);
+            $update = $this->probe->update($theme, 'hyva_admin_dashboard', ['admin-1column', self::ACTION]);
             $hasRelease = false;
             foreach ($update->asSimplexml()->xpath('//block|//uiComponent') ?: [] as $node) {
                 $name = (string) $node['name'];
@@ -136,15 +134,14 @@ class DashboardPage implements ThemeRouteCapabilityInterface, ArgumentInterface
                     $update->addUpdate('<referenceBlock name="' . $name . '" remove="true"/>');
                 }
             }
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->layout($update);
             $switcher = $layout->getBlock('store_switcher');
             $sales = $layout->getBlock('dashboard.sales');
             $totals = $layout->getBlock('dashboard.totals');
             $dashboard = $layout->getBlock('dashboard');
             if (!$dashboard || $dashboard->getTemplate() !== 'Magento_Backend::dashboard/index.phtml'
-                || !$this->matches($switcher, Switcher::class) || !$this->matches($sales, Sales::class)
-                || !$this->matches($totals, Totals::class)
+                || !StockClass::is($switcher, Switcher::class) || !StockClass::is($sales, Sales::class)
+                || !StockClass::is($totals, Totals::class)
             ) {
                 return false;
             }
@@ -202,7 +199,7 @@ class DashboardPage implements ThemeRouteCapabilityInterface, ArgumentInterface
             }
             foreach ($reports as &$report) {
                 [$label, $block, $class, $resource] = $report;
-                $data = $this->matches($block, $class)
+                $data = StockClass::is($block, $class)
                     ? $this->table($block, $this->authorization->isAllowed($resource)) : null;
                 if ($data === null) {
                     return false;
@@ -340,10 +337,5 @@ class DashboardPage implements ThemeRouteCapabilityInterface, ArgumentInterface
         }
 
         return ['headings' => array_column($columns['columns'], 'label'), 'rows' => $rows];
-    }
-
-    private function matches(mixed $block, string $class): bool
-    {
-        return $block instanceof $class && in_array($block::class, [$class, $class . '\\Interceptor'], true);
     }
 }

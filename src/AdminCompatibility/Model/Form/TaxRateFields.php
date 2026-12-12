@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Directory\Helper\Data as Directory;
 use Magento\Framework\Data\Form;
 use Magento\Framework\Data\Form\Element\Checkbox;
@@ -28,7 +29,7 @@ class TaxRateFields
 
     public function prepare(RateForm $block, string $template, ?int $id = null, array $draft = []): ?array
     {
-        if (!in_array($block::class, [RateForm::class, RateForm::class . '\\Interceptor'], true)
+        if (!StockClass::is($block, RateForm::class)
             || $block->getTemplate() !== $template || $block->getLayout()->getChildNames($block->getNameInLayout())
         ) {
             return null;
@@ -83,7 +84,7 @@ class TaxRateFields
             if (!$element instanceof Fieldset) {
                 continue;
             }
-            if (!in_array($element::class, [Fieldset::class, Fieldset::class . '\\Interceptor'], true)) {
+            if (!StockClass::is($element, Fieldset::class)) {
                 return null;
             }
             $this->addTitles($element, $draft['title'] ?? []);

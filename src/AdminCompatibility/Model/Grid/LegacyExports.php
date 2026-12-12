@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Grid;
 use Magento\Backend\Block\Widget\Grid\Export;
 use Magento\Framework\AuthorizationInterface;
@@ -42,7 +43,7 @@ class LegacyExports
         $types = $block->getData('exportTypes');
         $prepared = $block instanceof Export ? $block->getExportTypes() : false;
         $button = $block->getChildBlock('export_button');
-        if (!in_array($block::class, [Export::class, Export::class . '\\Interceptor'], true)
+        if (!StockClass::is($block, Export::class)
             || $block->getTemplate() !== 'Magento_Backend::widget/grid/export.phtml'
             || !$button || $grid->getLayout()->getChildNames($block->getNameInLayout()) !== [$button->getNameInLayout()]
             || !is_array($types) || !is_array($prepared) || count($types) !== count($prepared)

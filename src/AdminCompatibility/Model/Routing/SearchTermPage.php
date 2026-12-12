@@ -11,9 +11,11 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 
 use Hyva\AdminCompatibility\Model\Form\LegacyFields;
 use Hyva\AdminCompatibility\Model\Form\SearchTermDraft;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\StockClass;
+use Hyva\AdminFoundation\Model\Value;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
 use Magento\Framework\App\Area;
@@ -29,7 +31,6 @@ use Magento\Framework\Registry;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Framework\View\Result\Page;
 use Magento\Search\Block\Adminhtml\Term\Edit as TermEdit;
@@ -52,8 +53,7 @@ class SearchTermPage implements ThemeRouteCapabilityInterface, ArgumentInterface
         private readonly DesignInterface $design,
         private readonly ResetTheme $resetTheme,
         private readonly AuthorizationInterface $authorization,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly LegacyFields $fields,
         private readonly SearchTermDraft $draft,
         private readonly ManagerInterface $messageManager,
@@ -84,7 +84,7 @@ class SearchTermPage implements ThemeRouteCapabilityInterface, ArgumentInterface
         $query = $this->registry->registry('current_catalog_search');
         $id = $request->getParam('id');
         if (!$this->authorization->isAllowed('Magento_Search::search') || !$query instanceof Query
-            || ($id !== null && ((!is_string($id) && !is_int($id)) || !ctype_digit((string) $id) || (int) $id < 1))
+            || ($id !== null && Value::id($id) === null)
             || (int) $query->getId() !== (int) $id
         ) {
             return false;
@@ -94,13 +94,10 @@ class SearchTermPage implements ThemeRouteCapabilityInterface, ArgumentInterface
         }
 
         try {
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_search_term']);
-            $update->load(['admin-1column', 'default', self::ACTION]);
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->build($theme, 'hyva_admin_search_term', ['admin-1column', 'default', self::ACTION]);
             $editor = $layout->getBlock(self::BLOCK);
             if (!$editor instanceof TermEdit
-                || !in_array($editor::class, [TermEdit::class, TermEdit::class . '\\Interceptor'], true)
+                || !StockClass::is($editor, TermEdit::class)
                 || $editor->getTemplate() !== 'Magento_Backend::widget/form/container.phtml'
                 || $layout->getChildNames('content') !== [self::BLOCK]
             ) {
@@ -108,7 +105,7 @@ class SearchTermPage implements ThemeRouteCapabilityInterface, ArgumentInterface
             }
             $formBlock = $editor->getChildBlock('form');
             if (!$formBlock instanceof TermForm
-                || !in_array($formBlock::class, [TermForm::class, TermForm::class . '\\Interceptor'], true)
+                || !StockClass::is($formBlock, TermForm::class)
                 || $layout->getChildNames(self::BLOCK) !== [$formBlock->getNameInLayout()]
             ) {
                 return false;

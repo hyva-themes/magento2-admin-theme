@@ -11,8 +11,9 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 
 use Hyva\AdminCompatibility\Model\Design\Configuration;
 use Hyva\AdminCompatibility\Model\Design\ConfigurationDraft;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Framework\App\Area;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\RequestInterface;
@@ -21,7 +22,6 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\Result\PageFactory;
 use Magento\Theme\Block\Adminhtml\Design\Config\Edit\Scope;
 use Psr\Log\LoggerInterface;
@@ -37,8 +37,7 @@ class DesignConfigurationPage implements ThemeRouteCapabilityInterface, Argument
         private readonly ScopeValidatorInterface $scopeValidator,
         private readonly ConfigurationDraft $draft,
         private readonly DesignInterface $design,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly Configuration $configuration,
         private readonly LoggerInterface $logger
     ) {
@@ -79,13 +78,14 @@ class DesignConfigurationPage implements ThemeRouteCapabilityInterface, Argument
         }
 
         try {
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_design_configuration_edit']);
-            $update->load(['admin-1column', 'default', self::ACTION]);
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->build(
+                $theme,
+                'hyva_admin_design_configuration_edit',
+                ['admin-1column', 'default', self::ACTION]
+            );
             $block = $layout->getBlock('design.config.edit.scope');
             if ($layout->getChildNames('content') !== [Configuration::NAMESPACE]
-                || !$block instanceof Scope || !in_array($block::class, [Scope::class, Scope::class . '\Interceptor'], true)
+                || !StockClass::is($block, Scope::class)
                 || $block->getTemplate() !== 'Magento_Theme::design/config/edit/scope.phtml'
                 || $layout->getChildNames('design.config.edit.scope')
             ) {

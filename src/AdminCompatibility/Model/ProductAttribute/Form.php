@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\ProductAttribute;
 
 use Hyva\AdminCompatibility\Model\Form\LegacyFields;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Form\Generic;
 use Magento\Catalog\Block\Adminhtml\Product\Attribute\Edit;
 use Magento\Catalog\Block\Adminhtml\Product\Attribute\Edit\Tab;
@@ -50,8 +51,8 @@ class Form
     {
         $options = $layout->getBlock('main.advanced');
         $labels = $layout->getBlock('attribute_edit_tabs.labels');
-        if (!$this->isStock($layout->getBlock('attribute_edit_content'), Edit::class)
-            || !$this->isStock($options, Options::class) || !$this->isStock($labels, Labels::class)
+        if (!StockClass::is($layout->getBlock('attribute_edit_content'), Edit::class)
+            || !StockClass::is($options, Options::class) || !StockClass::is($labels, Labels::class)
             || array_diff($layout->getChildNames('content'), ['attribute_edit_content'])
             || array_diff($layout->getChildNames('attribute_edit_tabs'), ['main', 'attribute_edit_tabs.labels', 'attribute_edit_tabs.front'])
             || array_diff($layout->getChildNames('main'), ['main.base', 'main.advanced', 'main.options', 'main.swatches_visual', 'main.swatches_text'])
@@ -66,7 +67,7 @@ class Form
             if (!$block) {
                 continue;
             }
-            if (!$this->isStock($block, $class) || $block->getTemplate() !== $template || $layout->getChildNames($name)) {
+            if (!StockClass::is($block, $class) || $block->getTemplate() !== $template || $layout->getChildNames($name)) {
                 return null;
             }
             $optionBlocks[$mode] = $block;
@@ -80,7 +81,7 @@ class Form
             'attribute_edit_tabs.front' => Tab\Front::class,
         ] as $name => $class) {
             $block = $layout->getBlock($name);
-            if (!$block instanceof Generic || !$this->isStock($block, $class)) {
+            if (!$block instanceof Generic || !StockClass::is($block, $class)) {
                 return null;
             }
             $block->setTemplate('')->toHtml();
@@ -119,7 +120,7 @@ class Form
      */
     public function optionFields(mixed $options, mixed $labels, string $type): ?array
     {
-        if (!$this->isStock($options, Options::class) || !$this->isStock($labels, Labels::class)) {
+        if (!StockClass::is($options, Options::class) || !StockClass::is($labels, Labels::class)) {
             return null;
         }
         $groups = [['label' => '', 'fields' => []]];
@@ -310,10 +311,5 @@ class Form
             }
         }
         return $fields;
-    }
-
-    private function isStock(mixed $block, string $class): bool
-    {
-        return is_object($block) && in_array($block::class, [$class, $class . '\\Interceptor'], true);
     }
 }

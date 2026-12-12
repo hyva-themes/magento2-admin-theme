@@ -10,7 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Inventory;
 
 use Hyva\AdminCompatibility\Model\Form\SelectInitialValue;
-use Magento\Framework\Phrase;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Framework\View\Element\UiComponent\ContextFactory;
 use Magento\Framework\View\Element\UiComponentFactory;
 use Magento\Framework\View\Layout\Data\StructureFactory;
@@ -64,7 +64,7 @@ class UiFormFields
             || !is_string($scope) || !preg_match('/\A[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*)*\z/', $scope)
             || !preg_match('/\A[a-zA-Z][a-zA-Z0-9_]*\z/', $group)
             || !in_array($component, ['', 'Magento_Ui/js/form/element/' . self::ELEMENTS[$element]], true)
-            || !$this->isText($label) || !$this->isText($notice) || !is_array($rules)
+            || !Value::isText($label) || !Value::isText($notice) || !is_array($rules)
             || array_diff(array_keys($rules), self::RULES)
             || array_filter(array_intersect_key($config, array_flip([
                 'imports', 'links', 'listens', 'exports', 'service', 'switcherConfig', 'customEntry', 'filterBy',
@@ -122,10 +122,5 @@ class UiFormFields
             'options' => $options,
             'valueMap' => $map,
         ];
-    }
-
-    private function isText(mixed $value): bool
-    {
-        return is_string($value) || $value instanceof Phrase;
     }
 }

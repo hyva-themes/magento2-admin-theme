@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 
 use Hyva\AdminCompatibility\Model\Form\LegacyFields;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Catalog\Api\Data\ProductAttributeInterface;
 use Magento\Catalog\Block\Adminhtml\Product\Attribute\Set\Main\Formset;
@@ -58,7 +59,7 @@ class AttributeSetPage implements RouteCapabilityInterface, ArgumentInterface
         }
         $id = $request->getParam('id');
         $editing = $request->getActionName() === 'edit';
-        if ($editing ? !((is_string($id) || is_int($id)) && ctype_digit((string) $id) && (int) $id > 0)
+        if ($editing ? Value::id($id) === null
             : ($id !== null || $request->getActionName() !== 'add')
         ) {
             return false;

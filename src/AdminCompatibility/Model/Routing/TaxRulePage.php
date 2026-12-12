@@ -12,8 +12,10 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 use Hyva\AdminCompatibility\Model\Form\TaxRateFields;
 use Hyva\AdminCompatibility\Model\Form\TaxRuleDraft;
 use Hyva\AdminCompatibility\Model\Form\TaxRuleFields;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\StockClass;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Backend\Model\Session;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\RequestInterface;
@@ -22,7 +24,6 @@ use Magento\Framework\Data\Form;
 use Magento\Framework\Registry;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Tax\Block\Adminhtml\Rate\Form as RateForm;
 use Magento\Tax\Block\Adminhtml\Rule\Edit\Form as RuleForm;
 use Magento\Tax\Controller\Adminhtml\Rate;
@@ -40,8 +41,7 @@ class TaxRulePage implements ThemeRouteCapabilityInterface, ArgumentInterface
         private readonly AuthorizationInterface $authorization,
         private readonly Registry $registry,
         private readonly Session $session,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly TaxRuleFields $fields,
         private readonly LoggerInterface $logger,
         private readonly TaxRateFields $rateFields,
@@ -53,7 +53,7 @@ class TaxRulePage implements ThemeRouteCapabilityInterface, ArgumentInterface
     {
         $id = $request->getParam('rule');
         if (!$request instanceof Http || !$this->authorization->isAllowed(Rule::ADMIN_RESOURCE) || $request->getParam('isAjax')
-            || ($id !== null && ((!is_int($id) && !is_string($id)) || !ctype_digit((string) $id) || (int) $id < 1))
+            || ($id !== null && Value::id($id) === null)
         ) {
             return false;
         }
@@ -74,19 +74,20 @@ class TaxRulePage implements ThemeRouteCapabilityInterface, ArgumentInterface
         }
 
         try {
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_tax_rule']);
-            $update->load(['admin-1column', 'default', self::ACTION, 'hyva_admin_tax_rule_assets']);
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->build(
+                $theme,
+                'hyva_admin_tax_rule',
+                ['admin-1column', 'default', self::ACTION, 'hyva_admin_tax_rule_assets']
+            );
             $block = $layout->getBlock('tax-rule-edit');
-            if (!$block instanceof RuleForm || !in_array($block::class, [RuleForm::class, RuleForm::class . '\\Interceptor'], true)
+            if (!StockClass::is($block, RuleForm::class)
                 || $block->getTemplate() !== 'Magento_Tax::rule/edit.phtml'
                 || $layout->getChildNames($block->getNameInLayout())
             ) {
                 return false;
             }
             $import = $layout->getBlock('tax-rate-importExport');
-            if ($import && (!in_array($import::class, [ImportExport::class, ImportExport::class . '\\Interceptor'], true)
+            if ($import && (!StockClass::is($import, ImportExport::class)
                 || $import->getTemplate() !== 'Magento_TaxImportExport::importExport.phtml'
                 || $layout->getChildNames($import->getNameInLayout())
             )) {

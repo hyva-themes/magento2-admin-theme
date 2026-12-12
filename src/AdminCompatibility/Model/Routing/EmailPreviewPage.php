@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Routing;
 
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminFoundation\Model\Routing\PostPageCapabilityInterface;
 use Magento\Backend\Block\Page;
 use Magento\Backend\Block\Store\Switcher;
@@ -22,7 +23,6 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Data\Form\FormKey\Validator;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Newsletter\Block\Adminhtml\Queue\Preview\Form as QueueForm;
 use Magento\Newsletter\Block\Adminhtml\Template\Preview\Form as TemplateForm;
 use Magento\Newsletter\Controller\Adminhtml\Queue;
@@ -46,7 +46,7 @@ class EmailPreviewPage implements PostPageCapabilityInterface
         private readonly AuthorizationInterface $authorization,
         private readonly Validator $formKey,
         private readonly DesignInterface $design,
-        private readonly ProcessorFactory $updates,
+        private readonly LayoutProbe $probe,
         private readonly LoggerInterface $logger
     ) {
     }
@@ -79,8 +79,7 @@ class EmailPreviewPage implements PostPageCapabilityInterface
         }
 
         try {
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_email_preview']);
-            $update->load([$action]);
+            $update = $this->probe->update($theme, 'hyva_admin_email_preview', [$action]);
             $xml = $update->asSimplexml();
             $pages = $xml->xpath('//referenceContainer[@name="root"]/block[@name="preview.page.content"]');
             $transactional = $action === self::TRANSACTIONAL;

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Framework\Phrase;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\View\LayoutInterface;
@@ -41,7 +42,7 @@ class OrderQuoteTotals
             $renderer = $this->valueRenderers[$code] ?? null;
             if ($renderer !== null) {
                 $block = $this->layout->createBlock($renderer);
-                if (!$block instanceof $renderer || !in_array($block::class, [$renderer, $renderer . '\\Interceptor'], true)) {
+                if (!StockClass::is($block, $renderer)) {
                     return null;
                 }
                 foreach ($block->setTotal($total)->getValues() as $label => $value) {

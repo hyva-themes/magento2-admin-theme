@@ -9,12 +9,12 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Directory\Model\CurrencyFactory;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Exception\InputException;
 use Magento\Framework\View\Design\ThemeInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Quote\Model\Quote;
 use Magento\Sales\Block\Adminhtml\Order\Create\Data;
 use Magento\Store\Model\Store;
@@ -24,8 +24,7 @@ class OrderQuoteCurrency
 {
     public function __construct(
         private readonly OrderQuoteProducts $context,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly StoreManagerInterface $stores,
         private readonly CurrencyFactory $currencies
     ) {
@@ -48,12 +47,13 @@ class OrderQuoteCurrency
         $previous = $this->stores->getStore()->getId();
         $this->stores->setCurrentStore($store->getId());
         try {
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_order_currency']);
-            $update->load(['admin-1column', 'default', 'sales_order_create_load_block_data']);
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->build(
+                $theme,
+                'hyva_admin_order_currency',
+                ['admin-1column', 'default', 'sales_order_create_load_block_data']
+            );
             $block = $layout->getBlock('data');
-            if (!$block instanceof Data || !in_array($block::class, [Data::class, Data::class . '\\Interceptor'], true)
+            if (!StockClass::is($block, Data::class)
                 || $block->getTemplate() !== 'Magento_Sales::order/create/data.phtml'
                 || (int) $block->getStoreId() !== (int) $store->getId()
                 || (int) $block->getCustomerId() !== (int) $quote->getCustomerId()

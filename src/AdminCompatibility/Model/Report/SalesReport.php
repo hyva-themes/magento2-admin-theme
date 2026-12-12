@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Report;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Store\Switcher;
 use Magento\Backend\Block\Widget\Grid\Column\Renderer\Currency as BackendCurrency;
 use Magento\Backend\Block\Widget\Grid\Column\Renderer\Longtext;
@@ -217,8 +218,8 @@ class SalesReport implements ArgumentInterface
         $collection = $grid->getCollection();
         if ($grid->getTemplate() !== 'Magento_Reports::grid.phtml' || !$grid->getDateFilterVisibility()
             || !$columnSet instanceof ColumnSet || !$export instanceof Export
-            || !in_array($columnSet::class, [ColumnSet::class, ColumnSet::class . '\\Interceptor'], true)
-            || !in_array($export::class, [Export::class, Export::class . '\\Interceptor'], true)
+            || !StockClass::is($columnSet, ColumnSet::class)
+            || !StockClass::is($export, Export::class)
             || !$collection instanceof PeriodCollection
             || $columnSet->getRowUrl(new DataObject()) !== '#'
             || $grid->hasColumnRenderers() || $grid->hasColumnFilters()
@@ -343,7 +344,7 @@ class SalesReport implements ArgumentInterface
         $labels = [];
         foreach ($columns as $key => $column) {
             $renderer = $column->getRenderer();
-            $class = str_ends_with($renderer::class, '\\Interceptor') ? get_parent_class($renderer) : $renderer::class;
+            $class = StockClass::of($renderer);
             if (!$this->textRenderer($class) || $column->getFrameCallback() || $column->getEditable() || $column->getNl2br()
             ) {
                 return null;
@@ -393,7 +394,7 @@ class SalesReport implements ArgumentInterface
             } elseif (!$item->getIsEmpty() || $key === 'period') {
                 $renderer = $column->getRenderer();
                 $html = (string) $renderer->render($item);
-                $class = str_ends_with($renderer::class, '\\Interceptor') ? get_parent_class($renderer) : $renderer::class;
+                $class = StockClass::of($renderer);
                 // A module's renderer subclass shows as text only while its cell is text; markup keeps the original report.
                 if (!in_array($class, self::TEXT_RENDERERS, true) && $html !== strip_tags($html)) {
                     throw new \UnexpectedValueException('The report cell contains markup.');

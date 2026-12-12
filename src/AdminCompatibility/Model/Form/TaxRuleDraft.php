@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Backend\Model\Auth\Session;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\App\Request\DataPersistorInterface;
@@ -81,7 +82,7 @@ class TaxRuleDraft
             $selection = $post[$name] ?? [];
             $values[$name] = array_values(array_unique(array_filter(
                 is_array($selection) ? $selection : [],
-                static fn ($id) => (is_string($id) || is_int($id)) && ctype_digit((string) $id) && (int) $id > 0
+                static fn ($id) => Value::id($id) !== null
             )));
         }
         $values['calculate_subtotal'] = in_array($post['calculate_subtotal'] ?? null, [1, '1'], true) ? '1' : '';

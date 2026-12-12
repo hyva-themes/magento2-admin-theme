@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Catalog\Model\Product;
 use Magento\Downloadable\Block\Adminhtml\Catalog\Product\Composite\Fieldset\Downloadable;
 use Magento\Downloadable\Model\Link;
@@ -34,7 +35,7 @@ class OrderDownloadableConfiguration implements OrderCompositeConfigurationInter
         $block = $layout->getBlock(self::FIELDSET);
         if ($product->getTypeId() !== Type::TYPE_DOWNLOADABLE || !$product->isSalable()
             || !$block instanceof Downloadable
-            || !in_array($block::class, [Downloadable::class, Downloadable::class . '\\Interceptor'], true)
+            || !StockClass::is($block, Downloadable::class)
             || $block->getTemplate() !== self::TEMPLATE || $layout->getChildNames(self::FIELDSET)
         ) {
             return null;

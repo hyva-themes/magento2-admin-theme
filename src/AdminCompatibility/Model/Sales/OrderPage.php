@@ -15,6 +15,7 @@ use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminCompatibility\Model\Grid\SourceInterface;
 use Hyva\AdminCompatibility\Plugin\OrderHistoryFragment;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Grid;
 use Magento\Framework\App\Area;
 use Magento\Framework\App\Request\Http;
@@ -289,7 +290,7 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
             return '';
         }
         $tab = $layout->getBlock('sales_order_tabs_tab_order_history');
-        if (!$tab instanceof HistoryTab || !$this->isStock($tab, HistoryTab::class)
+        if (!StockClass::is($tab, HistoryTab::class)
             || $tab->getTemplate() !== OrderHistoryFragment::STOCK_TEMPLATE
         ) {
             return null;
@@ -318,7 +319,7 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
             return [];
         }
         $tab = $layout->getBlock('sales_transactions.grid.container');
-        if (!$tab instanceof TransactionsTab || !$this->isStock($tab, TransactionsTab::class)) {
+        if (!StockClass::is($tab, TransactionsTab::class)) {
             return null;
         }
         if (!$tab->canShowTab() || $tab->isHidden()) {
@@ -327,8 +328,8 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
 
         $grid = $tab->getChildBlock('grid');
         $collection = $grid instanceof Grid ? $grid->getCollection() : null;
-        if (!$collection instanceof Transactions || !$this->isStock($collection, Transactions::class)
-            || !$this->isStock($grid, Grid::class)
+        if (!StockClass::is($collection, Transactions::class)
+            || !StockClass::is($grid, Grid::class)
             || $layout->getChildNames($tab->getNameInLayout()) !== [$grid->getNameInLayout()]
         ) {
             return null;
@@ -349,17 +350,5 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
         }
 
         return $prepared === null ? null : $prepared + ['routeParams' => $route];
-    }
-
-    /**
-     * Check that an object is exactly the given class or its interceptor, not a subclass a module swapped in.
-     *
-     * @param object $component
-     * @param string $class
-     * @return bool
-     */
-    private function isStock(object $component, string $class): bool
-    {
-        return in_array($component::class, [$class, $class . '\\Interceptor'], true);
     }
 }

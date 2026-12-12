@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Routing;
 
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Widget\FormDraft;
 use Hyva\AdminCompatibility\Model\Widget\WidgetFields;
 use Hyva\AdminCompatibility\Model\Widget\WidgetPlacements;
@@ -25,7 +25,6 @@ use Magento\Framework\View\Design\Theme\ThemeProviderInterface;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Widget\Block\Adminhtml\Widget\Instance\Edit;
 use Magento\Widget\Block\Adminhtml\Widget\Instance\Edit\Form;
@@ -53,8 +52,7 @@ class WidgetPage implements ThemeRouteCapabilityInterface, ArgumentInterface
         private readonly AuthorizationInterface $authorization,
         private readonly Registry $registry,
         private readonly ThemeProviderInterface $themes,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly WidgetFields $fields,
         private readonly WidgetPlacements $placements,
         private readonly LoggerInterface $logger,
@@ -97,10 +95,7 @@ class WidgetPage implements ThemeRouteCapabilityInterface, ArgumentInterface
                 $original = $widget->getData();
                 $widget->addData(array_diff_key($draft, ['placements' => true]));
             }
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_widget_form']);
-            $update->load(['admin-2columns-left', self::ACTION]);
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->build($theme, 'hyva_admin_widget_form', ['admin-2columns-left', self::ACTION]);
             $proof = $entry ? $this->drafts->proof($entry) : null;
             $this->prepared = $this->prepare($layout, $widget, $proof, $draft['placements'] ?? null);
         } catch (\Throwable $error) {

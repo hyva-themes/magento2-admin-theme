@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Grid;
 
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
 use Magento\Backend\Model\View\Result\RedirectFactory;
@@ -25,7 +26,6 @@ use Magento\Framework\Registry;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\Text\ListText;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Framework\View\Result\Page;
 use Magento\Review\Block\Adminhtml\Grid as ReviewGrid;
@@ -52,8 +52,7 @@ class ReviewListings implements SourceInterface, ThemeRouteCapabilityInterface
         private readonly DesignInterface $design,
         private readonly AuthorizationInterface $authorization,
         private readonly Registry $registry,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly LegacyGrid $translator,
         private readonly OriginalPage $originalPage,
         private readonly RedirectFactory $redirects,
@@ -98,10 +97,7 @@ class ReviewListings implements SourceInterface, ThemeRouteCapabilityInterface
         }
 
         try {
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_reviews']);
-            $update->load(['admin-1column', 'default', $action]);
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->build($theme, 'hyva_admin_reviews', ['admin-1column', 'default', $action]);
             if ($layout->getChildNames('content') || ($rss = $this->rss($layout)) === null) {
                 return false;
             }
@@ -110,7 +106,7 @@ class ReviewListings implements SourceInterface, ThemeRouteCapabilityInterface
             $grid = $main->getChildBlock('grid');
             $create = $this->createAction($main, $layout, $pending);
             if ($create === null || !$grid instanceof ReviewGrid
-                || !in_array($grid::class, [ReviewGrid::class, ReviewGrid::class . '\\Interceptor'], true)
+                || !StockClass::is($grid, ReviewGrid::class)
                 || $layout->getChildNames($main->getNameInLayout()) !== [$grid->getNameInLayout()]
             ) {
                 return false;
@@ -196,7 +192,7 @@ class ReviewListings implements SourceInterface, ThemeRouteCapabilityInterface
 
     private function createAction(Main $main, LayoutInterface $layout, bool $pending): ?array
     {
-        if (!in_array($main::class, [Main::class, Main::class . '\\Interceptor'], true)
+        if (!StockClass::is($main, Main::class)
             || $main->getTemplate() !== 'Magento_Backend::widget/grid/container.phtml'
         ) {
             return null;
@@ -224,7 +220,7 @@ class ReviewListings implements SourceInterface, ThemeRouteCapabilityInterface
         }
         $link = $layout->getBlock('grid.rss.link');
         if (!$container instanceof ListText || !$link instanceof RssLink
-            || !in_array($link::class, [RssLink::class, RssLink::class . '\\Interceptor'], true)
+            || !StockClass::is($link, RssLink::class)
             || $link->getTemplate() !== 'Magento_Review::rss/grid/link.phtml'
             || $layout->getChildNames('grid.bottom.links') !== ['grid.rss.link']
         ) {

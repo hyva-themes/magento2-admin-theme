@@ -14,6 +14,7 @@ use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminCompatibility\Model\Grid\SourceInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Backend\Block\Widget\Grid;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\App\Area;
@@ -308,7 +309,7 @@ class TransactionPage implements ThemeRouteCapabilityInterface, ArgumentInterfac
      */
     private function matchId(mixed $id, int $expected): bool
     {
-        return (is_int($id) || is_string($id)) && ctype_digit((string) $id) && (int) $id > 0 && (int) $id === $expected;
+        return Value::id($id) !== null && (int) $id === $expected;
     }
 
     /**

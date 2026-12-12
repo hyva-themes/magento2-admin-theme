@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Product;
 
 use Hyva\AdminCompatibility\Model\Product\Translator\AdvancedPricing;
+use Hyva\AdminFoundation\Model\StockClass;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Catalog\Api\Data\ProductAttributeInterface;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Attribute\Backend\Tierprice;
@@ -103,7 +105,7 @@ class ScopedTierPrices
         $backend = $attribute ? $attribute->getBackend() : null;
         $rows = $product->getOrigData(self::ATTRIBUTE);
         if (!$product->getId() || !(int) $product->getStoreId() || !$backend
-            || !in_array($backend::class, [Tierprice::class, Tierprice::class . '\\Interceptor'], true)
+            || !StockClass::is($backend, Tierprice::class)
             || !is_array($rows) || !array_is_list($rows)
         ) {
             return null;
@@ -113,9 +115,9 @@ class ScopedTierPrices
         foreach ($rows as $row) {
             $percentage = $row['percentage_value'] ?? null;
             if (!is_array($row)
-                || !$this->isId($row['price_id'] ?? null) || (int) $row['price_id'] < 1
-                || !$this->isId($row['website_id'] ?? null) || !in_array((int) $row['website_id'], [0, $website], true)
-                || !$this->isId($row['cust_group'] ?? null)
+                || Value::id($row['price_id'] ?? null) === null
+                || Value::id($row['website_id'] ?? null, true) === null || !in_array((int) $row['website_id'], [0, $website], true)
+                || Value::id($row['cust_group'] ?? null, true) === null
                 || !is_numeric($row['price_qty'] ?? null) || (float) $row['price_qty'] <= 0
                 || ($percentage !== null && (!is_numeric($percentage) || (float) $percentage < 0 || (float) $percentage > 100))
                 || (!(float) $percentage && (!is_numeric($row['price'] ?? null) || (float) $row['price'] < 0))
@@ -127,10 +129,5 @@ class ScopedTierPrices
         }
 
         return ['rows' => $rows, 'website' => $website, 'purpose' => self::TOKEN . ':' . $product->getTypeId() . ':' . $website];
-    }
-
-    private function isId(mixed $value): bool
-    {
-        return (is_int($value) || is_string($value)) && ctype_digit((string) $value);
     }
 }

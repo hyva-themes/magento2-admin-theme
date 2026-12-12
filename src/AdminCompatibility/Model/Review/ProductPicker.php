@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Review;
 
 use Hyva\AdminCompatibility\Model\Grid\LegacyGrid;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Framework\App\Request\Http;
 use Magento\Review\Block\Adminhtml\Product\Grid;
 
@@ -21,7 +22,7 @@ class ProductPicker
 
     public function prepare(Grid $grid, Http $request, array $context): ?array
     {
-        if (!in_array($grid::class, [Grid::class, Grid::class . '\\Interceptor'], true)
+        if (!StockClass::is($grid, Grid::class)
             || $grid->getRowClickCallback() !== 'review.gridRowClick' || !$grid->getUseAjax()
         ) {
             return null;

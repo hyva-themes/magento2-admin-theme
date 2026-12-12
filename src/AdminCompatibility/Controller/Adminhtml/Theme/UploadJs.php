@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Controller\Adminhtml\Theme;
 
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\App\Area;
 use Magento\Framework\View\Design\Theme\FlyweightFactory;
@@ -21,7 +22,7 @@ class UploadJs extends MagentoUploadJs implements HttpPostActionInterface
     {
         if ($this->getRequest()->isPost()) {
             $id = $this->getRequest()->getParam('id');
-            $theme = (is_string($id) || is_int($id)) && ctype_digit((string) $id) && (int) $id > 0
+            $theme = Value::id($id) !== null
                 ? $this->_objectManager->get(FlyweightFactory::class)->create((int) $id) : null;
             if (!$theme instanceof Theme || (int) $theme->getId() !== (int) $id
                 || $theme->getArea() !== Area::AREA_FRONTEND || !$theme->isVirtual() || !$theme->isEditable()

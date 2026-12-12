@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid;
 
+use Hyva\AdminFoundation\Model\StockClass;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Backend\Block\Widget;
 use Magento\Backend\Block\Widget\Grid;
 use Magento\Backend\Block\Widget\Grid\Massaction\Additional;
@@ -18,7 +20,6 @@ use Magento\Backend\Block\Widget\Grid\Massaction\Item\Additional\DefaultAddition
 use Magento\Framework\Data\Form\AbstractForm;
 use Magento\Framework\Data\Form\Element\Select;
 use Magento\Framework\AuthorizationInterface;
-use Magento\Framework\Phrase;
 
 /**
  * Translates a legacy grid's mass actions.
@@ -51,7 +52,7 @@ class LegacyMassActions
         }
         $class = $declared['block'] ?? Grid\Massaction::class;
         $idField = $block instanceof Extended ? $grid->getMassactionIdField() : $block->getMassactionIdField();
-        if (!in_array($block::class, [$class, $class . '\\Interceptor'], true)
+        if (!StockClass::is($block, $class)
             || $block->getTemplate() !== ($declared['template'] ?? 'Magento_Backend::widget/grid/massaction.phtml')
             || $block->getFormFieldName() !== $declared['field']
             || $idField !== ($declared['index'] ?? $declared['id'])
@@ -79,7 +80,7 @@ class LegacyMassActions
             $message = $item->getConfirm();
             if ($item->getData('url') !== $url
                 || array_diff(array_keys($item->getData()), self::ITEM_DATA)
-                || !$this->isText($label) || ($message !== null && !$this->isText($message))
+                || !Value::isText($label) || ($message !== null && !Value::isText($message))
             ) {
                 return null;
             }
@@ -111,7 +112,7 @@ class LegacyMassActions
             ? 'Magento_Backend::widget/grid/massaction_extended.phtml' : 'Magento_Backend::widget/grid/massaction.phtml';
         $field = $block->getFormFieldName();
         $index = $extended ? $grid->getMassactionIdField() : $block->getMassactionIdField();
-        if (!in_array($block::class, [$class, $class . '\\Interceptor'], true) || $block->getTemplate() !== $template
+        if (!StockClass::is($block, $class) || $block->getTemplate() !== $template
             || !is_string($field) || !preg_match('/\A[a-zA-Z][a-zA-Z0-9_]*\z/', $field)
             || !is_string($index) || !preg_match('/\A(?:[a-zA-Z_]\w*\.)?([a-zA-Z_]\w*)\z/', $index, $match)
         ) {
@@ -133,7 +134,7 @@ class LegacyMassActions
             $message = $item->getConfirm();
             $resource = is_string($url) ? $this->actions->getResource($url, 'POST') : null;
             if ($resource === null || array_diff(array_keys($data), $allowed)
-                || !$this->isText($label) || ($message !== null && !$this->isText($message))
+                || !Value::isText($label) || ($message !== null && !Value::isText($message))
             ) {
                 return null;
             }
@@ -179,7 +180,7 @@ class LegacyMassActions
     private function formOption(mixed $block): ?array
     {
         if (!$block instanceof Additional
-            || !in_array($block::class, [Additional::class, Additional::class . '\\Interceptor'], true)
+            || !StockClass::is($block, Additional::class)
         ) {
             return null;
         }
@@ -200,7 +201,7 @@ class LegacyMassActions
             return $block ? null : [];
         }
         if (!$block instanceof DefaultAdditional
-            || !in_array($block::class, [DefaultAdditional::class, DefaultAdditional::class . '\\Interceptor'], true)
+            || !StockClass::is($block, DefaultAdditional::class)
         ) {
             return null;
         }
@@ -215,13 +216,13 @@ class LegacyMassActions
 
     private function selectOption(Select $field, string $name): ?array
     {
-        if ($field->getName() !== $name || !$this->isText($field->getLabel())) {
+        if ($field->getName() !== $name || !Value::isText($field->getLabel())) {
             return null;
         }
         $options = [];
         foreach ($field->getValues() as $entry) {
             if (!is_array($entry) || array_diff_key($entry, ['label' => true, 'value' => true])
-                || !is_scalar($entry['value'] ?? null) || !$this->isText($entry['label'] ?? null)
+                || !is_scalar($entry['value'] ?? null) || !Value::isText($entry['label'] ?? null)
             ) {
                 return null;
             }
@@ -229,10 +230,5 @@ class LegacyMassActions
         }
 
         return $options ? ['name' => $name, 'label' => (string) $field->getLabel(), 'values' => $options] : null;
-    }
-
-    private function isText(mixed $value): bool
-    {
-        return is_string($value) || $value instanceof Phrase;
     }
 }
