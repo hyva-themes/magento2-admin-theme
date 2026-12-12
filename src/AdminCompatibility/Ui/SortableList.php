@@ -12,7 +12,7 @@ namespace Hyva\AdminCompatibility\Ui;
 use Magento\Framework\Escaper;
 
 /**
- * Rows the merchant reorders by dragging a grip or from the keyboard (sortable-list.js, loaded on every native page).
+ * Rows the merchant reorders by dragging a grip or from the keyboard (sortable-list.js, which every native page loads once it has a sortable list).
  * Put attribute() on the list; each row is a [data-sortable-item="Name"] child holding a [data-sortable-handle] button,
  * and optionally a [data-sortable-position] number and a [data-sortable-order] input that posts the position.
  *

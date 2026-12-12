@@ -292,6 +292,8 @@
         if (!scripts.has(url)) {
             scripts.set(url, new Promise((resolve, reject) => {
                 const script = document.createElement('script');
+                // Scripts asked for together download at once and run in the order they were asked for.
+                script.async = false;
                 script.src = url;
                 script.addEventListener('load', () => resolve(), { once: true });
                 script.addEventListener('error', () => {

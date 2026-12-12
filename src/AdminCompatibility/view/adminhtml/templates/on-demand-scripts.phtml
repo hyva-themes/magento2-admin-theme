@@ -1,0 +1,35 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/**
+ * Scripts on-demand.js loads once the page has an element for them (docs/scripts.md#loaded-on-demand). The block's
+ * "scripts" argument holds one item per selector: { selector, files: [Vendor_Module::js/file.js, …] }, the files in
+ * the order they run.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ */
+
+$map = [];
+foreach ((array) $block->getData('scripts') as $item) {
+    $selector = trim((string) ($item['selector'] ?? ''));
+    $files = array_filter(array_map('strval', (array) ($item['files'] ?? [])));
+    if ($selector === '' || !$files) {
+        continue;
+    }
+    foreach ($files as $file) {
+        $map[$selector][] = $block->getViewFileUrl($file);
+    }
+}
+if (!$map) {
+    return;
+}
+?>
+<div hidden data-on-demand-scripts="<?= $escaper->escapeHtmlAttr(json_encode($map, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)) ?>"></div>

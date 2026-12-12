@@ -14,8 +14,8 @@ use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
 /**
- * The shared file field: put FileField::attribute() on an <input type="file"> and file-field.js (loaded on every
- * native page) draws the design system's Image upload around it (ImageUpload: the U1 zone for images, the compact U3
+ * The shared file field: put FileField::attribute() on an <input type="file"> and file-field.js (which every
+ * native page loads once it has such an input) draws the design system's Image upload around it (ImageUpload: the U1 zone for images, the compact U3
  * row for other files). The input stays in the form and is what posts; a dropped or pasted file is assigned to it.
  * A chosen file shows as an Image row (ImageRow: thumbnail or file type, name, size and dimensions, Replace, a neutral
  * remove); a single-file field hides its zone meanwhile. Options:

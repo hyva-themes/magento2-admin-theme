@@ -19,21 +19,47 @@
         <script src="Hyva_AdminCompatibility::js/save-shortcut.js" defer="defer"/>
         <!-- Editor forms marked [data-form-single-values] post each name once, as Magento's forms do. -->
         <script src="Hyva_AdminCompatibility::js/form-single-values.js" defer="defer"/>
-        <!-- File inputs marked with Hyva\AdminCompatibility\Ui\FileField get the shared drop zone. -->
-        <script src="Hyva_AdminCompatibility::js/file-field.js" defer="defer"/>
-        <!-- Lists marked with Hyva\AdminCompatibility\Ui\SortableList reorder by dragging or from the keyboard. -->
-        <script src="Hyva_AdminCompatibility::js/sortable-list.js" defer="defer"/>
         <!-- Record fields: input group addons, length counters, the search result preview (docs/ui-components.md). -->
         <script src="Hyva_AdminCompatibility::js/ui-fields.js" defer="defer"/>
-        <!-- Native date fields become typable date pickers with a calendar (Hyva\AdminCompatibility\Ui\DatePicker); after
-             ui-fields.js, which joins from/to pairs first. -->
-        <script src="Hyva_AdminCompatibility::js/ui-date-picker.js" defer="defer"/>
-        <!-- Colour inputs become colour fields with a swatch, the hex code and a picker (Hyva\AdminCompatibility\Ui\ColourField). -->
-        <script src="Hyva_AdminCompatibility::js/ui-colour-field.js" defer="defer"/>
+        <!-- File fields, sortable lists, date pickers and colour fields: their scripts load once the page has one
+             (hyva.admin.on-demand below, docs/scripts.md#loaded-on-demand). -->
+        <script src="Hyva_AdminCompatibility::js/on-demand.js" defer="defer"/>
     </head>
     <body>
         <!-- The media picker image file fields share; it renders only on pages with one (form/file-field-media.phtml). -->
         <referenceContainer name="before.body.end">
+            <!-- Scripts on-demand.js loads once the page has an element for them; add an item to load your own. -->
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.on-demand"
+                   template="Hyva_AdminCompatibility::on-demand-scripts.phtml">
+                <arguments>
+                    <argument name="scripts" xsi:type="array">
+                        <item name="file-field" xsi:type="array">
+                            <item name="selector" xsi:type="string">input[type="file"][data-file-field]</item>
+                            <item name="files" xsi:type="array">
+                                <item name="0" xsi:type="string">Hyva_AdminCompatibility::js/file-field.js</item>
+                            </item>
+                        </item>
+                        <item name="sortable-list" xsi:type="array">
+                            <item name="selector" xsi:type="string">[data-sortable-list]</item>
+                            <item name="files" xsi:type="array">
+                                <item name="0" xsi:type="string">Hyva_AdminCompatibility::js/sortable-list.js</item>
+                            </item>
+                        </item>
+                        <item name="date-picker" xsi:type="array">
+                            <item name="selector" xsi:type="string">input[type="date"]</item>
+                            <item name="files" xsi:type="array">
+                                <item name="0" xsi:type="string">Hyva_AdminCompatibility::js/ui-date-picker.js</item>
+                            </item>
+                        </item>
+                        <item name="colour-field" xsi:type="array">
+                            <item name="selector" xsi:type="string">input[type="color"], input[data-colour-field]</item>
+                            <item name="files" xsi:type="array">
+                                <item name="0" xsi:type="string">Hyva_AdminCompatibility::js/ui-colour-field.js</item>
+                            </item>
+                        </item>
+                    </argument>
+                </arguments>
+            </block>
             <block class="Magento\Backend\Block\Template" name="hyva.admin.date-picker"
                    template="Hyva_AdminCompatibility::ui/date-picker.phtml"/>
             <block class="Magento\Backend\Block\Template" name="hyva.admin.colour-field"
