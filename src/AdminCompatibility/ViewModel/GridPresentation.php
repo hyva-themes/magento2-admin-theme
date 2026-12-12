@@ -139,8 +139,8 @@ class GridPresentation implements ArgumentInterface
             !is_string($action['label'] ?? null) || $action['label'] === '' => 'needs a label',
             isset($action['bulk']) === isset($action['route'])
                 => 'needs either bulk (a bulk action key) or route (an admin route), not both',
-            isset($action['route']) && !is_string($action['resource'] ?? null)
-                => 'needs resource, the ACL resource that may open the route',
+            isset($action['route']) && !$this->isResource($action['resource'] ?? null)
+                => 'needs resource, the ACL resource (or a list of ACL resources, all required) that may open the route',
             isset($action['guard']) && !$action['guard'] instanceof RowGuardInterface
                 => 'has a guard that does not implement ' . RowGuardInterface::class,
             isset($action['confirm']) && !is_string($action['confirm']['title'] ?? null)
@@ -150,5 +150,21 @@ class GridPresentation implements ArgumentInterface
         if ($problem !== null) {
             $this->check->report($prefix . ' ' . $problem . '.');
         }
+    }
+
+    /**
+     * Whether a row menu link's resource is an ACL resource or a non-empty list of them.
+     *
+     * @param mixed $resource
+     * @return bool
+     */
+    private function isResource(mixed $resource): bool
+    {
+        $resources = is_array($resource) ? $resource : [$resource];
+
+        return $resources !== [] && array_filter(
+            $resources,
+            static fn (mixed $one): bool => !is_string($one) || $one === ''
+        ) === [];
     }
 }

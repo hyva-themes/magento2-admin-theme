@@ -76,10 +76,32 @@ class GridRowExtrasTest extends TestCase
         self::assertSame([], $this->extras(false)->actions($config, ['massaction_id' => '7'], [], self::BULK, '100'));
     }
 
-    private function extras(bool $allowed): GridRowExtras
+    public function testALinkWithSeveralResourcesNeedsEveryOne(): void
+    {
+        $config = ['actions' => [
+            'email' => ['route' => 'sales/order/email', 'params' => ['order_id' => 'massaction_id'],
+                'resource' => ['email' => 'Magento_Sales::email', 'emails' => 'Magento_Sales::emails'],
+                'label' => 'Resend confirmation'],
+        ]];
+        $row = ['massaction_id' => '7'];
+
+        $onlyOne = $this->extras(['Magento_Sales::email']);
+        self::assertSame([], $onlyOne->actions($config, $row, [$row], null, '100'));
+        $both = $this->extras(['Magento_Sales::email', 'Magento_Sales::emails']);
+        self::assertSame(['row_menu_email'], array_keys($both->actions($config, $row, [$row], null, '100')));
+        $empty = ['actions' => ['email' => ['resource' => []] + $config['actions']['email']]];
+        self::assertSame([], $both->actions($empty, $row, [$row], null, '100'));
+    }
+
+    /**
+     * @param bool|string[] $allowed true/false for every resource, or the resources allowed
+     */
+    private function extras(bool|array $allowed): GridRowExtras
     {
         $authorization = $this->createStub(AuthorizationInterface::class);
-        $authorization->method('isAllowed')->willReturn($allowed);
+        $authorization->method('isAllowed')->willReturnCallback(
+            static fn (string $resource): bool => is_array($allowed) ? in_array($resource, $allowed, true) : $allowed
+        );
         $urls = $this->createStub(UrlInterface::class);
         $urls->method('getUrl')->willReturnCallback(
             static fn (string $route, array $params): string => '/' . $route . '?' . http_build_query($params)

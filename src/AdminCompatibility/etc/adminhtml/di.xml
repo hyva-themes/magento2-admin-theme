@@ -4305,7 +4305,13 @@
                                 <item name="params" xsi:type="array">
                                     <item name="order_id" xsi:type="string">massaction_id</item>
                                 </item>
-                                <item name="resource" xsi:type="string">Magento_Sales::email</item>
+                                <!-- As Magento's Send Email button: the email ACL (Magento_Sales::emails on some
+                                     versions' button, Magento_Sales::email on its controller) and not cancelled. -->
+                                <item name="resource" xsi:type="array">
+                                    <item name="email" xsi:type="string">Magento_Sales::email</item>
+                                    <item name="emails" xsi:type="string">Magento_Sales::emails</item>
+                                </item>
+                                <item name="guard" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\RowGuard\OrderNotCanceled</item>
                                 <item name="label" xsi:type="string">Resend confirmation</item>
                                 <item name="confirm" xsi:type="array">
                                     <item name="title" xsi:type="string">Resend the confirmation of order #%1?</item>

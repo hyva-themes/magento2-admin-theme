@@ -56,6 +56,23 @@ class GridPresentationTest extends TestCase
         ]]]), ['listingLabel' => 'Orders']);
     }
 
+    public function testARowMenuLinkTakesAListOfResourcesButNotAnEmptyOne(): void
+    {
+        $email = ['label' => 'Resend confirmation', 'route' => 'sales/order/email'];
+        $both = $email + ['resource' => ['Magento_Sales::email', 'Magento_Sales::emails']];
+        $this->assertIsArray($this->presentation()->options(
+            $this->block(['row_menu' => ['actions' => ['email' => $both]]]),
+            ['listingLabel' => 'Orders']
+        ));
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('row_menu.actions.email in the options of the "Orders" grid needs resource');
+        $this->presentation()->options(
+            $this->block(['row_menu' => ['actions' => ['email' => $email + ['resource' => ['', 'x']]]]]),
+            ['listingLabel' => 'Orders']
+        );
+    }
+
     public function testAnIconColumnValueMustNameAnIcon(): void
     {
         $this->expectException(InvalidArgumentException::class);

@@ -24,7 +24,7 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
  *   - `bulk`: the key of one of the listing's bulk actions, posted for this row alone with the bulk action's own URL,
  *     fields and ACL; a download posts straight away, others ask with `confirm` or the bulk action's own message.
  *   - or `route` and `params` (request parameter => row field): a link to that admin route, shown only when the user
- *     has `resource`; with `confirm` it asks first.
+ *     has `resource` (an ACL resource, or a list of them that are all required); with `confirm` it asks first.
  *   - `label`, optional `confirm` (`title`, `message`; %1 is the record), optional `guard` (a RowGuardInterface that
  *     decides per row).
  */
@@ -155,11 +155,15 @@ class GridRowExtras implements ArgumentInterface
     private function link(array $item, array $row): ?array
     {
         $route = $item['route'] ?? null;
-        $resource = $item['resource'] ?? null;
-        if (!is_string($route) || $route === '' || !is_string($resource)
-            || !$this->authorization->isAllowed($resource)
-        ) {
+        $resources = $item['resource'] ?? null;
+        $resources = is_string($resources) ? [$resources] : $resources;
+        if (!is_string($route) || $route === '' || !is_array($resources) || !$resources) {
             return null;
+        }
+        foreach ($resources as $resource) {
+            if (!is_string($resource) || $resource === '' || !$this->authorization->isAllowed($resource)) {
+                return null;
+            }
         }
         $params = [];
         foreach ((array) ($item['params'] ?? []) as $param => $field) {
