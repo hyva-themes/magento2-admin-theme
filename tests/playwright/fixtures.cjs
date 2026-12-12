@@ -38,7 +38,6 @@ const test = base.extend({
         await context.storageState({ path: file });
         await context.close();
         await use(file);
-        fs.rmSync(file, { force: true });
     }, { scope: 'worker' }],
     storageState: async ({ adminState }, use) => use(adminState),
 
@@ -54,6 +53,28 @@ const test = base.extend({
     },
 });
 
+/**
+ * For afterAll clean-up, which has no `page`: runs `work(page)` in a new signed-in page and closes it again.
+ * `adminState` is the worker's sign-in (the `adminState` fixture).
+ */
+async function withAdminPage(browser, adminState, work) {
+    const context = await browser.newContext({
+        storageState: adminState,
+        ignoreHTTPSErrors: process.env.PLAYWRIGHT_IGNORE_HTTPS_ERRORS === '1',
+    });
+    try {
+        const page = await context.newPage();
+        await page.goto(credentials().url, { waitUntil: 'domcontentloaded' });
+        if (await page.locator('input[name="login[username]"]').isVisible()) {
+            await signIn(page);
+        }
+        await expect(navigation(page)).toBeAttached({ timeout: 60_000 });
+        await work(page);
+    } finally {
+        await context.close();
+    }
+}
+
 function navigation(page) {
     return page.getByRole('navigation', { name: 'Admin navigation' });
 }
@@ -63,19 +84,37 @@ function navigation(page) {
  * `path` is the start of the URL path after the admin prefix, for example 'catalog/product/'.
  */
 async function openFromMenu(page, path) {
-    const link = navigation(page).locator(`a[href*="/${path.replace(/^\/+/, '')}"]`).first();
-    await expect(link, `The admin menu has no link to ${path}`).toBeAttached();
-    return gotoLink(page, await link.getAttribute('href'));
+    const href = await menuHref(page, path);
+    expect(href, `The admin menu has no link to ${path}`).toBeTruthy();
+    return gotoLink(page, href);
+}
+
+/**
+ * The menu link to the page at `path` itself: its URL path ends there (or at its index action) before the secret
+ * key, so a recent or pinned record under the same path (an order's "Order #…" link) is never taken instead.
+ */
+async function menuHref(page, path, timeout = 20_000) {
+    const start = '/' + path.replace(/^\/+|\/+$/g, '') + '/';
+    const links = navigation(page).locator(`a[href*="${start}"]`);
+    const find = () => links.evaluateAll((list, prefix) => list.map(link => link.getAttribute('href')).find(href => {
+        const rest = new URL(href, location.href).pathname.split(prefix)[1] ?? '';
+        return /^(index\/(index\/)?)?(key\/[^/]+\/?)?$/.test(rest);
+    }) ?? null, start);
+    const until = Date.now() + timeout;
+    let href = await find();
+    while (!href && Date.now() < until) {
+        await page.waitForTimeout(250);
+        href = await find();
+    }
+    return href;
 }
 
 /** Like openFromMenu(), but returns false when the menu has no such link (an optional module is missing). */
 async function openFromMenuIfPresent(page, path) {
-    const link = navigation(page).locator(`a[href*="/${path.replace(/^\/+/, '')}"]`).first();
     // Give a menu that is still being built a moment before deciding the module is missing.
-    if (!(await link.waitFor({ state: 'attached', timeout: 10_000 }).then(() => true, () => false))) {
-        return false;
-    }
-    await gotoLink(page, await link.getAttribute('href'));
+    const href = await menuHref(page, path, 10_000);
+    if (!href) return false;
+    await gotoLink(page, href);
     return true;
 }
 
@@ -297,7 +336,7 @@ async function accessibilityProblems(page, root = 'body') {
 }
 
 module.exports = {
-    test, expect, navigation, openFromMenu, openFromMenuIfPresent, gotoLink, fallbackReport, expectNative, expectMessage,
+    test, expect, navigation, withAdminPage, openFromMenu, openFromMenuIfPresent, gotoLink, fallbackReport, expectNative, expectMessage,
     uniqueValue, throwawayName, THROWAWAY_PREFIX, parseFormBody, capturePost, productSaveButton, captureProductSave,
     openNewProduct, openProductOfType, deleteProducts, accessibilityProblems,
 };
