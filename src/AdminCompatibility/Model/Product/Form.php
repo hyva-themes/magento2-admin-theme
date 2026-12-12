@@ -386,16 +386,35 @@ class Form
     }
 
     /**
+     * What Magento's product form posts for the product as it is stored: its data source with each field's starting
+     * value (UiFormSubmission), and its "Use Default Value" flags, the image roles' included.
+     *
+     * @param Product $product The product of the request, registered as Magento's product form expects.
+     * @return array{record: array, useDefault: array<string,string>}|null
+     */
+    public function magentoSubmission(Product $product): ?array
+    {
+        $form = $this->component(self::NAMESPACE);
+        $source = $form->getDataSourceData()['data'] ?? [];
+        if (!isset($source['product'])) {
+            return null;
+        }
+        $submission = $this->submission->record($form, $source);
+        $submission['useDefault'] += $this->imageRoleFlags($product);
+        return $submission;
+    }
+
+    /**
      * The image roles' "Use Default Value" flags Magento's gallery posts on a store view, as its usedDefault() works
-     * them out: 1 without a store-view value, 0 with one (unless there is no default value, and the role is required
-     * or the product has no image).
+     * them out: 1 without a store-view value, 0 with one (unless there is no default value and the role is required).
      *
      * @param Product $product
      * @return array<string,string>
      */
     private function imageRoleFlags(Product $product): array
     {
-        if (!$product->getStoreId()) {
+        // Magento's gallery posts the roles' boxes with its images: a product without images posts none.
+        if (!$product->getStoreId() || !$product->getMediaGallery('images')) {
             return [];
         }
         $flags = [];
@@ -404,8 +423,7 @@ class Form
                 continue;
             }
             $inherits = !$product->getExistsStoreValueFlag($code)
-                || ($product->getAttributeDefaultValue($code) === false
-                    && ($attribute->getIsRequired() || !$product->getMediaGallery('images')));
+                || ($product->getAttributeDefaultValue($code) === false && $attribute->getIsRequired());
             $flags[(string) $code] = $inherits ? '1' : '0';
         }
         return $flags;
