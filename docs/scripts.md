@@ -16,6 +16,44 @@ Add your script to the head of a `hyva_*.xml` layout, deferred:
 
 Admin scripts are plain files: an IIFE each, no bundler and no inline scripts, so they work under a strict Content Security Policy. Write yours the same way. Put data your script needs in data attributes and read it with `json()`.
 
+### What loads when
+
+- In the head, not deferred: `utils.js` (`window.hyvaAdminUtils`) and `appearance.js`, so every later script can use them.
+- Deferred, on every page: the shell's scripts (navigation, menus, tooltips, toasts, motion, notifications) and the small loaders below.
+- Deferred, from the page's `hyva_*.xml` layout: each page's own scripts (a grid's, an editor's).
+- When the page first needs them: the scripts in [Loaded on demand](#loaded-on-demand), and the shortcuts dialog, the Appearance dialog, the quick search palette and the store view switcher, which load on first use. Their globals (such as `hyvaAdminShortcuts`) are there on every page; queue a callback with `push` if your script may run first.
+
+### Loaded on demand
+
+`Hyva_AdminCompatibility::js/on-demand.js` loads a script once the page has an element for it, now or later, so pages that have none skip it:
+
+| Selector | Script |
+| --- | --- |
+| `input[type="file"][data-file-field]` | `file-field.js` |
+| `[data-sortable-list]` | `sortable-list.js` |
+| `input[type="date"]` | `ui-date-picker.js` |
+| `input[type="color"], input[data-colour-field]` | `ui-colour-field.js` |
+| `[data-product-configurations]` | the eleven `product-configurable-*` and `product-configurations-*` scripts, in order |
+
+To load your own script this way, add an item to the `hyva.admin.on-demand` block (or a block of your own with the `Hyva_AdminCompatibility::on-demand-scripts.phtml` template) in a `hyva_*.xml` layout. The files of one item run in the order listed:
+
+```xml
+<referenceBlock name="hyva.admin.on-demand">
+    <arguments>
+        <argument name="scripts" xsi:type="array">
+            <item name="vendor-map" xsi:type="array">
+                <item name="selector" xsi:type="string">[data-vendor-map]</item>
+                <item name="files" xsi:type="array">
+                    <item name="0" xsi:type="string">Vendor_Module::js/map.js</item>
+                </item>
+            </item>
+        </argument>
+    </arguments>
+</referenceBlock>
+```
+
+A script loaded on demand runs after the page has loaded, so it enhances what is there when it starts and watches for more (a `MutationObserver`) rather than waiting for `DOMContentLoaded`.
+
 ## Shared helpers
 
 `Hyva_AdminShell::js/utils.js` defines `window.hyvaAdminUtils`, a frozen object of small helpers. The shell layout (`Hyva_AdminShell::layout/hyva_admin_shell.xml`) loads it in the head without `defer`, before the page's own scripts, so a deferred script can use it at once:
@@ -50,15 +88,26 @@ const key = formKey(button);
 
 ### post(url, data = {}, options = {})
 
-Sends a POST request the way Magento's AJAX controllers expect, and returns a promise of the parsed JSON body (`null` for an empty or unreadable body).
+Sends a POST request the way Magento's AJAX controllers expect, and returns a promise of the parsed JSON body (`null` for an empty or unreadable body). Use it, and `get()`, rather than `fetch()`: they keep the admin's rules for requests.
 
 - `data` is a plain object, `URLSearchParams` or `FormData`. Object entries that are `undefined` or `null` are left out.
-- It adds `form_key` (from `formKey(options.form)`) and `isAjax=true` when `data` has none.
-- It sends `X-Requested-With: XMLHttpRequest` and `Accept: application/json`, plus `options.headers`, with same-origin credentials. Pass `options.signal` to abort.
-- It rejects with an `Error` when the response is not OK or the body has `error: true`. The message is the body's `message`, else the HTTP status text or code. `error.response` holds the response and `error.body` the parsed body.
+- It adds `form_key` (from `formKey(options.form)`) and, unless `options.ajax` is `false`, `isAjax=true`, when `data` has none.
+- It refuses, before sending, a URL on another origin. It sends same-origin credentials, follows no redirect (a redirect, such as to the login page, rejects), and gives up after `options.timeout` milliseconds (30000; `0` for none, as for an upload). Pass `options.signal` to abort.
+- It sends `X-Requested-With: XMLHttpRequest` (unless `options.ajax` is `false`) and, for JSON, `Accept: application/json`, plus `options.headers`.
+- `options.as` chooses the result: `'json'` (the default), `'text'` (an HTML fragment) or `'response'` (the `Response` itself, unread, for its status or headers; it does not reject on a status).
+- For JSON it rejects with an `Error` when the response is not OK or the body has `error: true`. The message is the body's `message`, else the HTTP status text or code. `error.response` holds the response and `error.body` the parsed body. Where `error: true` is an answer your script shows (a refused validation), read it from `error.body`.
 
 ```js
 const result = await post(url, { id: 4 });
+const html = await post(url, form, { as: 'text', ajax: false });
+```
+
+### get(url, params = null, options = {})
+
+Sends a GET request with the same rules and options as `post()`, adding `params` (an object or `URLSearchParams`) to the query string. It is never served from the browser cache.
+
+```js
+const rows = await get(searchUrl, { q: term }, { signal });
 ```
 
 ### announce(message, { assertive = false } = {})
@@ -149,6 +198,46 @@ Returns a file size in the page's locale, in binary multiples as Magento's limit
 formatSize(2516582); // "2.4 MB" in English
 ```
 
+### loadScript(src, isReady = null)
+
+Loads a script once and returns a promise that resolves when it has run. Scripts asked for together download at once and run in the order they were asked for. A second call for the same URL returns the same promise; after a failure the next call tries again. With `isReady` (a function), it rejects when the script loaded but `isReady()` is still false. Use it to load a script on first use; see also [Loaded on demand](#loaded-on-demand).
+
+```js
+await loadScript(dialog.dataset.script, () => Boolean(window.vendorDialog));
+```
+
+### importModule(path, base)
+
+Imports an ES module from `path` resolved against `base` (`import.meta.url`, or a classic script's own `src`), and refuses a module on another origin.
+
+```js
+const { openEditor } = await importModule(root.dataset.editorModule, import.meta.url);
+```
+
+### reducedMotion()
+
+Returns `true` when motion should be reduced: the admin's Appearance setting when it is Reduced or Full, else the system's `prefers-reduced-motion`. Check it before an animation or a smooth scroll; a check of the media query alone ignores the admin's choice.
+
+```js
+element.scrollIntoView({ behavior: reducedMotion() ? 'instant' : 'smooth' });
+```
+
+### viewTransition(update)
+
+Runs `update` (a DOM change) as a view transition where the browser has them and motion is not reduced, else at once. The change runs exactly once either way. A transition the browser skips or aborts (a navigation or another transition interrupted it) is not an error; other failures still reach the console. Returns a promise that resolves once the change is made. Page transitions between admin pages settle the same way.
+
+```js
+await viewTransition(() => list.replaceChildren(...rows));
+```
+
+### setStatus(element, message, error = false)
+
+Shows `message` in a status line: the text in red for an error, muted otherwise.
+
+```js
+setStatus(form.querySelector('[data-vendor-status]'), labels.saved);
+```
+
 ### webUrl(value, base = location.href)
 
 Returns `value` (a string or a `URL`) as a `URL` resolved against `base`, when it is an `http:` or `https:` address without a user name or password. Anything else returns `null`. Check an address that comes from data before you use it as an image source or a link.
@@ -157,6 +246,16 @@ Returns `value` (a string or a `URL`) as a `URL` resolved against `base`, when i
 const url = webUrl(row.thumbnail);
 if (url) image.src = url.href;
 ```
+
+### Menus
+
+`Hyva_AdminShell::js/menus.js`, on every page, runs every popover menu, so a menu needs no script of its own. Put `popover="auto"`, `role="menu"` and `data-menu` on the panel, right after its trigger button, which has `data-menu-trigger`, `popovertarget`, `aria-haspopup="menu"` and `aria-expanded="false"` (`data-grid-actions-menu` and `data-grid-actions-trigger` work too). The menu then opens beside its trigger inside the viewport and follows it while the page scrolls; the trigger's `aria-expanded` follows it; the first item takes the focus (the last when Arrow Up opened it); the arrow keys move and wrap, Home and End jump, a letter jumps to the next item starting with it; Tab closes it and returns the focus to the trigger; Escape closes it. A trigger in a table row opens its menu over its own row. `data-menu-align="start"` lines the menu up with its trigger's start edge.
+
+A menu your script opens itself (a context menu on right-click) uses `window.hyvaAdminMenus`: `openAt(menu, x, y, details)` shows it at a point with its first item focused and closes it on a press outside, Escape, Tab or a resize (also on a scroll outside it with `details.closeOnScroll`); `current()` returns the open menu's `details` with `menu`, and `close(restoreFocus)` closes it. `navigate(event, menu)` gives any `role="menu"` element the menu keys, `items(menu)` lists its usable items, and `place(menu, anchor)` places a fixed menu beside its trigger.
+
+### Slim header
+
+An editor whose header should leave a slim bar at the top once it scrolls away needs no script of its own: mark the editor `data-slim-header`, the header to watch `data-slim-watch`, the two places for the actions `data-slim-slot="header"` and `data-slim-slot="slim"`, and the actions `data-slim-actions`. `Hyva_AdminCompatibility::js/slim-header.js` sets `data-product-slim` on the editor while the bar shows and moves the actions between the slots, never while one of their menus or dialogs is open. After you replace the header, dispatch `hyva:admin-slim-header:refresh` on the editor.
 
 ### Class names in scripts
 
@@ -326,7 +425,8 @@ These globals are part of what you can rely on. Each lists the keys of the objec
 
 | Global | Keys | More |
 | --- | --- | --- |
-| `hyvaAdminUtils` | `json`, `parse`, `formKey`, `post`, `announce`, `place`, `follow`, `debounce`, `throttle`, `element`, `styled`, `fill`, `formatNumber`, `formatSize`, `webUrl` | [Shared helpers](#shared-helpers) |
+| `hyvaAdminUtils` | `json`, `parse`, `formKey`, `post`, `get`, `announce`, `place`, `follow`, `debounce`, `throttle`, `element`, `styled`, `fill`, `formatNumber`, `formatSize`, `webUrl`, `loadScript`, `importModule`, `reducedMotion`, `setStatus`, `viewTransition` | [Shared helpers](#shared-helpers) |
+| `hyvaAdminMenus` | `items`, `navigate`, `place`, `openAt`, `close`, `current` | [Menus](#menus) |
 | `hyvaAdminStyles` | `get`, `has`, `button`, `from` | [In scripts](theme-styles.md#in-scripts) |
 | `hyvaAdminToasts` | `show(text)` for a success toast, `change(options)` for a reversible change with Undo | |
 | `hyvaAdminMotion` | `reduced`, `enter`, `leave`, `settle`: enter and leave motion that respects reduced motion | |
