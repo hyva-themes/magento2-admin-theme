@@ -50,7 +50,7 @@ class CardSummary
         $unknown = array_diff(array_keys($summary), ['id', 'text', 'action', 'actionLabel', 'body', 'open']);
         if ($missing || $unknown) {
             $check = ObjectManager::getInstance()->get(DeclarationCheck::class);
-            $where = 'a ' . self::class . '::render() summary';
+            $where = 'the summary given to ' . __METHOD__ . '()';
             $check->names($unknown, ['id', 'text', 'action', 'actionLabel', 'body', 'open'], 'key', $where);
             if ($missing) {
                 $check->report(ucfirst($where) . ' needs ' . implode(', ', $missing) . '.');
