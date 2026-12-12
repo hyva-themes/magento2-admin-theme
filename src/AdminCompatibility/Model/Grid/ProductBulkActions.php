@@ -9,16 +9,23 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid;
 
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Catalog\Model\Product\Attribute\Source\Status;
 use Magento\Catalog\Ui\Component\Product\MassAction;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Ui\Component\Listing\Columns;
 
+/**
+ * Bulk actions of the product listing; \$actions lists action => route and resource, with the status options enable
+ * and disable in place of their status group.
+ */
 class ProductBulkActions extends UiBulkActions
 {
+    private const STATUSES = ['enable' => Status::STATUS_ENABLED, 'disable' => Status::STATUS_DISABLED];
+
     public function ownsAction(string $namespace, string $name, array $contract): bool
     {
-        return in_array($name, ['status', 'delete', 'attributes', 'assign-sources', 'unassign-sources', 'inventory-transfer'], true);
+        return $name === 'status' || (isset($this->actions[$name]) && !isset(self::STATUSES[$name]));
     }
 
     public function translate(?UiComponentInterface $component, Columns $columns, string $namespace, array $contract): ?array
@@ -62,25 +69,13 @@ class ProductBulkActions extends UiBulkActions
     private function addAction(array &$actions, array $config, array $fields): bool
     {
         $name = $config['type'] ?? '';
-        $status = match ($name) {
-            'enable' => Status::STATUS_ENABLED,
-            'disable' => Status::STATUS_DISABLED,
-            default => null,
-        };
-        $route = match ($name) {
-            'delete' => 'catalog/product/massDelete',
-            'enable', 'disable' => 'catalog/product/massStatus',
-            'attributes' => 'catalog/product_action_attribute/edit',
-            'assign-sources' => 'inventorycatalog/source/bulkAssign',
-            'unassign-sources' => 'inventorycatalog/source/bulkUnassign',
-            'inventory-transfer' => 'inventorycatalog/inventory/bulkTransfer',
-            default => null,
-        };
-        $resource = $name === 'attributes' ? 'Magento_Catalog::update_attributes' : 'Magento_Catalog::products';
+        $status = self::STATUSES[$name] ?? null;
+        $route = $this->actions[$name]['route'] ?? null;
+        $resource = $this->actions[$name]['resource'] ?? 'Magento_Catalog::products';
         if (!empty($config['actionDisable']) || !($config['visible'] ?? true) || !$this->authorization->isAllowed($resource)) {
             return true;
         }
-        if (!$route || !$this->isText($config['label'] ?? null)
+        if (!$route || !Value::isText($config['label'] ?? null)
             || ($config['url'] ?? null) !== $this->urls->getUrl($route, $status === null ? [] : ['status' => $status])
             || array_diff_key($config, array_flip(['type', 'url', 'label', 'confirm', 'actionDisable', 'visible', 'component']))
         ) {
@@ -93,7 +88,7 @@ class ProductBulkActions extends UiBulkActions
             'attributes' => __('Open the attribute editor for the selected products?'),
             default => null,
         };
-        if (!$this->isText($message)) {
+        if (!Value::isText($message)) {
             return false;
         }
         $actions[$name] = [

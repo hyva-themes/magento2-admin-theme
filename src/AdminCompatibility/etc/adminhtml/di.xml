@@ -438,6 +438,184 @@
     <type name="Magento\Ui\Component\Bookmark">
         <plugin name="hyva_admin_current_bookmark_state" type="Hyva\AdminCompatibility\Plugin\CurrentBookmarkState"/>
     </type>
+    <!-- Route and ACL resource of each bulk action the native listings translate; a module adds its own action here. -->
+    <type name="Hyva\AdminCompatibility\Model\Grid\ProductBulkActions">
+        <arguments>
+            <argument name="actions" xsi:type="array">
+                <item name="delete" xsi:type="array">
+                    <item name="route" xsi:type="string">catalog/product/massDelete</item>
+                    <item name="resource" xsi:type="string">Magento_Catalog::products</item>
+                </item>
+                <item name="enable" xsi:type="array">
+                    <item name="route" xsi:type="string">catalog/product/massStatus</item>
+                    <item name="resource" xsi:type="string">Magento_Catalog::products</item>
+                </item>
+                <item name="disable" xsi:type="array">
+                    <item name="route" xsi:type="string">catalog/product/massStatus</item>
+                    <item name="resource" xsi:type="string">Magento_Catalog::products</item>
+                </item>
+                <item name="attributes" xsi:type="array">
+                    <item name="route" xsi:type="string">catalog/product_action_attribute/edit</item>
+                    <item name="resource" xsi:type="string">Magento_Catalog::update_attributes</item>
+                </item>
+                <item name="assign-sources" xsi:type="array">
+                    <item name="route" xsi:type="string">inventorycatalog/source/bulkAssign</item>
+                    <item name="resource" xsi:type="string">Magento_Catalog::products</item>
+                </item>
+                <item name="unassign-sources" xsi:type="array">
+                    <item name="route" xsi:type="string">inventorycatalog/source/bulkUnassign</item>
+                    <item name="resource" xsi:type="string">Magento_Catalog::products</item>
+                </item>
+                <item name="inventory-transfer" xsi:type="array">
+                    <item name="route" xsi:type="string">inventorycatalog/inventory/bulkTransfer</item>
+                    <item name="resource" xsi:type="string">Magento_Catalog::products</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- Customer listing bulk actions. -->
+    <type name="Hyva\AdminCompatibility\Model\Grid\CustomerBulkActions">
+        <arguments>
+            <argument name="actions" xsi:type="array">
+                <item name="delete" xsi:type="array">
+                    <item name="route" xsi:type="string">customer/index/massDelete</item>
+                    <item name="resource" xsi:type="string">Magento_Customer::delete</item>
+                </item>
+                <item name="subscribe" xsi:type="array">
+                    <item name="route" xsi:type="string">customer/index/massSubscribe</item>
+                    <item name="resource" xsi:type="string">Magento_Customer::manage</item>
+                </item>
+                <item name="unsubscribe" xsi:type="array">
+                    <item name="route" xsi:type="string">customer/index/massUnsubscribe</item>
+                    <item name="resource" xsi:type="string">Magento_Customer::manage</item>
+                </item>
+                <item name="assign_to_group" xsi:type="array">
+                    <item name="route" xsi:type="string">customer/index/massAssignGroup</item>
+                    <item name="resource" xsi:type="string">Magento_Customer::manage</item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- CMS page and block listing bulk actions. -->
+    <type name="Hyva\AdminCompatibility\Model\Grid\CmsBulkActions">
+        <arguments>
+            <argument name="actions" xsi:type="array">
+                <item name="cms_page_listing" xsi:type="array">
+                    <item name="delete" xsi:type="array">
+                        <item name="route" xsi:type="string">cms/page/massDelete</item>
+                        <item name="resource" xsi:type="string">Magento_Cms::page_delete</item>
+                    </item>
+                    <item name="disable" xsi:type="array">
+                        <item name="route" xsi:type="string">cms/page/massDisable</item>
+                        <item name="resource" xsi:type="string">Magento_Cms::save</item>
+                    </item>
+                    <item name="enable" xsi:type="array">
+                        <item name="route" xsi:type="string">cms/page/massEnable</item>
+                        <item name="resource" xsi:type="string">Magento_Cms::save</item>
+                    </item>
+                </item>
+                <item name="cms_block_listing" xsi:type="array">
+                    <item name="delete" xsi:type="array">
+                        <item name="route" xsi:type="string">cms/block/massDelete</item>
+                        <item name="resource" xsi:type="string">Magento_Cms::block</item>
+                    </item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- Sales listing bulk actions; download marks the document downloads. -->
+    <type name="Hyva\AdminCompatibility\Model\Grid\SalesBulkActions">
+        <arguments>
+            <argument name="actions" xsi:type="array">
+                <item name="sales_order_grid" xsi:type="array">
+                    <item name="cancel" xsi:type="array">
+                        <item name="route" xsi:type="string">sales/order/massCancel</item>
+                        <item name="resource" xsi:type="string">Magento_Sales::cancel</item>
+                    </item>
+                    <item name="hold_order" xsi:type="array">
+                        <item name="route" xsi:type="string">sales/order/massHold</item>
+                        <item name="resource" xsi:type="string">Magento_Sales::hold</item>
+                    </item>
+                    <item name="unhold_order" xsi:type="array">
+                        <item name="route" xsi:type="string">sales/order/massUnhold</item>
+                        <item name="resource" xsi:type="string">Magento_Sales::unhold</item>
+                    </item>
+                    <item name="pdfinvoices_order" xsi:type="array">
+                        <item name="route" xsi:type="string">sales/order/pdfinvoices</item>
+                        <item name="resource" xsi:type="string">Magento_Sales::invoice</item>
+                        <item name="download" xsi:type="boolean">true</item>
+                    </item>
+                    <item name="pdfshipments_order" xsi:type="array">
+                        <item name="route" xsi:type="string">sales/order/pdfshipments</item>
+                        <item name="resource" xsi:type="string">Magento_Sales::ship</item>
+                        <item name="download" xsi:type="boolean">true</item>
+                    </item>
+                    <item name="pdfcreditmemos_order" xsi:type="array">
+                        <item name="route" xsi:type="string">sales/order/pdfcreditmemos</item>
+                        <item name="resource" xsi:type="string">Magento_Sales::creditmemo</item>
+                        <item name="download" xsi:type="boolean">true</item>
+                    </item>
+                    <item name="pdfdocs_order" xsi:type="array">
+                        <item name="route" xsi:type="string">sales/order/pdfdocs</item>
+                        <item name="resource" xsi:type="string">Magento_Sales::actions_edit</item>
+                        <item name="download" xsi:type="boolean">true</item>
+                    </item>
+                    <item name="print_shipping_label" xsi:type="array">
+                        <item name="route" xsi:type="string">adminhtml/order_shipment/massPrintShippingLabel</item>
+                        <item name="resource" xsi:type="string">Magento_Sales::shipment</item>
+                        <item name="download" xsi:type="boolean">true</item>
+                    </item>
+                </item>
+                <item name="sales_order_invoice_grid" xsi:type="array">
+                    <item name="pdfinvoices_order" xsi:type="array">
+                        <item name="route" xsi:type="string">sales/invoice/pdfinvoices</item>
+                        <item name="resource" xsi:type="string">Magento_Sales::sales_invoice</item>
+                        <item name="download" xsi:type="boolean">true</item>
+                    </item>
+                </item>
+                <item name="sales_order_shipment_grid" xsi:type="array">
+                    <item name="pdfshipments_order" xsi:type="array">
+                        <item name="route" xsi:type="string">sales/shipment/pdfshipments</item>
+                        <item name="resource" xsi:type="string">Magento_Sales::shipment</item>
+                        <item name="download" xsi:type="boolean">true</item>
+                    </item>
+                    <item name="print_shipping_label" xsi:type="array">
+                        <item name="route" xsi:type="string">adminhtml/shipment/massPrintShippingLabel</item>
+                        <item name="resource" xsi:type="string">Magento_Sales::shipment</item>
+                        <item name="download" xsi:type="boolean">true</item>
+                    </item>
+                </item>
+                <item name="sales_order_creditmemo_grid" xsi:type="array">
+                    <item name="pdfcreditmemos_order" xsi:type="array">
+                        <item name="route" xsi:type="string">sales/creditmemo/pdfcreditmemos</item>
+                        <item name="resource" xsi:type="string">Magento_Sales::sales_creditmemo</item>
+                        <item name="download" xsi:type="boolean">true</item>
+                    </item>
+                </item>
+                <item name="sales_order_view_invoice_grid" xsi:type="array">
+                    <item name="pdfinvoices_order" xsi:type="array">
+                        <item name="route" xsi:type="string">sales/invoice/pdfinvoices</item>
+                        <item name="resource" xsi:type="string">Magento_Sales::sales_invoice</item>
+                        <item name="download" xsi:type="boolean">true</item>
+                    </item>
+                </item>
+                <item name="sales_order_view_shipment_grid" xsi:type="array">
+                    <item name="pdfshipments_order" xsi:type="array">
+                        <item name="route" xsi:type="string">sales/shipment/pdfshipments</item>
+                        <item name="resource" xsi:type="string">Magento_Sales::shipment</item>
+                        <item name="download" xsi:type="boolean">true</item>
+                    </item>
+                </item>
+                <item name="sales_order_view_creditmemo_grid" xsi:type="array">
+                    <item name="pdfcreditmemos_order" xsi:type="array">
+                        <item name="route" xsi:type="string">sales/creditmemo/pdfcreditmemos</item>
+                        <item name="resource" xsi:type="string">Magento_Sales::sales_creditmemo</item>
+                        <item name="download" xsi:type="boolean">true</item>
+                    </item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
     <virtualType name="Hyva\AdminCompatibility\Model\Grid\Products" type="Hyva\AdminCompatibility\Model\Grid\UiListing">
         <arguments>
             <argument name="contexts" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\ListingContextFactory</argument>

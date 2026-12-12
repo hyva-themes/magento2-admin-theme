@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Grid;
 
 use Hyva\AdminCompatibility\Model\Customer\Addresses;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Customer\Controller\Adminhtml\Address\MassDelete;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Ui\Component\Listing\Columns;
@@ -41,7 +42,7 @@ class CustomerAddressBulkActions extends UiBulkActions
         $action = $actions[0] ?? [];
         if (count($actions) !== 1 || ($action['type'] ?? '') !== 'delete' || ($action['isAjax'] ?? null) !== true
             || ($action['component'] ?? '') !== 'uiComponent' || ($action['url'] ?? '') !== $this->urls->getUrl(self::ROUTE)
-            || !$this->isText($action['label'] ?? null) || !$this->isText($action['confirm']['message'] ?? null)
+            || !Value::isText($action['label'] ?? null) || !Value::isText($action['confirm']['message'] ?? null)
             || array_diff_key($action, array_flip(['type', 'url', 'label', 'confirm', 'actionDisable', 'component', 'isAjax']))
         ) {
             return null;

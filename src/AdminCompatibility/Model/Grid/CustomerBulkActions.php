@@ -9,25 +9,22 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid;
 
-use Magento\Customer\Controller\Adminhtml\Index as Customer;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Customer\Ui\Component\MassAction\Group\Options;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Ui\Component\Listing\Columns;
 use Magento\Ui\Component\MassAction;
 
+/**
+ * Bulk actions of the customer listing; \$actions lists action => route and resource, assign_to_group included.
+ */
 class CustomerBulkActions extends UiBulkActions
 {
-    private const ASSIGN_ROUTE = 'customer/index/massAssignGroup';
-
-    private const ACTIONS = [
-        'delete' => ['customer/index/massDelete', Customer\MassDelete::ADMIN_RESOURCE],
-        'subscribe' => ['customer/index/massSubscribe', Customer\MassSubscribe::ADMIN_RESOURCE],
-        'unsubscribe' => ['customer/index/massUnsubscribe', Customer\MassUnsubscribe::ADMIN_RESOURCE],
-    ];
+    private const ASSIGN = 'assign_to_group';
 
     public function ownsAction(string $namespace, string $name, array $contract): bool
     {
-        return isset(self::ACTIONS[$name]) || $name === 'assign_to_group';
+        return isset($this->actions[$name]);
     }
 
     public function translate(?UiComponentInterface $component, Columns $columns, string $namespace, array $contract): ?array
@@ -44,16 +41,16 @@ class CustomerBulkActions extends UiBulkActions
         $actions = [];
         foreach ($component->getConfiguration()['actions'] ?? [] as $config) {
             $name = $config['type'] ?? '';
-            $resource = $name === 'assign_to_group' ? Customer\MassAssignGroup::ADMIN_RESOURCE : (self::ACTIONS[$name][1] ?? null);
+            $resource = $this->actions[$name]['resource'] ?? null;
             if (!empty($config['actionDisable']) || !($config['visible'] ?? true)
                 || ($resource && !$this->authorization->isAllowed($resource))
             ) {
                 continue;
             }
-            if (!$resource || ($config['component'] ?? null) !== 'uiComponent' || !$this->isText($config['label'] ?? null)) {
+            if (!$resource || ($config['component'] ?? null) !== 'uiComponent' || !Value::isText($config['label'] ?? null)) {
                 return null;
             }
-            $action = $name === 'assign_to_group' ? $this->assignGroup($config) : $this->prepareAction($name, $config);
+            $action = $name === self::ASSIGN ? $this->assignGroup($config) : $this->prepareAction($name, $config);
             if (!$action) {
                 return null;
             }
@@ -65,8 +62,8 @@ class CustomerBulkActions extends UiBulkActions
 
     private function prepareAction(string $name, array $config): ?array
     {
-        $definition = self::ACTIONS[$name] ?? null;
-        if (!$definition || ($config['url'] ?? null) !== $this->urls->getUrl($definition[0])
+        $route = $this->actions[$name]['route'] ?? null;
+        if (!$route || ($config['url'] ?? null) !== $this->urls->getUrl($route)
             || array_diff_key($config, array_flip(['type', 'url', 'label', 'confirm', 'actionDisable', 'visible', 'component']))
         ) {
             return null;
@@ -74,7 +71,7 @@ class CustomerBulkActions extends UiBulkActions
 
         $message = $config['confirm']['message'] ?? ($name === 'subscribe' ? __('Subscribe the selected customers to the newsletter?') : null);
 
-        return $this->isText($message) ? ['url' => $config['url'], 'message' => $message, 'option' => []] : null;
+        return Value::isText($message) ? ['url' => $config['url'], 'message' => $message, 'option' => []] : null;
     }
 
     private function assignGroup(array $config): ?array
@@ -97,8 +94,8 @@ class CustomerBulkActions extends UiBulkActions
         foreach ($groups as $group) {
             if (!is_array($group) || !is_string($group['type'] ?? null)
                 || !preg_match('/\Acustomer_group_([1-9]\d*)\z/', $group['type'], $match)
-                || ($group['url'] ?? null) !== $this->urls->getUrl(self::ASSIGN_ROUTE, ['group' => $match[1]])
-                || !$this->isText($group['label'] ?? null) || !$this->isText($group['confirm']['message'] ?? null)
+                || ($group['url'] ?? null) !== $this->urls->getUrl($this->actions[self::ASSIGN]['route'], ['group' => $match[1]])
+                || !Value::isText($group['label'] ?? null) || !Value::isText($group['confirm']['message'] ?? null)
                 || array_diff_key($group, array_flip(['type', 'url', 'label', 'confirm', '__disableTmpl']))
                 || isset($options[$match[1]])
             ) {
@@ -114,7 +111,7 @@ class CustomerBulkActions extends UiBulkActions
         }
 
         return [
-            'url' => $this->urls->getUrl(self::ASSIGN_ROUTE),
+            'url' => $this->urls->getUrl($this->actions[self::ASSIGN]['route']),
             'message' => $message,
             'option' => [
                 'label' => (string) __('Customer group'),

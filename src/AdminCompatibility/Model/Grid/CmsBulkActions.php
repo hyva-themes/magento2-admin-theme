@@ -9,27 +9,20 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid;
 
-use Magento\Cms\Controller\Adminhtml as Cms;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Ui\Component\Listing\Columns;
 use Magento\Ui\Component\MassAction;
 
+/**
+ * Bulk actions of the CMS page and block listings; \$actions lists listing => action => route and resource.
+ */
 class CmsBulkActions extends UiBulkActions
 {
-    private const ACTIONS = [
-        'cms_page_listing' => [
-            'delete' => ['cms/page/massDelete', Cms\Page\MassDelete::ADMIN_RESOURCE],
-            'disable' => ['cms/page/massDisable', Cms\Page\MassDisable::ADMIN_RESOURCE],
-            'enable' => ['cms/page/massEnable', Cms\Page\MassEnable::ADMIN_RESOURCE],
-        ],
-        'cms_block_listing' => [
-            'delete' => ['cms/block/massDelete', Cms\Block\MassDelete::ADMIN_RESOURCE],
-        ],
-    ];
 
     public function ownsAction(string $namespace, string $name, array $contract): bool
     {
-        return isset(self::ACTIONS[$namespace][$name]);
+        return isset($this->actions[$namespace][$name]);
     }
 
     public function translate(?UiComponentInterface $component, Columns $columns, string $namespace, array $contract): ?array
@@ -42,19 +35,19 @@ class CmsBulkActions extends UiBulkActions
             return null;
         }
 
-        $definitions = self::ACTIONS[$namespace] ?? [];
+        $definitions = $this->actions[$namespace] ?? [];
         $fields = ListingInput::postFields($component, $namespace);
         $actions = [];
         foreach ($component->getConfiguration()['actions'] ?? [] as $config) {
             $name = $config['type'] ?? '';
             $definition = $definitions[$name] ?? null;
             if (!empty($config['actionDisable']) || !($config['visible'] ?? true)
-                || ($definition && !$this->authorization->isAllowed($definition[1]))
+                || ($definition && !$this->authorization->isAllowed($definition['resource']))
             ) {
                 continue;
             }
-            if (!$definition || ($config['url'] ?? null) !== $this->urls->getUrl($definition[0])
-                || ($config['component'] ?? null) !== 'uiComponent' || !$this->isText($config['label'] ?? null)
+            if (!$definition || ($config['url'] ?? null) !== $this->urls->getUrl($definition['route'])
+                || ($config['component'] ?? null) !== 'uiComponent' || !Value::isText($config['label'] ?? null)
                 || array_diff_key($config, array_flip(['type', 'url', 'label', 'confirm', 'actionDisable', 'visible', 'component']))
             ) {
                 return null;
@@ -64,7 +57,7 @@ class CmsBulkActions extends UiBulkActions
                 'disable' => __('Disable the selected pages?'),
                 default => null,
             };
-            if (!$this->isText($message)) {
+            if (!Value::isText($message)) {
                 return null;
             }
             $actions[$name] = [

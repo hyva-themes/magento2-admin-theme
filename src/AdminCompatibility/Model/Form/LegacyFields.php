@@ -93,6 +93,7 @@ class LegacyFields
         }
         $classes = preg_split('/\s+/', trim((string) $element->getClass()), -1, PREG_SPLIT_NO_EMPTY);
         $validation = [];
+        $required = (bool) $element->getRequired();
         if (ctype_digit((string) $element->getMaxlength())) {
             $validation['max_text_length'] = (int) $element->getMaxlength();
         }
@@ -107,11 +108,11 @@ class LegacyFields
                 $validation[$class] = true;
             } elseif ($type === 'text' && $class === 'validate-email') {
                 $type = 'email';
-            } elseif ($class === 'validate-not-negative-number') {
-                $validation['validate-zero-or-greater'] = true;
-            } elseif (in_array($class, ['validate-number', 'validate-zero-or-greater', 'validate-digits', 'validate-url', 'validate-code'], true)) {
-                $validation[$class] = true;
-            } elseif (!in_array($class, ['input-text', 'input-select', 'select', 'multiselect', 'required-entry', 'validate-length'], true)) {
+            } elseif (($rule = LegacyValidation::rule($class)) !== null) {
+                $validation[$rule] = true;
+            } elseif (LegacyValidation::requires($class, $type)) {
+                $required = true;
+            } elseif (!in_array($class, ['input-text', 'input-select', 'select', 'multiselect', 'validate-length'], true)) {
                 return null;
             }
         }
@@ -133,7 +134,7 @@ class LegacyFields
             'type' => $type,
             'value' => $value,
             'options' => $options,
-            'required' => (bool) $element->getRequired() || in_array('required-entry', $classes, true),
+            'required' => $required,
             'disabled' => (bool) $element->getDisabled(),
             'validation' => $validation,
             'omitUntouched' => false,
