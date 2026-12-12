@@ -66,7 +66,7 @@ foreach ($form['groups'] as $group) {
         <?php endif; ?>
         <form id="hyva-admin-cms-form" class="grid min-w-0 gap-5 [&_:focus-visible]:scroll-mt-[calc(var(--ha-cms-toolbar-height,4rem)+.75rem)]"
               action="<?= $escaper->escapeUrl($form['saveUrl']) ?>"
-              method="post" data-cms-form
+              method="post" data-cms-form data-form-single-values
               <?= $form['kind'] === 'block' ? 'data-cms-block' : '' ?>
               data-creating="<?= $form['id'] ? '0' : '1' ?>"
               data-cms-editor-field="<?= $escaper->escapeHtmlAttr($form['editorField']) ?>"

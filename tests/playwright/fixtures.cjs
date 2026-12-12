@@ -229,6 +229,9 @@ async function capturePost(page, pattern, action) {
             all: name => fields.filter(([key]) => key === name).map(([, value]) => value),
             has: name => fields.some(([key]) => key === name),
             names: (prefix = '') => fields.map(([key]) => key).filter(key => key.startsWith(prefix)),
+            // Names posted more than once that are not lists (`[]`): Magento's forms post each of those once.
+            repeated: () => [...new Set(fields.map(([key]) => key).filter((key, index, keys) =>
+                !key.endsWith('[]') && keys.indexOf(key) !== index))],
         };
     } finally {
         await page.unroute(pattern, handler);

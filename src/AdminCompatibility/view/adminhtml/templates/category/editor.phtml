@@ -192,7 +192,7 @@ foreach ($form['groups'] as $group) {
         <?= $block->getChildHtml('navigation') ?>
         <form id="hyva-admin-category-edit" action="<?= $escaper->escapeUrl($block->getSaveUrl($form)) ?>"
                   method="post" class="grid min-w-0 gap-5 @max-[64rem]/category:row-start-2
-                                       @min-[64rem]/category:col-start-1 @min-[64rem]/category:row-start-1" data-category-form
+                                       @min-[64rem]/category:col-start-1 @min-[64rem]/category:row-start-1" data-category-form data-form-single-values
                   <?php if ($form['draft']): ?>
                       data-category-draft data-original-url-key="<?= $escaper->escapeHtmlAttr($form['originalUrlKey']) ?>"
                         <?= $form['contentDraft'] ? 'data-content-draft="1"' : '' ?>

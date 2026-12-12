@@ -382,6 +382,10 @@ class Form
             foreach ($group['replaces'] ?? [] as $prefix) {
                 $posted[$prefix] = true;
             }
+            // A section's markers (Linked Products' product[hyva_linked_products_present]) post the value already.
+            foreach (array_keys((array) ($group['data']['markers'] ?? [])) as $marker) {
+                $posted[$marker] = true;
+            }
             foreach ($group['fields'] ?? [] as $field) {
                 if (!empty($field['replacesPreserved'])) {
                     $posted[$field['replacesPreserved']] = true;

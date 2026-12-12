@@ -17,6 +17,8 @@
         <script src="Hyva_AdminCompatibility::js/leave-guard.js" defer="defer"/>
         <!-- Ctrl S / ⌘ S clicks the page's primary Save ([data-admin-save]). -->
         <script src="Hyva_AdminCompatibility::js/save-shortcut.js" defer="defer"/>
+        <!-- Editor forms marked [data-form-single-values] post each name once, as Magento's forms do. -->
+        <script src="Hyva_AdminCompatibility::js/form-single-values.js" defer="defer"/>
         <!-- File inputs marked with Hyva\AdminCompatibility\Ui\FileField get the shared drop zone. -->
         <script src="Hyva_AdminCompatibility::js/file-field.js" defer="defer"/>
         <!-- Lists marked with Hyva\AdminCompatibility\Ui\SortableList reorder by dragging or from the keyboard. -->

@@ -53,6 +53,21 @@ class FormProviderValuesTest extends TestCase
         ], $values);
     }
 
+    public function testLeavesOutAValueASectionPostsAsItsMarker(): void
+    {
+        $product = $this->createStub(Product::class);
+        $product->method('getAttributes')->willReturn([]);
+
+        // Linked Products' section posts product[hyva_linked_products_present]; the provider value is the same.
+        $values = $this->providerValues($product, [
+            'product' => ['hyva_linked_products_present' => '1', 'vendor_hidden' => 'kept'],
+        ], [], [
+            ['fields' => [], 'data' => ['markers' => ['product[hyva_linked_products_present]' => 1]]],
+        ]);
+
+        self::assertSame(['product[vendor_hidden]' => 'kept'], $values);
+    }
+
     private function providerValues(Product $product, array $source, array $posted, array $groups): ?array
     {
         $form = (new ReflectionClass(Form::class))->newInstanceWithoutConstructor();

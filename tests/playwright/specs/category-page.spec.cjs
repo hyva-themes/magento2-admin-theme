@@ -136,9 +136,11 @@ test('a category saved without changes posts the same fields as loaded', async (
     // The named fields are posted as loaded (other bookkeeping fields may be added by the save).
     expect(posted.get('name')).toBe(name);
     for (const field of ['name', 'url_key', 'is_active', 'include_in_menu', 'is_anchor', 'display_mode', 'meta_title', 'description']) {
-        // A switch posts a hidden 0 before its own value; the last one counts, as in PHP.
+        // A switch's hidden 0 and its checkbox share a name; the last one counts, as in PHP.
         if (field in values) expect(posted.all(field).at(-1), field).toBe(values[field]);
     }
+    // Each name is posted once, as Magento's form posts it.
+    expect(posted.repeated(), 'names posted more than once').toEqual([]);
     expect(posted.get('entity_id') ?? posted.get('id')).toBe(id);
 });
 

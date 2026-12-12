@@ -132,7 +132,7 @@ $renderSection = static fn (array $section, string $column): string => Partial::
         <?php endif; ?>
         <?php if ($native): ?>
             <form id="hyva-admin-product-edit" action="<?= $escaper->escapeUrl($block->getSaveUrl($form)) ?>"
-                  method="post" enctype="multipart/form-data" class="<?= $escaper->escapeHtmlAttr($classes['form'] ?? '') ?>" data-product-form
+                  method="post" enctype="multipart/form-data" class="<?= $escaper->escapeHtmlAttr($classes['form'] ?? '') ?>" data-product-form data-form-single-values
                   <?= !empty($form['contentDraft']) ? 'data-content-draft="1"' : '' ?>
                   <?= !empty($form['stylesCleared']) ? 'data-product-styles-cleared' : '' ?>
                   data-product-input-limit="<?= (int) $form['inputLimit'] ?>"
