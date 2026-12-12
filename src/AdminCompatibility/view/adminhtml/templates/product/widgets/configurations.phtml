@@ -72,8 +72,6 @@ if (!empty($generation['attributes'])) {
 }
 $perPage = 20;
 $cell = $styles->get('data-table.cell');
-$headCell = $styles->get('data-table.head-cell');
-$numHeadCell = $headCell . ' ' . $styles->get('data-table.num') . ' text-end!';
 $stateLabels = ['new' => __('New'), 'disabled' => __('Disabled')];
 $menuItem = $styles->get('control.view-menu-item') . ' group/item';
 $valueOf = static function (array $row): array {
@@ -464,17 +462,17 @@ foreach ($columns as $code => $column) {
                 <caption class="sr-only"><?= $escaper->escapeHtml($tableLabel) ?></caption>
                 <thead>
                     <tr data-configurations-head>
-                        <th scope="col" class="<?= $escaper->escapeHtmlAttr($headCell) ?>"><?= $escaper->escapeHtml(__('Variant')) ?></th>
+                        <th scope="col" class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.head-cell')) ?>"><?= $escaper->escapeHtml(__('Variant')) ?></th>
                         <?php foreach ($columns as $code => $column): ?>
-                            <th scope="col" class="<?= $escaper->escapeHtmlAttr($headCell) ?>"
+                            <th scope="col" class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.head-cell')) ?>"
                                 data-option-column="<?= $escaper->escapeHtmlAttr($code) ?>"><?= $escaper->escapeHtml($column) ?></th>
                         <?php endforeach; ?>
-                        <th scope="col" class="<?= $escaper->escapeHtmlAttr($numHeadCell) ?>"
+                        <th scope="col" class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.head-cell') . ' ' . $styles->get('data-table.num') . ' text-end!') ?>"
                             data-price-column><?= $escaper->escapeHtml($data['valueLabels']['price'] ?? __('Price')) ?></th>
-                        <th scope="col" class="<?= $escaper->escapeHtmlAttr($numHeadCell) ?>">
+                        <th scope="col" class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.head-cell') . ' ' . $styles->get('data-table.num') . ' text-end!') ?>">
                             <?= $escaper->escapeHtml($sourceMatrix ? __('Sources') : ($data['valueLabels']['qty'] ?? __('Quantity'))) ?></th>
-                        <th scope="col" class="<?= $escaper->escapeHtmlAttr($numHeadCell) ?>"><?= $escaper->escapeHtml(__('Weight')) ?></th>
-                        <th scope="col" class="<?= $escaper->escapeHtmlAttr($headCell) ?>"><span class="sr-only"><?= $escaper->escapeHtml(__('More')) ?></span></th>
+                        <th scope="col" class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.head-cell') . ' ' . $styles->get('data-table.num') . ' text-end!') ?>"><?= $escaper->escapeHtml(__('Weight')) ?></th>
+                        <th scope="col" class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.head-cell')) ?>"><span class="sr-only"><?= $escaper->escapeHtml(__('More')) ?></span></th>
                     </tr>
                 </thead>
                 <tbody data-configurations-rows data-pager-rows>
@@ -496,7 +494,7 @@ foreach ($columns as $code => $column) {
         <td class="<?= $escaper->escapeHtmlAttr($cell) ?>" data-variation-option></td>
     </template>
     <template data-configurations-option-head>
-        <th scope="col" class="<?= $escaper->escapeHtmlAttr($headCell) ?>" data-option-column></th>
+        <th scope="col" class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.head-cell')) ?>" data-option-column></th>
     </template>
     <template data-configurations-option>
         <div class="<?= $escaper->escapeHtmlAttr($styles->get('value-pill.option')) ?>" data-configurations-option>

@@ -77,37 +77,6 @@ $title = match (true) {
     (bool) $expansion => __('Add variants'),
     default => __('Create configurations'),
 };
-$choice = $styles->get('control.choice');
-$check = $styles->get('control.check');
-// A radio of a step's choice (price, quantity, images, attribute set). The radios group by name in a form that does
-// not exist, so they belong to no form: nothing of the wizard is posted. A `$perLabel` text is filled in by the script.
-$modeChoice = function (string $name, string $form, string $value, string $hook, string $label, bool $checked = false, ?string $perLabel = null) use ($escaper, $choice, $check): void {
-    ?>
-                        <label class="<?= $escaper->escapeHtmlAttr($choice) ?> min-h-6 items-center">
-                            <input type="radio" class="<?= $escaper->escapeHtmlAttr($check) ?> mt-0" value="<?= $escaper->escapeHtmlAttr($value) ?>"
-                                   name="<?= $escaper->escapeHtmlAttr($name) ?>" form="<?= $escaper->escapeHtmlAttr($form) ?>"
-                                   <?= $escaper->escapeHtmlAttr($hook) ?><?= $checked ? ' checked' : '' ?>>
-                            <?php if ($perLabel !== null): ?>
-                                <span data-generation-per-label="<?= $escaper->escapeHtmlAttr($perLabel) ?>"></span>
-                            <?php else: ?>
-                                <span><?= $escaper->escapeHtml($label) ?></span>
-                            <?php endif; ?>
-                        </label>
-    <?php
-};
-// A search box at the head of a step's group.
-$searchField = function (string $label, string $placeholder, string $hook) use ($escaper, $icons, $input): void {
-    ?>
-                    <label class="relative min-w-0 flex-[1_1_12rem] sm:max-w-60">
-                        <span class="sr-only"><?= $escaper->escapeHtml($label) ?></span>
-                        <span class="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted">
-                            <?= $icons->renderHtml('search/search', 'size-4', ['width' => 16, 'height' => 16]) ?>
-                        </span>
-                        <input type="search" class="<?= $escaper->escapeHtmlAttr($input) ?> ps-9" autocomplete="off"
-                               placeholder="<?= $escaper->escapeHtmlAttr($placeholder) ?>" <?= $escaper->escapeHtmlAttr($hook) ?>>
-                    </label>
-    <?php
-};
 // Step one's row and step two's group for an option; "New option" adds both for the option it creates (templates).
 $optionRow = function (array $attribute) use ($escaper, $styles, $groupRow, $expansion, $edit): void {
     ?>
@@ -140,7 +109,7 @@ $optionRow = function (array $attribute) use ($escaper, $styles, $groupRow, $exp
                     </label>
     <?php
 };
-$valueGroup = function (array $attribute) use ($escaper, $styles, $group, $groupHead, $input, $button, $generation, $searchField): void {
+$valueGroup = function (array $attribute) use ($escaper, $styles, $icons, $group, $groupHead, $input, $button, $generation): void {
     ?>
             <?php $groupId = 'product-variation-attribute-' . (int) $attribute['id']; ?>
             <section class="<?= $escaper->escapeHtmlAttr($group) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($groupId) ?>"
@@ -154,7 +123,14 @@ $valueGroup = function (array $attribute) use ($escaper, $styles, $group, $group
                     <span class="text-small font-normal text-secondary tabular-nums" role="status" data-generation-selected></span>
                 </div>
                 <div class="flex min-w-0 flex-wrap items-center gap-2 border-b border-line bg-surface px-5 pb-3">
-                    <?php $searchField((string) __('Find a %1 value', $attribute['label']), (string) __('Find a value'), 'data-generation-search') ?>
+                    <label class="relative min-w-0 flex-[1_1_12rem] sm:max-w-60">
+                        <span class="sr-only"><?= $escaper->escapeHtml(__('Find a %1 value', $attribute['label'])) ?></span>
+                        <span class="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted">
+                            <?= $icons->renderHtml('search/search', 'size-4', ['width' => 16, 'height' => 16]) ?>
+                        </span>
+                        <input type="search" class="<?= $escaper->escapeHtmlAttr($input) ?> ps-9" autocomplete="off"
+                               placeholder="<?= $escaper->escapeHtmlAttr(__('Find a value')) ?>" data-generation-search>
+                    </label>
                     <div class="ha-segmented" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Show')) ?>">
                         <button type="button" aria-pressed="true" data-generation-show="all"><?= $escaper->escapeHtml(__('All')) ?></button>
                         <button type="button" aria-pressed="false" data-generation-show="chosen"><?= $escaper->escapeHtml(__('Chosen')) ?></button>
@@ -304,7 +280,14 @@ $valueGroup = function (array $attribute) use ($escaper, $styles, $group, $group
             <?php if ($outsideSet): ?>
                 <?php // Every option Magento's wizard offers: those in the attribute set first, the rest found by name. ?>
                 <div class="flex min-w-0 flex-wrap items-center gap-2 border-b border-line bg-surface px-5 pb-3">
-                    <?php $searchField((string) __('Find an option'), (string) __('Find an option'), 'data-generation-attribute-search') ?>
+                    <label class="relative min-w-0 flex-[1_1_12rem] sm:max-w-60">
+                        <span class="sr-only"><?= $escaper->escapeHtml(__('Find an option')) ?></span>
+                        <span class="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted">
+                            <?= $icons->renderHtml('search/search', 'size-4', ['width' => 16, 'height' => 16]) ?>
+                        </span>
+                        <input type="search" class="<?= $escaper->escapeHtmlAttr($input) ?> ps-9" autocomplete="off"
+                               placeholder="<?= $escaper->escapeHtmlAttr(__('Find an option')) ?>" data-generation-attribute-search>
+                    </label>
                     <span class="text-small text-secondary" role="status" data-generation-attribute-found
                           data-label="<?= $escaper->escapeHtmlAttr(__('%1 of %2 options')) ?>"></span>
                 </div>
@@ -378,7 +361,13 @@ $valueGroup = function (array $attribute) use ($escaper, $styles, $group, $group
                 </h4>
                 <div class="grid ps-5" role="radiogroup" aria-labelledby="<?= $escaper->escapeHtmlAttr($groupId . '-title') ?>">
                     <div class="<?= $escaper->escapeHtmlAttr($modeRow) ?>">
-                        <?php $modeChoice($groupId . '-mode', $groupId . '-modes', 'single', 'data-generation-mode', (string) $labels['single'], true) ?>
+                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> min-h-6 items-center">
+                            <?php // The radios group by name, so they belong to no form: nothing of the wizard is posted. ?>
+                            <input type="radio" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0" value="single"
+                                   name="<?= $escaper->escapeHtmlAttr($groupId . '-mode') ?>" form="<?= $escaper->escapeHtmlAttr($groupId . '-modes') ?>"
+                                   data-generation-mode checked>
+                            <span><?= $escaper->escapeHtml($labels['single']) ?></span>
+                        </label>
                         <div class="<?= $escaper->escapeHtmlAttr($modePanel) ?>" data-generation-mode-panel="single">
                             <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.input-group')) ?> w-44">
                                 <?php if ($name === 'price'): ?>
@@ -396,7 +385,12 @@ $valueGroup = function (array $attribute) use ($escaper, $styles, $group, $group
                         </div>
                     </div>
                     <div class="<?= $escaper->escapeHtmlAttr($modeRow) ?>">
-                        <?php $modeChoice($groupId . '-mode', $groupId . '-modes', 'option', 'data-generation-mode', '', false, (string) $labels['option']) ?>
+                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> min-h-6 items-center">
+                            <input type="radio" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0" value="option"
+                                   name="<?= $escaper->escapeHtmlAttr($groupId . '-mode') ?>" form="<?= $escaper->escapeHtmlAttr($groupId . '-modes') ?>"
+                                   data-generation-mode>
+                            <span data-generation-per-label="<?= $escaper->escapeHtmlAttr($labels['option']) ?>"></span>
+                        </label>
                         <div class="<?= $escaper->escapeHtmlAttr($modePanel) ?>" data-generation-mode-panel="option" hidden>
                             <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?> max-w-60" data-generation-group-pick>
                                 <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Option')) ?></span>
@@ -407,7 +401,12 @@ $valueGroup = function (array $attribute) use ($escaper, $styles, $group, $group
                         </div>
                     </div>
                     <div class="<?= $escaper->escapeHtmlAttr($modeRow) ?>">
-                        <?php $modeChoice($groupId . '-mode', $groupId . '-modes', 'later', 'data-generation-mode', (string) $labels['later']) ?>
+                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> min-h-6 items-center">
+                            <input type="radio" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0" value="later"
+                                   name="<?= $escaper->escapeHtmlAttr($groupId . '-mode') ?>" form="<?= $escaper->escapeHtmlAttr($groupId . '-modes') ?>"
+                                   data-generation-mode>
+                            <span><?= $escaper->escapeHtml($labels['later']) ?></span>
+                        </label>
                     </div>
                 </div>
             </section>
@@ -451,8 +450,11 @@ $valueGroup = function (array $attribute) use ($escaper, $styles, $group, $group
                 </h4>
                 <div class="grid ps-5" role="radiogroup" aria-labelledby="product-variation-images-title">
                     <div class="<?= $escaper->escapeHtmlAttr($modeRow) ?>">
-                        <?php $modeChoice('product-variation-images-mode', 'product-variation-images-modes', '*', 'data-generation-image-mode',
-                            (string) __('The same images for every new variant')) ?>
+                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> min-h-6 items-center">
+                            <input type="radio" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0" value="*"
+                                   name="product-variation-images-mode" form="product-variation-images-modes" data-generation-image-mode>
+                            <span><?= $escaper->escapeHtml(__('The same images for every new variant')) ?></span>
+                        </label>
                         <div class="<?= $escaper->escapeHtmlAttr($modePanel) ?>" data-generation-shared-images hidden>
                             <div class="grid min-w-0 gap-3" data-generation-image-set>
                                 <div class="flex flex-wrap items-center gap-2">
@@ -486,8 +488,11 @@ $valueGroup = function (array $attribute) use ($escaper, $styles, $group, $group
                         </div>
                     </div>
                     <div class="<?= $escaper->escapeHtmlAttr($modeRow) ?>">
-                        <?php $modeChoice('product-variation-images-mode', 'product-variation-images-modes', 'option', 'data-generation-image-mode',
-                            '', false, (string) __('Images per %1')) ?>
+                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> min-h-6 items-center">
+                            <input type="radio" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0" value="option"
+                                   name="product-variation-images-mode" form="product-variation-images-modes" data-generation-image-mode>
+                            <span data-generation-per-label="<?= $escaper->escapeHtmlAttr(__('Images per %1')) ?>"></span>
+                        </label>
                         <div class="<?= $escaper->escapeHtmlAttr($modePanel) ?>" data-generation-image-per hidden>
                             <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?> max-w-60" data-generation-image-pick>
                                 <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Option')) ?></span>
@@ -497,8 +502,11 @@ $valueGroup = function (array $attribute) use ($escaper, $styles, $group, $group
                         </div>
                     </div>
                     <div class="<?= $escaper->escapeHtmlAttr($modeRow) ?>">
-                        <?php $modeChoice('product-variation-images-mode', 'product-variation-images-modes', '', 'data-generation-image-mode',
-                            (string) __('Add them later'), true) ?>
+                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> min-h-6 items-center">
+                            <input type="radio" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0" value=""
+                                   name="product-variation-images-mode" form="product-variation-images-modes" data-generation-image-mode checked>
+                            <span><?= $escaper->escapeHtml(__('Add them later')) ?></span>
+                        </label>
                         <p class="<?= $escaper->escapeHtmlAttr($modePanel) ?> m-0 text-small text-muted">
                             <?= $escaper->escapeHtml(__('You can choose an image for each new variant in Review.')) ?>
                         </p>
@@ -596,13 +604,20 @@ $valueGroup = function (array $attribute) use ($escaper, $styles, $group, $group
                 </p>
                 <div class="grid ps-5">
                     <div class="<?= $escaper->escapeHtmlAttr($modeRow) ?>">
-                        <?php $modeChoice('hyva_generation_set', 'product-variation-set-modes', 'current', 'data-generation-set-mode',
-                            (string) __('Add them to %1, this product’s attribute set', $edit['setName'] ?? ''), true) ?>
+                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> min-h-6 items-center">
+                            <?php // Grouped by name in no form (as step three's radios): nothing of the wizard is posted. ?>
+                            <input type="radio" name="hyva_generation_set" form="product-variation-set-modes" value="current" checked
+                                   class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0" data-generation-set-mode>
+                            <span><?= $escaper->escapeHtml(__('Add them to %1, this product’s attribute set', $edit['setName'] ?? '')) ?></span>
+                        </label>
                     </div>
                     <?php if (!empty($edit['createSetUrl'])): ?>
                         <div class="<?= $escaper->escapeHtmlAttr($modeRow) ?>">
-                            <?php $modeChoice('hyva_generation_set', 'product-variation-set-modes', 'new', 'data-generation-set-mode',
-                                (string) __('A new attribute set, based on %1', $edit['setName'] ?? '')) ?>
+                            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> min-h-6 items-center">
+                                <input type="radio" name="hyva_generation_set" form="product-variation-set-modes" value="new"
+                                       class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0" data-generation-set-mode>
+                                <span><?= $escaper->escapeHtml(__('A new attribute set, based on %1', $edit['setName'] ?? '')) ?></span>
+                            </label>
                             <label class="<?= $escaper->escapeHtmlAttr($modePanel . ' ' . $styles->get('control.field')) ?>" data-generation-set-panel="new" hidden>
                                 <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-label')) ?>"><?= $escaper->escapeHtml(__('Name of the new attribute set')) ?></span>
                                 <input type="text" maxlength="255" class="<?= $escaper->escapeHtmlAttr($input) ?> max-w-80"
@@ -611,8 +626,11 @@ $valueGroup = function (array $attribute) use ($escaper, $styles, $group, $group
                         </div>
                     <?php endif; ?>
                     <div class="<?= $escaper->escapeHtmlAttr($modeRow) ?>">
-                        <?php $modeChoice('hyva_generation_set', 'product-variation-set-modes', 'existing', 'data-generation-set-mode',
-                            (string) __('Another attribute set')) ?>
+                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> min-h-6 items-center">
+                            <input type="radio" name="hyva_generation_set" form="product-variation-set-modes" value="existing"
+                                   class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0" data-generation-set-mode>
+                            <span><?= $escaper->escapeHtml(__('Another attribute set')) ?></span>
+                        </label>
                         <label class="<?= $escaper->escapeHtmlAttr($modePanel . ' ' . $styles->get('control.field')) ?>" data-generation-set-panel="existing" hidden>
                             <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-label')) ?>"><?= $escaper->escapeHtml(__('Attribute set')) ?></span>
                             <select class="<?= $escaper->escapeHtmlAttr($input) ?> max-w-80" data-generation-set-existing>
