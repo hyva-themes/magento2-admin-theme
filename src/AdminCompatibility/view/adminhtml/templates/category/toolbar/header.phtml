@@ -193,29 +193,43 @@ $hasMenu = $links || $canDelete || !empty($form['recoveryToken']) || $canMove ||
                     <?php endif; ?>
                 </p>
             <?php endif; ?>
-            <?php $scheduled = $presentation['schedule'] ?? []; ?>
-            <?php if ($scheduled): ?>
-                <?php // Adobe Commerce content staging (design: "Scheduled update · name · dates  View", "+n more"). ?>
-                <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status')) ?>" data-category-schedule-line>
-                    <?= $icons->renderHtml('media/calendar', 'size-3.5 flex-none text-accent-strong') ?>
-                    <span><b class="font-semibold text-ink"><?= $escaper->escapeHtml(__('Scheduled update')) ?></b>
-                        · <?= $escaper->escapeHtml($scheduled[0]['name'] . ' · ' . $scheduled[0]['dates']) ?></span>
-                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status-link')) ?>"
-                       href="#category-section-schedule"><?= $escaper->escapeHtml(__('View')) ?></a>
-                    <?php if (count($scheduled) > 1): ?>
-                        <?php
-                        $moreText = implode('; ', array_map(
-                            static fn (array $update): string => $update['name'] . ' · ' . $update['dates'],
-                            array_slice($scheduled, 1)
-                        ));
-                        ?>
-                        <span class="text-muted" tabindex="0" data-admin-tooltip="<?= $escaper->escapeHtmlAttr($moreText) ?>">
-                            <?= $escaper->escapeHtml(__('+%1 more', count($scheduled) - 1)) ?><span class="sr-only">: <?= $escaper->escapeHtml($moreText) ?></span>
-                        </span>
-                    <?php endif; ?>
-                </p>
-            <?php endif; ?>
         </div>
+        <?php $scheduled = $presentation['schedule'] ?? []; ?>
+        <?php if ($scheduled): ?>
+            <?php
+            // Adobe Commerce content staging (design: "Scheduled update · name · dates  View", "+n more"). Its own row
+            // under the title side and the actions, above the actions on a narrow header; it wraps between whole items.
+            $item = $styles->get('record-header.status-item');
+            $separator = $styles->get('record-header.status-separator');
+            ?>
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status') . ' ' . $styles->get('record-header.status-row')) ?>
+                      @max-[36rem]/category:order-none" data-category-schedule-line>
+                <span class="<?= $escaper->escapeHtmlAttr($item) ?>">
+                    <?= $icons->renderHtml('media/calendar', 'size-3.5 flex-none text-accent-strong') ?>
+                    <b class="font-semibold text-ink"><?= $escaper->escapeHtml(__('Scheduled update')) ?></b>
+                </span>
+                <?php foreach ([$scheduled[0]['name'], $scheduled[0]['dates']] as $part): ?>
+                    <span class="<?= $escaper->escapeHtmlAttr($item) ?>"><span class="<?= $escaper->escapeHtmlAttr($separator) ?>" aria-hidden="true">·</span><span><?= $escaper->escapeHtml($part) ?></span></span>
+                <?php endforeach; ?>
+                <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status-link')) ?>"
+                   href="#category-section-schedule"><?= $escaper->escapeHtml(__('View')) ?></a>
+                <?php if (count($scheduled) > 1): ?>
+                    <?php
+                    $moreText = implode('; ', array_map(
+                        static fn (array $update): string => $update['name'] . ' · ' . $update['dates'],
+                        array_slice($scheduled, 1)
+                    ));
+                    ?>
+                    <?php // A link to the Schedule section like View: reachable by keyboard and touch; its tooltip lists the rest. ?>
+                    <a class="<?= $escaper->escapeHtmlAttr($item . ' ' . $styles->get('record-header.status-more')) ?>"
+                       href="#category-section-schedule" data-admin-tooltip="<?= $escaper->escapeHtmlAttr($moreText) ?>"
+                       aria-label="<?= $escaper->escapeHtmlAttr(__('+%1 more', count($scheduled) - 1) . ': ' . $moreText) ?>">
+                        <?php // Hidden from the label check so the tooltip shows; the link's name says the same and more. ?>
+                        <span aria-hidden="true"><?= $escaper->escapeHtml(__('+%1 more', count($scheduled) - 1)) ?></span>
+                    </a>
+                <?php endif; ?>
+            </p>
+        <?php endif; ?>
         <div class="ms-auto flex max-w-full min-w-0 items-center justify-end" data-category-actions-slot="header">
         <div class="flex max-w-full min-w-0 items-center justify-end gap-1.5" data-category-actions>
             <?php if ($facts['storefront']): ?>

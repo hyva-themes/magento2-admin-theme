@@ -68,6 +68,23 @@ class RecordHeader
     /** One line for a dated or explained state: an icon, the state in bold, the details, a View link. */
     public const STATUS = 'm-0 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small text-secondary';
 
+    /**
+     * The status line's place: a row of its own under the title side and the actions, so it has the header's whole
+     * width; a template moves it back above the actions where they drop under the title.
+     */
+    public const STATUS_ROW = 'order-1 -mt-1 basis-full';
+
+    /** One item of the status line (the state, a name, dates, View, +n more): the line wraps between items only. */
+    public const STATUS_ITEM = 'inline-flex max-w-full min-w-0 items-center gap-1.5 whitespace-nowrap'
+        . ' [&>span]:min-w-0 [&>span]:truncate';
+
+    /** The dot before a status item; it keeps its width while the item's text gives way. */
+    public const STATUS_SEPARATOR = 'shrink-0 text-hint';
+
+    /** "+n more": quiet, a link to the same place as View, its tooltip naming the rest. */
+    public const STATUS_MORE = 'rounded-control text-muted no-underline hover:text-ink hover:underline focus-visible:outline-2'
+        . ' focus-visible:outline-offset-2 focus-visible:outline-focus';
+
     public const STATUS_LINK = 'rounded-control font-medium text-accent-strong underline underline-offset-2'
         . ' hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus';
 
