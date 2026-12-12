@@ -68,12 +68,40 @@ class StylesThemeTest extends TestCase
         $this->assertSame('Hyva/admin', $base->getThemeCode());
     }
 
+    public function testAPublishedStylesheetUrlHasNoMinifiedSign(): void
+    {
+        // Magento's asset adds ".min" to the path when CSS minification is on; the published file has no such copy.
+        $context = $this->createStub(\Magento\Framework\View\Asset\ContextInterface::class);
+        $context->method('getBaseUrl')->willReturn('https://example.test/static/version1/');
+        $context->method('getPath')->willReturn('_cache/admin/abc');
+        $asset = $this->createStub(\Magento\Framework\View\Asset\File::class);
+        $asset->method('getContext')->willReturn($context);
+        $asset->method('getUrl')->willReturn('https://example.test/static/version1/_cache/admin/abc/native-1.min.css');
+        $assets = $this->createMock(Repository::class);
+        $assets->expects($this->once())->method('createArbitrary')->with('native-1.css', '_cache/admin/abc')
+            ->willReturn($asset);
+        $file = $this->createStub(File::class);
+        $file->method('getPathInfo')->willReturn(['basename' => 'native-1.css', 'dirname' => '_cache/admin/abc']);
+
+        $styles = $this->styles($this->theme('Magento/backend', false), [], [], $assets, $file);
+
+        $this->assertSame(
+            'https://example.test/static/version1/_cache/admin/abc/native-1.css',
+            $styles->getUrlForPath('_cache/admin/abc/native-1.css')
+        );
+    }
+
     /**
      * @param array<string, ThemeInterface> $themes
      * @param array<string, string> $config
      */
-    private function styles(ThemeInterface $design, array $themes, array $config = []): Styles
-    {
+    private function styles(
+        ThemeInterface $design,
+        array $themes,
+        array $config = [],
+        ?Repository $assets = null,
+        ?File $file = null
+    ): Styles {
         $designModel = $this->createStub(DesignInterface::class);
         $designModel->method('getDesignTheme')->willReturn($design);
         $scope = $this->createStub(ScopeConfigInterface::class);
@@ -87,8 +115,8 @@ class StylesThemeTest extends TestCase
             $this->createStub(Registry::class),
             $this->createStub(Aggregate::class),
             $this->createStub(BuildState::class),
-            $this->createStub(Repository::class),
-            $this->createStub(File::class),
+            $assets ?? $this->createStub(Repository::class),
+            $file ?? $this->createStub(File::class),
             $designModel,
             $this->createStub(UrlInterface::class),
             $this->createStub(FormKey::class),

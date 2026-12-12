@@ -198,10 +198,22 @@ class Styles implements ArgumentInterface, ResetAfterRequestInterface
             || $this->authorization->isAllowed(self::DETAILS_RESOURCE);
     }
 
+    /**
+     * The static URL of a published stylesheet, by its path under pub/static.
+     *
+     * Not the asset's own getUrl(): with "Minify CSS Files" on, Magento adds ".min" to every asset path, and the
+     * published stylesheet has no minified copy, so the admin would load without its styles.
+     *
+     * @param string $path
+     * @return string
+     */
     public function getUrlForPath(string $path): string
     {
         $info = $this->file->getPathInfo($path);
-        return $this->assets->createArbitrary($info['basename'], $info['dirname'])->getUrl();
+        $context = $this->assets->createArbitrary($info['basename'], $info['dirname'])->getContext();
+
+        return rtrim((string) $context->getBaseUrl(), '/') . '/'
+            . ltrim(trim((string) $context->getPath(), '/') . '/' . $info['basename'], '/');
     }
 
     /** @return array{state: string, url: ?string} */
