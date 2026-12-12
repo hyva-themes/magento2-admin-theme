@@ -39,6 +39,7 @@ Inside `src/AdminCompatibility`:
 1. **Holder class.** Add a class under `src/AdminCompatibility/Ui` with one public string constant per part. Register it once under the `holders` argument of `Hyva\AdminShell\Model\Styles\Catalog` in `src/AdminCompatibility/etc/di.xml`; the item name is its prefix. Every constant is then a named style, `<prefix>.<constant in kebab case>`. A constant added to a registered class needs no registration. Mark a string constant that is not classes with `@not-a-style`. [Naming](theme-styles.md#naming)
 2. **Partial.** Put the markup in `view/adminhtml/templates/ui/<name>.phtml`. Give the holder a static `render()` that calls `Hyva\AdminCompatibility\Ui\Partial::render($block, 'Hyva_AdminCompatibility::ui/<name>.phtml', '<variable>', $data)`, as `StatusPill::render()` does. The partial prints its classes through `$styles`.
 3. **Script.** If it has behaviour, add `view/adminhtml/web/js/ui-<name>.js`. A script that builds markup reads classes from `window.hyvaAdminStyles`. [In scripts](theme-styles.md#in-scripts)
+   Use `window.hyvaAdminUtils` rather than a local copy, and add a public event to [Scripts: shared helpers and events](scripts.md).
 4. **Document it.** Add a section to [ui-components.md](ui-components.md) and its index, with the standard parts in order: What and when, Print it, Options, Named styles, Script and events, Extend.
 
 Check the names with `bin/magento hyva:admin:styles:list "<prefix>.*"`.

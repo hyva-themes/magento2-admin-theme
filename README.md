@@ -100,6 +100,7 @@ The `tests` folder is left out of package archives, so run the browser suite fro
 | Reuse a shared component, or set grid presentation options | [Shared UI components](docs/ui-components.md) |
 | Package support for an existing Magento extension | [Build a compatibility module](src/AdminShell/docs/compatibility-modules.md) |
 | Add custom form controls, validation or panels | [Extend a native form](docs/form-extensions.md) |
+| Hook a module's scripts into the admin's shared helpers and events | [Scripts: shared helpers and events](docs/scripts.md) |
 | Extend the shell, Needs attention, Appearance, shortcuts and user settings | [Hyvä Admin Shell](src/AdminShell/README.md) |
 | Check what the translation layer covers and its registries | [Hyvä Admin Compatibility](src/AdminCompatibility/README.md) |
 | Add module styles and build the admin stylesheet | [Admin styles](src/AdminShell/view/adminhtml/tailwind/README.md) |

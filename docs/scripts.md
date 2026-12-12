@@ -1,0 +1,401 @@
+# Scripts: shared helpers and events
+
+This page is for third-party developers who want their module's scripts to work with the admin's own scripts without patching them. It covers the shared helpers in `window.hyvaAdminUtils`, the custom DOM events you can listen for or dispatch, and the other `window.hyvaAdmin*` script APIs.
+
+Hyvä Admin is in alpha, so [extension points can still change](../README.md#alpha-status). Events not listed on this page are internal and may change without notice.
+
+## Load your script
+
+Add your script to the head of a `hyva_*.xml` layout, deferred:
+
+```xml
+<head>
+    <script src="Vendor_Module::js/row-flags.js" defer="defer"/>
+</head>
+```
+
+Admin scripts are plain files: an IIFE each, no bundler and no inline scripts, so they work under a strict Content Security Policy. Write yours the same way. Put data your script needs in data attributes and read it with `json()`.
+
+## Shared helpers
+
+`Hyva_AdminShell::js/utils.js` defines `window.hyvaAdminUtils`, a frozen object of small helpers. The shell layout (`Hyva_AdminShell::layout/hyva_admin_shell.xml`) loads it in the head without `defer`, before the page's own scripts, so a deferred script can use it at once:
+
+```js
+const { json, post, announce, fill } = window.hyvaAdminUtils;
+```
+
+### json(element, name, fallback = null)
+
+Returns the value of a data attribute parsed as JSON. `name` is a dataset key (`pickerLabels`) or a full attribute name (`data-picker-labels`; any name with a hyphen is read as an attribute). A missing element, a missing attribute or an empty value returns `fallback`. Unreadable JSON returns `fallback` and logs a console warning that names the attribute and the element, once per element.
+
+```js
+const labels = json(root, 'pickerLabels', {});
+```
+
+### parse(text, fallback = null, source = 'JSON')
+
+Returns JSON text (a response body, stored text) as a value. Text that is not a string, or is blank, returns `fallback`. Unreadable text returns `fallback` and logs a console warning that includes `source`.
+
+```js
+const saved = parse(localStorage.getItem('vendor-state'), {}, 'saved state');
+```
+
+### formKey(context = null)
+
+Returns the form key as a string. It looks in this order: the `form_key` field of `context` (a form, a control's form, or the form around an element), then `window.FORM_KEY`, then the first `input[name="form_key"]` on the page. It returns `''` when it finds none.
+
+```js
+const key = formKey(button);
+```
+
+### post(url, data = {}, options = {})
+
+Sends a POST request the way Magento's AJAX controllers expect, and returns a promise of the parsed JSON body (`null` for an empty or unreadable body).
+
+- `data` is a plain object, `URLSearchParams` or `FormData`. Object entries that are `undefined` or `null` are left out.
+- It adds `form_key` (from `formKey(options.form)`) and `isAjax=true` when `data` has none.
+- It sends `X-Requested-With: XMLHttpRequest` and `Accept: application/json`, plus `options.headers`, with same-origin credentials. Pass `options.signal` to abort.
+- It rejects with an `Error` when the response is not OK or the body has `error: true`. The message is the body's `message`, else the HTTP status text or code. `error.response` holds the response and `error.body` the parsed body.
+
+```js
+const result = await post(url, { id: 4 });
+```
+
+### announce(message, { assertive = false } = {})
+
+Reads a message to screen reader users through one visually hidden live region for the page. It is polite by default; `assertive: true` interrupts. Announcing the same text twice reads it twice. Returns nothing.
+
+```js
+announce(fill(labels.added, name));
+```
+
+### place(panel, anchor, options = {})
+
+Positions a fixed-position panel (a popover or menu) beside `anchor` (an element or a `DOMRect`), inside the viewport. It sets the panel's `left` and `top` and returns nothing. The panel goes below the anchor, or above it when it does not fit below.
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `gap` | `6` | Pixels between anchor and panel. |
+| `margin` | `8` | Pixels kept clear of the viewport edges. |
+| `align` | `'start'` | `'start'` lines the panel up with the anchor's start edge, `'end'` with its end edge. |
+| `rtl` | from the anchor | Right-to-left. Read from the anchor's computed `direction` when the anchor is an element. |
+| `fallback` | `'below'` | When the panel fits neither below nor above: `'below'` keeps it below, clamped to the viewport; `'top'` pins it to the top margin. |
+
+```js
+place(panel, button, { gap: 4, align: 'end' });
+```
+
+### follow(update)
+
+Calls `update` while the page scrolls (any scroller) or resizes, at most once a frame. Returns a function that stops it. Call that function when the panel closes.
+
+```js
+const stop = follow(() => place(panel, button));
+```
+
+### debounce(fn, wait = 200)
+
+Returns a function that calls `fn` once `wait` milliseconds have passed without another call.
+
+```js
+input.addEventListener('input', debounce(search, 300));
+```
+
+### throttle(fn, wait = 0)
+
+Returns a function that calls `fn` at most once per `wait` milliseconds, or once per animation frame when `wait` is `0`. Calls made while one is pending are dropped.
+
+```js
+window.addEventListener('resize', throttle(measure));
+```
+
+### element(tag, className = '', text = undefined)
+
+Returns a new element. It sets the class attribute when `className` is not empty, and the text when `text` is not `undefined`, `null` or `''`.
+
+```js
+const note = element('p', 'text-sm text-muted', labels.empty);
+```
+
+### styled(tag, style, text = undefined)
+
+Returns a new element whose classes are the named style `style`, read from `window.hyvaAdminStyles`. The page must print that style name, or the element gets no classes and the console warns once. Add the names your script uses to the `names` argument of the `hyva.admin.style.classes` block in your layout. See [In scripts](theme-styles.md#in-scripts).
+
+```js
+const help = styled('p', 'control.help', labels.hint);
+```
+
+### fill(text, ...values)
+
+Returns `text` with its `%1`, `%2`… placeholders filled in. Every occurrence of a placeholder is replaced. A `$` in a value stays as it is; it is not read as a replacement pattern.
+
+```js
+fill('%1 of %2 saved', 3, 5); // "3 of 5 saved"
+```
+
+### formatNumber(value, options = {})
+
+Returns a number formatted in the page's locale (the `lang` of `<html>`), with `Intl.NumberFormat` options.
+
+```js
+formatNumber(0.25, { style: 'percent' });
+```
+
+### formatSize(bytes)
+
+Returns a file size in the page's locale, in binary multiples as Magento's limits are: bytes, kilobytes, megabytes or gigabytes. Bytes and kilobytes have no decimals; larger units have at most one.
+
+```js
+formatSize(2516582); // "2.4 MB" in English
+```
+
+### Class names in scripts
+
+A script that builds markup reads class names from `window.hyvaAdminStyles` (`Hyva_AdminShell::js/style-classes.js`), rather than hard-coding classes. It has `get(name, fallback)`, `has(name)`, `button(size, variant, icon, fallback)` and `from(element, attribute)`. The page prints only the names listed in the `names` argument of the `hyva.admin.style.classes` block, so add yours there. See [Change the admin's look with layout XML](theme-styles.md#in-scripts).
+
+## Events
+
+Each table lists the element an event is dispatched on, whether it bubbles or is cancelable, and its `detail`. "Listen" events tell your script that something happened. "Dispatch" events make a component act; dispatch them yourself with the same target and options.
+
+When a listener is on `document`, dispatch with `bubbles: true` or it will not arrive.
+
+### Grid
+
+A grid's root element is `[data-admin-grid]`. Its rows are `[data-grid-row]`. Its `data-grid-id` is the grid block's layout name, with every character other than letters, digits, `_` and `-` replaced by `-`.
+
+| Event | Use | Target | Bubbles / cancelable | `detail` |
+| --- | --- | --- | --- | --- |
+| `hyva:admin-grid:before-refresh` | Listen | Grid root | Bubbles, cancelable | `href`, `followHistory` |
+| `hyva:admin-grid:updated` | Listen | New grid root | Bubbles | `href`, `previous`, `replace` after a refresh; `{}` after a mount |
+| `hyva:admin-grid:control-replaced` | Listen | Grid root | Bubbles | `previous`, `control` |
+| `hyva:admin-grid:inline-edit-rows` | Listen | Grid root | Bubbles | `rows`, `remove` |
+| `hyva:admin-grid:refresh` | Dispatch | Grid root | Bubbles | `href` (optional), `replace` (optional) |
+| `hyva:admin-grid:mount` | Dispatch | Grid root, or an element inside it | Bubbles | None |
+
+- **before-refresh** fires before the grid fetches new rows. Call `preventDefault()` to stop the refresh.
+- **updated** fires after the grid replaced its root with fresh markup. `event.target` is the new root. `detail.previous` is the old root, no longer in the page. The grid does not fire it for its first render, so handle grids already on the page when your script runs.
+- **control-replaced** fires when an action's option control is swapped for a new one.
+- **inline-edit-rows** fires when rows open for inline editing (`remove: false`) and when they close (`remove: true`). `rows` holds the row elements.
+- **refresh** reloads the grid. The event's target must be the grid root itself. `href` must be a URL of the grid's own endpoint. Without `href` the grid reloads its current state (`data-grid-state-url`). `replace: true` replaces the history entry instead of adding one.
+- **mount** binds a grid added to the page after load. A grid that is already bound is left alone. After binding, the grid fires `hyva:admin-grid:updated` with an empty `detail`.
+
+```js
+grid.dispatchEvent(new CustomEvent('hyva:admin-grid:refresh', { bubbles: true }));
+```
+
+### Picker and selectors
+
+The option picker enhances `select[data-config-picker]` elements inside a picker root, `[data-picker-labels][data-picker-classes]`. A grid root is also a picker root. When your script adds or removes such selects, tell the picker.
+
+| Event | Use | Target | Bubbles / cancelable | `detail` |
+| --- | --- | --- | --- | --- |
+| `hyva:admin-picker:mounted` | Dispatch | Container of new markup | Bubbles | None |
+| `hyva:admin-picker:unmounting` | Dispatch | Container about to be removed | Bubbles | None |
+| `hyva-admin-config-rows-changed` | Dispatch | A row inside the picker root | Bubbles | `row`, `remove` |
+| `hyva-admin-config-control-replaced` | Dispatch | The new control | Bubbles | `previous`, `control` |
+| `hyva:admin-category-selector:mount` | Dispatch | Container of new markup | Bubbles | None |
+| `hyva:admin-category-selector:change` | Listen | The control | Bubbles | `ids`, `categories` |
+| `hyva:admin-category-selector:ready` | Listen | `document` | No | None |
+| `hyva-admin:scope-select` | Listen | `[data-scope-switcher]` | Bubbles, cancelable | `value`, `type`, `label` |
+| `hyva:admin-sortable:mount` | Dispatch | Container of new markup | Bubbles | None |
+| `hyva:admin-sortable:moved` | Listen | `[data-sortable-list]` | Bubbles | `item`, `from`, `to` |
+| `hyva:admin-table:mounted` | Dispatch | Container of new markup | Bubbles | None |
+
+- **picker:mounted** enhances the picker selects and choice cards inside the target. **picker:unmounting** releases the selects inside it; dispatch it before you remove or replace the markup.
+- **config-rows-changed** enhances the picker selects in `row`, or releases them when `remove` is `true`. The picker listens on the page's first picker root, so dispatch from an element inside it.
+- **config-control-replaced** moves the picker from `previous` to `control` after you replace one select with another. The target must be inside a picker root.
+- **category-selector:mount** attaches the category selector to every `[data-category-selector-field]` control inside the target, and to the target itself when it is one.
+- **category-selector:change** fires after the control's own `input` and `change` events. `ids` is the list of chosen IDs and `categories` the chosen categories.
+- **category-selector:ready** fires once `window.hyvaAdminCategorySelector` exists. If your script runs later, check for the object first.
+- **scope-select** fires when the admin picks a scope in the store view switcher. `preventDefault()` keeps the current scope.
+- **sortable:mount** makes every `[data-sortable-list]` inside the target sortable. **sortable:moved** fires after a row moved, and after `input` and `change` on the row's `[data-sortable-order]` field (or the list). `from` and `to` are indexes.
+- **table:mounted** binds the `[data-pager]` controls inside the target. No admin script dispatches it today; dispatch it after you insert a paged table.
+
+### Product page
+
+The product form is `[data-product-form]`.
+
+| Event | Use | Target | Bubbles / cancelable | `detail` |
+| --- | --- | --- | --- | --- |
+| `hyva:admin-product:prepare-save` | Listen | Product form | No | `waitUntil(promise)` |
+| `hyva:admin-product:fields-inserted` | Listen | Product form | Bubbles | `fields` |
+| `hyva:admin-product-attribute:mounted` | Listen | `form#hyva-admin-product-attribute` | Bubbles | None |
+| `hyva:admin-product-attribute:unmounting` | Listen | `form#hyva-admin-product-attribute` | Bubbles | None |
+| `hyva:admin-product-attribute:saved` | Listen | `form#hyva-admin-product-attribute` | Bubbles | `code` |
+| `hyva:admin-editor-row:takeover` | Dispatch | `[data-product-page-builder]` | No | `active` |
+
+- **prepare-save** fires when the admin saves. Pass a promise to `waitUntil()` and the save waits for it. If it rejects, the save stops and the form shows the error's `message`. Listen on the form itself; the event does not bubble.
+- **fields-inserted** fires after the form inserted fields, after an attribute set change or when attributes are added. `fields` holds the inserted elements.
+- **product-attribute:mounted** and **unmounting** fire when the new-attribute form in the attributes dialog is added and before it is removed. **saved** fires after that form saved, with the attribute code.
+- **editor-row:takeover** folds Page Builder's row when `active` is `true` and unfolds it when `false`. See [Editor row](ui-components.md#editor-row).
+
+### Category page
+
+The category form is `[data-category-form]`.
+
+| Event | Use | Target | Bubbles / cancelable | `detail` |
+| --- | --- | --- | --- | --- |
+| `hyva:admin-category:prepare-save` | Listen | Category form | No | `waitUntil(promise)` |
+| `hyva:ui-tree:refresh` | Dispatch | `document` | No | None |
+
+- **prepare-save** works as on the product page. A rejected promise stops the save and shows its `message`.
+- **ui-tree:refresh** sets up every `ul[role="tree"][data-ui-tree]` on the page that is not set up yet. Dispatch it after you insert a tree.
+
+### Order and sales
+
+| Event | Use | Target | Bubbles / cancelable | `detail` |
+| --- | --- | --- | --- | --- |
+| `hyva:admin-order:toolbar-updated` | Listen | The new order toolbar | Bubbles | None |
+| `hyva:admin-sales-draft-preview` | Listen | `[data-sales-draft]` form | No | The preview data |
+
+- **toolbar-updated** fires after the order view replaced its toolbar and sidebar with fresh markup. The old parts get `hyva:admin-picker:unmounting` and the new ones `hyva:admin-picker:mounted` first.
+- **sales-draft-preview** fires after an invoice, shipment or credit memo draft loaded a new preview. `detail` is the preview data, including `totals`, `adjustments`, `controls` and `canSubmit`. Listen on the form itself.
+
+### Media gallery
+
+The Media Gallery page's root is `[data-media-gallery]`. It is also a grid root, so the grid events apply to it.
+
+| Event | Use | Target | Bubbles / cancelable | `detail` |
+| --- | --- | --- | --- | --- |
+| `hyva:media-gallery:opened` | Listen | Gallery root | Bubbles | `id`, `asset`, `dialog`, `signal`, `setError`, `markDirty` |
+| `hyva:media-gallery:menu-action` | Listen | Gallery root | Bubbles | `action`, `id`, `ids`, `folder`, `trigger` |
+| `hyva:media-gallery:delete` | Dispatch | Gallery root | Bubbles | `assetId`, `ids`, `path`, `trigger`, `refreshOnCancel` |
+| `hyva:media-gallery:action-complete` | Dispatch | Gallery root | Bubbles | `ids`, `message` |
+| `hyva:media-gallery:notice` | Dispatch | Gallery root | No | `message`, `error` |
+
+- **opened** fires when the asset details dialog has loaded an asset. `signal` aborts when the dialog closes. Call `setError(text)` to show an error, and `markDirty()` so the gallery refreshes when the dialog closes.
+- **menu-action** fires for a card menu action the gallery does not handle itself. `action` is the action name.
+- **delete** opens the delete confirmation for `assetId`. The target must be the gallery root.
+- **action-complete** removes `ids` from the selection, shows `message` and refreshes the gallery. Dispatch it when your own action has finished.
+- **notice** shows `message` in the gallery's notice area, as an error when `error` is `true`.
+
+A selection action button with `data-gallery-event="<name>"` dispatches that event on the gallery root, bubbling, with `{ ids, trigger }`. A button in the details dialog with `data-details-action-event="<name>"` dispatches that event instead of `hyva:media-gallery:delete`, with the same `detail`.
+
+The shared media picker dispatches `hyva:media-picker:open`, `close`, `folder`, `view`, `selection`, `preview`, `choose` and `render-item` on its dialog. They do not bubble, and `detail.picker` is the picker's extension API. See [Media picker extensions](../src/AdminCompatibility/README.md#media-picker-extensions) for each event's `detail`.
+
+### Shell and settings
+
+| Event | Use | Target | Bubbles / cancelable | `detail` |
+| --- | --- | --- | --- | --- |
+| `hyva-admin-appearance-change` | Listen | `window` | No | None |
+| `hyva:stock-thresholds` | Listen | `document` | No | `low`, `high` |
+| `hyva-admin-user-settings-change` | Listen | `window` | No | `code`, `value`, `source` |
+| `hyva-admin-shortcuts-change` | Listen | `window` | No | `source` |
+| `hyva-admin-styles-ready` | Listen | `window` | No | `href` |
+| `hyva-admin:composer-submit` | Listen | `[data-admin-composer]` | Bubbles, cancelable | `text`, `url` |
+| `hyva-admin:quick-search-open` | Dispatch | `document` | Cancelable | `term` |
+
+- **appearance-change** fires after Appearance settings were applied to the page.
+- **stock-thresholds** fires when the admin changed the low and high stock levels in Appearance.
+- **user-settings-change** fires when a user setting changed. `source` is `'local'`, `'server'` or `'storage'` (another tab). `hyvaAdminUserSettings.onChange(code, callback)` is the simpler way to follow one setting.
+- **shortcuts-change** fires when the shortcut registry changed. `source` is `'define'`, `'local'` or `'settings'`.
+- **styles-ready** fires when the page swapped in a newly built admin stylesheet. `href` is its URL. The page also fires `resize` just before, so scripts can measure again.
+- **composer-submit** fires when the admin sends text from the composer. Call `preventDefault()` to handle the text yourself. Otherwise Quick Search opens with it.
+- **quick-search-open** opens Quick Search with `term` typed in. Quick Search calls `preventDefault()`, so `dispatchEvent()` returns `false` when it opened.
+
+A keyboard shortcut whose action is `event:<name>` dispatches `<name>` on `document`, cancelable, with `detail` `{ id, event }`. Call `preventDefault()` to mark the key as handled. See [Keyboard shortcuts](../src/AdminShell/README.md#keyboard-shortcuts).
+
+### Editors and session
+
+| Event | Use | Target | Bubbles / cancelable | `detail` |
+| --- | --- | --- | --- | --- |
+| `hyva:admin-cms:prepare-save` | Listen | `[data-cms-form]` | No | `duplicate`, `waitUntil(promise)` |
+| `hyva:admin-customer-section:mounted` | Listen | The section panel | Bubbles | None |
+| `hyva:admin-editor:leave` | Dispatch | `document` | No | None |
+| `hyva:admin-session:before-login` | Listen | `document` | No | `waitUntil(promise)` |
+| `hyva:admin-session:ended` | Listen | `document` | No | None |
+
+- **cms-form prepare-save** works as on the product page. `duplicate` is `true` when the submit button's value is `duplicate`.
+- **customer-section:mounted** fires when a customer edit section has loaded on demand.
+- **editor:leave** tells the unsaved-changes guard that your script has already asked or saved, so the page can leave without the browser's prompt. Dispatch it just before you navigate.
+- **session:before-login** fires when the admin follows Go to Login after the session ended. Pass a promise to `waitUntil()` and the login page opens once every promise resolves. If one rejects, the page stays and the login link opens in a new tab instead.
+- **session:ended** fires when the admin session has ended.
+
+## Script APIs
+
+These globals are part of what you can rely on. Each lists the keys of the object it holds.
+
+| Global | Keys | More |
+| --- | --- | --- |
+| `hyvaAdminUtils` | `json`, `parse`, `formKey`, `post`, `announce`, `place`, `follow`, `debounce`, `throttle`, `element`, `styled`, `fill`, `formatNumber`, `formatSize` | [Shared helpers](#shared-helpers) |
+| `hyvaAdminStyles` | `get`, `has`, `button`, `from` | [In scripts](theme-styles.md#in-scripts) |
+| `hyvaAdminToasts` | `show(text)` for a success toast, `change(options)` for a reversible change with Undo | |
+| `hyvaAdminMotion` | `reduced`, `enter`, `leave`, `settle`: enter and leave motion that respects reduced motion | |
+| `hyvaAdminAppearance` | `define`, `get`, `set`, `defaultOf`, `scheme`, `activeScheme`, `navigation`, `stock`, `compatibilityStyles`, `palette`, `palettes`, `customAccent`, `reducedMotion`, `contrast`, `readableInk`, `getColour`, `isColour`, `setScheme`, `setNavigation`, `setCompatibilityStyles`, `setColour`, `setPalette`, `setStock`, `reset` | [Adding to Appearance](../src/AdminShell/README.md#adding-to-appearance) |
+| `hyvaAdminUserSettings` | `has`, `get`, `load`, `set`, `merge`, `delete`, `flush`, `onChange`, `mergePatch`, `push` | [Admin user settings](../src/AdminShell/README.md#admin-user-settings) |
+| `hyvaAdminShortcuts` | `mac`, `define`, `on`, `get`, `list`, `groups`, `bindings`, `activeBindings`, `defaults`, `isOverridden`, `set`, `reset`, `resetAll`, `update`, `check`, `singleKeys`, `setSingleKeys`, `version`, `isSingleKey`, `normalise`, `resolve`, `comboFromEvent`, `caps`, `text`, `spoken`, `aria`, `label`, `syncHints`, `push` | [Keyboard shortcuts](../src/AdminShell/README.md#keyboard-shortcuts) |
+| `hyvaAdminProductSelector` | `open`, `listingSource`, `close`, `isOpen` | [Open the product selector](form-extensions.md#open-the-product-selector) |
+| `hyvaAdminManageProducts` | `open`, `close`, `isOpen` | [Manage products](ui-components.md#manage-products) |
+| `hyvaAdminAddProductField` | `create` | [Related list and Add field](ui-components.md#related-list-and-add-field) |
+| `hyvaAdminCategorySelector` | `open`, `attach`, `lookup`, `mount`, `close`, `isOpen` | [Choose categories](form-extensions.md#choose-categories) |
+| `hyvaAdminProductCollectionKinds` | A registry you add a kind to: `{ setup(api), list(api, collection, rows, options) }` | [Add or restyle a product collection kind](form-extensions.md#add-or-restyle-a-product-collection-kind) |
+
+`hyvaAdminShortcuts` and `hyvaAdminUserSettings` may load after your script. Queue a callback that receives the API either way:
+
+```js
+(window.hyvaAdminShortcuts ||= []).push(shortcuts => shortcuts.on('vendor.orders.export', () => { /* … */ }));
+```
+
+## Example: add a flag to every grid row
+
+This module script adds a short note to each grid row, on the first render and after every refresh, and announces how many rows it changed.
+
+`view/adminhtml/layout/hyva_admin_shell.xml` loads the script on every Hyvä Admin page and prints the labels:
+
+```xml
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <script src="Vendor_Module::js/row-flags.js" defer="defer"/>
+    </head>
+    <body>
+        <referenceContainer name="before.body.end">
+            <block name="vendor.module.row-flags" template="Vendor_Module::row-flags.phtml"/>
+        </referenceContainer>
+    </body>
+</page>
+```
+
+`view/adminhtml/templates/row-flags.phtml`:
+
+```php
+<?php
+/** @var \Magento\Framework\Escaper $escaper */
+$labels = ['flag' => __('Checked')->render(), 'updated' => __('%1 rows checked')->render()];
+?>
+<template id="vendor-module-row-flags"
+          data-labels="<?= $escaper->escapeHtmlAttr(json_encode($labels, JSON_THROW_ON_ERROR)) ?>"></template>
+```
+
+`view/adminhtml/web/js/row-flags.js`:
+
+```js
+(() => {
+    'use strict';
+
+    const { json, announce, fill, styled } = window.hyvaAdminUtils;
+    const labels = json(document.getElementById('vendor-module-row-flags'), 'labels', {});
+    if (!labels.flag) return;
+
+    function flag(grid) {
+        const rows = grid.querySelectorAll('[data-grid-row]:not([data-vendor-flagged])');
+        for (const row of rows) {
+            row.setAttribute('data-vendor-flagged', '');
+            row.firstElementChild?.append(styled('span', 'control.help', labels.flag));
+        }
+        return rows.length;
+    }
+
+    // Grids on the page now; the grid fires no event for its first render.
+    document.querySelectorAll('[data-admin-grid]').forEach(flag);
+
+    // event.target is the new grid root. Check event.target.dataset.gridId to act on one grid only.
+    document.addEventListener('hyva:admin-grid:updated', event => {
+        const count = flag(event.target);
+        if (count) announce(fill(labels.updated, count));
+    });
+})();
+```
+
+`control.help` is printed on every page by the shell. For another style name, add it to the `names` argument of the `hyva.admin.style.classes` block in the same layout file.

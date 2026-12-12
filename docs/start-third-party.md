@@ -51,6 +51,8 @@ To render one cell differently, see [Register the native cell](../src/AdminShell
 
 Custom controls, validators, value adapters, RequireJS mixins, panels beside a form and legacy PHP forms are covered in [Extend a Magento admin form](form-extensions.md).
 
+To hook your scripts into the admin's own, use the shared helpers and events in [Scripts: shared helpers and events](scripts.md).
+
 ## What you can rely on
 
 Hyvä Admin is in alpha, so [extension points can still change](../README.md#alpha-status). Build on these, not on internals:
