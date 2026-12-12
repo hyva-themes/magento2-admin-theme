@@ -20,6 +20,14 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
  */
 class Header implements ArgumentInterface
 {
+    /**
+     * Wire the category collection, tree facts, storefront lookup and admin URLs the header reads.
+     *
+     * @param CollectionFactory $categories
+     * @param TreeFacts $facts
+     * @param Storefront $storefront
+     * @param UrlInterface $urls
+     */
     public function __construct(
         private readonly CollectionFactory $categories,
         private readonly TreeFacts $facts,
@@ -29,7 +37,9 @@ class Header implements ArgumentInterface
     }
 
     /**
-     * @param array<string, mixed> $form Model\Category\Form::prepare()
+     * The header facts for a category editor: its breadcrumbs, product count, storefront path and status.
+     *
+     * @param array<string,mixed> $form Model\Category\Form::prepare()
      * @return array{
      *     crumbs: list<array{id: int, name: string, url: string}>,
      *     count: int|null,
@@ -58,7 +68,8 @@ class Header implements ArgumentInterface
 
         return [
             'crumbs' => $this->crumbs($ids, $store),
-            'count' => $id > 0 && empty($form['parent']) && substr_count($path, '/') > 1 ? ($this->facts->counts([$id])[$id] ?? 0) : null,
+            'count' => $id > 0 && empty($form['parent']) && substr_count($path, '/') > 1
+                ? ($this->facts->counts([$id])[$id] ?? 0) : null,
             'urlPath' => $location ? '/' . ltrim($location['path'], '/') : null,
             'storefront' => $location ? $this->urls->getUrl(
                 'hyva_admin_config/category/storefront',
@@ -73,8 +84,11 @@ class Header implements ArgumentInterface
     }
 
     /**
+     * Breadcrumb links to the given ancestor categories, in path order, named for the store.
+     *
      * @param list<int> $ids
-     * @return list<array{id: int, name: string, url: string}>
+     * @param int $store
+     * @return list<array{id:int,name:string,url:string}>
      */
     private function crumbs(array $ids, int $store): array
     {
@@ -104,7 +118,11 @@ class Header implements ArgumentInterface
     }
 
     /**
-     * @param array<string, mixed> $form
+     * Whether the form's Yes/No field for the attribute is on, or null when the form has no such field.
+     *
+     * @param array<string,mixed> $form
+     * @param string $scope The attribute code.
+     * @return bool|null
      */
     private function flag(array $form, string $scope): ?bool
     {

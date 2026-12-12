@@ -71,7 +71,12 @@ class ChoiceCards
     public static function render(Template $block, array $group): string
     {
         $group['options'] = self::options($group['options'] ?? [], $group['value'] ?? null);
-        return Partial::render($block, 'Hyva_AdminCompatibility::ui/choice-cards.phtml', 'hyvaAdminChoiceCards', $group);
+        return Partial::render(
+            $block,
+            'Hyva_AdminCompatibility::ui/choice-cards.phtml',
+            'hyvaAdminChoiceCards',
+            $group
+        );
     }
 
     /**

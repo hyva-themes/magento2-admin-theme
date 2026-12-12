@@ -17,12 +17,17 @@ use Magento\Framework\Stdlib\DateTime\TimezoneInterface;
  */
 class OrderDate
 {
+    /**
+     * @param TimezoneInterface $timezone
+     */
     public function __construct(
         private readonly TimezoneInterface $timezone
     ) {
     }
 
     /**
+     * Format a stored UTC date as the order page's label, full title and ISO instant.
+     *
      * @param mixed $utc A date as the database stores it (UTC), such as an entity's created_at.
      * @return array{label: string, title: string, iso: string}
      */
@@ -39,8 +44,16 @@ class OrderDate
         }
 
         return [
-            'label' => $this->timezone->formatDateTime($instant, \IntlDateFormatter::MEDIUM, \IntlDateFormatter::SHORT),
-            'title' => $this->timezone->formatDateTime($instant, \IntlDateFormatter::MEDIUM, \IntlDateFormatter::MEDIUM),
+            'label' => $this->timezone->formatDateTime(
+                $instant,
+                \IntlDateFormatter::MEDIUM,
+                \IntlDateFormatter::SHORT
+            ),
+            'title' => $this->timezone->formatDateTime(
+                $instant,
+                \IntlDateFormatter::MEDIUM,
+                \IntlDateFormatter::MEDIUM
+            ),
             'iso' => $instant->format('Y-m-d\TH:i:s\Z'),
         ];
     }
@@ -48,6 +61,7 @@ class OrderDate
     /**
      * The stamp as fields of a row: date, dateTitle and dateIso.
      *
+     * @param mixed $utc A date as the database stores it (UTC)
      * @return array{date: string, dateTitle: string, dateIso: string}
      */
     public function fields(mixed $utc): array

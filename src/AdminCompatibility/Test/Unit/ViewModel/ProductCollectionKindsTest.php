@@ -28,20 +28,34 @@ class ProductCollectionKindsTest extends TestCase
                 $links('links[related]'), $links('links[upsell]'), $links('links[crosssell]'),
             ]], 'related'],
             'a module link mode' => [['collections' => [$links('links[linked]')]], 'related'],
-            'grouped' => [['collections' => [$links('links[associated]', ['fields' => [['path' => 'qty']]])]], 'grouped'],
-            'link rows with settings' => [['collections' => [$links('links[custom]', ['fields' => [['path' => 'qty']]])]], 'list'],
+            'grouped' => [
+                ['collections' => [$links('links[associated]', ['fields' => [['path' => 'qty']]])]],
+                'grouped'
+            ],
+            'link rows with settings' => [
+                ['collections' => [$links('links[custom]', ['fields' => [['path' => 'qty']]])]],
+                'list'
+            ],
             'bundle' => [['collections' => [['name' => 'bundle_options[bundle_options]']]], 'bundle'],
             'custom options' => [['collections' => [['name' => 'product[options]']]], 'options'],
-            'downloadable' => [['collections' => [['name' => 'downloadable[link]']], 'downloadable' => []], 'downloadable'],
+            'downloadable' => [
+                ['collections' => [['name' => 'downloadable[link]']], 'downloadable' => []],
+                'downloadable'
+            ],
             'tier prices' => [['collections' => [['name' => 'product[tier_price]']]], 'list'],
-            'a listing picker' => [['collections' => [['name' => 'data[members]', 'linkRows' => true, 'fields' => []]]], 'list'],
+            'a listing picker' => [
+                ['collections' => [['name' => 'data[members]', 'linkRows' => true, 'fields' => []]]],
+                'list'
+            ],
             'named kind' => [['kind' => 'grouped', 'collections' => []], 'grouped'],
         ];
     }
 
     public function testTemplatesCanBeAddedOrReplaced(): void
     {
-        $kinds = new ProductCollectionKinds(['related' => 'Vendor_Module::related.phtml', 'swatches' => 'Vendor_Module::s.phtml']);
+        $kinds = new ProductCollectionKinds(
+            ['related' => 'Vendor_Module::related.phtml', 'swatches' => 'Vendor_Module::s.phtml']
+        );
 
         self::assertSame('Vendor_Module::related.phtml', $kinds->template('related'));
         self::assertSame('swatches', $kinds->kind(['kind' => 'swatches']));

@@ -41,8 +41,13 @@ class Catalog
     private ?array $data = null;
 
     /**
-     * @param array<string, class-string> $holders Prefix => class whose string constants are named styles.
-     * @param array<string, string> $aliases Friendly name => style name.
+     * Takes the cache, the application mode, the constant recipe reader, and the registered holders and aliases.
+     *
+     * @param CacheInterface $cache
+     * @param State $appState
+     * @param ConstantRecipes $recipes
+     * @param array<string,class-string> $holders Prefix => class whose string constants are named styles.
+     * @param array<string,string> $aliases Friendly name => style name.
      */
     public function __construct(
         private readonly CacheInterface $cache,
@@ -53,19 +58,32 @@ class Catalog
     ) {
     }
 
-    /** @return array<string, array{source: string, public: bool, default: string, parts: list<string|array{0: string}>|null, part?: string}> */
+    /**
+     * Every named style by name: its source constant, visibility, default classes and the parts it is built from.
+     *
+     * @return array<string, array{source: string, public: bool, default: string, parts: list<string|array{0: string}>|null, part?: string}>
+     */
     public function entries(): array
     {
         return $this->data()['entries'];
     }
 
-    /** @return array<string, string> */
+    /**
+     * The friendly aliases, each mapped to the style name it stands for.
+     *
+     * @return array<string, string>
+     */
     public function aliases(): array
     {
         return $this->data()['aliases'];
     }
 
-    /** The style name for a name or alias, or null when neither exists. */
+    /**
+     * The style name for a name or alias, or null when neither exists.
+     *
+     * @param string $name
+     * @return string|null
+     */
     public function canonical(string $name): ?string
     {
         $data = $this->data();
@@ -76,7 +94,11 @@ class Catalog
         return $data['aliases'][$name] ?? null;
     }
 
-    /** @return array<string, list<string>> Style name => styles built directly from it. */
+    /**
+     * For each style name, the styles built directly from it.
+     *
+     * @return array<string, list<string>>
+     */
     public function dependents(): array
     {
         return $this->data()['dependents'];
@@ -92,12 +114,18 @@ class Catalog
         return $this->data()['button'];
     }
 
+    /**
+     * The catalog's entries, aliases, dependents and button parts, built once and cached with the configuration.
+     *
+     * @return array<string, array|null>
+     */
     private function data(): array
     {
         if ($this->data !== null) {
             return $this->data;
         }
-        $key = self::CACHE_KEY . hash('sha256', json_encode([self::VERSION, $this->holders, $this->aliases, $this->stamp()]));
+        $key = self::CACHE_KEY
+            . hash('sha256', json_encode([self::VERSION, $this->holders, $this->aliases, $this->stamp()]));
         $cached = $this->cache->load($key);
         $data = is_string($cached) ? json_decode($cached, true) : null;
         if (!is_array($data)) {
@@ -108,7 +136,11 @@ class Catalog
         return $this->data = $data;
     }
 
-    /** In developer mode an edited holder file is picked up on the next request. */
+    /**
+     * The holder files' modification times for the cache key, so developer mode picks up an edit on the next request.
+     *
+     * @return int[] Empty outside developer mode.
+     */
     private function stamp(): array
     {
         if ($this->appState->getMode() !== State::MODE_DEVELOPER) {
@@ -124,12 +156,19 @@ class Catalog
         return $stamp;
     }
 
+    /**
+     * Reads every holder's string constants and recipes into entries, with button parts, aliases and dependents.
+     *
+     * @return array<string, array|null>
+     */
     private function build(): array
     {
         $names = [];
         foreach ($this->holders as $prefix => $class) {
             if (!preg_match('/^[a-z][a-z0-9-]*$/D', (string) $prefix)) {
-                throw new InvalidArgumentException('A style holder prefix is lowercase words joined by hyphens: ' . $prefix);
+                throw new InvalidArgumentException(
+                    'A style holder prefix is lowercase words joined by hyphens: ' . $prefix
+                );
             }
             if (!class_exists($class)) {
                 throw new InvalidArgumentException('Unknown style holder class ' . $class);
@@ -202,7 +241,9 @@ class Catalog
         $aliases = [];
         foreach ($this->aliases as $alias => $target) {
             if (!isset($entries[$target])) {
-                throw new InvalidArgumentException(sprintf('Style alias %s names an unknown style %s', $alias, $target));
+                throw new InvalidArgumentException(
+                    sprintf('Style alias %s names an unknown style %s', $alias, $target)
+                );
             }
             if (isset($entries[$alias])) {
                 throw new InvalidArgumentException('Style alias ' . $alias . ' would hide a style of that name');
@@ -228,8 +269,13 @@ class Catalog
     }
 
     /**
-     * Name the parts of ControlClasses::button() that no constant holds: each size's height, padding and icon width
-     * (from ControlClasses::SIZES) and a text button's padding.
+     * Name the parts of ControlClasses::button() that no constant holds.
+     *
+     * Each size's height, padding and icon width (from ControlClasses::SIZES) and a text button's padding.
+     *
+     * @param array<string,string> $names Holder class => prefix.
+     * @param array<string,array> $entries The entries so far; the button parts are added to them.
+     * @return array<string, mixed>|null The names button() is built from, or null without ControlClasses.
      */
     private function buttonParts(array $names, array &$entries): ?array
     {
@@ -275,7 +321,13 @@ class Catalog
         ];
     }
 
-    /** @param list<string|array{0: string}> $parts */
+    /**
+     * The classes a recipe produces, with each referenced style replaced by its default.
+     *
+     * @param list<string|array{0:string}> $parts
+     * @param array<string,array> $entries
+     * @return string
+     */
     private function compose(array $parts, array $entries): string
     {
         $value = '';
@@ -286,9 +338,16 @@ class Catalog
         return $value;
     }
 
-    // phpcs:ignore Magento2.Functions.StaticFunction -- A pure naming rule shared with the codemod and the tests.
+    // phpcs:disable Magento2.Functions.StaticFunction -- A pure naming rule shared with the codemod and the tests.
+    /**
+     * The style name part for a constant name: CARD_HEAD is card-head.
+     *
+     * @param string $constant
+     * @return string
+     */
     public static function kebab(string $constant): string
     {
         return strtolower(str_replace('_', '-', $constant));
     }
+    // phpcs:enable Magento2.Functions.StaticFunction
 }

@@ -19,6 +19,14 @@ class ConfigurableDraft
     private const WIZARD_SET = 'new-variations-attribute-set-id';
     private const WIZARD_DATA = 'product[configurable_attributes_data]';
 
+    /**
+     * Configurable product draft, restored from a rejected save.
+     *
+     * @param RelationshipDraft $relationships
+     * @param ConfigurableSourceQuantities $sourceQuantities
+     * @param ConfigurableVariantValues $variantValues
+     * @param AttributeSets $attributeSets
+     */
     public function __construct(
         private readonly RelationshipDraft $relationships,
         private readonly ConfigurableSourceQuantities $sourceQuantities,
@@ -27,6 +35,14 @@ class ConfigurableDraft
     ) {
     }
 
+    /**
+     * The Configurations group with the variant changes of a rejected save staged again, or null when they cannot be.
+     *
+     * @param Product $product
+     * @param array $group
+     * @param array<string,mixed> $posted
+     * @return array|null
+     */
     public function restore(Product $product, array $group, array $posted): ?array
     {
         $data = $group['data'] ?? [];
@@ -34,7 +50,8 @@ class ConfigurableDraft
         $associated = Configurations::ASSOCIATED;
         $matrixKey = Configurations::MATRIX;
         if (($group['template'] ?? null) !== 'Hyva_AdminCompatibility::product/widgets/configurations.phtml'
-            || empty($data['configurable']) || !isset($expected[$associated]) || !is_string($posted[$associated] ?? null)
+            || empty($data['configurable']) || !isset($expected[$associated])
+            || !is_string($posted[$associated] ?? null)
             || (array_key_exists($matrixKey, $posted) && !is_string($posted[$matrixKey]))
         ) {
             return null;
@@ -57,7 +74,8 @@ class ConfigurableDraft
         $removed = array_values(array_diff($saved, $requested));
         $added = array_values(array_diff($requested, $saved));
         if ((int) $product->getStoreId() !== 0
-            || in_array((int) $product->getId(), $added, true) || (($removed || $added || $matrix) && empty($data['rowActions']))
+            || in_array((int) $product->getId(), $added, true)
+            || (($removed || $added || $matrix) && empty($data['rowActions']))
         ) {
             return null;
         }
@@ -70,7 +88,13 @@ class ConfigurableDraft
         }
 
         $rows = $this->draftRows($data['rows'], $additions);
-        $staged = $this->stagedChanges($matrix, $requested, array_column($rows, null, 'id'), $proofs ?? [], $data['valueEditors'] ?? []);
+        $staged = $this->stagedChanges(
+            $matrix,
+            $requested,
+            array_column($rows, null, 'id'),
+            $proofs ?? [],
+            $data['valueEditors'] ?? []
+        );
         if ($staged === null) {
             return null;
         }
@@ -103,7 +127,11 @@ class ConfigurableDraft
             $expected[self::ADDITIONS] = $posted[self::ADDITIONS];
         }
         if (!$requested) {
-            $expected = array_filter($expected, static fn (string $name): bool => !str_starts_with($name, 'attributes['), ARRAY_FILTER_USE_KEY);
+            $expected = array_filter(
+                $expected,
+                static fn (string $name): bool => !str_starts_with($name, 'attributes['),
+                ARRAY_FILTER_USE_KEY
+            );
         }
         $group['data']['removedIds'] = $removed;
         $group['data']['addedRows'] = $additions;
@@ -116,15 +144,24 @@ class ConfigurableDraft
     }
 
     /**
-     * A configurations change from Edit configurations: the page shows it staged again, as after Apply, and posts the
-     * same fields. Variants it keeps must be linked now and listed first; new ones are not saved yet.
+     * A configurations change from Edit configurations: the page shows it staged again, as after Apply.
+     *
+     * It posts the same fields. Variants it keeps must be linked now and listed first; new ones are not saved yet.
+     *
+     * @param Product $product
+     * @param array $group
+     * @param array<string,mixed> $posted
+     * @return array|null
      */
     private function restoreWizard(Product $product, array $group, array $posted): ?array
     {
         $fields = [];
         foreach ($posted as $name => $value) {
             $name = (string) $name;
-            if (in_array($name, ['affect_configurable_product_attributes', self::WIZARD_SET, Configurations::ASSOCIATED, Configurations::MATRIX], true)
+            if (in_array($name, [
+                'affect_configurable_product_attributes', self::WIZARD_SET, Configurations::ASSOCIATED,
+                Configurations::MATRIX
+            ], true)
                 || str_starts_with($name, 'attributes[') || str_starts_with($name, self::WIZARD_DATA . '[')
             ) {
                 if (!is_string($value)) {
@@ -150,7 +187,8 @@ class ConfigurableDraft
         }
         ksort($options);
         if (!$options || array_keys($options) !== range(0, count($options) - 1)
-            || array_filter($options, static fn (string $id): bool => !ctype_digit($id)) || count(array_unique($options)) !== count($options)
+            || array_filter($options, static fn (string $id): bool => !ctype_digit($id))
+            || count(array_unique($options)) !== count($options)
         ) {
             return null;
         }
@@ -208,8 +246,14 @@ class ConfigurableDraft
     }
 
     /**
-     * The attribute set the change puts the product in: its own, or another product attribute set when an option
-     * outside its set was chosen (Magento's "Choose Affected Attribute Set").
+     * Whether the set is one the change may put the product in.
+     *
+     * That is its own, or another product attribute set when an option outside its set was chosen (Magento's
+     * "Choose Affected Attribute Set").
+     *
+     * @param string $set
+     * @param Product $product
+     * @return bool
      */
     private function isWizardSet(string $set, Product $product): bool
     {
@@ -220,8 +264,23 @@ class ConfigurableDraft
             && in_array($set, array_map('strval', array_column($this->attributeSets->toOptionArray(), 'value')), true);
     }
 
-    private function restoreAdditions(Product $product, array $data, array $ids, array $removed, mixed $snapshot): ?array
-    {
+    /**
+     * Rows for variants linked in the rejected save, checked against the posted snapshot of their option values.
+     *
+     * @param Product $product
+     * @param array $data
+     * @param int[] $ids
+     * @param int[] $removed
+     * @param mixed $snapshot
+     * @return array<int, array<string, mixed>>|null
+     */
+    private function restoreAdditions(
+        Product $product,
+        array $data,
+        array $ids,
+        array $removed,
+        mixed $snapshot
+    ): ?array {
         if (!$ids) {
             return $snapshot === null ? [] : null;
         }
@@ -283,6 +342,13 @@ class ConfigurableDraft
         return $rows;
     }
 
+    /**
+     * Saved variant rows with each replacement after the row it replaces and other additions at the end.
+     *
+     * @param array $saved
+     * @param array $added
+     * @return array<int, array<string, mixed>>
+     */
     private function draftRows(array $saved, array $added): array
     {
         $replacements = $appended = [];
@@ -303,6 +369,13 @@ class ConfigurableDraft
         return [...$rows, ...$appended];
     }
 
+    /**
+     * Option values by attribute code, sorted, or null when one is missing or not an option of its attribute.
+     *
+     * @param mixed $values
+     * @param array $attributes
+     * @return array<string, string>|null
+     */
     private function optionValues(mixed $values, array $attributes): ?array
     {
         if (!is_array($values) || count($values) !== count($attributes)) {
@@ -320,6 +393,15 @@ class ConfigurableDraft
         return $result;
     }
 
+    /**
+     * A variant row as the Configurations table shows it.
+     *
+     * @param int $id
+     * @param array $item
+     * @param array<string,string> $values
+     * @param array $attributes
+     * @return array<string, mixed>
+     */
     private function row(int $id, array $item, array $values, array $attributes): array
     {
         $labels = [];
@@ -335,16 +417,23 @@ class ConfigurableDraft
             'qty' => $item['qty'] ?? '', 'weight' => $item['weight'] ?? '',
             'thumbnail_image' => $item['thumbnail_src'] ?? '', 'url' => $item['thumbnail_link'] ?? '',
             'attributes' => implode(', ', $labels), 'canEdit' => 0, 'newProduct' => 0,
-            'variationKey' => implode('-', $key), 'configurable_attribute' => json_encode($values, JSON_THROW_ON_ERROR),
+            'variationKey' => implode('-', $key),
+            'configurable_attribute' => json_encode($values, JSON_THROW_ON_ERROR),
         ];
     }
 
     /**
-     * The status, price and quantity changes of existing variations in a rejected save. Hyvä Admin's save keeps them
-     * only with their product (SaveGeneratedVariationsTogether), so they come back staged: what differs from the saved
-     * variation, by ID. A change Magento saved anyway (a save without that guard) matches the saved values and is not
-     * staged again. Null when the matrix is not one the page posts.
+     * The status, price and quantity changes of existing variations in a rejected save.
      *
+     * Hyvä Admin's save keeps them only with their product (SaveGeneratedVariationsTogether), so they come back
+     * staged: what differs from the saved variation, by ID. A change Magento saved anyway (a save without that guard)
+     * matches the saved values and is not staged again. Null when the matrix is not one the page posts.
+     *
+     * @param array $matrix
+     * @param int[] $ids
+     * @param array<int,array> $rows
+     * @param array $proofs
+     * @param array $editors
      * @return array{statuses: array<int, int>, values: array<int, array<string, string>>}|null
      */
     private function stagedChanges(array $matrix, array $ids, array $rows, array $proofs, array $editors): ?array

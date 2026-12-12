@@ -54,7 +54,8 @@ class GridRowMenuTest extends TestCase
             'selectionFormat' => 'array',
             'excludedSelection' => true,
             'actions' => [
-                'status' => ['url' => '/admin/catalog/product/massStatus', 'label' => 'Change status', 'option' => ['x']],
+                'status' => ['url' => '/admin/catalog/product/massStatus', 'label' => 'Change status',
+                    'option' => ['x']],
                 'delete' => ['url' => '/admin/catalog/product/massDelete', 'label' => 'Delete',
                     'message' => 'Delete selected items?', 'option' => [],
                     'fields' => ['namespace' => 'product_listing', 'filters[placeholder]' => 'true']],

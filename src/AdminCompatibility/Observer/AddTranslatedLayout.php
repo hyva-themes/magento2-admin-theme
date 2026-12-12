@@ -25,6 +25,16 @@ use Magento\Framework\View\DesignInterface;
 
 class AddTranslatedLayout implements ObserverInterface
 {
+    /**
+     * Wire the design, request and route registry that decide which translated layout handle a page gets.
+     *
+     * @param DesignInterface $design
+     * @param ResetTheme $resetTheme
+     * @param RequestInterface $request
+     * @param RouteRegistry $registry
+     * @param CurrentTheme $currentTheme
+     * @param array<string,string> $handles Layout handles by full action name, ahead of the route registry.
+     */
     public function __construct(
         private readonly DesignInterface $design,
         private readonly ResetTheme $resetTheme,
@@ -35,6 +45,12 @@ class AddTranslatedLayout implements ObserverInterface
     ) {
     }
 
+    /**
+     * Add the layout handle that renders the page natively: a product, category or CMS frame, or the page's own handle.
+     *
+     * @param Observer $observer
+     * @return void
+     */
     public function execute(Observer $observer): void
     {
         $action = strtolower((string) $observer->getData('full_action_name'));

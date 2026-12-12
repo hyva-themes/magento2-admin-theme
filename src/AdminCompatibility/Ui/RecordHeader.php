@@ -80,7 +80,8 @@ class RecordHeader
     /** The slim bar: sticky, no height of its own, so nothing under it moves when it slides in. */
     public const SLIMBAR = 'pointer-events-none sticky top-0 z-6 -mb-5 h-0 min-w-0 sm:-mb-6';
 
-    public const SLIM = '@container/header pointer-events-auto invisible absolute -inset-x-[var(--ha-product-bleed,0px)] top-0 flex'
+    public const SLIM =
+        '@container/header pointer-events-auto invisible absolute -inset-x-[var(--ha-product-bleed,0px)] top-0 flex'
         . ' min-h-14 min-w-0 -translate-y-full items-center gap-x-3 border-b border-line bg-surface/85'
         . ' px-[max(1rem,var(--ha-product-bleed,0px))] py-2 opacity-0 backdrop-blur-md backdrop-saturate-150'
         . ' transition-[translate,opacity,visibility] duration-200 ease-out motion-reduce:transition-none'
@@ -97,7 +98,8 @@ class RecordHeader
      * The record's tabs, the header's last row (order: Information, Invoices 1, Shipments 1…): underline tabs on a
      * 1px line, scrolling sideways on narrow screens, the hidden side fading out (data-scroll-start and
      * data-scroll-end, set by the page's script). The line is an inset shadow so the tabs' own lines cover it inside
-     * the scroll box. Mark each tab group/tab; the current one has aria-current ("page", or "true" for an in-page panel).
+     * the scroll box. Mark each tab group/tab; the current one has aria-current ("page", or "true" for an in-page
+     * panel).
      */
     public const TABS = 'flex min-w-0 gap-5 overflow-x-auto overscroll-x-contain px-0.5'
         . ' shadow-[inset_0_-1px_0_var(--color-line)] [scrollbar-width:none]'

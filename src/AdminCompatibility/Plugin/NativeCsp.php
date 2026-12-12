@@ -24,6 +24,12 @@ use Magento\Framework\View\DesignInterface;
 
 class NativeCsp
 {
+    /**
+     * @param Http $request
+     * @param DesignInterface $design
+     * @param ResetTheme $resetTheme
+     * @param ModeConfiguredFactory $modeFactory
+     */
     public function __construct(
         private readonly Http $request,
         private readonly DesignInterface $design,
@@ -32,6 +38,13 @@ class NativeCsp
     ) {
     }
 
+    /**
+     * Enforce the configured report-only CSP mode on native pages, keeping its report URI.
+     *
+     * @param ConfigManager $subject
+     * @param ModeConfiguredInterface $mode
+     * @return ModeConfiguredInterface
+     */
     public function afterGetConfigured(ConfigManager $subject, ModeConfiguredInterface $mode): ModeConfiguredInterface
     {
         return $mode->isReportOnly() && $this->isNative()
@@ -40,8 +53,14 @@ class NativeCsp
     }
 
     /**
+     * Rebuild the script, style and default fetch policies on native pages so their nonces apply.
+     *
      * Applies to the composite collector that builds the header and to the configuration collector that Magento's
      * InlineUtil reads, so scripts printed through SecureHtmlRenderer on a native page get the nonce the header allows.
+     *
+     * @param PolicyCollectorInterface $subject
+     * @param array $policies
+     * @return array
      */
     public function afterCollect(PolicyCollectorInterface $subject, array $policies): array
     {
@@ -50,7 +69,9 @@ class NativeCsp
         }
 
         foreach ($policies as $index => $policy) {
-            if ($policy instanceof FetchPolicy && in_array($policy->getId(), ['script-src', 'style-src', 'default-src'], true)) {
+            if ($policy instanceof FetchPolicy
+                && in_array($policy->getId(), ['script-src', 'style-src', 'default-src'], true)
+            ) {
                 $policies[$index] = new FetchPolicy(
                     id: $policy->getId(),
                     noneAllowed: $policy->isNoneAllowed(),
@@ -67,6 +88,11 @@ class NativeCsp
         return $policies;
     }
 
+    /**
+     * Check whether the request renders a native shell page: a GET, or a POST to a page that renders itself.
+     *
+     * @return bool
+     */
     private function isNative(): bool
     {
         return ($this->request->isGet()

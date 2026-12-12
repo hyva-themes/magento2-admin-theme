@@ -27,6 +27,16 @@ use Magento\Ui\Component\Paging;
 
 class DiscoveredListingControls
 {
+    /**
+     * @param PreparedAdminAction $actions
+     * @param AuthorizationInterface $authorization
+     * @param ListingEditor $editor
+     * @param ButtonProviderFactory $buttonProviders
+     * @param FallbackDiagnostics $diagnostics
+     * @param array $listings
+     * @param array $filterComponents
+     * @param array $selectionComponents
+     */
     public function __construct(
         private readonly PreparedAdminAction $actions,
         private readonly AuthorizationInterface $authorization,
@@ -40,8 +50,13 @@ class DiscoveredListingControls
     }
 
     /**
+     * Check whether the listing's filters hide the filters of the fields the page address scopes.
+     *
      * Whether the listing's filters component is a declared one that hides the filter of each field the page address
      * scopes (`hide_scoped_filters` in `filterComponents`), so the native grid offers no filter for those fields.
+     *
+     * @param UiComponentInterface $listing
+     * @return bool
      */
     public function hidesScopedFilters(UiComponentInterface $listing): bool
     {
@@ -58,6 +73,13 @@ class DiscoveredListingControls
         return false;
     }
 
+    /**
+     * Check that the listing has only one stock toolbar with controls the native grid reproduces.
+     *
+     * @param UiComponentInterface $listing
+     * @param string $massActionType
+     * @return bool
+     */
     public function supports(UiComponentInterface $listing, string $massActionType = MassAction::class): bool
     {
         if ($listing->getData('actions') || $listing->getData('html_blocks')) {
@@ -108,6 +130,12 @@ class DiscoveredListingControls
         return true;
     }
 
+    /**
+     * Translate the listing's page buttons into toolbar links the user may open, or null when one is unsupported.
+     *
+     * @param UiComponentInterface $listing
+     * @return array|null
+     */
     public function buttons(UiComponentInterface $listing): ?array
     {
         $buttons = [];
@@ -166,6 +194,12 @@ class DiscoveredListingControls
         return $buttons;
     }
 
+    /**
+     * Replace button provider classes in the listing's buttons with the button data they give, dropping empty ones.
+     *
+     * @param UiComponentInterface $listing
+     * @return void
+     */
     public function resolveButtonProviders(UiComponentInterface $listing): void
     {
         $buttons = $listing->getData('buttons');
@@ -186,6 +220,12 @@ class DiscoveredListingControls
         $listing->setData('buttons', $buttons);
     }
 
+    /**
+     * Describe the inline editor's save URL and index field, empty without one, or null when it cannot be reproduced.
+     *
+     * @param Columns $columns
+     * @return array|null
+     */
     public function editorContract(Columns $columns): ?array
     {
         $config = $columns->getData('config/editorConfig');
@@ -207,6 +247,18 @@ class DiscoveredListingControls
         ];
     }
 
+    /**
+     * Translate the mass actions the user may run on selected rows, empty when none, or null when unsupported.
+     *
+     * @param UiComponentInterface|null $component
+     * @param Columns $columns
+     * @param string $namespace
+     * @param array $editorContract
+     * @param bool $canEdit
+     * @param array $sourceActions
+     * @param array $scope
+     * @return array|null
+     */
     public function bulkActions(
         ?UiComponentInterface $component,
         Columns $columns,
@@ -301,6 +353,13 @@ class DiscoveredListingControls
         return $bulk;
     }
 
+    /**
+     * Resolve the URL a button opens, from its route or its navigating click handler.
+     *
+     * @param UiComponentInterface $listing
+     * @param array $button
+     * @return string|null
+     */
     private function buttonUrl(UiComponentInterface $listing, array $button): ?string
     {
         if (isset($button['url'])) {
@@ -310,8 +369,21 @@ class DiscoveredListingControls
         return $this->actions->getNavigationUrl($button['on_click'] ?? null);
     }
 
-    private function rejectControl(string $code, string $listing, UiComponentInterface $control, array $context = []): void
-    {
+    /**
+     * Record why a listing control keeps the grid on Magento's page, for the developer fallback report.
+     *
+     * @param string $code
+     * @param string $listing
+     * @param UiComponentInterface $control
+     * @param array $context
+     * @return void
+     */
+    private function rejectControl(
+        string $code,
+        string $listing,
+        UiComponentInterface $control,
+        array $context = []
+    ): void {
         $this->diagnostics->record($code, $context + [
             'component' => $listing,
             'control' => $control->getName(),
@@ -320,6 +392,12 @@ class DiscoveredListingControls
         ]);
     }
 
+    /**
+     * Check whether a value is a label: a string or a translatable phrase.
+     *
+     * @param mixed $value
+     * @return bool
+     */
     private function isText(mixed $value): bool
     {
         return is_string($value) || $value instanceof Phrase;

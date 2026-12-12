@@ -71,6 +71,11 @@ class PickerConfig
         . ' data-[mode=popover]:backdrop:bg-transparent'
         . ' data-[mode=popover]:data-[side=top]:[inset-block:auto_var(--picker-edge)]';
 
+    /**
+     * The picker's translated texts, for its script.
+     *
+     * @return array<string,string>
+     */
     // phpcs:ignore Magento2.Functions.StaticFunction -- Preserve the helper API used by compatibility templates and adapters.
     public static function labels(): array
     {
@@ -132,6 +137,16 @@ class PickerConfig
         ];
     }
 
+    /**
+     * A field's options by group heading, nested groups flattened to "Parent › Child" headings.
+     *
+     * Options without a group are under the empty heading; a disabled group disables its options.
+     *
+     * @param array $options Options as Magento's source models give them, or value => label pairs.
+     * @param string $parent The heading of the group being read.
+     * @param bool $disabled Whether the group being read is disabled.
+     * @return array<string,array> Options by heading.
+     */
     // phpcs:ignore Magento2.Functions.StaticFunction -- Preserve the helper API used by compatibility templates and adapters.
     public static function optionGroups(array $options, string $parent = '', bool $disabled = false): array
     {

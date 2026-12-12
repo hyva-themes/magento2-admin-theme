@@ -55,7 +55,10 @@ class ProductSectionsTest extends TestCase
                 ['scope' => 'meta_title', 'label' => 'Meta Title'],
                 ['scope' => 'meta_keyword', 'label' => 'Meta Keywords'],
             ]),
-            $this->group('advanced_inventory_modal', [['scope' => 'stock_data.min_qty', 'label' => 'Out-of-Stock Threshold']]),
+            $this->group(
+                'advanced_inventory_modal',
+                [['scope' => 'stock_data.min_qty', 'label' => 'Out-of-Stock Threshold']]
+            ),
         ], 'simple');
 
         self::assertFalse($this->card($result, 'seo', 'search')['advanced']);
@@ -72,8 +75,14 @@ class ProductSectionsTest extends TestCase
             ['scope' => 'quantity_and_stock_status.is_in_stock', 'label' => 'Stock Status'],
         ])], 'simple');
 
-        self::assertSame('quantity_and_stock_status.qty', $this->card($result, 'stock', 'quantity')['fields'][0]['scope']);
-        $stock = array_values(array_filter($result[ProductSections::ASIDE], static fn (array $s): bool => $s['id'] === 'stock-status'))[0];
+        self::assertSame(
+            'quantity_and_stock_status.qty',
+            $this->card($result, 'stock', 'quantity')['fields'][0]['scope']
+        );
+        $stock = array_values(array_filter(
+            $result[ProductSections::ASIDE],
+            static fn (array $s): bool => $s['id'] === 'stock-status'
+        ))[0];
         self::assertSame('stock', $stock['join']);
         self::assertSame('start', $stock['joinAt']);
         self::assertSame('Stock status', $stock['cards'][0]['fields'][0]['label']);

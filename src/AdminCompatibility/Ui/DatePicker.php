@@ -137,7 +137,8 @@ class DatePicker
                 'field' => $get('date-picker.field', self::FIELD),
                 'input' => $get('date-picker.input', self::INPUT),
                 'toggle' => $button('small', 'quiet', true) . ' ' . $get('date-picker.toggle', self::TOGGLE),
-                'toggleBeside' => $button('small', 'quiet', true) . ' ' . $get('date-picker.toggle-beside', self::TOGGLE_BESIDE),
+                'toggleBeside' => $button('small', 'quiet', true) . ' '
+                    . $get('date-picker.toggle-beside', self::TOGGLE_BESIDE),
                 'inputBeside' => $get('date-picker.input-beside', self::INPUT_BESIDE),
                 'error' => $get('date-picker.error', self::ERROR),
                 'panel' => $get('date-picker.panel', self::PANEL),

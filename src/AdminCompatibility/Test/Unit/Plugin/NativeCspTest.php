@@ -25,7 +25,10 @@ class NativeCspTest extends TestCase
     public function testNativePageDropsInlineFromTheConfigurationThatSecureRendererReads(): void
     {
         $plugin = $this->plugin(true);
-        $policies = [new FetchPolicy('script-src', false, ['example.test'], [], true, true, true), new FetchPolicy('img-src', false, [], [], true, true)];
+        $policies = [
+            new FetchPolicy('script-src', false, ['example.test'], [], true, true, true),
+            new FetchPolicy('img-src', false, [], [], true, true)
+        ];
 
         foreach ([ConfigCollector::class, CompositePolicyCollector::class] as $collector) {
             $result = $plugin->afterCollect($this->createStub($collector), $policies);
@@ -40,7 +43,10 @@ class NativeCspTest extends TestCase
     {
         $policies = [new FetchPolicy('script-src', false, [], [], true, true)];
 
-        self::assertSame($policies, $this->plugin(false)->afterCollect($this->createStub(ConfigCollector::class), $policies));
+        self::assertSame(
+            $policies,
+            $this->plugin(false)->afterCollect($this->createStub(ConfigCollector::class), $policies)
+        );
     }
 
     private function plugin(bool $native): NativeCsp

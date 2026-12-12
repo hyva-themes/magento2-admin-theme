@@ -23,10 +23,26 @@ class AdvancedPricing implements SectionTranslatorInterface
     private const PREFIX = 'product[tier_price]';
     private const AMOUNT_FIELDS = ['fixed' => 'price', 'percent' => 'percentage_value'];
 
+    /**
+     * Takes the translator that turns the tier price rows into a native collection editor.
+     *
+     * @param CollectionTranslator $collections
+     */
     public function __construct(private readonly CollectionTranslator $collections)
     {
     }
 
+    /**
+     * The Advanced Pricing section as a native tier price table, or null when Magento's form has changed shape.
+     *
+     * On a store view the rows are read only, with the rows of the website being edited in their own editor.
+     *
+     * @param UiComponentInterface|null $section
+     * @param array $source The product form's data.
+     * @param Product $product
+     * @param int|null $editWebsite The website whose rows a store view scope may edit.
+     * @return array|null
+     */
     public function translate(
         ?UiComponentInterface $section,
         array $source,
@@ -117,16 +133,26 @@ class AdvancedPricing implements SectionTranslatorInterface
                 && (empty($config['disabled']) || $inherited)
                 && !array_filter(array_column($controls, 'disabled')) && !empty($websiteConfig['disabled'])
                 && ($websiteConfig['visible'] ?? true) && (int) $websiteField['default'] === $editWebsite;
-            $readOnly = $editable ? array_filter($rows, static fn (array $row): bool => (int) $row['website_id'] === 0) : $rows;
+            $readOnly = $editable
+                ? array_filter($rows, static fn (array $row): bool => (int) $row['website_id'] === 0)
+                : $rows;
             $scope = [
                 'label' => $label,
                 'template' => 'Hyva_AdminCompatibility::product/scoped-tier-prices.phtml',
-                'pricingRows' => $this->readOnlyRows($readOnly, $websiteField, $fields['cust_group'], $fields['value_type']),
+                'pricingRows' => $this->readOnlyRows(
+                    $readOnly,
+                    $websiteField,
+                    $fields['cust_group'],
+                    $fields['value_type']
+                ),
             ];
             if (!$editable) {
                 return $scope;
             }
-            $rows = array_values(array_filter($rows, static fn (array $row): bool => (int) $row['website_id'] === $editWebsite));
+            $rows = array_values(array_filter(
+                $rows,
+                static fn (array $row): bool => (int) $row['website_id'] === $editWebsite
+            ));
             unset($fields['website_id']);
         }
         $collection['rows'] = $rows;
@@ -147,7 +173,10 @@ class AdvancedPricing implements SectionTranslatorInterface
             ['label' => (string) __('Customer group'), 'paths' => ['cust_group']],
             ['label' => (string) __('From quantity'), 'paths' => ['price_qty']],
             ['label' => (string) __('Price type'), 'paths' => ['value_type']],
-            ['label' => (string) __('Price'), 'paths' => array_keys(array_intersect_key($fields, array_flip(self::AMOUNT_FIELDS)))],
+            [
+                'label' => (string) __('Price'),
+                'paths' => array_keys(array_intersect_key($fields, array_flip(self::AMOUNT_FIELDS)))
+            ],
         ]));
 
         $editor = $this->collections->section([$collection], [], [], [self::PREFIX]);
@@ -162,6 +191,15 @@ class AdvancedPricing implements SectionTranslatorInterface
         ] : ['label' => $label] + $editor;
     }
 
+    /**
+     * The tier price group with a draft's rows put back, or null when the draft rows are not valid tier prices.
+     *
+     * A group this translator did not build is returned unchanged.
+     *
+     * @param array $group
+     * @param mixed $rows The draft's tier price rows.
+     * @return array|null
+     */
     public function restoreDraft(array $group, mixed $rows): ?array
     {
         $data = $group['data'] ?? [];
@@ -170,7 +208,10 @@ class AdvancedPricing implements SectionTranslatorInterface
             || ($collection['name'] ?? null) !== self::PREFIX || count($data['collections']) !== 1
             || !empty($collection['readonly']) || ($collection['post'] ?? true) === false
             || array_diff(['website_id', 'cust_group', 'price_qty', 'value_type'], $collection['postFields'] ?? [])
-            || array_diff($collection['postFields'], ['website_id', 'cust_group', 'price_qty', 'value_type', ...self::AMOUNT_FIELDS])
+            || array_diff(
+                $collection['postFields'],
+                ['website_id', 'cust_group', 'price_qty', 'value_type', ...self::AMOUNT_FIELDS]
+            )
         ) {
             return $group;
         }
@@ -195,25 +236,53 @@ class AdvancedPricing implements SectionTranslatorInterface
         }
 
         $collection['rows'] = $rows;
-        return $this->collections->section([$collection], $data['fields'], $data['markers'], $group['replaces']) + $group;
+        return $this->collections->section([$collection], $data['fields'], $data['markers'], $group['replaces'])
+            + $group;
     }
 
+    /**
+     * A currency symbol from the website field's config, or '' for anything else (an unresolved ${ } template).
+     *
+     * @param mixed $value
+     * @return string
+     */
     private function symbol(mixed $value): string
     {
         return is_string($value) && !str_contains($value, '${') ? trim($value) : '';
     }
 
+    /**
+     * The values of a field's options, as strings.
+     *
+     * @param array $field
+     * @return string[]
+     */
     private function optionValues(array $field): array
     {
         return array_map('strval', array_column($field['options'], 'value'));
     }
 
+    /**
+     * True for a string holding a finite decimal number.
+     *
+     * @param mixed $value
+     * @return bool
+     */
     private function isNumber(mixed $value): bool
     {
         return is_string($value) && is_finite((float) $value)
             && preg_match('/\A-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?\z/', $value);
     }
 
+    /**
+     * Tier price rows as display cells: website, customer group, quantity, price type and amount labels.
+     *
+     * @param array $rows
+     * @param array $website The website field.
+     * @param array $group The customer group field.
+     * @param array $type The price type field.
+     * @return array<int,array>
+     */
     private function readOnlyRows(array $rows, array $website, array $group, array $type): array
     {
         $websites = array_column($website['options'], 'label', 'value');
@@ -233,8 +302,13 @@ class AdvancedPricing implements SectionTranslatorInterface
     }
 
     /**
-     * The stored decimal without its padding (9.000000 becomes 9.00 for a price, 10 for a percentage); digits that
-     * matter are kept, so the posted value is the same number.
+     * The stored decimal without its padding (9.000000 becomes 9.00 for a price, 10 for a percentage).
+     *
+     * Digits that matter are kept, so the posted value is the same number.
+     *
+     * @param string $value
+     * @param int $decimals The fewest decimals to show.
+     * @return string
      */
     private function amount(string $value, int $decimals): string
     {
@@ -245,6 +319,15 @@ class AdvancedPricing implements SectionTranslatorInterface
         return $parts[1] . ($fraction === '' ? '' : '.' . $fraction);
     }
 
+    /**
+     * Stored tier prices as editor rows with a price type and a trimmed amount, or null when one does not fit.
+     *
+     * @param array $rows
+     * @param string[] $types The price types the form offers.
+     * @param array $website The website field.
+     * @param array $group The customer group field.
+     * @return array|null
+     */
     private function prepareRows(array $rows, array $types, array $website, array $group): ?array
     {
         $websites = $this->optionValues($website);
@@ -265,7 +348,10 @@ class AdvancedPricing implements SectionTranslatorInterface
                 return null;
             }
             $row['value_type'] = $type;
-            $row[self::AMOUNT_FIELDS[$type]] = $this->amount((string) $row[self::AMOUNT_FIELDS[$type]], $type === 'fixed' ? 2 : 0);
+            $row[self::AMOUNT_FIELDS[$type]] = $this->amount(
+                (string) $row[self::AMOUNT_FIELDS[$type]],
+                $type === 'fixed' ? 2 : 0
+            );
             unset($row[self::AMOUNT_FIELDS[$type === 'fixed' ? 'percent' : 'fixed']]);
         }
         unset($row);

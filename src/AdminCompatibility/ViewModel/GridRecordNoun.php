@@ -21,6 +21,13 @@ class GridRecordNoun implements ArgumentInterface
 {
     private const MAX_WORDS = 4;
 
+    /**
+     * The pager's noun for the listing's records, or null when the pager should say "results".
+     *
+     * @param string $title The listing's (translated) title.
+     * @param mixed $declared The listing's `record_noun` presentation option.
+     * @return string|null
+     */
     public function noun(string $title, mixed $declared = null): ?string
     {
         if (is_string($declared) && trim($declared) !== '') {
@@ -46,6 +53,12 @@ class GridRecordNoun implements ArgumentInterface
         ));
     }
 
+    /**
+     * True for an all-capitals word of more than one letter (URL, SKU).
+     *
+     * @param string $word
+     * @return bool
+     */
     private function isAcronym(string $word): bool
     {
         return mb_strlen($word) > 1 && mb_strtoupper($word) === $word;

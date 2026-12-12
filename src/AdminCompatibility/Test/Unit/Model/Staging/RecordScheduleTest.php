@@ -41,7 +41,8 @@ class RecordScheduleTest extends TestCase
     {
         $schedule = $this->schedule();
         $upcoming = $this->block('upcoming', null);
-        $updates = [['id' => '7', 'name' => 'Sinterklaas', 'start' => 'x', 'end' => '', 'startTime' => '2026-12-03 00:00:00',
+        $updates = [['id' => '7', 'name' => 'Sinterklaas', 'start' => 'x', 'end' => '',
+            'startTime' => '2026-12-03 00:00:00',
             'endTime' => '', 'description' => '', 'preview' => '', 'campaign' => '']];
 
         self::assertFalse($schedule->isKnown($upcoming));
@@ -63,8 +64,14 @@ class RecordScheduleTest extends TestCase
         );
         $schedule = new RecordSchedule($timezone);
 
-        self::assertSame('3 Dec – 5 Dec', $schedule->shortDates(['startTime' => '2026-12-03 09:00:00', 'endTime' => '2026-12-05 18:00:00']));
-        self::assertSame('From 11 Jan 2027', $schedule->shortDates(['startTime' => '2027-01-11 02:04:00', 'endTime' => '']));
+        self::assertSame(
+            '3 Dec – 5 Dec',
+            $schedule->shortDates(['startTime' => '2026-12-03 09:00:00', 'endTime' => '2026-12-05 18:00:00'])
+        );
+        self::assertSame(
+            'From 11 Jan 2027',
+            $schedule->shortDates(['startTime' => '2027-01-11 02:04:00', 'endTime' => ''])
+        );
         self::assertSame('Jan 11, 2027', $schedule->shortDates(['startTime' => 'soon', 'start' => 'Jan 11, 2027']));
     }
 

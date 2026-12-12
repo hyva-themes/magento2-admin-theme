@@ -30,12 +30,25 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
  */
 class GridRowExtras implements ArgumentInterface
 {
+    /**
+     * Row menu view model.
+     *
+     * @param AuthorizationInterface $authorization
+     * @param UrlInterface $urls
+     */
     public function __construct(
         private readonly AuthorizationInterface $authorization,
         private readonly UrlInterface $urls
     ) {
     }
 
+    /**
+     * The menu's first line: the listing's label with the record filled in, or the record label itself.
+     *
+     * @param array $config
+     * @param string $rowLabel
+     * @return string
+     */
     public function label(array $config, string $rowLabel): string
     {
         $label = $config['label'] ?? null;
@@ -45,6 +58,10 @@ class GridRowExtras implements ArgumentInterface
 
     /**
      * The row's own actions with the clearer labels the listing declares.
+     *
+     * @param array $config
+     * @param array<string,array> $actions
+     * @return array<string, array>
      */
     public function relabel(array $config, array $actions): array
     {
@@ -61,6 +78,11 @@ class GridRowExtras implements ArgumentInterface
     /**
      * The items the listing adds for this row, as row actions (href, label, post, data, confirm, direct, download).
      *
+     * @param array $config
+     * @param array $row
+     * @param array $rows
+     * @param array|null $bulk
+     * @param string $rowLabel
      * @return array<string, array>
      */
     public function actions(array $config, array $row, array $rows, ?array $bulk, string $rowLabel): array
@@ -87,11 +109,20 @@ class GridRowExtras implements ArgumentInterface
         return $items;
     }
 
+    /**
+     * A menu item that posts one of the listing's bulk actions for this row alone, or null when it cannot.
+     *
+     * @param array $item
+     * @param array $row
+     * @param array|null $bulk
+     * @return array|null
+     */
     private function fromBulk(array $item, array $row, ?array $bulk): ?array
     {
         $source = $bulk['actions'][$item['bulk']] ?? null;
         $id = $row['massaction_id'] ?? null;
-        if (!is_array($source) || !is_string($source['url'] ?? null) || $source['url'] === '' || !empty($source['option'])
+        if (!is_array($source) || !is_string($source['url'] ?? null) || $source['url'] === ''
+            || !empty($source['option'])
             || !is_scalar($id) || (string) $id === ''
         ) {
             return null;
@@ -114,11 +145,20 @@ class GridRowExtras implements ArgumentInterface
             : ['confirm' => ['title' => (string) ($source['label'] ?? ''), 'message' => $message]]);
     }
 
+    /**
+     * A menu item linking to an admin route with row values, or null when not allowed or a value is missing.
+     *
+     * @param array $item
+     * @param array $row
+     * @return array|null
+     */
     private function link(array $item, array $row): ?array
     {
         $route = $item['route'] ?? null;
         $resource = $item['resource'] ?? null;
-        if (!is_string($route) || $route === '' || !is_string($resource) || !$this->authorization->isAllowed($resource)) {
+        if (!is_string($route) || $route === '' || !is_string($resource)
+            || !$this->authorization->isAllowed($resource)
+        ) {
             return null;
         }
         $params = [];
@@ -134,6 +174,13 @@ class GridRowExtras implements ArgumentInterface
         return ['href' => $this->urls->getUrl($route, $params)];
     }
 
+    /**
+     * The confirmation title and message with the record filled in, or null when the item declares none.
+     *
+     * @param mixed $confirm
+     * @param string $rowLabel
+     * @return array{title: string, message: string}|null
+     */
     private function confirm(mixed $confirm, string $rowLabel): ?array
     {
         if (!is_array($confirm) || !is_string($confirm['title'] ?? null)) {

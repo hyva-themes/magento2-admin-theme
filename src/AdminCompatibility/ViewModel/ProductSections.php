@@ -91,7 +91,8 @@ class ProductSections implements ArgumentInterface
         ]],
         'variants' => ['label' => 'Variants', 'sortOrder' => 1100, 'typeSortOrder' => ['configurable' => 150]],
         'bundle' => ['label' => 'Bundle items', 'sortOrder' => 150],
-        'grouped' => ['label' => 'Products in the group', 'sortOrder' => 150, 'description' => 'Products that are also sold'
+        'grouped' => ['label' => 'Products in the group', 'sortOrder' => 150,
+            'description' => 'Products that are also sold'
             . ' on their own, shown together. Shoppers pick a quantity for each and add the ones they want.'],
         'downloads' => ['label' => 'Files', 'description' => 'What shoppers get after they pay.', 'sortOrder' => 1150,
             'typeSortOrder' => ['downloadable' => 160]],
@@ -225,14 +226,16 @@ class ProductSections implements ArgumentInterface
     /** The data scope of the attribute set picker the editor adds to the product's details. */
     public const ATTRIBUTE_SET = 'hyva_admin_attribute_set';
 
-    /** Whether the module declarations were checked (once per request). */
+    /** @var bool Whether the module declarations were checked (once per request). */
     private bool $checked = false;
 
     /**
-     * @param array<string, array> $sections extra or changed sections, merged over SECTIONS
-     * @param array<string, string|array{place?: string, label?: string}> $fields field placements and labels,
+     * Takes the sections, field placements and group placements modules add or change in di.xml.
+     *
+     * @param array<string,array> $sections extra or changed sections, merged over SECTIONS
+     * @param array<string,string|array{place?:string,label?:string}> $fields field placements and labels,
      *     merged over FIELDS
-     * @param array<string, string> $groups group placements, merged over GROUPS
+     * @param array<string,string> $groups group placements, merged over GROUPS
      * @param DeclarationCheck|null $check reports a placement that names no section or card, or an unknown key
      */
     public function __construct(
@@ -246,7 +249,7 @@ class ProductSections implements ArgumentInterface
     /**
      * Arrange translated groups into sections and cards.
      *
-     * @param array<int, array> $groups the product form's groups (Form::prepare())
+     * @param array<int,array> $groups the product form's groups (Form::prepare())
      * @param string $type the product type
      * @return array{main: array<int, array>, aside: array<int, array>, links: array<int, array>} sections in page
      *     order, and the groups shown as a More menu link (`menuLink`, with the group's `id`), each
@@ -373,10 +376,12 @@ class ProductSections implements ArgumentInterface
     }
 
     /**
-     * Report a module's field or group entry that cannot work: a placement naming no section or card (the field would
-     * stay with its group without a word), an unknown key, or a More menu link without its route or label.
+     * Report a module's field or group entry that cannot work.
      *
-     * @param array<string, array> $definitions
+     * That is a placement naming no section or card (the field would stay with its group without a word), an
+     * unknown key, or a More menu link without its route or label.
+     *
+     * @param array<string,array> $definitions
      * @return void
      */
     private function checkDeclarations(array $definitions): void
@@ -424,7 +429,7 @@ class ProductSections implements ArgumentInterface
      *
      * @param mixed $place
      * @param string[] $places
-     * @param array<string, array> $definitions
+     * @param array<string,array> $definitions
      * @param string $where
      * @return void
      */
@@ -477,7 +482,8 @@ class ProductSections implements ArgumentInterface
     private function menuLink(mixed $entry, array $group): ?array
     {
         $link = is_array($entry) ? ($entry['menuLink'] ?? null) : null;
-        if (!is_array($link) || trim((string) ($link['route'] ?? '')) === '' || trim((string) ($link['label'] ?? '')) === ''
+        if (!is_array($link) || trim((string) ($link['route'] ?? '')) === ''
+            || trim((string) ($link['label'] ?? '')) === ''
             || !empty($group['fields']) || (int) ($group['inputCount'] ?? 0) > 0 || !empty($group['data']['preserved'])
         ) {
             return null;
@@ -492,7 +498,13 @@ class ProductSections implements ArgumentInterface
         ];
     }
 
-    /** Whether the section named by the definition's `with` shows a group's template, which then fills it. */
+    /**
+     * Whether the section named by the definition's `with` shows a group's template, which then fills it.
+     *
+     * @param array $definition
+     * @param array<string,array> $placed Cards placed so far, by section.
+     * @return bool
+     */
     private function filledBy(array $definition, array $placed): bool
     {
         $with = (string) ($definition['with'] ?? '');
@@ -508,6 +520,8 @@ class ProductSections implements ArgumentInterface
     /**
      * A "section/card" placement as [section, card], or null when it names nothing that exists.
      *
+     * @param mixed $placement
+     * @param array<string,array> $definitions
      * @return array{0: string, 1: string}|null
      */
     private function target(mixed $placement, array $definitions): ?array

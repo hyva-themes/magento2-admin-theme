@@ -13,7 +13,8 @@ namespace Hyva\AdminCompatibility\Model\Form;
  * The date format Magento's `Magento_Ui/js/form/element/date` posts, for a date without a time.
  *
  * The element posts its value in `options.pickerDateTimeFormat` or `options.dateFormat` (the admin locale's short
- * format, which Magento's PHP date type sets; `MM/dd/y` when neither is set), converted as `mage/utils/misc::convertToMomentFormat()` does: any year as four digits,
+ * format, which Magento's PHP date type sets; `MM/dd/y` when neither is set), converted as
+ * `mage/utils/misc::convertToMomentFormat()` does: any year as four digits,
  * any day as two, the month as written. It reads a value back in that format, or as `y-MM-dd`.
  */
 class UiDateFormat
@@ -21,6 +22,9 @@ class UiDateFormat
     private const DEFAULT_OUTPUT = 'MM/dd/y';
 
     /**
+     * The format a date field posts, in moment tokens, from its UI component configuration.
+     *
+     * @param array $config The date field's UI component configuration.
      * @return string|null the posted format in moment tokens (`YYYY`, `MM`, `M`, `DD`), or null when it uses others
      */
     public static function posted(array $config): ?string
@@ -46,15 +50,23 @@ class UiDateFormat
 
     /**
      * A value in the posted format as `Y-m-d`, or null when it is not a date in that format.
+     *
+     * @param string $value
+     * @param string $format The posted format, from posted().
+     * @return string|null
      */
     public static function toIso(string $value, string $format): ?string
     {
-        $pattern = preg_replace_callback('/YYYY|DD|MM|M|[^YDM]+/', static fn (array $token): string => match ($token[0]) {
-            'YYYY' => '(?<y>\d{4})',
-            'DD' => '(?<d>\d{1,2})',
-            'MM', 'M' => '(?<m>\d{1,2})',
-            default => preg_quote($token[0], '/'),
-        }, $format);
+        $pattern = preg_replace_callback(
+            '/YYYY|DD|MM|M|[^YDM]+/',
+            static fn (array $token): string => match ($token[0]) {
+                'YYYY' => '(?<y>\d{4})',
+                'DD' => '(?<d>\d{1,2})',
+                'MM', 'M' => '(?<m>\d{1,2})',
+                default => preg_quote($token[0], '/'),
+            },
+            $format
+        );
         if (!preg_match('/\A' . $pattern . '\z/', $value, $date)
             || !checkdate((int) $date['m'], (int) $date['d'], (int) $date['y'])
         ) {
@@ -65,6 +77,10 @@ class UiDateFormat
 
     /**
      * `Y-m-d` in the posted format, as the element writes it.
+     *
+     * @param string $iso
+     * @param string $format The posted format, from posted().
+     * @return string|null
      */
     public static function fromIso(string $iso, string $format): ?string
     {

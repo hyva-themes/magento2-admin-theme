@@ -35,7 +35,10 @@ class ConfigurableDraftVariantEditsTest extends TestCase
         ];
         $group = $this->draft()->restore($this->product(), $this->group(), $this->posted($matrix, '{"12":"proof-12"}'));
 
-        self::assertSame(['statuses' => [11 => 2], 'values' => [12 => ['price' => '22', 'qty' => '7']]], $group['data']['variantDraft']);
+        self::assertSame(
+            ['statuses' => [11 => 2], 'values' => [12 => ['price' => '22', 'qty' => '7']]],
+            $group['data']['variantDraft']
+        );
         // The page posts the same matrix and proofs again.
         self::assertSame(json_encode($matrix), $group['data']['preserved']['configurable-matrix-serialized']);
         self::assertSame('{"12":"proof-12"}', $group['data']['preserved'][ConfigurableVariantValues::PROOF]);
@@ -92,7 +95,9 @@ class ConfigurableDraftVariantEditsTest extends TestCase
                 'rowActions' => true,
                 'rows' => [['id' => 11, 'status' => 1], ['id' => 12, 'status' => 1]],
                 'valueEditors' => [12 => ['price' => '10', 'qty' => '10', 'proof' => 'proof-12']],
-                'inputs' => ['associated_product_ids_serialized' => '[11,12]', 'configurable-matrix-serialized' => '[]'],
+                'inputs' => [
+                    'associated_product_ids_serialized' => '[11,12]', 'configurable-matrix-serialized' => '[]'
+                ],
             ],
         ];
     }

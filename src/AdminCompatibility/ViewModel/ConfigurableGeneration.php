@@ -27,6 +27,21 @@ use Magento\Store\Model\StoreManagerInterface;
 
 class ConfigurableGeneration implements ArgumentInterface
 {
+    /**
+     * Takes the services that decide whether and how the native editor can generate a product's configurations.
+     *
+     * @param ConfigurableGenerationChoices $choices
+     * @param GeneratedVariationSources $sources
+     * @param AuthorizationInterface $authorization
+     * @param IsSingleSourceModeInterface $inventoryMode
+     * @param LocatorInterface $locator
+     * @param ConfigurableConversion $conversion
+     * @param VariationMediaStage $media
+     * @param ConfigurableExpansion $expansion
+     * @param UrlInterface $url
+     * @param AttributeSets $attributeSets
+     * @param StoreManagerInterface $stores
+     */
     public function __construct(
         private readonly ConfigurableGenerationChoices $choices,
         private readonly GeneratedVariationSources $sources,
@@ -42,6 +57,16 @@ class ConfigurableGeneration implements ArgumentInterface
     ) {
     }
 
+    /**
+     * The configuration generator's settings for the attribute set, or [] when it cannot be offered.
+     *
+     * @param int $attributeSet
+     * @param int $productId The product being converted to a configurable one, or 0 for a new product.
+     * @param string|null $uploadUrl Where variation images are uploaded.
+     * @param array|null $sourcePicker The source picker, required with multiple inventory sources.
+     * @param bool $expand Whether to edit an existing configurable product's configurations.
+     * @return array
+     */
     public function getConfig(
         int $attributeSet,
         int $productId = 0,
@@ -59,7 +84,8 @@ class ConfigurableGeneration implements ArgumentInterface
         if ($productId) {
             $product = $this->locator->getProduct();
             if (!$product instanceof Product || (int) $product->getId() !== $productId
-                || (int) $product->getAttributeSetId() !== $attributeSet || !($proof = $this->conversion->prepare($product))
+                || (int) $product->getAttributeSetId() !== $attributeSet
+                || !($proof = $this->conversion->prepare($product))
             ) {
                 return [];
             }
@@ -110,7 +136,9 @@ class ConfigurableGeneration implements ArgumentInterface
         $optionUrl = !$multipleSources && $this->authorization->isAllowed('Magento_Catalog::attributes_attributes')
             ? $this->url->getUrl('catalog/product_attribute/createOptions') : null;
         if ($edit && !$optionUrl) {
-            $choices = array_values(array_filter($choices, static fn (array $choice): bool => (bool) $choice['options']));
+            $choices = array_values(
+                array_filter($choices, static fn (array $choice): bool => (bool) $choice['options'])
+            );
         }
         return $choices ? [
             'attributeSet' => $attributeSet,
@@ -135,6 +163,8 @@ class ConfigurableGeneration implements ArgumentInterface
      * Where the native "New option" posts: Magento's attribute validate and save, with the parameters of the popup its
      * wizard opens (catalog/product_attribute/new, product_tab variations, popup). Saved, Magento redirects to
      * catalog/product/addAttribute, which hands the new attribute back (hyva_admin_variations asks for it as data).
+     *
+     * @return array{validate:string,save:string,stores:int[]}
      */
     private function newAttribute(): array
     {
@@ -145,15 +175,23 @@ class ConfigurableGeneration implements ArgumentInterface
         }
         sort($stores);
         return [
-            'validate' => $this->url->getUrl('catalog/product_attribute/validate', $params + ['_query' => ['isAjax' => 'true']]),
+            'validate' => $this->url->getUrl(
+                'catalog/product_attribute/validate',
+                $params + ['_query' => ['isAjax' => 'true']]
+            ),
             'save' => $this->url->getUrl('catalog/product_attribute/save', $params + ['hyva_admin_variations' => 1]),
             'stores' => $stores,
         ];
     }
 
     /**
-     * Magento's "Choose Affected Attribute Set": an option outside the product's attribute set goes into this set, a
-     * new set based on it (created as Magento's chooser creates it, before the save), or another existing set.
+     * Magento's "Choose Affected Attribute Set" for options outside the product's attribute set.
+     *
+     * Such an option goes into this set, a new set based on it (created as Magento's chooser creates it, before the
+     * save), or another existing set.
+     *
+     * @param int $attributeSet
+     * @return array{attributeSets:array,setName:string,createSetUrl:string|null}
      */
     private function attributeSetChooser(int $attributeSet): array
     {

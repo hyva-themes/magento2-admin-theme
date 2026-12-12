@@ -37,6 +37,17 @@ class FormFields
         'image' => 'Magento_Ui/js/form/element/image-uploader',
     ];
 
+    /**
+     * Category form fields, with module groups and content previews that keep the original page.
+     *
+     * @param DesignFields $designFields
+     * @param Description $description
+     * @param FallbackDiagnostics $diagnostics
+     * @param FieldExtensions $extensions
+     * @param InheritedSettings $inherited
+     * @param string[] $legacyGroups Fieldsets listed as sections that open on the original page.
+     * @param array<string,string> $legacyContent Content controls by name, shown as a link to the original page.
+     */
     public function __construct(
         private readonly DesignFields $designFields,
         private readonly Description $description,
@@ -48,6 +59,14 @@ class FormFields
     ) {
     }
 
+    /**
+     * Groups of category fields with the posted names and input count, or null when a group is not supported.
+     *
+     * @param UiComponentInterface $form
+     * @param array $record
+     * @param Category $category
+     * @return array<string, mixed>|null
+     */
     public function prepare(UiComponentInterface $form, array $record, Category $category): ?array
     {
         $groups = [];
@@ -97,7 +116,10 @@ class FormFields
                 foreach (array_keys($this->legacyContent) as $control) {
                     $preview = $group->getComponent($control);
                     if ($preview && $this->isVisible((array) $preview->getData('config'))) {
-                        $legacy[] = ['id' => $name, 'label' => (string) ($preview->getData('config/label') ?: __('Content'))];
+                        $legacy[] = [
+                            'id' => $name,
+                            'label' => (string) ($preview->getData('config/label') ?: __('Content'))
+                        ];
                     }
                 }
             }
@@ -130,6 +152,15 @@ class FormFields
         ] : null;
     }
 
+    /**
+     * Fields of one fieldset in sort order, or null when one is not supported.
+     *
+     * @param UiComponentInterface $group
+     * @param string $section
+     * @param array $record
+     * @param Category $category
+     * @return array<int, array<string, mixed>>|null
+     */
     private function fields(UiComponentInterface $group, string $section, array $record, Category $category): ?array
     {
         $fields = [];
@@ -146,7 +177,9 @@ class FormFields
             ) {
                 continue;
             }
-            if ($section === 'content' && $name === 'description' && $child instanceof Field && !$child->getChildComponents()) {
+            if ($section === 'content' && $name === 'description' && $child instanceof Field
+                && !$child->getChildComponents()
+            ) {
                 $description = $this->description->prepare($config, $record, $category);
                 if ($description === null) {
                     $this->diagnostics->record('form-field-unsupported', [
@@ -218,7 +251,8 @@ class FormFields
                 return null;
             }
             if ($field['type'] === 'date') {
-                $field = $designGroup ? $this->designFields->prepareDate($field, (array) ($config['options'] ?? [])) : null;
+                $field = $designGroup
+                    ? $this->designFields->prepareDate($field, (array) ($config['options'] ?? [])) : null;
                 if ($field === null) {
                     return null;
                 }
@@ -230,11 +264,14 @@ class FormFields
             if ($redirect) {
                 $field['redirectWhenChanged'] = true;
             }
-            if ($section === 'display_settings' && in_array($scope, self::CONFIG_FIELDS, true) && !$field['disabled']) {
+            if ($section === 'display_settings' && in_array($scope, self::CONFIG_FIELDS, true)
+                && !$field['disabled']
+            ) {
                 $checkbox = $group->getChildComponents()['use_config.' . $scope] ?? null;
                 $configCheckbox = (array) $checkbox?->getData('config');
                 if (($configCheckbox['component'] ?? '') !== self::COMPONENTS['checkbox']
-                    || ($configCheckbox['exports']['checked'] ?? '') !== 'ns = ${ $.ns }, index = ' . $scope . ' :disabled'
+                    || ($configCheckbox['exports']['checked'] ?? '')
+                        !== 'ns = ${ $.ns }, index = ' . $scope . ' :disabled'
                 ) {
                     return null;
                 }
@@ -252,6 +289,15 @@ class FormFields
         return $fields;
     }
 
+    /**
+     * One field from its UI component config, or null when its control or validation is not supported.
+     *
+     * @param array $config
+     * @param string $scope
+     * @param array $record
+     * @param Category $category
+     * @return array<string, mixed>|null
+     */
     private function field(array $config, string $scope, array $record, Category $category): ?array
     {
         $config = $this->extensions->prepareField($config);
@@ -270,7 +316,8 @@ class FormFields
         $component = $config['component'] ?? '';
         $standard = $component === (self::COMPONENTS[$type] ?? null);
         $nativeTemplate = $config['nativePresentation']['nativeTemplate'] ?? (!$standard && is_string($component)
-            && isset(self::COMPONENTS[$type]) && $type !== 'hidden' ? $this->extensions->template($component, $config) : null);
+            && isset(self::COMPONENTS[$type]) && $type !== 'hidden'
+                ? $this->extensions->template($component, $config) : null);
         $extensionValidation = $this->extensions->validation($type, $validation, $allowedRules);
         if (!preg_match('/\A[a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)*\z/', $scope)
             || (!$standard && $nativeTemplate === null)
@@ -314,7 +361,10 @@ class FormFields
                 $value = $optionValues[0];
             }
             if ($type === 'select' && (string) $value === '' && !in_array('', $optionValues, true)) {
-                array_unshift($options, ['value' => '', 'label' => (string) ($config['caption'] ?? __('Please select'))]);
+                array_unshift(
+                    $options,
+                    ['value' => '', 'label' => (string) ($config['caption'] ?? __('Please select'))]
+                );
             }
         }
 
@@ -344,7 +394,8 @@ class FormFields
             'omitUntouched' => false,
             'addBefore' => (string) ($config['addbefore'] ?? ''),
             'addAfter' => is_string($config['addafter'] ?? null) ? $config['addafter'] : '',
-        ] + ($config['nativePresentation'] ?? []) + $extensionValidation + ($nativeTemplate !== null ? ['nativeTemplate' => $nativeTemplate] : []);
+        ] + ($config['nativePresentation'] ?? []) + $extensionValidation
+            + ($nativeTemplate !== null ? ['nativeTemplate' => $nativeTemplate] : []);
         if ($inherit) {
             $field['inherit'] = [
                 'name' => 'use_default[' . $scope . ']',
@@ -358,10 +409,12 @@ class FormFields
     }
 
     /**
-     * While a field uses the configuration, its control shows what the storefront then uses (display only): the
-     * sort options and default in the Default choice, the price step as the input's placeholder.
+     * While a field uses the configuration, its control shows what the storefront then uses (display only).
      *
-     * @param array<string, mixed> $field
+     * That is the sort options and default in the Default choice, the price step as the input's placeholder.
+     *
+     * @param array<string,mixed> $field
+     * @param int $storeId
      * @return array<string, mixed>
      */
     private function withInherited(array $field, int $storeId): array
@@ -386,6 +439,12 @@ class FormFields
         return $field;
     }
 
+    /**
+     * Whether the component links to others through imports, exports, links, listens or a switcher.
+     *
+     * @param array $config
+     * @return bool
+     */
     private function hasBehavior(array $config): bool
     {
         return (bool) array_filter(array_intersect_key($config, array_flip([
@@ -393,9 +452,17 @@ class FormFields
         ])));
     }
 
+    /**
+     * Whether the group is a modal with only empty containers, which the page can leave out.
+     *
+     * @param UiComponentInterface $group
+     * @param array $config
+     * @return bool
+     */
     private function isIndependentModal(UiComponentInterface $group, array $config): bool
     {
-        $modal = $group instanceof Modal || ($group instanceof Container && ($config['componentType'] ?? '') === Modal::NAME);
+        $modal = $group instanceof Modal
+            || ($group instanceof Container && ($config['componentType'] ?? '') === Modal::NAME);
         if (!$modal || ($config['component'] ?? '') !== 'Magento_Ui/js/modal/modal-component'
             || !empty($config['dataScope']) || !empty($config['options']['autoOpen']) || $this->hasBehavior($config)
         ) {
@@ -413,11 +480,24 @@ class FormFields
         return true;
     }
 
+    /**
+     * Whether the component is visible and not disabled.
+     *
+     * @param array $config
+     * @return bool
+     */
     private function isVisible(array $config): bool
     {
         return ($config['visible'] ?? true) && empty($config['componentDisabled']);
     }
 
+    /**
+     * Values of the options, one level of option groups included, or null when an option is malformed.
+     *
+     * @param array $options
+     * @param bool $mayGroup
+     * @return string[]|null
+     */
     private function optionValues(array $options, bool $mayGroup = true): ?array
     {
         $values = [];
@@ -439,6 +519,12 @@ class FormFields
         return $values;
     }
 
+    /**
+     * Child components by name, in sort order.
+     *
+     * @param UiComponentInterface $element
+     * @return array<string, UiComponentInterface>
+     */
     private function ordered(UiComponentInterface $element): array
     {
         $parts = $element->getChildComponents();

@@ -19,6 +19,21 @@ use Magento\Framework\Interception\InterceptorInterface;
 
 class LegacyGrid
 {
+    /**
+     * Wire the legacy grid's column, input, action and export translators and the grids' DI declarations.
+     *
+     * @param LegacyColumns $columns
+     * @param LegacyGridInput $input
+     * @param RowActions $rowActions
+     * @param LegacyMassActions $massActions
+     * @param ManagerInterface $events
+     * @param Session $session
+     * @param CustomerLinks $customerLinks
+     * @param LegacyExports|null $exports
+     * @param array<string,string[]> $additionalChildren Child blocks a grid class may add, by class.
+     * @param array<string,string> $rowClickCallbacks The row click callback each grid class uses, by class.
+     * @param array<string,array> $rowDeletes Row Delete declarations, by layout name or class.
+     */
     public function __construct(
         private readonly LegacyColumns $columns,
         private readonly LegacyGridInput $input,
@@ -34,6 +49,16 @@ class LegacyGrid
     ) {
     }
 
+    /**
+     * Read a legacy widget grid for the native listing, with the request's filters, sort and page applied.
+     *
+     * Returns null when the grid uses a feature the listing cannot show; the remembered session state is then restored.
+     *
+     * @param Grid $grid
+     * @param Http $request
+     * @param array $routeParams Route parameters for the export links.
+     * @return array|null
+     */
     public function prepare(Grid $grid, Http $request, array $routeParams = []): ?array
     {
         $extended = $grid instanceof Grid\Extended;
@@ -48,7 +73,8 @@ class LegacyGrid
                 return null;
             }
             $metadata = $this->metadata($grid);
-            $exports = $this->exports ? $this->exports->prepare($grid) : ($extended && $grid->getExportTypes() ? null : []);
+            $exports = $this->exports
+                ? $this->exports->prepare($grid) : ($extended && $grid->getExportTypes() ? null : []);
             if ($metadata === null || $exports === null) {
                 return null;
             }
@@ -56,7 +82,8 @@ class LegacyGrid
             if ($changes === null) {
                 return null;
             }
-            $original = array_intersect_key($request->getUserParams(), $changes) + array_fill_keys(array_keys($changes), null);
+            $original = array_intersect_key($request->getUserParams(), $changes)
+                + array_fill_keys(array_keys($changes), null);
             $request->setParams($changes);
             $loaded = $extended && $changes === [];
             if ($extended && !$loaded && $grid->getCollection()?->isLoaded()) {
@@ -93,6 +120,12 @@ class LegacyGrid
         return $prepared;
     }
 
+    /**
+     * Prepare an extended grid's columns and collection without rendering it.
+     *
+     * @param Grid\Extended $grid
+     * @return bool False when the grid uses Ajax, totals or a custom template.
+     */
     private function prepareExtended(Grid\Extended $grid): bool
     {
         $template = $grid->getTemplate();
@@ -111,6 +144,12 @@ class LegacyGrid
         return (bool) $grid->getMassactionBlock();
     }
 
+    /**
+     * The grid's columns, filters, row actions and mass actions, or null when it has unsupported parts.
+     *
+     * @param Grid $grid
+     * @return array|null
+     */
     private function metadata(Grid $grid): ?array
     {
         $extended = $grid instanceof Grid\Extended;
@@ -154,6 +193,15 @@ class LegacyGrid
         return $columns === null ? null : $columns + ['bulk' => $bulk];
     }
 
+    /**
+     * The listing data for the grid's loaded rows: columns, items, totals, query state, mass actions and exports.
+     *
+     * @param Grid $grid
+     * @param array $metadata From metadata(), with exports.
+     * @param bool $loaded Whether the grid's collection is already loaded with the current state.
+     * @param array $routeParams
+     * @return array|null
+     */
     private function readGrid(Grid $grid, array $metadata, bool $loaded, array $routeParams): ?array
     {
         $collection = $loaded ? $grid->getCollection() : $grid->getPreparedCollection();
@@ -170,7 +218,8 @@ class LegacyGrid
             return null;
         }
         $extended = $grid instanceof Grid\Extended;
-        $rowLinks = !$actions && !$metadata['rowLinkHandled'] && ($extended || $grid->getColumnSet()->getData('rowUrl'));
+        $rowLinks = !$actions && !$metadata['rowLinkHandled']
+            && ($extended || $grid->getColumnSet()->getData('rowUrl'));
         $hasRowLinks = false;
         $rowLinkLabel = $grid->getData('row_link_label') ?: __('Edit');
         $mapRowUrl = $grid->getData('row_url_mapper');
@@ -222,7 +271,12 @@ class LegacyGrid
         if ($prepared === null) {
             return null;
         }
-        $prepared['items'] = $this->customerLinks->apply((string) $grid->getId(), $columns, $prepared['items'], $sources);
+        $prepared['items'] = $this->customerLinks->apply(
+            (string) $grid->getId(),
+            $columns,
+            $prepared['items'],
+            $sources
+        );
 
         if ($bulk && $bulk['selectAll'] && count($rows) < $total) {
             $ids = explode(',', (string) $grid->getMassactionBlock()->getGridIdsJson());
@@ -259,11 +313,17 @@ class LegacyGrid
      * optionally when (row field => required value) and guard (a RowMenu\RowGuardInterface, given the record's data,
      * that rules out records Magento always refuses to delete). The route also needs its ACL resource in RowActions'
      * postResources, or the action is dropped.
+     *
+     * @param Grid $grid
+     * @param DataObject $item
+     * @param DataObject[] $items The page's rows, for the guard.
+     * @return array|null
      */
     private function rowDelete(Grid $grid, DataObject $item, array $items): ?array
     {
         $declared = $this->rowDeletes[(string) $grid->getNameInLayout()]
-            ?? $this->rowDeletes[$grid instanceof InterceptorInterface ? get_parent_class($grid) : $grid::class] ?? null;
+            ?? $this->rowDeletes[$grid instanceof InterceptorInterface ? get_parent_class($grid) : $grid::class]
+            ?? null;
         $id = is_array($declared) ? $item->getData((string) $declared['id']) : null;
         if (!is_array($declared) || !is_scalar($id) || (string) $id === '') {
             return null;
@@ -294,11 +354,23 @@ class LegacyGrid
         ];
     }
 
+    /**
+     * Whether a row id is safe to post in a mass action's id list.
+     *
+     * @param mixed $id
+     * @return bool
+     */
     private function validMassId(mixed $id): bool
     {
         return (is_int($id) || is_string($id)) && preg_match('/\A[a-zA-Z0-9_-]+\z/', (string) $id);
     }
 
+    /**
+     * The grid's filter, sort, direction, page and limit values remembered in the admin session.
+     *
+     * @param Grid $grid
+     * @return array<string,mixed> Values by session key.
+     */
     private function sessionParams(Grid $grid): array
     {
         $values = [];
@@ -316,6 +388,12 @@ class LegacyGrid
         return $values;
     }
 
+    /**
+     * The listing's page size choices, including the grid's current size.
+     *
+     * @param int $current
+     * @return int[]
+     */
     private function pageSizes(int $current): array
     {
         $sizes = ListingInput::PAGE_SIZES;

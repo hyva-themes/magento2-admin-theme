@@ -32,6 +32,15 @@ class RenderScheduledChanges
 {
     public const TEMPLATE = 'Hyva_AdminCompatibility::staging/scheduled-changes.phtml';
 
+    /**
+     * Plugin that renders the scheduled changes block in the Hyvä Admin theme.
+     *
+     * @param DesignInterface $design
+     * @param ResetTheme $resetTheme
+     * @param ScheduledChanges $scheduledChanges
+     * @param OriginalPage $originalPage
+     * @param RecordSchedule $recordSchedule
+     */
     public function __construct(
         private readonly DesignInterface $design,
         private readonly ResetTheme $resetTheme,
@@ -41,9 +50,19 @@ class RenderScheduledChanges
     ) {
     }
 
+    /**
+     * The block's upcoming updates in the admin theme's panel, or nothing where the record editor shows them itself.
+     *
+     * @param AbstractBlock $subject
+     * @param callable $proceed
+     * @param mixed $arguments
+     * @return string
+     */
     public function aroundGetChildHtml(AbstractBlock $subject, callable $proceed, ...$arguments): string
     {
-        if (($arguments[0] ?? '') !== '' || !$this->resetTheme->matches($this->design->getDesignTheme(), SelectTheme::SHELL_THEME)) {
+        if (($arguments[0] ?? '') !== ''
+            || !$this->resetTheme->matches($this->design->getDesignTheme(), SelectTheme::SHELL_THEME)
+        ) {
             return (string) $proceed(...$arguments);
         }
         if ($this->recordSchedule->isHosted($subject)) {

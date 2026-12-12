@@ -19,10 +19,18 @@ use Magento\Framework\Exception\LocalizedException;
  */
 class NotDefaultAttributeSet implements RowGuardInterface
 {
+    /**
+     * Row guard that reads each entity type's default attribute set.
+     *
+     * @param Config $eavConfig
+     */
     public function __construct(private readonly Config $eavConfig)
     {
     }
 
+    /**
+     * @inheritdoc
+     */
     public function allows(array $row, array $rows): bool
     {
         try {

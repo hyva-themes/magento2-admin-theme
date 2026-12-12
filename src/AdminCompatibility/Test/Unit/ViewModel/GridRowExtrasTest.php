@@ -21,7 +21,8 @@ class GridRowExtrasTest extends TestCase
         'field' => 'selected',
         'selectionFormat' => 'array',
         'actions' => [
-            'cancel' => ['url' => '/cancel', 'label' => 'Cancel', 'message' => 'Cancel the selected orders?', 'option' => [],
+            'cancel' => ['url' => '/cancel', 'label' => 'Cancel', 'message' => 'Cancel the selected orders?',
+                'option' => [],
                 'fields' => ['namespace' => 'sales_order_grid']],
             'pdf' => ['url' => '/pdf', 'label' => 'Print', 'message' => '', 'option' => [], 'download' => true,
                 'fields' => ['namespace' => 'sales_order_grid']],

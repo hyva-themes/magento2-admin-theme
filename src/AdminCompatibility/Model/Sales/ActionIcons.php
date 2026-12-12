@@ -49,7 +49,9 @@ class ActionIcons
     ];
 
     /**
-     * @param array<string, string> $icons Button key => icon name; added to and overriding the defaults.
+     * Icons for order page actions, with module icons from di.xml.
+     *
+     * @param array<string,string> $icons Button key => icon name; added to and overriding the defaults.
      * @param DeclarationCheck|null $check
      */
     public function __construct(

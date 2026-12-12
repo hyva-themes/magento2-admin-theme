@@ -48,7 +48,8 @@ class FormFields
 
     private const RESERVED_ROOT_NAMES = [
         'id', 'store', 'set', 'type', 'key', 'form_key', 'back', 'product', 'links', 'use_default',
-        'downloadable', 'is_downloadable', 'bundle_options', 'bundle_selections', 'copy_to_stores', 'options_use_default',
+        'downloadable', 'is_downloadable', 'bundle_options', 'bundle_selections', 'copy_to_stores',
+        'options_use_default',
     ];
 
     private const STANDARD_COMPONENTS = [
@@ -78,8 +79,26 @@ class FormFields
         'msrp_display_actual_price_type' => 'price_type',
     ];
 
+    /**
+     * Legacy field paths the editor skips, keyed by path; built on first use.
+     *
+     * @var array<string, int>|null
+     */
     private ?array $legacyPaths = null;
 
+    /**
+     * @param ScopeConfigInterface $config
+     * @param Manager $modules
+     * @param WysiwygConfig $wysiwyg
+     * @param FixedProductTax $fixedTax
+     * @param FallbackDiagnostics $diagnostics
+     * @param FieldExtensions $extensions
+     * @param array $sectionTranslators
+     * @param array $legacyFields
+     * @param array $useConfigFlags
+     * @param array $rowFields
+     * @param array $componentAliases
+     */
     public function __construct(
         private readonly ScopeConfigInterface $config,
         private readonly Manager $modules,
@@ -95,8 +114,21 @@ class FormFields
     ) {
     }
 
-    public function groups(UiComponentInterface $form, array $source, Product $product, array $declarations = []): ?array
-    {
+    /**
+     * Translate the product form's sections into editor groups, or null when any section is unsupported.
+     *
+     * @param UiComponentInterface $form
+     * @param array $source
+     * @param Product $product
+     * @param array $declarations
+     * @return array|null
+     */
+    public function groups(
+        UiComponentInterface $form,
+        array $source,
+        Product $product,
+        array $declarations = []
+    ): ?array {
         $source['product']['product_has_weight'] ??= (int) $product->getTypeInstance()->hasWeight();
         $bundle = $product->getTypeId() === BundleType::TYPE_CODE;
         $groups = [];
@@ -195,7 +227,8 @@ class FormFields
                 foreach ((array) ($translated['fieldsets'] ?? []) as $nested) {
                     // Plain fieldsets inside a translated section still come from Magento's merged configuration.
                     $child = $group?->getChildComponents()[$nested] ?? null;
-                    $extra = $child instanceof Fieldset && ($child->getData('config')['dataScope'] ?? '') === 'data.product'
+                    $extra = $child instanceof Fieldset
+                        && ($child->getData('config')['dataScope'] ?? '') === 'data.product'
                         ? $this->fields($child, $name . '/' . $nested, $source['product'], false, $product, '', $bundle)
                         : null;
                     if ($extra === null) {
@@ -205,7 +238,10 @@ class FormFields
                         return null;
                     }
                     if ($extra) {
-                        $translated['fields'] = [...($translated['fields'] ?? []), ...$this->withCreationDefaults($extra, $product)];
+                        $translated['fields'] = [
+                            ...($translated['fields'] ?? []),
+                            ...$this->withCreationDefaults($extra, $product)
+                        ];
                         $translated['fieldsFirst'] = true;
                     }
                 }
@@ -254,14 +290,22 @@ class FormFields
             }
         }
 
-        usort($groups, static fn (array $first, array $second): int => $first['sortOrder'] <=> $second['sortOrder']);
+        usort(
+            $groups,
+            static fn (array $first, array $second): int => $first['sortOrder'] <=> $second['sortOrder']
+        );
 
         return $groups && $this->dependenciesResolve($groups) ? $groups : null;
     }
 
     /**
+     * Check that every field depending on another field has that field among the ones the editor shows.
+     *
      * Fields that follow another field of the form, such as gift card open amounts following "Open Amount", need that
      * field among the ones the editor shows.
+     *
+     * @param array $groups
+     * @return bool
      */
     private function dependenciesResolve(array $groups): bool
     {
@@ -292,12 +336,23 @@ class FormFields
     /**
      * A list Magento edits with dynamic rows and a module declares under `rowFields`, keyed by attribute code.
      *
-     * @return array|false|null the field, false when no declared translator owns the component, null when it is unsupported
+     * @param UiComponentInterface $node
+     * @param array $record
+     * @param Product $product
+     * @param bool $scoped
+     * @return array|false|null the field, false when no declared translator owns the component,
+     *     null when it is unsupported
      */
-    public function rowField(UiComponentInterface $node, array $record, Product $product, bool $scoped): array|false|null
-    {
+    public function rowField(
+        UiComponentInterface $node,
+        array $record,
+        Product $product,
+        bool $scoped
+    ): array|false|null {
         $translator = $this->rowFields[(string) $node->getName()] ?? null;
-        if (!$translator instanceof RowFieldInterface || ($node->getData('config/componentType') ?? '') !== 'dynamicRows') {
+        if (!$translator instanceof RowFieldInterface
+            || ($node->getData('config/componentType') ?? '') !== 'dynamicRows'
+        ) {
             return false;
         }
         $field = $translator->translate($node, $record, $product, $scoped);
@@ -310,28 +365,66 @@ class FormFields
         return $field;
     }
 
+    /**
+     * Put a rejected save's posted dynamic rows back into their row field, through the translator that owns it.
+     *
+     * @param array $posted
+     * @param array $field
+     * @return bool
+     */
     public function restoreRows(array &$posted, array &$field): bool
     {
         $translator = $this->rowFields[(string) ($field['rowField'] ?? '')] ?? null;
         return $translator instanceof RowFieldInterface && $translator->restoreRows($posted, $field);
     }
 
-    public function fixedTaxField(UiComponentInterface $node, array $record, Product $product, bool $scoped = false): ?array
-    {
+    /**
+     * Translate the Fixed Product Tax dynamic rows into an editor field, or null when unsupported.
+     *
+     * @param UiComponentInterface $node
+     * @param array $record
+     * @param Product $product
+     * @param bool $scoped
+     * @return array|null
+     */
+    public function fixedTaxField(
+        UiComponentInterface $node,
+        array $record,
+        Product $product,
+        bool $scoped = false
+    ): ?array {
         return $this->fixedTax->translate($node, $record, $product, $scoped);
     }
 
+    /**
+     * Translate the product alerts section through its declared translator, or null when none applies.
+     *
+     * @param UiComponentInterface $section
+     * @param Product $product
+     * @return array|null
+     */
     public function alerts(UiComponentInterface $section, Product $product): ?array
     {
         $translator = $this->sectionTranslators['alerts'] ?? null;
-        return $translator instanceof SectionTranslatorInterface ? $translator->translate($section, [], $product) : null;
+        return $translator instanceof SectionTranslatorInterface
+            ? $translator->translate($section, [], $product)
+            : null;
     }
 
+    /**
+     * Mark fields of a new product that must be sent even when untouched (checkboxes, prefilled, required, masked).
+     *
+     * @param array $fields
+     * @param Product $product
+     * @return array
+     */
     private function withCreationDefaults(array $fields, Product $product): array
     {
         if (!$product->getId()) {
             foreach ($fields as &$field) {
-                if ($field['type'] === 'checkbox' || $field['value'] !== '' || $field['required'] || !empty($field['mask'])) {
+                if ($field['type'] === 'checkbox' || $field['value'] !== '' || $field['required']
+                    || !empty($field['mask'])
+                ) {
                     $field['omitUntouched'] = false;
                 }
             }
@@ -340,6 +433,12 @@ class FormFields
         return $fields;
     }
 
+    /**
+     * Turn the salable quantity data into per-stock rows with their sources, or null when the data is malformed.
+     *
+     * @param mixed $data
+     * @return array<int, array{label: string, quantity: mixed, sources: array}>|null
+     */
     private function salableQuantities(mixed $data): ?array
     {
         if (!is_array($data) || !$data) {
@@ -369,6 +468,18 @@ class FormFields
         return $rows;
     }
 
+    /**
+     * Translate a fieldset's child fields into editor fields, or null when any child is unsupported.
+     *
+     * @param UiComponentInterface $group
+     * @param string $path
+     * @param array $record
+     * @param bool $root
+     * @param Product $product
+     * @param string $prefix
+     * @param bool $bundle
+     * @return array|null
+     */
     private function fields(
         UiComponentInterface $group,
         string $path,
@@ -382,7 +493,9 @@ class FormFields
         $creating = !$product->getId();
         foreach ($this->ordered($group) as $child) {
             $childPath = $path . '/' . $child->getName();
-            $this->legacyPaths ??= array_flip(array_filter([...self::LEGACY_FIELDS, ...$this->legacyFields], 'is_string'));
+            $this->legacyPaths ??= array_flip(
+                array_filter([...self::LEGACY_FIELDS, ...$this->legacyFields], 'is_string')
+            );
             if (isset($this->legacyPaths[$childPath])) {
                 continue;
             }
@@ -438,8 +551,14 @@ class FormFields
                 continue;
             }
             if ($child->getChildComponents()) {
-                if (!in_array($config['component'] ?? '', ['', 'uiComponent', 'Magento_Ui/js/form/components/group'], true)
-                    || array_filter(array_intersect_key($config, array_flip(['imports', 'exports', 'links', 'listens'])))
+                if (!in_array(
+                    $config['component'] ?? '',
+                    ['', 'uiComponent', 'Magento_Ui/js/form/components/group'],
+                    true
+                )
+                    || array_filter(
+                        array_intersect_key($config, array_flip(['imports', 'exports', 'links', 'listens']))
+                    )
                 ) {
                     $this->diagnostics->record('form-group-unsupported', [
                         'component' => 'product_form', 'group' => $path, 'field' => $child->getName(),
@@ -489,7 +608,8 @@ class FormFields
             if ($website) {
                 $config['label'] = $config['description'] ?? $config['label'] ?? '';
             }
-            $weightSwitch = ($config['dataScope'] ?? '') === 'product_has_weight' && $path === 'product-details/container_weight';
+            $weightSwitch = ($config['dataScope'] ?? '') === 'product_has_weight'
+                && $path === 'product-details/container_weight';
             if ($weightSwitch) {
                 $config['label'] = __('Physical Product');
                 $config['value'] = $record['product_has_weight'] ?? '1';
@@ -566,13 +686,19 @@ class FormFields
      * Gift messages, gift wrapping and returns use it. The native control is one select whose third choice stands
      * for the checkbox, and the form posts both values as Magento's does.
      *
+     * @param UiComponentInterface $group
+     * @param array $config
      * @return array{0: UiComponentInterface, 1: array, 2: array}|null the value field, its and the flag's configuration
      */
     private function useConfigPair(UiComponentInterface $group, array $config): ?array
     {
         $children = $group->getChildComponents();
         if (count($children) !== 2 || !empty($config['dataScope'])
-            || !in_array($config['component'] ?? '', ['', 'uiComponent', 'Magento_Ui/js/form/components/group'], true)
+            || !in_array(
+                $config['component'] ?? '',
+                ['', 'uiComponent', 'Magento_Ui/js/form/components/group'],
+                true
+            )
             || array_filter(array_intersect_key($config, array_flip(['imports', 'exports', 'links', 'listens'])))
         ) {
             return null;
@@ -585,14 +711,19 @@ class FormFields
         }
         $code = (string) $value?->getName();
         $flag = $children['use_config_' . $code] ?? null;
-        if (!$value instanceof Field || !$flag instanceof Field || $value->getChildComponents() || $flag->getChildComponents()) {
+        if (!$value instanceof Field || !$flag instanceof Field || $value->getChildComponents()
+            || $flag->getChildComponents()
+        ) {
             return null;
         }
         $valueConfig = $this->extensions->configuration($value);
         $flagConfig = $this->extensions->configuration($flag);
         $binary = static fn (array $settings): bool => (string) ($settings['valueMap']['true'] ?? '') === '1'
             && (string) ($settings['valueMap']['false'] ?? '') === '0';
-        $imports = static fn (array $settings): array => array_diff_key((array) ($settings['imports'] ?? []), ['__disableTmpl' => true]);
+        $imports = static fn (array $settings): array => array_diff_key(
+            (array) ($settings['imports'] ?? []),
+            ['__disableTmpl' => true]
+        );
         $exports = array_diff_key((array) ($flagConfig['exports'] ?? []), ['__disableTmpl' => true]);
         $flagComponent = (string) ($flagConfig['component'] ?? '');
         // A flag component other than the stock checkbox exposes a property that disables the value field.
@@ -612,7 +743,9 @@ class FormFields
             || ($flagConfig['formElement'] ?? '') !== 'checkbox'
             || !$binary($valueConfig) || !$binary($flagConfig)
             || $imports($flagConfig) !== ['disabled' => '${$.parentName}.' . $code . ':isUseDefault']
-            || array_filter(array_intersect_key($valueConfig, array_flip(['exports', 'links', 'listens', 'switcherConfig'])))
+            || array_filter(
+                array_intersect_key($valueConfig, array_flip(['exports', 'links', 'listens', 'switcherConfig']))
+            )
             || array_filter(array_intersect_key($flagConfig, array_flip(['links', 'listens', 'switcherConfig'])))
             || (isset($valueConfig['visible']) && !$valueConfig['visible'])
             || (isset($flagConfig['visible']) && !$flagConfig['visible'])
@@ -627,6 +760,8 @@ class FormFields
      * Adobe Commerce gift card information pairs: a value of any kind and a plain `use_config_<field>` checkbox whose
      * `checked` state disables it. Magento posts both, the value also while it is disabled.
      *
+     * @param UiComponentInterface $group
+     * @param array $config
      * @return array{0: UiComponentInterface, 1: array, 2: array, 3: bool}|null the value field, its configuration
      *     without the import, the flag's configuration, and whether the value is a Yes/No switch
      */
@@ -634,7 +769,11 @@ class FormFields
     {
         $children = $group->getChildComponents();
         if (count($children) !== 2 || !empty($config['dataScope'])
-            || !in_array($config['component'] ?? '', ['', 'uiComponent', 'Magento_Ui/js/form/components/group'], true)
+            || !in_array(
+                $config['component'] ?? '',
+                ['', 'uiComponent', 'Magento_Ui/js/form/components/group'],
+                true
+            )
             || array_filter(array_intersect_key($config, array_flip(['imports', 'exports', 'links', 'listens'])))
         ) {
             return null;
@@ -648,7 +787,9 @@ class FormFields
         $code = substr($flagName, strlen('use_config_'));
         $value = $children[$code] ?? null;
         $flag = $children[$flagName] ?? null;
-        if ($code === '' || !$value || !$flag instanceof Field || $value->getChildComponents() || $flag->getChildComponents()) {
+        if ($code === '' || !$value || !$flag instanceof Field || $value->getChildComponents()
+            || $flag->getChildComponents()
+        ) {
             return null;
         }
         $valueConfig = $this->extensions->configuration($value);
@@ -662,7 +803,9 @@ class FormFields
             || ($flagConfig['component'] ?? '') !== 'Magento_Ui/js/form/element/single-checkbox'
             || ($flagConfig['formElement'] ?? '') !== 'checkbox' || !$binary($flagConfig)
             || array_filter(array_intersect_key($flagConfig, array_flip($active)))
-            || array_filter(array_intersect_key($valueConfig, array_flip(['exports', 'links', 'listens', 'switcherConfig'])))
+            || array_filter(
+                array_intersect_key($valueConfig, array_flip(['exports', 'links', 'listens', 'switcherConfig']))
+            )
             || (isset($valueConfig['visible']) && !$valueConfig['visible'])
             || (isset($flagConfig['visible']) && !$flagConfig['visible'])
             || !empty($flagConfig['disabled'])
@@ -682,6 +825,14 @@ class FormFields
         return [$value, $valueConfig, $flagConfig, $switch];
     }
 
+    /**
+     * Build the editor field for a gift card information pair, with its "Use Config Settings" flag beside it.
+     *
+     * @param array $pair value field, its configuration, the flag's configuration, and whether it is a switch
+     * @param array $record
+     * @param string $prefix
+     * @return array|null
+     */
     private function checkedPairField(array $pair, array $record, string $prefix): ?array
     {
         [$value, $config, $flagConfig, $switch] = $pair;
@@ -712,14 +863,23 @@ class FormFields
     }
 
     /**
+     * Take the name of the switch a field's `disabled` import follows, dropping the import, or null when it has none.
+     *
      * `disabled` imported as "not checked" from a switch of the same form, as gift card open amounts follow
      * "Open Amount". The import is replaced by the editor's own dependency.
+     *
+     * @param array $config
+     * @return string|null
      */
     private function checkedImport(array &$config): ?string
     {
         $imports = array_diff_key((array) ($config['imports'] ?? []), ['__disableTmpl' => true]);
         if (count($imports) !== 1
-            || !preg_match('/\A!ns = \$\{ \$\.ns \}, index = ([a-z][a-z0-9_]*):checked\z/', (string) ($imports['disabled'] ?? ''), $match)
+            || !preg_match(
+                '/\A!ns = \$\{ \$\.ns \}, index = ([a-z][a-z0-9_]*):checked\z/',
+                (string) ($imports['disabled'] ?? ''),
+                $match
+            )
         ) {
             return null;
         }
@@ -728,8 +888,13 @@ class FormFields
     }
 
     /**
+     * Take the field a minimum rule compares against, dropping the rule, or null when the field has none.
+     *
      * Magento's `greater-than-equals-to` rule pointing at another field of the product, such as the gift card open
      * amount range: the editor compares the two fields itself.
+     *
+     * @param array $config
+     * @return string|null
      */
     private function minimumRule(array &$config): ?string
     {
@@ -742,8 +907,14 @@ class FormFields
     }
 
     /**
+     * Swap a module's aliased component for the stock one it behaves as, or null when its imports do not match.
+     *
      * A module's component that behaves as a stock one for the imports declared with it under `componentAliases`, such
      * as Adobe Commerce's gift card weight.
+     *
+     * @param UiComponentInterface $field
+     * @param array $config
+     * @return array|null
      */
     private function alias(UiComponentInterface $field, array $config): ?array
     {
@@ -753,11 +924,13 @@ class FormFields
         }
         $imports = array_diff_key((array) ($config['imports'] ?? []), ['__disableTmpl' => true]);
         $dropped = (array) ($alias['imports'] ?? []);
-        if (!is_array($alias) || !is_string($alias['as'] ?? null) || ($alias['dataScope'] ?? null) !== ($config['dataScope'] ?? '')
+        if (!is_array($alias) || !is_string($alias['as'] ?? null)
+            || ($alias['dataScope'] ?? null) !== ($config['dataScope'] ?? '')
             || array_intersect_assoc($imports, $dropped) != $dropped
         ) {
             $this->diagnostics->record('form-field-unsupported', [
-                'component' => 'product_form', 'field' => (string) $field->getName(), 'control' => (string) $config['component'],
+                'component' => 'product_form', 'field' => (string) $field->getName(),
+                'control' => (string) $config['component'],
             ]);
             return null;
         }
@@ -770,16 +943,23 @@ class FormFields
     }
 
     /**
+     * Translate a "Use Config Settings" pair for a store-view form.
+     *
      * The use-config pair of a store-view form, without its inheritance. Magento disables the value field while it
      * uses the default value and the caller supplies "Use Default Value".
      *
+     * @param UiComponentInterface $group
+     * @param array $record
      * @return array{code: string, field: array, inherited: bool}|false|null false when the group is not a pair at all,
      *     null when it is one the editor cannot reproduce
      */
     public function scopedUseConfigField(UiComponentInterface $group, array $record): array|false|null
     {
         $children = $group->getChildComponents();
-        $flags = array_filter(array_keys($children), static fn ($name): bool => str_starts_with((string) $name, 'use_config_'));
+        $flags = array_filter(
+            array_keys($children),
+            static fn ($name): bool => str_starts_with((string) $name, 'use_config_')
+        );
         $flag = count($children) === 2 && count($flags) === 1 ? (string) reset($flags) : '';
         if ($flag === '' || !isset($children[substr($flag, strlen('use_config_'))])) {
             return false;
@@ -790,7 +970,8 @@ class FormFields
             // Magento's store view edits this pair without "Use Default Value" and posts it as it is.
             $field = $this->checkedPairField($checked, $record, '');
             return $field === null ? null : [
-                'code' => (string) $checked[0]->getName(), 'field' => $field, 'inherited' => false, 'standalone' => true,
+                'code' => (string) $checked[0]->getName(), 'field' => $field, 'inherited' => false,
+                'standalone' => true,
             ];
         }
         if ($pair === null) {
@@ -804,11 +985,26 @@ class FormFields
         $config['disabled'] = false;
         $field = $this->useConfigField($value, $config, $record, '');
 
-        return $field === null ? null : ['code' => (string) $value->getName(), 'field' => $field, 'inherited' => $inherited];
+        return $field === null
+            ? null
+            : ['code' => (string) $value->getName(), 'field' => $field, 'inherited' => $inherited];
     }
 
-    private function useConfigField(UiComponentInterface $value, array $config, array $record, string $prefix): ?array
-    {
+    /**
+     * Build a Yes/No/Use Config Settings select for a use-config pair, posting the flag alongside the value.
+     *
+     * @param UiComponentInterface $value
+     * @param array $config
+     * @param array $record
+     * @param string $prefix
+     * @return array|null
+     */
+    private function useConfigField(
+        UiComponentInterface $value,
+        array $config,
+        array $record,
+        string $prefix
+    ): ?array {
         $code = $value->getName();
         $labels = [];
         foreach ((array) ($config['options'] ?? []) as $option) {
@@ -847,6 +1043,13 @@ class FormFields
         return $field;
     }
 
+    /**
+     * Resolve a child's data scope against its parent's prefix, as a dotted path into the product record.
+     *
+     * @param string $prefix
+     * @param string $scope
+     * @return string
+     */
     private function nestedScope(string $prefix, string $scope): string
     {
         if ($scope === '' || $scope === $prefix) {
@@ -856,6 +1059,12 @@ class FormFields
         return $prefix === '' || str_starts_with($scope, $prefix . '.') ? $scope : $prefix . '.' . $scope;
     }
 
+    /**
+     * Flatten a category tree's options into a list whose labels carry their parents' path.
+     *
+     * @param array $options
+     * @return array<int, array{value: mixed, label: string}>
+     */
     private function treeOptions(array $options): array
     {
         $result = [];
@@ -864,6 +1073,14 @@ class FormFields
         return $result;
     }
 
+    /**
+     * Append each numeric tree option and its nested `optgroup` children, prefixed with the parent path.
+     *
+     * @param array $options
+     * @param string $parent
+     * @param array $result
+     * @return void
+     */
     private function collectTreeOptions(array $options, string $parent, array &$result): void
     {
         foreach ($options as $option) {
@@ -875,6 +1092,14 @@ class FormFields
         }
     }
 
+    /**
+     * Build the "copy data to store view from" fields of a website's rows, shown while the website is checked.
+     *
+     * @param UiComponentInterface $rows
+     * @param array $record
+     * @param string $website
+     * @return array|null
+     */
     private function websiteCopyFields(UiComponentInterface $rows, array $record, string $website): ?array
     {
         $template = $rows->getChildComponents()['record'] ?? null;
@@ -882,7 +1107,8 @@ class FormFields
         $choices = $controls['copy_from'] ?? null;
         $data = $record['copy_to_stores'][$website] ?? [];
         if (!$choices || !isset($controls['storeView'], $controls['copy_to']) || !is_array($data)
-            || $rows->getData('config/imports/visible') !== '${$.namespace}.${$.namespace}.websites.' . $website . ':checked'
+            || $rows->getData('config/imports/visible')
+                !== '${$.namespace}.${$.namespace}.websites.' . $website . ':checked'
         ) {
             return null;
         }
@@ -932,6 +1158,14 @@ class FormFields
         return $fields;
     }
 
+    /**
+     * Turn the quantity or stock status control into a plain field with its stock limits, or null when unknown.
+     *
+     * @param string $stock
+     * @param array $config
+     * @param bool $decimal
+     * @return array|null
+     */
     private function stockControl(string $stock, array $config, bool $decimal): ?array
     {
         $component = $config['component'] ?? '';
@@ -940,7 +1174,8 @@ class FormFields
                 'Magento_CatalogInventory/js/components/qty-validator-changer',
                 'Magento_ConfigurableProduct/js/components/qty-configurable'], true)
                 || ($config['dataScope'] ?? '') !== 'qty'
-                || ($config['imports']['handleChanges'] ?? '') !== '${$.provider}:data.product.stock_data.is_qty_decimal'
+                || ($config['imports']['handleChanges'] ?? '')
+                    !== '${$.provider}:data.product.stock_data.is_qty_decimal'
             ) {
                 return null;
             }
@@ -962,6 +1197,14 @@ class FormFields
         return $config;
     }
 
+    /**
+     * Translate one field for a store-view form, enabled and always posted, or null when unsupported.
+     *
+     * @param UiComponentInterface $field
+     * @param array $record
+     * @param bool $bundle
+     * @return array|null
+     */
     public function scopedField(UiComponentInterface $field, array $record, bool $bundle = false): ?array
     {
         $config = (array) $field->getData('config');
@@ -980,6 +1223,14 @@ class FormFields
         return $translated;
     }
 
+    /**
+     * Translate a fieldset whose fields post at the form's root, or none when a section translator owns it.
+     *
+     * @param UiComponentInterface $group
+     * @param array $source
+     * @param Product $product
+     * @return array|null
+     */
     public function rootFields(UiComponentInterface $group, array $source, Product $product): ?array
     {
         $name = $group->getName();
@@ -987,13 +1238,23 @@ class FormFields
             ? [] : $this->translateRootFields($group, $source, $product);
     }
 
+    /**
+     * Translate a plain fieldset scoped to the form's root data, or null when it has behaviour the editor lacks.
+     *
+     * @param UiComponentInterface $group
+     * @param array $source
+     * @param Product $product
+     * @return array|null
+     */
     private function translateRootFields(UiComponentInterface $group, array $source, Product $product): ?array
     {
         $config = (array) $group->getData('config');
         $component = $config['component'] ?? $group->getData('js_config/component') ?? '';
         if (!in_array($component, ['', 'Magento_Ui/js/form/components/fieldset'], true)
             || !empty($config['template']) || !empty($config['switcherConfig'])
-            || array_filter(array_intersect_key($config, array_fill_keys(['imports', 'exports', 'links', 'listens'], true)))
+            || array_filter(
+                array_intersect_key($config, array_fill_keys(['imports', 'exports', 'links', 'listens'], true))
+            )
         ) {
             $this->diagnostics->record('form-group-unsupported', [
                 'component' => 'product_form', 'group' => $group->getName(), 'control' => $component,
@@ -1003,6 +1264,15 @@ class FormFields
         return $this->fields($group, $group->getName(), $source, true, $product);
     }
 
+    /**
+     * Check that a root-scoped field is a plain, stock-templated control whose name does not clash with the request.
+     *
+     * @param UiComponentInterface $field
+     * @param array $config
+     * @param string $scope
+     * @param string $element
+     * @return bool
+     */
     private function isRootField(UiComponentInterface $field, array $config, string $scope, string $element): bool
     {
         $scope = strtolower($scope);
@@ -1015,11 +1285,18 @@ class FormFields
         }
         return $field instanceof Field && !str_contains($scope, '.') && $element !== 'wysiwyg'
             && !str_starts_with($scope, 'hyva_admin_') && !in_array($scope, self::RESERVED_ROOT_NAMES, true)
-            && in_array($config['template'] ?? '', $templates, true) && in_array($config['elementTmpl'] ?? '', $elements, true)
+            && in_array($config['template'] ?? '', $templates, true)
+            && in_array($config['elementTmpl'] ?? '', $elements, true)
             && empty($config['filterBy']) && empty($config['customEntry'])
             && ($element !== 'checkbox' || empty($config['multiple']));
     }
 
+    /**
+     * Translate the "Create Permanent Redirect for old URL" checkbox, posted only when checked and the URL key changed.
+     *
+     * @param UiComponentInterface $field
+     * @return array|null
+     */
     public function urlRedirect(UiComponentInterface $field): ?array
     {
         $config = (array) $field->getData('config');
@@ -1049,6 +1326,13 @@ class FormFields
         return $translated;
     }
 
+    /**
+     * Drop a bundle field's `disabled` import from its dynamic-type switch, or report false when it imports more.
+     *
+     * @param array $config
+     * @param string $binding
+     * @return bool
+     */
     private function removeBundleImport(array &$config, string $binding): bool
     {
         $imports = $config['imports'] ?? [];
@@ -1061,6 +1345,18 @@ class FormFields
         return true;
     }
 
+    /**
+     * Translate one form element into an editor field with its value, options and rules, or null when unsupported.
+     *
+     * @param UiComponentInterface $field
+     * @param array $config
+     * @param array $record
+     * @param bool $root
+     * @param string $prefix
+     * @param bool $configuredValue
+     * @param bool $creating
+     * @return array|null
+     */
     private function field(
         UiComponentInterface $field,
         array $config,
@@ -1072,7 +1368,12 @@ class FormFields
     ): ?array {
         $prepared = $this->extensions->prepareField($config);
         if ($prepared === null) {
-            return $this->rejectField($field, (string) ($config['component'] ?? ''), (string) ($config['formElement'] ?? ''), 'presentation');
+            return $this->rejectField(
+                $field,
+                (string) ($config['component'] ?? ''),
+                (string) ($config['formElement'] ?? ''),
+                'presentation'
+            );
         }
         $config = $prepared;
         $scope = $this->nestedScope($prefix, (string) ($config['dataScope'] ?? $field->getName()));
@@ -1095,9 +1396,12 @@ class FormFields
         }
         $editable = $element === 'hidden' || !empty($config['visible']) || !isset($config['visible']);
         $fixedComponent = $root ? null : (self::EXISTING_PRODUCT_FIELDS[$scope] ?? null);
-        $standard = in_array($component, self::STANDARD_COMPONENTS[$element] ?? [], true) || $component === $fixedComponent;
+        $standard = in_array($component, self::STANDARD_COMPONENTS[$element] ?? [], true)
+            || $component === $fixedComponent;
         $nativeTemplate = $config['nativePresentation']['nativeTemplate'] ?? (!$standard
-            && isset(self::STANDARD_COMPONENTS[$element]) && $element !== 'hidden' ? $this->extensions->template($component, $config) : null);
+            && isset(self::STANDARD_COMPONENTS[$element]) && $element !== 'hidden'
+            ? $this->extensions->template($component, $config)
+            : null);
         $extensionValidation = $this->extensions->validation($element, $validation, $supportedRules);
         $unsupportedRules = array_diff(array_keys($validation), $supportedRules);
         if (!preg_match('/\A[a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)*\z/', $scope)
@@ -1110,7 +1414,8 @@ class FormFields
             || !empty($config['listens'])
             || (!empty($config['imports']) && ($root || $scope !== 'weight'))
             || ($element === 'wysiwyg' && isset($validation['max_text_length']))
-            || ($element === 'date' && (!empty($config['options']['showsTime']) || !empty($config['options']['timeOnly'])))
+            || ($element === 'date'
+                && (!empty($config['options']['showsTime']) || !empty($config['options']['timeOnly'])))
         ) {
             $this->diagnostics->record('form-field-unsupported', [
                 'component' => 'product_form', 'field' => $field->getName(),
@@ -1152,7 +1457,8 @@ class FormFields
         if ($element === 'multiselect') {
             // Magento's multiselect takes the source's empty option as its caption, which it never lists.
             $options = array_values(array_filter($options, static fn (mixed $option): bool =>
-                !is_array($option) || !array_key_exists('value', $option) || !in_array($option['value'], [null, ''], true)));
+                !is_array($option) || !array_key_exists('value', $option)
+                || !in_array($option['value'], [null, ''], true)));
         }
         if (in_array($element, ['select', 'multiselect'], true)) {
             $optionValues = $this->optionValues($options);
@@ -1171,7 +1477,10 @@ class FormFields
                 $value = $optionValues[0] ?? '';
             }
             if ($element === 'select' && (string) $value === '' && !in_array('', $optionValues, true)) {
-                array_unshift($options, ['value' => '', 'label' => (string) ($config['caption'] ?? __('Please select'))]);
+                array_unshift(
+                    $options,
+                    ['value' => '', 'label' => (string) ($config['caption'] ?? __('Please select'))]
+                );
             }
         }
 
@@ -1184,10 +1493,12 @@ class FormFields
             'label' => (string) ($config['label'] ?? ''),
             'notice' => (string) ($config['notice'] ?? ''),
             // A short prefix such as the currency symbol of a price, shown as the design's input addon.
-            'addBefore' => $element === 'input' && is_string($config['addbefore'] ?? null) && mb_strlen($config['addbefore']) <= 4
+            'addBefore' => $element === 'input' && is_string($config['addbefore'] ?? null)
+                && mb_strlen($config['addbefore']) <= 4
                 ? $config['addbefore'] : '',
             // A short suffix such as the weight unit, shown as an addon after the input.
-            'addAfter' => $element === 'input' && is_string($config['addafter'] ?? null) && mb_strlen($config['addafter']) <= 6
+            'addAfter' => $element === 'input' && is_string($config['addafter'] ?? null)
+                && mb_strlen($config['addafter']) <= 6
                 ? $config['addafter'] : '',
             'type' => $element,
             'value' => $value,
@@ -1209,9 +1520,17 @@ class FormFields
                 ? ($this->wysiwyg->isHidden() ? 'optional' : 'default')
                 : '',
             'allowUtf8mb4' => !$noUtf8mb4 && ($config['validationParams']['allowUtf8mb4'] ?? false) === true,
-        ] + ($config['nativePresentation'] ?? []) + $extensionValidation + ($nativeTemplate !== null ? ['nativeTemplate' => $nativeTemplate] : []);
+        ] + ($config['nativePresentation'] ?? []) + $extensionValidation
+            + ($nativeTemplate !== null ? ['nativeTemplate' => $nativeTemplate] : []);
     }
 
+    /**
+     * Check whether a top-level data scope is one of the product's EAV attributes.
+     *
+     * @param Product $product
+     * @param string $scope
+     * @return bool
+     */
     private function isAttribute(Product $product, string $scope): bool
     {
         return !str_contains($scope, '.') && (bool) $product->getResource()->getAttribute($scope);
@@ -1219,9 +1538,19 @@ class FormFields
 
     /**
      * Names the field and why the editor cannot show its value, for the developer fallback report.
+     *
+     * @param UiComponentInterface $field
+     * @param string $component
+     * @param string $element
+     * @param string $detail
+     * @return array|null always null, so callers can return it directly
      */
-    private function rejectField(UiComponentInterface $field, string $component, string $element, string $detail): ?array
-    {
+    private function rejectField(
+        UiComponentInterface $field,
+        string $component,
+        string $element,
+        string $detail
+    ): ?array {
         $this->diagnostics->record('form-field-unsupported', [
             'component' => 'product_form', 'field' => (string) $field->getName(),
             'control' => $component, 'fieldType' => $element, 'detail' => $detail,
@@ -1229,18 +1558,36 @@ class FormFields
         return null;
     }
 
+    /**
+     * Check whether a WYSIWYG field edits with Page Builder: installed, enabled, and not turned off for it.
+     *
+     * @param array $config
+     * @return bool
+     */
     private function usesPageBuilder(array $config): bool
     {
         return $this->pageBuilderEnabled()
             && ($config['wysiwygConfigData']['is_pagebuilder_enabled'] ?? true);
     }
 
+    /**
+     * Check whether Page Builder is installed and enabled in the configuration.
+     *
+     * @return bool
+     */
     private function pageBuilderEnabled(): bool
     {
         return $this->modules->isEnabled('Magento_PageBuilder')
             && $this->config->isSetFlag('cms/pagebuilder/enabled');
     }
 
+    /**
+     * List the option values of a select as strings, one level of option groups included, or null when malformed.
+     *
+     * @param array $options
+     * @param bool $mayGroup
+     * @return string[]|null
+     */
     private function optionValues(array $options, bool $mayGroup = true): ?array
     {
         $values = [];
@@ -1262,6 +1609,12 @@ class FormFields
         return $values;
     }
 
+    /**
+     * List a component's children by their configured sort order, keeping their names as keys.
+     *
+     * @param UiComponentInterface $element
+     * @return array<string, UiComponentInterface>
+     */
     private function ordered(UiComponentInterface $element): array
     {
         $components = $element->getChildComponents();

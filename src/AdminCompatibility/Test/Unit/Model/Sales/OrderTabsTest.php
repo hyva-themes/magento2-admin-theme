@@ -68,7 +68,10 @@ class OrderTabsTest extends TestCase
 
     public function testCommentsCountsWrittenCommentsAndShowsMagentosHistory(): void
     {
-        $history = $this->createPartialMock(History::class, ['getFullHistory', 'getTemplate', 'canShowTab', 'isHidden', 'toHtml']);
+        $history = $this->createPartialMock(
+            History::class,
+            ['getFullHistory', 'getTemplate', 'canShowTab', 'isHidden', 'toHtml']
+        );
         $history->method('canShowTab')->willReturn(true);
         $history->method('isHidden')->willReturn(false);
         $history->method('getTemplate')->willReturn(OrderHistoryFragment::STOCK_TEMPLATE);
@@ -82,13 +85,17 @@ class OrderTabsTest extends TestCase
         [, $comments] = $this->prepare(['order_history' => $history], []);
 
         self::assertSame(['slug' => 'comments', 'label' => 'Comments', 'count' => 2, 'html' => '<ol>history</ol>'], [
-            'slug' => $comments['slug'], 'label' => $comments['label'], 'count' => $comments['count'], 'html' => $comments['html'],
+            'slug' => $comments['slug'], 'label' => $comments['label'], 'count' => $comments['count'],
+            'html' => $comments['html'],
         ]);
     }
 
     public function testCommentsWithoutWrittenCommentsHasNoTab(): void
     {
-        $history = $this->createPartialMock(History::class, ['getFullHistory', 'getTemplate', 'canShowTab', 'isHidden']);
+        $history = $this->createPartialMock(
+            History::class,
+            ['getFullHistory', 'getTemplate', 'canShowTab', 'isHidden']
+        );
         $history->method('canShowTab')->willReturn(true);
         $history->method('getTemplate')->willReturn(OrderHistoryFragment::STOCK_TEMPLATE);
         $history->method('getFullHistory')->willReturn([['title' => 'Pending', 'comment' => null]]);
@@ -102,15 +109,25 @@ class OrderTabsTest extends TestCase
         $block->method('toHtml')->willReturn('<table>claims</table>');
         $tabs = $this->prepare([
             'order_info' => new DataObject(['label' => 'Information']),
-            'vendor_points' => $this->tab(['label' => 'Loyalty points', 'url' => 'https://example.test/points', 'class' => 'ajax']),
+            'vendor_points' => $this->tab(
+                ['label' => 'Loyalty points', 'url' => 'https://example.test/points', 'class' => 'ajax']
+            ),
             'order_warranty' => $block,
             'order_invoices' => new DataObject(['label' => 'Invoices']),
-            'vendor_fraud' => new DataObject(['label' => 'Fraud <b>check</b>', 'content' => '<p>Low risk</p>', 'after' => 'order_info']),
+            'vendor_fraud' => new DataObject(
+                ['label' => 'Fraud <b>check</b>', 'content' => '<p>Low risk</p>', 'after' => 'order_info']
+            ),
             'vendor_hidden' => $this->tab(['label' => 'Hidden', 'is_hidden' => true]),
         ], ['order_invoices' => 1]);
 
-        self::assertSame(['information', 'invoices', 'vendor-fraud', 'vendor-points', 'warranty'], array_column($tabs, 'slug'));
-        self::assertSame(['Fraud check', 'Loyalty points', 'Warranty claims'], array_column(array_slice($tabs, 2), 'label'));
+        self::assertSame(
+            ['information', 'invoices', 'vendor-fraud', 'vendor-points', 'warranty'],
+            array_column($tabs, 'slug')
+        );
+        self::assertSame(
+            ['Fraud check', 'Loyalty points', 'Warranty claims'],
+            array_column(array_slice($tabs, 2), 'label')
+        );
         self::assertSame('<p>Low risk</p>', $tabs[2]['html']);
         self::assertSame('https://example.test/points', $tabs[3]['url']);
         self::assertArrayNotHasKey('html', $tabs[3]);
@@ -122,7 +139,9 @@ class OrderTabsTest extends TestCase
     public function testAModulesTabThatRunsMagentosScriptsLinksToTheOriginalPage(): void
     {
         $returns = $this->tab(['label' => 'Returns']);
-        $returns->method('toHtml')->willReturn('<div id="order_rma"><table></table></div><script>order_rmaJsObject = 1;</script>');
+        $returns->method('toHtml')->willReturn(
+            '<div id="order_rma"><table></table></div><script>order_rmaJsObject = 1;</script>'
+        );
         $widget = $this->tab(['label' => 'Notes']);
         $widget->method('toHtml')->willReturn('<div data-mage-init=\'{"notes":{}}\'></div>');
 
@@ -166,7 +185,10 @@ class OrderTabsTest extends TestCase
                 // One the admin may not open has no link: it keeps its panel.
                 'credit-memos' => null,
             ],
-            array_combine(array_column($tabs, 'slug'), array_map(static fn (array $tab): ?string => $tab['href'] ?? null, $tabs))
+            array_combine(
+                array_column($tabs, 'slug'),
+                array_map(static fn (array $tab): ?string => $tab['href'] ?? null, $tabs)
+            )
         );
         self::assertSame([null, 1, 3, 1], array_column($tabs, 'count'));
     }
@@ -200,7 +222,10 @@ class OrderTabsTest extends TestCase
             ['invoices', 'https://example.test/order/9#invoices', true, 2],
             ['shipments', 'https://example.test/shipment/7', false, 1],
             ['comments', 'https://example.test/order/9#comments', false, 1],
-        ], array_map(static fn (array $tab): array => [$tab['slug'], $tab['href'], $tab['current'], $tab['count']], $tabs));
+        ], array_map(
+            static fn (array $tab): array => [$tab['slug'], $tab['href'], $tab['current'], $tab['count']],
+            $tabs
+        ));
         self::assertSame([], (new OrderTabs($authorization, $registry))->forDocument(
             $layout,
             $order,

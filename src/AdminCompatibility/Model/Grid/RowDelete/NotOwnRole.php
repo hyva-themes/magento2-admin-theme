@@ -17,10 +17,20 @@ use Magento\Backend\Model\Auth\Session;
  */
 class NotOwnRole implements RowGuardInterface
 {
+    /**
+     * @param Session $session
+     */
     public function __construct(private readonly Session $session)
     {
     }
 
+    /**
+     * Allow deleting a role unless the signed-in administrator has it.
+     *
+     * @param array $row
+     * @param array $rows
+     * @return bool
+     */
     public function allows(array $row, array $rows): bool
     {
         $user = $this->session->getUser();

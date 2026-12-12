@@ -42,7 +42,9 @@ class OrderDetails
 {
     private const METHODS = ['checkmo', 'banktransfer', 'cashondelivery', 'free', 'purchaseorder'];
     private const ITEM_TYPES = ['simple', 'configurable', 'virtual'];
-    private const VIEW_ITEM_TYPES = [...self::ITEM_TYPES, 'grouped', 'downloadable', 'bundle', StockSalesItem::GIFT_CARD];
+    private const VIEW_ITEM_TYPES = [
+        ...self::ITEM_TYPES, 'grouped', 'downloadable', 'bundle', StockSalesItem::GIFT_CARD
+    ];
     private const ITEM_COLUMNS = [
         'product', 'status', 'price-original', 'price', 'ordered-qty', 'subtotal',
         'tax-amount', 'tax-percent', 'discont', 'total',
@@ -51,6 +53,24 @@ class OrderDetails
         'back', 'void_payment', 'accept_payment', 'deny_payment', 'get_review_payment_update',
     ];
 
+    /**
+     * Order view details: collaborators for payment, gift, action, pickup and stock layout data.
+     *
+     * @param AuthorizationInterface $authorization
+     * @param OrderPaymentDetails $payments
+     * @param OrderGiftMessages $gifts
+     * @param OrderPaymentActions $paymentActions
+     * @param OrderStateActions $stateActions
+     * @param OrderPickupFactory $pickup
+     * @param AssistanceFactory $assistance
+     * @param OrderFileOptions $fileOptions
+     * @param OrderOverview $overview
+     * @param StockSalesLayout $salesLayout
+     * @param StockSalesItem $salesItem
+     * @param FallbackDiagnostics $diagnostics
+     * @param OrderDate $dates
+     * @param ActionIcons $actionIcons
+     */
     public function __construct(
         private readonly AuthorizationInterface $authorization,
         private readonly OrderPaymentDetails $payments,
@@ -69,20 +89,46 @@ class OrderDetails
     ) {
     }
 
+    /**
+     * Whether the order's payment method and contents can be shown on the native order page.
+     *
+     * @param Order $order
+     * @param string[] $additionalItemTypes Product types allowed on top of simple, configurable and virtual.
+     * @param bool $includePickup Whether in-store pickup orders are allowed.
+     * @return bool
+     */
     public function supports(Order $order, array $additionalItemTypes = [], bool $includePickup = false): bool
     {
         return $this->supportsPayment($order)
-            && $this->supportsContents($order, additionalItemTypes: $additionalItemTypes, includePickup: $includePickup);
+            && $this->supportsContents(
+                $order,
+                additionalItemTypes: $additionalItemTypes,
+                includePickup: $includePickup
+            );
     }
 
+    /**
+     * Whether the order view page can show this order, with every product type it renders.
+     *
+     * @param Order $order
+     * @return bool
+     */
     public function supportsOrder(Order $order): bool
     {
         return $this->supportsPayment($order) && $this->supportsItemTypes($order, self::VIEW_ITEM_TYPES, true);
     }
 
+    /**
+     * Whether the payment method is an offline one, PayPal, or a plain method opted in by config.
+     *
+     * @param Order $order
+     * @return bool
+     */
     private function supportsPayment(Order $order): bool
     {
-        if (in_array($order->getPayment()?->getMethod(), self::METHODS, true) || $this->payments->supportsPaypal($order)) {
+        if (in_array($order->getPayment()?->getMethod(), self::METHODS, true)
+            || $this->payments->supportsPaypal($order)
+        ) {
             return true;
         }
         $method = $order->getPayment()?->getMethodInstance();
@@ -91,11 +137,27 @@ class OrderDetails
             && (bool) $method->getConfigData('hyva_admin_simple_payment', $order->getStoreId());
     }
 
+    /**
+     * Whether every item of the order has a supported product type.
+     *
+     * @param Order $order
+     * @param string[] $additionalItemTypes Product types allowed on top of simple, configurable and virtual.
+     * @param bool $includePickup Whether in-store pickup orders are allowed.
+     * @return bool
+     */
     public function supportsContents(Order $order, array $additionalItemTypes = [], bool $includePickup = false): bool
     {
         return $this->supportsItemTypes($order, [...self::ITEM_TYPES, ...$additionalItemTypes], $includePickup);
     }
 
+    /**
+     * Whether every item's product type is in the list, recording the first unsupported one.
+     *
+     * @param Order $order
+     * @param string[] $types
+     * @param bool $includePickup Whether in-store pickup orders are allowed.
+     * @return bool
+     */
     private function supportsItemTypes(Order $order, array $types, bool $includePickup): bool
     {
         if (!$includePickup && OrderPickup::matches($order)) {
@@ -111,6 +173,14 @@ class OrderDetails
         return true;
     }
 
+    /**
+     * Order page data from the stock layout blocks, or null when a block was customised.
+     *
+     * @param Order $order
+     * @param LayoutInterface $layout
+     * @param bool $includeOverview False to return only the heading: number, status, dates and actions.
+     * @return array|null
+     */
     public function prepare(Order $order, LayoutInterface $layout, bool $includeOverview = true): ?array
     {
         $info = $layout->getBlock('order_info');
@@ -149,13 +219,18 @@ class OrderDetails
         $paymentDetails = $this->payments->prepare($order, $layout);
         $gifts = $this->gifts->prepare($order, $layout);
         $wrapping = $this->gifts->wrapping($order, $layout);
-        if ($itemRows === null || $summary === null || $paymentDetails === null || $gifts === null || $wrapping === null) {
+        if ($itemRows === null || $summary === null || $paymentDetails === null
+            || $gifts === null || $wrapping === null
+        ) {
             return null;
         }
 
         $editAddresses = [];
         if ($this->authorization->isAllowed(AddressAction::ADMIN_RESOURCE)) {
-            foreach (['billing' => $order->getBillingAddress(), 'shipping' => $order->getShippingAddress()] as $kind => $address) {
+            foreach ([
+                'billing' => $order->getBillingAddress(),
+                'shipping' => $order->getShippingAddress()
+            ] as $kind => $address) {
                 if ($address?->getId() && $info->getAddressEditLink($address) !== '') {
                     $editAddresses[$kind] = $info->getUrl('sales/order/address', ['address_id' => $address->getId()]);
                 }
@@ -177,6 +252,13 @@ class OrderDetails
         ] + $this->overview->prepare($order, $info, $history, $giftCards);
     }
 
+    /**
+     * Tracking popup URL of a shipped order, or '' when it has no tracks or the shipping block was replaced.
+     *
+     * @param Order $order
+     * @param LayoutInterface $layout
+     * @return string
+     */
     private function trackingUrl(Order $order, LayoutInterface $layout): string
     {
         $shipping = $layout->getBlock('order_shipping_view');
@@ -192,6 +274,13 @@ class OrderDetails
         return (string) $helper->getTrackingPopupUrlBySalesModel($order);
     }
 
+    /**
+     * Customer, address, payment and shipping facts shown beside the order.
+     *
+     * @param Order $order
+     * @param Info $info
+     * @return array<string, mixed>
+     */
     public function context(Order $order, Info $info): array
     {
         $info->setOrder($order);
@@ -220,8 +309,10 @@ class OrderDetails
             'virtual' => (bool) $order->getIsVirtual(),
             'payment' => (string) $payment->getMethodInstance()->getConfigData('title', $order->getStoreId()),
             'purchaseOrder' => (string) $payment->getPoNumber(),
-            'checkPayable' => $payment->getMethod() === 'checkmo' ? (string) $payment->getAdditionalInformation('payable_to') : '',
-            'checkAddress' => $payment->getMethod() === 'checkmo' ? (string) $payment->getAdditionalInformation('mailing_address') : '',
+            'checkPayable' => $payment->getMethod() === 'checkmo'
+                ? (string) $payment->getAdditionalInformation('payable_to') : '',
+            'checkAddress' => $payment->getMethod() === 'checkmo'
+                ? (string) $payment->getAdditionalInformation('mailing_address') : '',
             'shippingMethod' => (string) $order->getShippingDescription(),
             'pickupLocation' => OrderPickup::matches($order) ? $this->pickup->create()->location($order) : '',
             'remoteIp' => $info->shouldDisplayCustomerIp() ? (string) $order->getRemoteIp() : '',
@@ -229,8 +320,13 @@ class OrderDetails
     }
 
     /**
-     * @param array<int, array> $giftCards Receives the options of gift card items, keyed by item ID: the stock gift
+     * Item rows of the order, or null when an item renderer was customised.
+     *
+     * @param Items $block
+     * @param Order $order
+     * @param array<int,array> $giftCards Receives the options of gift card items, keyed by item ID: the stock gift
      *     card column adds the sender, recipient and accounts to them.
+     * @return array<int, array<string, mixed>>|null
      */
     private function items(Items $block, Order $order, array &$giftCards = []): ?array
     {
@@ -242,7 +338,11 @@ class OrderDetails
             $renderer = $block->getItemRenderer($item->getProductType());
             if ($item->getProductType() === 'bundle') {
                 if (!$renderer instanceof BundleRenderer
-                    || !$this->salesItem->matches($renderer, BundleRenderer::class, 'Magento_Bundle::sales/order/view/items/renderer.phtml')
+                    || !$this->salesItem->matches(
+                        $renderer,
+                        BundleRenderer::class,
+                        'Magento_Bundle::sales/order/view/items/renderer.phtml'
+                    )
                     || ($bundle = $this->bundleItems($renderer, $item, $order)) === null
                 ) {
                     return null;
@@ -251,7 +351,11 @@ class OrderDetails
                 continue;
             }
             if (!$renderer instanceof DefaultRenderer
-                || !$this->salesItem->matches($renderer, DefaultRenderer::class, 'Magento_Sales::order/view/items/renderer/default.phtml')
+                || !$this->salesItem->matches(
+                    $renderer,
+                    DefaultRenderer::class,
+                    'Magento_Sales::order/view/items/renderer/default.phtml'
+                )
             ) {
                 return null;
             }
@@ -279,6 +383,14 @@ class OrderDetails
         return $rows;
     }
 
+    /**
+     * Rows for a bundle item and its selections, or null when a selection is not supported.
+     *
+     * @param BundleRenderer $renderer
+     * @param Order\Item $parent
+     * @param Order $order
+     * @return array<int, array<string, mixed>>|null
+     */
     private function bundleItems(BundleRenderer $renderer, Order\Item $parent, Order $order): ?array
     {
         $renderer->setItem($parent);
@@ -329,6 +441,14 @@ class OrderDetails
         return $rows;
     }
 
+    /**
+     * Status, price, tax and discount columns of an item row, keyed by column.
+     *
+     * @param DefaultRenderer $renderer
+     * @param Order\Item $item
+     * @param Order $order
+     * @return array<string, string>
+     */
     private function itemPrices(DefaultRenderer $renderer, Order\Item $item, Order $order): array
     {
         $renderer->setPriceDataObject($item);
@@ -336,7 +456,11 @@ class OrderDetails
         foreach (['price', 'subtotal', 'total'] as $field) {
             $values[$field] = $this->itemPrice($renderer, $item, $field);
         }
-        foreach (['price-original' => 'original_price', 'tax-amount' => 'tax_amount', 'discont' => 'discount_amount'] as $field => $code) {
+        foreach ([
+            'price-original' => 'original_price',
+            'tax-amount' => 'tax_amount',
+            'discont' => 'discount_amount'
+        ] as $field => $code) {
             $values[$field] = $renderer instanceof BundleRenderer
                 ? $this->text($renderer->displayPriceAttribute($code))
                 : $this->price($order, $item->getData($code), $item->getData('base_' . $code));
@@ -347,6 +471,14 @@ class OrderDetails
         return $values;
     }
 
+    /**
+     * Text of a price column, keeping the fixed product tax breakdown when one applies.
+     *
+     * @param AbstractItems $renderer
+     * @param DataObject $item
+     * @param string $column
+     * @return string
+     */
     public function itemPrice(AbstractItems $renderer, DataObject $item, string $column): string
     {
         $html = $renderer->getColumnHtml($item, $column);
@@ -361,12 +493,25 @@ class OrderDetails
         return $this->salesItem->priceText($html);
     }
 
+    /**
+     * Product options of an order item, or null when one cannot be read as text.
+     *
+     * @param Name $name
+     * @param Order\Item $item
+     * @return array<int, array<string, string>>|null
+     */
     public function options(Name $name, Order\Item $item): ?array
     {
         $name->setItem($item);
         return $this->readOptions($name->getOrderOptions());
     }
 
+    /**
+     * Label and value pairs of product options, or null when one is not plain text or a file.
+     *
+     * @param array $source
+     * @return array<int, array<string, string>>|null
+     */
     public function readOptions(array $source): ?array
     {
         $options = [];
@@ -375,7 +520,10 @@ class OrderDetails
                 return null;
             }
             // Gift card options carry translated phrases for their labels and Yes/No values.
-            $option = array_map(static fn (mixed $part): mixed => $part instanceof Phrase ? (string) $part : $part, $option);
+            $option = array_map(
+                static fn (mixed $part): mixed => $part instanceof Phrase ? (string) $part : $part,
+                $option
+            );
             $value = $option['print_value'] ?? $option['value'] ?? '';
             if (!is_scalar($value) || !is_scalar($option['label'] ?? null)) {
                 return null;
@@ -387,6 +535,13 @@ class OrderDetails
         return $options;
     }
 
+    /**
+     * Ordered, invoiced, shipped, refunded and canceled quantities, one per line.
+     *
+     * @param Order\Item $item
+     * @param string[]|null $fields Quantity fields to show besides Ordered; null shows all that are set.
+     * @return string
+     */
     private function quantity(Order\Item $item, ?array $fields = null): string
     {
         $quantities = [(string) __('Ordered %1', (float) $item->getQtyOrdered())];
@@ -402,6 +557,14 @@ class OrderDetails
         return implode("\n", $quantities);
     }
 
+    /**
+     * Totals rows of an order or document, or null when a totals row cannot be read.
+     *
+     * @param SalesTotals $block
+     * @param Order $order
+     * @param string[] $skipBlocks Totals block names to leave out.
+     * @return array<int, array<string, mixed>>|null
+     */
     public function totals(SalesTotals $block, Order $order, array $skipBlocks = []): ?array
     {
         $block->setTemplate('')->toHtml();
@@ -456,6 +619,10 @@ class OrderDetails
 
     /**
      * Magento's order totals replace Total Due with Total Canceled on a canceled order but keep the code "due".
+     *
+     * @param DataObject $total
+     * @param mixed $source
+     * @return string
      */
     private function totalCode(DataObject $total, mixed $source): string
     {
@@ -470,8 +637,13 @@ class OrderDetails
     }
 
     /**
-     * Totals rows of other modules (store credit, gift cards, reward points) as their templates render them:
-     * label and amount cells only. A row with a form control, a link or a script keeps the original page.
+     * Totals rows of other modules (store credit, gift cards, reward points) as their templates render them.
+     *
+     * Label and amount cells only. A row with a form control, a link or a script keeps the original page.
+     *
+     * @param TotalsItem $item
+     * @param string $code
+     * @return array<int, array<string, mixed>>|null
      */
     private function blockTotals(TotalsItem $item, string $code): ?array
     {
@@ -533,6 +705,13 @@ class OrderDetails
         return $rows;
     }
 
+    /**
+     * Tax rows by rate for the full tax summary.
+     *
+     * @param Tax $tax
+     * @param Order $order
+     * @return array<int, array{label: string, value: string}>
+     */
     private function taxDetails(Tax $tax, Order $order): array
     {
         $rows = [];
@@ -545,13 +724,24 @@ class OrderDetails
                 $entry['title'] . (isset($entry['percent']) ? ' (' . (float) $entry['percent'] . '%)' : ''), $rate));
             $rows[] = [
                 'label' => $label,
-                'value' => $this->price($order, $info['amount'] ?? $info['tax_amount'], $info['base_amount'] ?? $info['base_tax_amount']),
+                'value' => $this->price(
+                    $order,
+                    $info['amount'] ?? $info['tax_amount'],
+                    $info['base_amount'] ?? $info['base_tax_amount']
+                ),
             ];
         }
 
         return $rows;
     }
 
+    /**
+     * Header actions of the order page, or null when a toolbar button cannot be translated.
+     *
+     * @param View $view
+     * @param LayoutInterface $layout
+     * @return array|null
+     */
     private function actions(View $view, LayoutInterface $layout): ?array
     {
         $order = $view->getOrder();
@@ -596,7 +786,9 @@ class OrderDetails
             'order_invoice' => [$view->getInvoiceUrl()],
             'order_creditmemo' => [$creditmemoUrl],
             'order_reorder' => [$view->getReorderUrl()],
-            'order_ship' => $ship instanceof ShipButton ? [$view->getShipUrl(), $ship->getSourceSelectionUrl()] : [$view->getShipUrl()],
+            'order_ship' => $ship instanceof ShipButton
+                ? [$view->getShipUrl(), $ship->getSourceSelectionUrl()]
+                : [$view->getShipUrl()],
         ], $confirmation + [
             'send_notification' => [
                 'url' => $emailUrl,
@@ -635,6 +827,12 @@ class OrderDetails
         return $actions === null ? null : $this->actionIcons->apply($actions);
     }
 
+    /**
+     * Handler for the Login as Customer button, keyed by button ID.
+     *
+     * @param Order $order
+     * @return array<string, callable>
+     */
     public function assistanceControls(Order $order): array
     {
         return ['guest_to_customer' => function (ButtonItem $button) use ($order): ?array {
@@ -643,7 +841,8 @@ class OrderDetails
             }
             $customer = (int) $order->getCustomerId();
             if (!$customer || $button->getOnclick() || $button->getDataAttribute() || $button->getData('url')
-                || $button->getClassName() || $button->getDisabled() || $button->getBeforeHtml() || $button->getAfterHtml()
+                || $button->getClassName() || $button->getDisabled()
+                || $button->getBeforeHtml() || $button->getAfterHtml()
             ) {
                 return null;
             }
@@ -652,6 +851,14 @@ class OrderDetails
         }];
     }
 
+    /**
+     * Comment form settings, or null when comments cannot be added.
+     *
+     * @param Order $order
+     * @param History $block
+     * @param View $view
+     * @return array<string, mixed>|null
+     */
     private function comment(Order $order, History $block, View $view): ?array
     {
         if (!$block->canAddComment()) {
@@ -673,6 +880,13 @@ class OrderDetails
         ];
     }
 
+    /**
+     * Status history entries of the order, newest first.
+     *
+     * @param Order $order
+     * @param History $block
+     * @return array<int, array<string, mixed>>
+     */
     private function history(Order $order, History $block): array
     {
         $history = [];
@@ -681,7 +895,8 @@ class OrderDetails
                 'status' => (string) $entry->getStatusLabel(),
                 'note' => $this->text((string) $entry->getComment()),
                 ...$this->dates->fields($entry->getCreatedAt()),
-                'notified' => $block->isCustomerNotificationNotApplicable($entry) ? null : (bool) $entry->getIsCustomerNotified(),
+                'notified' => $block->isCustomerNotificationNotApplicable($entry)
+                    ? null : (bool) $entry->getIsCustomerNotified(),
                 'visible' => (bool) $entry->getIsVisibleOnFront(),
             ];
         }
@@ -689,13 +904,29 @@ class OrderDetails
         return $history;
     }
 
+    /**
+     * Invoices, shipments and credit memos the admin user may open, with links.
+     *
+     * @param Order $order
+     * @param Info $info
+     * @return array<int, array<string, mixed>>
+     */
     private function documents(Order $order, Info $info): array
     {
         $documents = [];
         $sources = [
-            ['Magento_Sales::sales_invoice', 'getInvoiceCollection', 'sales/order_invoice/view', 'invoice_id', __('Invoice')],
-            ['Magento_Sales::shipment', 'getShipmentsCollection', 'adminhtml/order_shipment/view', 'shipment_id', __('Shipment')],
-            ['Magento_Sales::sales_creditmemo', 'getCreditmemosCollection', 'sales/order_creditmemo/view', 'creditmemo_id', __('Credit Memo')],
+            [
+                'Magento_Sales::sales_invoice', 'getInvoiceCollection', 'sales/order_invoice/view', 'invoice_id',
+                __('Invoice')
+            ],
+            [
+                'Magento_Sales::shipment', 'getShipmentsCollection', 'adminhtml/order_shipment/view', 'shipment_id',
+                __('Shipment')
+            ],
+            [
+                'Magento_Sales::sales_creditmemo', 'getCreditmemosCollection', 'sales/order_creditmemo/view',
+                'creditmemo_id', __('Credit Memo')
+            ],
         ];
         foreach ($sources as [$resource, $collection, $route, $idParam, $label]) {
             if (!$this->authorization->isAllowed($resource)) {
@@ -713,6 +944,14 @@ class OrderDetails
         return $documents;
     }
 
+    /**
+     * Amount in the order currency, with the base currency amount on a second line when they differ.
+     *
+     * @param Order $order
+     * @param mixed $value
+     * @param mixed $base
+     * @return string
+     */
     private function price(Order $order, mixed $value, mixed $base): string
     {
         $price = $order->formatPriceTxt((float) $value);
@@ -721,6 +960,12 @@ class OrderDetails
             ? $price . "\n" . $order->getBaseCurrency()->formatTxt((float) $base) : $price;
     }
 
+    /**
+     * Plain text of rendered HTML, with line breaks kept.
+     *
+     * @param string $html
+     * @return string
+     */
     public function text(string $html): string
     {
         $lineBreaks = preg_replace('~<br\s*/?>|</(?:p|li|tr)>~i', "\n", $html);

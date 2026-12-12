@@ -47,7 +47,9 @@ class DiscoveredBulkActionsTest extends TestCase
         // Magento's sales grids select rows with Magento_Sales/js/grid/columns/multiselect.
         $sales = 'Magento_Sales/js/grid/columns/multiselect';
         [$massAction, $columns, $controls] = $this->listing(MassAction::class, $sales);
-        self::assertNull($controls->bulkActions($massAction, $columns, 'sales_order_grid', [], false, [self::ACTION], []));
+        self::assertNull(
+            $controls->bulkActions($massAction, $columns, 'sales_order_grid', [], false, [self::ACTION], [])
+        );
 
         [$massAction, $columns, $controls] = $this->listing(MassAction::class, $sales, [$sales => true]);
         $bulk = $controls->bulkActions($massAction, $columns, 'sales_order_grid', [], false, [self::ACTION], []);

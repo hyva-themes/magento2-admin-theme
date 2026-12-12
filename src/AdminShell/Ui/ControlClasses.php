@@ -49,7 +49,8 @@ class ControlClasses
     // Fields: an edge in border-control with shadow-xs; on every focus a 2px accent edge and a 3px halo that ease in;
     // read-only is a quiet grey fill; invalid is the same focus shape in red. 16px text under 768px for iOS.
     private const INPUT_EDGE = 'border border-line-strong bg-surface';
-    private const INPUT_BASE = 'ha-input min-w-0 rounded-control ' . self::INPUT_EDGE . ' px-3 py-1.5 text-body' . self::INPUT_STATES;
+    private const INPUT_BASE = 'ha-input min-w-0 rounded-control ' . self::INPUT_EDGE . ' px-3 py-1.5 text-body'
+        . self::INPUT_STATES;
     private const INPUT_STATES = ' text-ink shadow-(--shadow-control) placeholder:text-hint hover:border-line-hover'
         . ' max-md:text-large'
         . ' focus:border-focus focus:shadow-[0_0_0_1px_var(--color-focus),0_0_0_4px_var(--focus-halo)] focus:outline-none'
@@ -98,7 +99,8 @@ class ControlClasses
         . ' pointer-coarse:size-11 pointer-coarse:bg-transparent pointer-coarse:text-muted pointer-coarse:opacity-100'
         . ' pointer-coarse:shadow-none';
     public const PRIMARY_BUTTON = self::BUTTON_BASE . ' ' . self::PRIMARY;
-    public const ICON_BUTTON = self::BUTTON_FRAME . ' ' . self::BUTTON_SIZE . ' ' . self::QUIET . ' w-(--size-control) flex-none px-0';
+    public const ICON_BUTTON = self::BUTTON_FRAME . ' ' . self::BUTTON_SIZE . ' ' . self::QUIET
+        . ' w-(--size-control) flex-none px-0';
     // Fields follow the density (32px in Compact); buttons keep 36px in either density.
     public const INPUT = self::INPUT_BASE . ' min-h-(--size-field) w-full';
     // The design system's input-sm for dense places (wizard steps, a quantity in a list row): 30px, 13px text, the
@@ -126,9 +128,9 @@ class ControlClasses
     public const FIELD_LABEL = 'ha-label text-small font-medium text-ink';
     public const OPTIONAL_MARK = 'font-normal text-muted';
     public const FIELD = 'ha-field grid min-w-0 gap-1.5';
-    // Input group: a unit or currency joined to its input (€ before a price, kg after a weight, the storefront address
-    // before a URL key). The input keeps its own ring on top (INPUT_IN_GROUP), so focus shows on every side; the input
-    // drops the corners it shares with ADDON_BEFORE (rounded-s-none) or ADDON_AFTER (rounded-e-none).
+    // Input group: a unit or currency joined to its input (€ before a price, kg after a weight, the storefront
+    // address before a URL key). The input keeps its own ring on top (INPUT_IN_GROUP), so focus shows on every side;
+    // the input drops the corners it shares with ADDON_BEFORE (rounded-s-none) or ADDON_AFTER (rounded-e-none).
     public const INPUT_GROUP = 'flex min-w-0 items-stretch';
     public const INPUT_IN_GROUP = 'relative z-1 grid min-w-0 flex-1';
     private const ADDON = 'flex max-w-[45%] shrink-0 cursor-text items-center border border-line-strong bg-subtle px-3'
@@ -165,6 +167,14 @@ class ControlClasses
     public const DIALOG_CLOSE = 'ha-button ha-button-quiet -mt-1 inline-grid size-8 flex-none cursor-pointer place-items-center'
         . ' rounded-full border-0 bg-transparent text-muted hover:bg-control-hover hover:text-ink pointer-coarse:size-11';
 
+    /**
+     * Classes for a button of the given size and variant, square when it holds only an icon.
+     *
+     * @param string $size default, small or another key of SIZES.
+     * @param string $variant primary, secondary, quiet, menu, tinted or destructive.
+     * @param bool $icon
+     * @return string
+     */
     // phpcs:ignore Magento2.Functions.StaticFunction -- Preserve the class helper API shared by Admin Shell and compatibility templates.
     public static function button(string $size = 'default', string $variant = 'secondary', bool $icon = false): string
     {
@@ -197,7 +207,8 @@ class ControlClasses
     public const SIDE_KBD = 'flex-none rounded-[.375rem] border border-navigation-line px-1.5 py-[.0625rem] font-sans'
         . ' text-[.6875rem]/4 font-medium text-navigation-muted group-data-[sidebar-compact=true]/shell:hidden';
 
-    // An admin's avatar: their picture over their initials (AdminAvatar::renderHtml()); callers add a size and text size.
+    // An admin's avatar: their picture over their initials (AdminAvatar::renderHtml()); callers add a size and
+    // text size.
     public const AVATAR = 'relative grid flex-none place-items-center overflow-hidden rounded-full bg-surface font-semibold'
         . ' leading-none text-ink not-italic ring-1 ring-hairline select-none';
     public const AVATAR_IMAGE = 'absolute inset-0 size-full object-cover';

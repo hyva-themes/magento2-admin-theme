@@ -34,6 +34,16 @@ class SaveGeneratedVariationsTogether
 {
     private const DRAFT = 'catalog_product';
 
+    /**
+     * Plugin on the product save that keeps variation changes only with their product.
+     *
+     * @param ResourceConnection $resources
+     * @param DataPersistorInterface $drafts
+     * @param CurrentTheme $currentTheme
+     * @param ManagerInterface $messages
+     * @param RedirectFactory $redirects
+     * @param LoggerInterface $logger
+     */
     public function __construct(
         private readonly ResourceConnection $resources,
         private readonly DataPersistorInterface $drafts,
@@ -44,6 +54,14 @@ class SaveGeneratedVariationsTogether
     ) {
     }
 
+    /**
+     * Run the product save in one transaction, rolled back when the product is rejected.
+     *
+     * @param Save $subject
+     * @param callable $proceed
+     * @return mixed
+     * @throws \Throwable What the save threw, after the rollback.
+     */
     public function aroundExecute(Save $subject, callable $proceed): mixed
     {
         $request = $subject->getRequest();
@@ -82,6 +100,12 @@ class SaveGeneratedVariationsTogether
         return $result;
     }
 
+    /**
+     * Whether the save comes from Hyvä Admin's product page with new or changed variations.
+     *
+     * @param mixed $request
+     * @return bool
+     */
     private function appliesTo(mixed $request): bool
     {
         // Hyvä Admin's own pages; the original product page it opens with hyva_admin_legacy=1 keeps Magento's save.
@@ -99,10 +123,17 @@ class SaveGeneratedVariationsTogether
         // A new variation, or an existing one Magento saves itself (UpdateConfigurations saves rows with was_changed).
         return is_array($rows) && (bool) array_filter(
             $rows,
-            static fn (mixed $row): bool => is_array($row) && (!empty($row['newProduct']) || !empty($row['was_changed']))
+            static fn (mixed $row): bool => is_array($row)
+                && (!empty($row['newProduct']) || !empty($row['was_changed']))
         );
     }
 
+    /**
+     * Put back the draft an earlier rejected save left, unless this save left its own.
+     *
+     * @param mixed $earlier
+     * @return void
+     */
     private function keep(mixed $earlier): void
     {
         if ($earlier !== null && $this->drafts->get(self::DRAFT) === null) {
@@ -111,10 +142,13 @@ class SaveGeneratedVariationsTogether
     }
 
     /**
-     * Magento already reported a success: replace it with the rejection it turned out to be, keeping the post as
-     * Magento keeps a rejected save.
+     * Magento already reported a success: replace it with the rejection it turned out to be.
      *
+     * The post is kept as Magento keeps a rejected save.
+     *
+     * @param Http $request
      * @param MessageInterface[] $successes Success messages from before this save.
+     * @return mixed
      */
     private function reject(Http $request, array $successes): mixed
     {
@@ -135,7 +169,9 @@ class SaveGeneratedVariationsTogether
         $set = (int) $request->getParam('set');
         return $this->redirects->create()->setPath(
             $id ? 'catalog/*/edit' : 'catalog/*/new',
-            $id ? ['id' => $id, '_current' => true, 'set' => $set] : ['set' => $set, 'type' => $request->getParam('type')]
+            $id
+                ? ['id' => $id, '_current' => true, 'set' => $set]
+                : ['set' => $set, 'type' => $request->getParam('type')]
         );
     }
 }

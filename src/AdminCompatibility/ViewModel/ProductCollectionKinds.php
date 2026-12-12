@@ -38,7 +38,9 @@ class ProductCollectionKinds implements ArgumentInterface
     private array $claimed = [];
 
     /**
-     * @param array<string, string> $templates kind => template, to add a kind or restyle one
+     * Product collection kinds, with module kinds and restyles from di.xml.
+     *
+     * @param array<string,string> $templates kind => template, to add a kind or restyle one
      * @param DeclarationCheck|null $check reports a template that is not a Module_Name::path.phtml file, or a
      *     section asking for a kind nothing registered
      */
@@ -48,7 +50,12 @@ class ProductCollectionKinds implements ArgumentInterface
     ) {
     }
 
-    /** The section's kind: its own 'kind', or the kind of the collections it holds. */
+    /**
+     * The section's kind: its own 'kind', or the kind of the collections it holds.
+     *
+     * @param array $data
+     * @return string
+     */
     public function kind(array $data): string
     {
         $kind = $data['kind'] ?? null;
@@ -78,8 +85,13 @@ class ProductCollectionKinds implements ArgumentInterface
     }
 
     /**
+     * Whether the collection is not a plain product link list, the ones that share the 'related' look.
+     *
      * Related, up-sell and cross-sell lists, and any other product link list registered as a link mode (Linked
      * Products, a module's own link type), share one look: product rows without settings of their own.
+     *
+     * @param array $collection
+     * @return bool
      */
     private function isNotProductLinkList(array $collection): bool
     {
@@ -88,12 +100,23 @@ class ProductCollectionKinds implements ArgumentInterface
             || empty($collection['linkRows']) || !empty($collection['fields']) || !empty($collection['postFields']);
     }
 
+    /**
+     * The template of a kind, or the generic list template for one nothing registered.
+     *
+     * @param string $kind
+     * @return string
+     */
     public function template(string $kind): string
     {
         return $this->templates()[$kind] ?? self::TEMPLATES[self::LIST];
     }
 
-    /** True the first time a page asks for this key, so a kind's script is printed once however many sections use it. */
+    /**
+     * True the first time a page asks for this key, so a kind's script is printed once however many sections use it.
+     *
+     * @param string $key
+     * @return bool
+     */
     public function claim(string $key): bool
     {
         if (isset($this->claimed[$key])) {
@@ -103,7 +126,11 @@ class ProductCollectionKinds implements ArgumentInterface
         return $this->claimed[$key] = true;
     }
 
-    /** @return array<string, string> */
+    /**
+     * Templates by kind, module ones over the defaults, reporting any that is not a template file.
+     *
+     * @return array<string, string>
+     */
     private function templates(): array
     {
         foreach ($this->templates as $kind => $template) {

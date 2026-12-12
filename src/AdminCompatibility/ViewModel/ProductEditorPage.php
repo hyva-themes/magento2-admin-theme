@@ -22,6 +22,12 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
  */
 class ProductEditorPage implements ArgumentInterface
 {
+    /**
+     * Product page view model, using the header formatter and the staging schedule.
+     *
+     * @param ProductHeader $header
+     * @param RecordSchedule $schedules
+     */
     public function __construct(
         private readonly ProductHeader $header,
         private readonly RecordSchedule $schedules
@@ -70,8 +76,9 @@ class ProductEditorPage implements ArgumentInterface
                 $setLabel = (string) $set['label'];
             }
         }
-        // The attribute set is chosen among the basics, after the SKU: a select without a name (product[attribute_set_id]
-        // is posted by its hidden input) that previews the new set's fields in place, or opens a new product in it.
+        // The attribute set is chosen among the basics, after the SKU: a select without a name
+        // (product[attribute_set_id] is posted by its hidden input) that previews the new set's fields in place, or
+        // opens a new product in it.
         if ($native && $attributeSets) {
             foreach ($formGroups as $index => $group) {
                 $position = array_search('sku', array_column($group['fields'] ?? [], 'scope'), true);
@@ -104,9 +111,10 @@ class ProductEditorPage implements ArgumentInterface
             }
             return [];
         };
-        // A configurable product has no price or stock of its own: "6 variants · $549 – $629 · 34 in stock", from its enabled
-        // variants. A grouped product: "3 products · From $55", the cheapest product shoppers can buy.
-        $variantRows = $type === 'configurable' ? array_filter((array) ($groupData('configurable')['rows'] ?? []), 'is_array') : [];
+        // A configurable product has no price or stock of its own: "6 variants · $549 – $629 · 34 in stock", from its
+        // enabled variants. A grouped product: "3 products · From $55", the cheapest product shoppers can buy.
+        $variantRows = $type === 'configurable'
+            ? array_filter((array) ($groupData('configurable')['rows'] ?? []), 'is_array') : [];
         if ($variantRows) {
             $facts[] = (string) __(count($variantRows) === 1 ? '1 variant' : '%1 variants', count($variantRows));
             $prices = $stock = [];
@@ -141,7 +149,9 @@ class ProductEditorPage implements ArgumentInterface
             $cheapest = null;
             foreach ($groupedRows as $row) {
                 $rowPrice = $row['priceValue'] ?? null;
-                if (($row['enabled'] ?? true) !== false && ($row['inStock'] ?? true) !== false && is_numeric($rowPrice)) {
+                if (($row['enabled'] ?? true) !== false && ($row['inStock'] ?? true) !== false
+                    && is_numeric($rowPrice)
+                ) {
                     $cheapest = $cheapest === null ? (float) $rowPrice : min($cheapest, (float) $rowPrice);
                 }
             }
@@ -149,7 +159,8 @@ class ProductEditorPage implements ArgumentInterface
                 $facts[] = (string) __('From %1', $this->header->formatPrice((string) $cheapest, $storeId));
             }
         }
-        // A configurable or grouped product has no quantity of its own; its variants' stock is said above, a group's not.
+        // A configurable or grouped product has no quantity of its own; its variants' stock is said above, a group's
+        // not.
         if (in_array($type, ['configurable', 'grouped'], true)) {
             $qty = '';
             $inStock = $variantRows || $groupedRows ? '' : $inStock;
@@ -175,7 +186,8 @@ class ProductEditorPage implements ArgumentInterface
             if ($specialTo !== '') {
                 $details[] = __('until %1', $this->header->formatShortDate($specialTo));
             }
-            $statuses[] = ['icon' => 'records/badge-percent', 'label' => __('Special price'), 'text' => implode(' ', $details),
+            $statuses[] = ['icon' => 'records/badge-percent', 'label' => __('Special price'),
+                'text' => implode(' ', $details),
                 'target' => 'product[special_price]'];
         }
         $designFrom = $value('product[custom_design_from]');
@@ -206,16 +218,21 @@ class ProductEditorPage implements ArgumentInterface
             );
         }
 
-        // On or off (record inputs I-06) is a choice row across the card: the label on the left, the switch at the card's
-        // edge. That is a checkbox, or a select of just Yes and No (picker.js shows it as a switch).
+        // On or off (record inputs I-06) is a choice row across the card: the label on the left, the switch at the
+        // card's edge. That is a checkbox, or a select of just Yes and No (picker.js shows it as a switch).
         $isSwitch = static function (array $field): bool {
             if (($field['type'] ?? '') === 'checkbox') {
                 return true;
             }
-            if (($field['type'] ?? '') !== 'select' || !is_array($field['options'] ?? null) || count($field['options']) !== 2) {
+            if (($field['type'] ?? '') !== 'select' || !is_array($field['options'] ?? null)
+                || count($field['options']) !== 2
+            ) {
                 return false;
             }
-            $values = array_map(static fn ($option): string => is_array($option) ? (string) ($option['value'] ?? '') : '', $field['options']);
+            $values = array_map(
+                static fn ($option): string => is_array($option) ? (string) ($option['value'] ?? '') : '',
+                $field['options']
+            );
             sort($values);
             return $values === ['0', '1'];
         };
@@ -243,7 +260,8 @@ class ProductEditorPage implements ArgumentInterface
                     $field['labelHidden'] = true;
                     $field['wide'] = true;
                     $field['choiceCards'] = [
-                        '1' => ['label' => __('Shipped'), 'description' => __('It has a weight; shoppers pick a delivery method'),
+                        '1' => ['label' => __('Shipped'),
+                            'description' => __('It has a weight; shoppers pick a delivery method'),
                             'icon' => 'catalog/package'],
                         '0' => ['label' => __('Nothing to ship'),
                             'description' => __('A service or something online: no weight, no shipping costs'),
@@ -290,11 +308,13 @@ class ProductEditorPage implements ArgumentInterface
         $arranged = $native ? $placement->arrange($formGroups, $type)
             : [ProductSections::MAIN => [], ProductSections::ASIDE => [], ProductSections::LINKS => []];
         $mainSections = $arranged[ProductSections::MAIN];
-        // Groups the placement map shows as a link in More (Product reviews): to their own page for this product, for those
-        // allowed to open it.
+        // Groups the placement map shows as a link in More (Product reviews): to their own page for this product, for
+        // those allowed to open it.
         $menuLinks = [];
         foreach ((array) ($arranged[ProductSections::LINKS] ?? []) as $link) {
-            if (empty($form['id']) || ($link['resource'] !== '' && !$block->getAuthorization()->isAllowed($link['resource']))) {
+            if (empty($form['id'])
+                || ($link['resource'] !== '' && !$block->getAuthorization()->isAllowed($link['resource']))
+            ) {
                 continue;
             }
             $menuLinks[] = [
@@ -312,7 +332,8 @@ class ProductEditorPage implements ArgumentInterface
                         ? __('From the attribute set %1', $setLabel) : __('Attributes');
                     $mainSections[$sectionIndex]['cards'][$cardIndex]['addAttribute'] = (bool) $attributeAssignment;
                 } else {
-                    $mainSections[$sectionIndex]['cards'][$cardIndex]['label'] = $card['label'] !== '' ? __($card['label']) : '';
+                    $mainSections[$sectionIndex]['cards'][$cardIndex]['label'] = $card['label'] !== ''
+                        ? __($card['label']) : '';
                 }
                 // The description comes first: it is what shoppers read; the short description is the summary under it.
                 // Shipping asks whether anything is shipped before it asks for the weight.
@@ -325,7 +346,10 @@ class ProductEditorPage implements ArgumentInterface
                     $mainSections[$sectionIndex]['cards'][$cardIndex]['fields'] = array_values($fields);
                 }
                 // A card that holds one field named like the card (Quantity) says it once, in its title.
-                $shown = array_filter($card['fields'], static fn (array $field): bool => ($field['type'] ?? '') !== 'hidden');
+                $shown = array_filter(
+                    $card['fields'],
+                    static fn (array $field): bool => ($field['type'] ?? '') !== 'hidden'
+                );
                 $only = count($shown) === 1 ? array_key_first($shown) : null;
                 if ($only !== null && empty($card['groups']) && (string) $card['label'] !== ''
                     && mb_strtolower(trim((string) ($shown[$only]['label'] ?? '')))
@@ -337,12 +361,15 @@ class ProductEditorPage implements ArgumentInterface
             $mainSections[$sectionIndex]['label'] = $section['placed'] ? __($section['label']) : $section['label'];
         }
         // Magento sends the variants and the files of every type that may still gain them (a simple product becoming
-        // configurable or downloadable). The design shows only the sections that apply to the type, so while such a section
-        // holds nothing it stays in the form (still posted) but out of sight and out of the index; More offers it ("Add
-        // variants"), which brings it in. Free previews follow Files' own switch (product-collection-downloadable.js).
+        // configurable or downloadable). The design shows only the sections that apply to the type, so while such a
+        // section holds nothing it stays in the form (still posted) but out of sight and out of the index; More offers
+        // it ("Add variants"), which brings it in. Free previews follow Files' own switch
+        // (product-collection-downloadable.js).
         $dormantOffers = [
             'variants' => ['type' => 'configurable', 'label' => __('Add variants'), 'icon' => 'catalog/boxes'],
-            'downloads' => ['type' => 'downloadable', 'label' => __('Add downloadable files'), 'icon' => 'files/file-plus'],
+            'downloads' => [
+                'type' => 'downloadable', 'label' => __('Add downloadable files'), 'icon' => 'files/file-plus'
+            ],
         ];
         $sectionData = static function (array $section): array {
             $data = [];
@@ -361,15 +388,18 @@ class ProductEditorPage implements ArgumentInterface
             }
             $data = $sectionData($section);
             $inUse = $section['id'] === 'variants'
-                ? array_filter(array_intersect_key($data, array_flip(['rows', 'draftRows', 'addedRows', 'wizardDraft'])))
+                ? array_filter(
+                    array_intersect_key($data, array_flip(['rows', 'draftRows', 'addedRows', 'wizardDraft']))
+                )
                 : (string) ($data['downloadable']['control']['value'] ?? '0') === '1';
             if (!$inUse) {
                 $mainSections[$sectionIndex]['dormant'] = true;
                 $dormant[$section['id']] = $offer + ['section' => $section['id']];
             }
         }
-        // The stock card (design: Stock status) reads out the quantity in big numbers with what is salable and from how many
-        // sources; the quantity itself is edited in Stock and shipping, so the card links there instead of posting it twice.
+        // The stock card (design: Stock status) reads out the quantity in big numbers with what is salable and from how
+        // many sources; the quantity itself is edited in Stock and shipping, so the card links there instead of posting
+        // it twice.
         $mainIds = array_column($mainSections, 'id');
         $cardIds = [];
         foreach ($mainSections as $section) {
@@ -384,8 +414,10 @@ class ProductEditorPage implements ArgumentInterface
                 => ['#product-section-bundle', __('Edit in Bundle items'), 'catalog/package-open'],
             $type === 'grouped' && in_array('grouped', $mainIds, true)
                 => ['#product-section-grouped', __('Edit in Products in the group'), 'catalog/package-open'],
-            isset($cardIds['stock/sources']) => ['#product-card-stock-sources', __('Edit per source'), 'catalog/warehouse'],
-            isset($cardIds['stock/quantity']) => ['#product-card-stock-quantity', __('Edit the quantity'), 'catalog/warehouse'],
+            isset($cardIds['stock/sources'])
+                => ['#product-card-stock-sources', __('Edit per source'), 'catalog/warehouse'],
+            isset($cardIds['stock/quantity'])
+                => ['#product-card-stock-quantity', __('Edit the quantity'), 'catalog/warehouse'],
             default => null,
         };
         $stockNote = match ($type) {
@@ -395,7 +427,8 @@ class ProductEditorPage implements ArgumentInterface
         };
         foreach ($asideSections as $sectionIndex => $section) {
             foreach ($section['cards'] as $cardIndex => $card) {
-                $asideSections[$sectionIndex]['cards'][$cardIndex]['label'] = $card['label'] !== '' ? __($card['label']) : '';
+                $asideSections[$sectionIndex]['cards'][$cardIndex]['label'] = $card['label'] !== ''
+                    ? __($card['label']) : '';
                 if ($section['id'] !== 'stock-status' || $card['id'] !== 'status') {
                     continue;
                 }
@@ -411,7 +444,8 @@ class ProductEditorPage implements ArgumentInterface
                     if (($field['scope'] ?? '') === 'quantity_and_stock_status.is_in_stock') {
                         $asideSections[$sectionIndex]['cards'][$cardIndex]['fields'][$fieldIndex]['labelHidden'] = true;
                         if ($stockNote !== '' && trim((string) ($field['notice'] ?? '')) === '') {
-                            $asideSections[$sectionIndex]['cards'][$cardIndex]['fields'][$fieldIndex]['notice'] = (string) $stockNote;
+                            $asideSections[$sectionIndex]['cards'][$cardIndex]['fields'][$fieldIndex]['notice']
+                                = (string) $stockNote;
                         }
                     }
                 }
@@ -419,13 +453,17 @@ class ProductEditorPage implements ArgumentInterface
             $asideSections[$sectionIndex]['label'] = $section['placed'] ? __($section['label']) : $section['label'];
         }
         $indexEntries = ($schedule !== null ? 2 : 0) + count($mainSections) + array_sum(array_map(
-            static fn (array $section): int => count(array_filter($section['cards'], static fn (array $card): bool => (string) $card['label'] !== '')),
+            static fn (array $section): int => count(array_filter(
+                $section['cards'],
+                static fn (array $card): bool => (string) $card['label'] !== ''
+            )),
             $mainSections
         ));
         $firstSection = $mainSections[0]['label'] ?? __('Product details');
 
         // Settings that are usually empty fold behind one line saying what they hold (design: Scheduled design update,
-        // "None planned. Plan one", or the planned dates with Change). The fields stay in the form; posting is unchanged.
+        // "None planned. Plan one", or the planned dates with Change). The fields stay in the form; posting is
+        // unchanged.
         $cardSummaries = [];
         $scheduleFrom = $this->header->formatShortDate($value('product[custom_design_from]'));
         $scheduleTo = $this->header->formatShortDate($value('product[custom_design_to]'));
@@ -471,8 +509,9 @@ class ProductEditorPage implements ArgumentInterface
     }
 
     /**
-     * Whether a field of an Advanced card holds something other than its default, so the card opens by itself: a
-     * setting that no longer follows the configuration or the default scope, or text someone wrote.
+     * Whether a field of an Advanced card holds something other than its default, so the card opens by itself.
+     *
+     * That is a setting that no longer follows the configuration or the default scope, or text someone wrote.
      *
      * @param array $field
      * @return bool

@@ -58,6 +58,11 @@ class CardSummary
             }
         }
 
-        return Partial::render($block, 'Hyva_AdminCompatibility::ui/card-summary.phtml', 'hyvaAdminCardSummary', $summary);
+        return Partial::render(
+            $block,
+            'Hyva_AdminCompatibility::ui/card-summary.phtml',
+            'hyvaAdminCardSummary',
+            $summary
+        );
     }
 }

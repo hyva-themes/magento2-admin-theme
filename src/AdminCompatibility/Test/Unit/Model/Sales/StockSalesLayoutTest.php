@@ -39,7 +39,9 @@ class StockSalesLayoutTest extends TestCase
         $layout = $this->layout([self::BRAINTREE, self::BRAINTREE_TEMPLATE]);
 
         self::assertFalse($layout->supports($this->orderLayout(self::BRAINTREE, 'PayPal_Braintree::other.phtml'), []));
-        self::assertFalse($layout->supports($this->orderLayout('Vendor\Module\Block\Other', self::BRAINTREE_TEMPLATE), []));
+        self::assertFalse(
+            $layout->supports($this->orderLayout('Vendor\Module\Block\Other', self::BRAINTREE_TEMPLATE), [])
+        );
     }
 
     public function testRecognisesNativeBlocksByDeclarationOrTemplateArgument(): void
@@ -121,7 +123,11 @@ class StockSalesLayoutTest extends TestCase
         $link = $this->createPartialMock(Template::class, ['getTemplate']);
         $link->method('getTemplate')->willReturn('Vendor_Wrapping::container.phtml');
         $layout = new StockSalesLayout($this->createStub(ConfigCondition::class), [], [], [
-            'row' => ['class' => $row::class, 'template' => 'Vendor_Wrapping::row.phtml', 'rows' => ['', '', 'Price', '', 'Tax Amount']],
+            'row' => [
+                'class' => $row::class,
+                'template' => 'Vendor_Wrapping::row.phtml',
+                'rows' => ['', '', 'Price', '', 'Tax Amount']
+            ],
             'pair' => ['class' => $pair::class, 'template' => 'Vendor_Wrapping::link.phtml', 'pairs' => true],
         ]);
         $page = $this->createStub(LayoutInterface::class);
@@ -153,13 +159,15 @@ class StockSalesLayoutTest extends TestCase
     public function testToolbarButtonsOfOtherModulesBecomeLinksOrKeepTheOriginalPage(): void
     {
         $view = $this->createStub(Container::class);
-        $button = static fn (array $data): Button => (new \ReflectionClass(Button::class))->newInstanceWithoutConstructor()
+        $button = static fn (array $data): Button => (new \ReflectionClass(Button::class))
+            ->newInstanceWithoutConstructor()
             ->setData($data);
 
         self::assertSame(
             [['label' => 'Create Returns', 'url' => 'https://example.test/admin/rma/new/order_id/1/', 'key' => '']],
             $this->layout()->navigationActions($view, $this->layoutWith([$button([
-                'label' => 'Create Returns', 'onclick' => "setLocation('https://example.test/admin/rma/new/order_id/1/')",
+                'label' => 'Create Returns',
+                'onclick' => "setLocation('https://example.test/admin/rma/new/order_id/1/')",
             ])]), [], [])
         );
         self::assertNull($this->layout()->navigationActions($view, $this->layoutWith([$button([
@@ -178,7 +186,11 @@ class StockSalesLayoutTest extends TestCase
         };
 
         self::assertSame(
-            [['label' => 'Vendor Action', 'url' => 'https://example.test/admin/vendor/order/ping/id/1/', 'key' => 'vendor']],
+            [[
+                'label' => 'Vendor Action',
+                'url' => 'https://example.test/admin/vendor/order/ping/id/1/',
+                'key' => 'vendor'
+            ]],
             $this->layout()->navigationActions($view, $layout([
                 'id' => 'vendor', 'button_key' => 'vendor', 'label' => 'Vendor Action',
                 'onclick' => "setLocation('https://example.test/admin/vendor/order/ping/id/1/')",
@@ -201,7 +213,8 @@ class StockSalesLayoutTest extends TestCase
             static function (string $code, array $context): void {
                 self::assertContains([$code, $context], [
                     ['sales-block-unsupported', [
-                        'block' => 'vendor_info', 'class' => 'Vendor\\Info\\Block\\Info', 'template' => 'Vendor_Info::info.phtml',
+                        'block' => 'vendor_info', 'class' => 'Vendor\\Info\\Block\\Info',
+                        'template' => 'Vendor_Info::info.phtml',
                     ]],
                     ['sales-ui-component-unsupported', ['component' => 'vendor_listing']],
                 ]);

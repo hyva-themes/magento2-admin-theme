@@ -57,8 +57,11 @@ class GridRowMenu implements ArgumentInterface
     public const ICON_DEFAULT = 'menu/arrow-right';
 
     /**
-     * @param array<int|string, array> $actions the row's prepared actions (href, label, target, post, confirm, data)
-     * @return list<array{key: int|string, action: array, label: string, icon: string, destructive: bool}>
+     * A row's action menu: the open action first, then the others, then destructive actions with their icons.
+     *
+     * @param array<int|string,array> $actions the row's prepared actions (href, label, target, post, confirm, data)
+     * @param array|null $rowDelete A Delete action added when the row has none of its own.
+     * @return list<array{key:int|string,action:array,label:string,icon:string,destructive:bool}>
      */
     public function items(array $actions, ?array $rowDelete = null): array
     {
@@ -99,8 +102,13 @@ class GridRowMenu implements ArgumentInterface
     }
 
     /**
+     * The listing's bulk delete action, with the field its selection posts in.
+     *
      * The listing's bulk delete (keyed "delete" or labelled Delete), when it is a plain POST. One the module posts
      * without asking (direct) is offered too: the row's Delete always asks first (deleteFromBulk()).
+     *
+     * @param array|null $bulk The listing's prepared bulk actions.
+     * @return array|null
      */
     public function bulkDelete(?array $bulk): ?array
     {
@@ -150,6 +158,11 @@ class GridRowMenu implements ArgumentInterface
      * A row action that runs the bulk delete for one record: the bulk action's URL and fields plus this record as
      * the whole selection (never an exclusion list). It asks about this one record ("Delete Atlas Pouf?"), not with
      * the bulk action's wording for a selection, which the bulk action itself keeps.
+     *
+     * @param array $bulkDelete From bulkDelete().
+     * @param int|string $id The record's id.
+     * @param string $rowLabel The record's name for the confirmation, or empty.
+     * @return array
      */
     public function deleteFromBulk(array $bulkDelete, int|string $id, string $rowLabel): array
     {
@@ -175,6 +188,12 @@ class GridRowMenu implements ArgumentInterface
         ];
     }
 
+    /**
+     * The key of the action that opens the record: edit, or the first unconfirmed GET labelled Edit, View or Open.
+     *
+     * @param array $actions
+     * @return int|string|null
+     */
     private function openKey(array $actions): int|string|null
     {
         if (isset($actions['edit'])) {
@@ -192,11 +211,25 @@ class GridRowMenu implements ArgumentInterface
         return null;
     }
 
+    /**
+     * The lowercase words in an action's key and label.
+     *
+     * @param string $key
+     * @param string $label
+     * @return string[]
+     */
     private function words(string $key, string $label): array
     {
         return preg_split('/[^a-z]+/', strtolower($key . ' ' . $label), -1, PREG_SPLIT_NO_EMPTY) ?: [];
     }
 
+    /**
+     * Whether an action deletes, cancels or otherwise destroys the record, judged by its key and label.
+     *
+     * @param string $key
+     * @param string $label
+     * @return bool
+     */
     private function isDestructive(string $key, string $label): bool
     {
         if (in_array($label, [(string) __('Delete'), (string) __('Remove')], true)) {
@@ -206,6 +239,12 @@ class GridRowMenu implements ArgumentInterface
         return (bool) array_intersect($this->words($key, $label), self::DESTRUCTIVE);
     }
 
+    /**
+     * Whether any of the menu items is a Delete or Remove.
+     *
+     * @param array $items Items with a key and label.
+     * @return bool
+     */
     private function hasDelete(array $items): bool
     {
         foreach ($items as $item) {
@@ -219,6 +258,14 @@ class GridRowMenu implements ArgumentInterface
         return false;
     }
 
+    /**
+     * The menu icon for an action, from the first known word in its key or label.
+     *
+     * @param string $key
+     * @param string $label
+     * @param bool $external Whether the action opens in a new window.
+     * @return string
+     */
     private function icon(string $key, string $label, bool $external): string
     {
         $words = $this->words($key, $label);

@@ -28,7 +28,11 @@ class OrderDateTest extends TestCase
         );
 
         self::assertSame(
-            ['date' => '22 Nov 2026, 14:08', 'dateTitle' => '22 Nov 2026, 14:08:31', 'dateIso' => '2026-11-22T14:08:31Z'],
+            [
+                'date' => '22 Nov 2026, 14:08',
+                'dateTitle' => '22 Nov 2026, 14:08:31',
+                'dateIso' => '2026-11-22T14:08:31Z'
+            ],
             (new OrderDate($timezone))->fields('2026-11-22 14:08:31')
         );
     }

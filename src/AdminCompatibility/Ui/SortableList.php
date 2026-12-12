@@ -43,13 +43,21 @@ class SortableList
         . ' disabled:hover:bg-transparent';
     public const POSITION = 'ms-1 inline-block min-w-6 text-small text-muted tabular-nums';
 
-    /** @param array<string, string> $labels Replacements for the announcements below (%1 name, %2 position, %3 count). */
+    /**
+     * The data-sortable-list attribute, carrying the screen reader announcements for moving items.
+     *
+     * @param Escaper $escaper
+     * @param array<string,string> $labels Replacements for the announcements below (%1 name, %2 position, %3 count).
+     * @return string
+     */
     // phpcs:ignore Magento2.Functions.StaticFunction -- A class helper for templates, like ControlClasses.
     public static function attribute(Escaper $escaper, array $labels = []): string
     {
         $labels += [
             'handle' => (string) __('Move %1, position %2'),
-            'lifted' => (string) __('%1 picked up, position %2 of %3. Arrow keys move it, Space drops it, Escape cancels.'),
+            'lifted' => (string) __(
+                '%1 picked up, position %2 of %3. Arrow keys move it, Space drops it, Escape cancels.'
+            ),
             'position' => (string) __('%1, position %2 of %3'),
             'dropped' => (string) __('%1 dropped at position %2 of %3'),
             'moved' => (string) __('Moved %1 to position %2 of %3'),
@@ -59,7 +67,13 @@ class SortableList
         return ' data-sortable-list="' . $escaper->escapeHtmlAttr(json_encode($labels, JSON_THROW_ON_ERROR)) . '"';
     }
 
-    /** The handle's name before the script renumbers it, for markup that must read well before it runs. */
+    /**
+     * The handle's name before the script renumbers it, for markup that must read well before it runs.
+     *
+     * @param string $name
+     * @param int $position
+     * @return string
+     */
     // phpcs:ignore Magento2.Functions.StaticFunction -- A class helper for templates, like ControlClasses.
     public static function handleLabel(string $name, int $position): string
     {

@@ -39,7 +39,9 @@ class OrderDocumentLinksTest extends TestCase
         $order = $this->createStub(Order::class);
         $order->method('getId')->willReturn(9);
         $order->method('getInvoiceCollection')->willReturn([new DataObject(['id' => 4])]);
-        $order->method('getShipmentsCollection')->willReturn([new DataObject(['id' => 5]), new DataObject(['id' => 6])]);
+        $order->method('getShipmentsCollection')->willReturn(
+            [new DataObject(['id' => 5]), new DataObject(['id' => 6])]
+        );
         $order->method('getCreditmemosCollection')->willReturn([new DataObject(['id' => 7])]);
 
         $links = new OrderDocumentLinks($authorization, $urls, $factory);

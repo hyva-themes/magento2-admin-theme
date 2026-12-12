@@ -29,7 +29,10 @@ class ConfigurableDraftWizardTest extends TestCase
         $group = $this->draft()->restore($this->product(), $this->group(), $posted);
 
         $fields = array_diff_key($posted, ['product[name]' => true, ConfigurableLinks::PROOF => true]);
-        self::assertSame(['fields' => array_map(null, array_keys($fields), array_values($fields)), 'count' => 2], $group['data']['wizardDraft']);
+        self::assertSame(
+            ['fields' => array_map(null, array_keys($fields), array_values($fields)), 'count' => 2],
+            $group['data']['wizardDraft']
+        );
         // Saving again posts exactly these, with the links proof.
         self::assertSame($fields + [ConfigurableLinks::PROOF => 'proof'], $group['data']['preserved']);
     }
@@ -41,28 +44,45 @@ class ConfigurableDraftWizardTest extends TestCase
         $group = $this->draft([9, 12])->restore($this->product(), $this->group(), $posted);
         self::assertSame('12', $group['data']['preserved']['new-variations-attribute-set-id']);
         // Not a product attribute set.
-        self::assertNull($this->draft([9, 12])->restore($this->product(), $this->group(), ['new-variations-attribute-set-id' => '13'] + $posted));
+        self::assertNull($this->draft([9, 12])->restore(
+            $this->product(),
+            $this->group(),
+            ['new-variations-attribute-set-id' => '13'] + $posted
+        ));
     }
 
     public function testStagesAChangeThatKeepsNoVariant(): void
     {
-        $posted = $this->posted([], [['id' => null, 'newProduct' => 1, 'sku' => 'chair-Leather-Modern', 'name' => 'Chair',
-            'configurable_attribute' => '{"fabric":"53","style":"39"}']]);
+        $posted = $this->posted([], [['id' => null, 'newProduct' => 1, 'sku' => 'chair-Leather-Modern',
+            'name' => 'Chair', 'configurable_attribute' => '{"fabric":"53","style":"39"}']]);
         self::assertNotNull($this->draft()->restore($this->product(), $this->group(), $posted));
     }
 
     public function testLeavesOutChangesItCannotAccountFor(): void
     {
         $draft = $this->draft();
-        $new = ['id' => null, 'newProduct' => 1, 'sku' => 'chair-Leather', 'name' => 'Chair', 'configurable_attribute' => '{"fabric":"53"}'];
+        $new = ['id' => null, 'newProduct' => 1, 'sku' => 'chair-Leather', 'name' => 'Chair',
+            'configurable_attribute' => '{"fabric":"53"}'];
         // A kept variant that is not linked.
-        self::assertNull($draft->restore($this->product(), $this->group(), $this->posted(['99'], [$this->kept('99'), $new])));
+        self::assertNull(
+            $draft->restore($this->product(), $this->group(), $this->posted(['99'], [$this->kept('99'), $new]))
+        );
         // Kept variants out of the order of the associated IDs.
-        self::assertNull($draft->restore($this->product(), $this->group(), $this->posted(['11'], [$new, $this->kept('11')])));
+        self::assertNull(
+            $draft->restore($this->product(), $this->group(), $this->posted(['11'], [$new, $this->kept('11')]))
+        );
         // A new variant that claims an ID.
-        self::assertNull($draft->restore($this->product(), $this->group(), $this->posted(['11'], [$this->kept('11'), ['id' => 5] + $new])));
+        self::assertNull($draft->restore(
+            $this->product(),
+            $this->group(),
+            $this->posted(['11'], [$this->kept('11'), ['id' => 5] + $new])
+        ));
         // Another attribute set's variants.
-        self::assertNull($draft->restore($this->product(), $this->group(), ['new-variations-attribute-set-id' => '4'] + $this->posted()));
+        self::assertNull($draft->restore(
+            $this->product(),
+            $this->group(),
+            ['new-variations-attribute-set-id' => '4'] + $this->posted()
+        ));
         // An option without its description.
         $posted = $this->posted();
         $posted['attributes[1]'] = '150';
@@ -71,8 +91,8 @@ class ConfigurableDraftWizardTest extends TestCase
 
     private function posted(array $kept = ['11'], ?array $matrix = null): array
     {
-        $matrix ??= [$this->kept('11'), ['id' => null, 'newProduct' => 1, 'sku' => 'chair-Leather', 'name' => 'Chair-Leather',
-            'configurable_attribute' => '{"fabric":"53"}', 'price' => '150', 'qty' => '7']];
+        $matrix ??= [$this->kept('11'), ['id' => null, 'newProduct' => 1, 'sku' => 'chair-Leather',
+            'name' => 'Chair-Leather', 'configurable_attribute' => '{"fabric":"53"}', 'price' => '150', 'qty' => '7']];
         return [
             'product[name]' => 'Chair',
             ConfigurableLinks::PROOF => 'proof',
@@ -92,7 +112,8 @@ class ConfigurableDraftWizardTest extends TestCase
 
     private function kept(string $id): array
     {
-        return ['id' => $id, 'newProduct' => 0, 'was_changed' => true, 'sku' => 'chair-' . $id, 'configurable_attribute' => '{"fabric":"50"}'];
+        return ['id' => $id, 'newProduct' => 0, 'was_changed' => true, 'sku' => 'chair-' . $id,
+            'configurable_attribute' => '{"fabric":"50"}'];
     }
 
     private function group(): array
@@ -118,7 +139,10 @@ class ConfigurableDraftWizardTest extends TestCase
     private function draft(array $sets = [9]): ConfigurableDraft
     {
         $attributeSets = $this->createStub(AttributeSets::class);
-        $attributeSets->method('toOptionArray')->willReturn(array_map(static fn (int $id): array => ['value' => $id, 'label' => 'Set ' . $id], $sets));
+        $attributeSets->method('toOptionArray')->willReturn(array_map(
+            static fn (int $id): array => ['value' => $id, 'label' => 'Set ' . $id],
+            $sets
+        ));
         return new ConfigurableDraft(
             $this->createStub(RelationshipDraft::class),
             $this->createStub(ConfigurableSourceQuantities::class),

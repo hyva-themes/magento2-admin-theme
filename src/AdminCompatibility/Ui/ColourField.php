@@ -176,7 +176,7 @@ class ColourField
      * The format a config field's colour is written in, or null when the field is not one colour: "hash" for
      * #RGB/#RRGGBB fields (single-hex-color-validator), "bare" for RRGGBB (Google Ads' conversion colour).
      *
-     * @param array{validation?: string[], backendModel?: string} $field The field as Model\Config\SectionForm prepares it.
+     * @param array{validation?:string[],backendModel?:string} $field The field as Model\Config\SectionForm prepares it.
      */
     // phpcs:ignore Magento2.Functions.StaticFunction -- A class helper for templates, like ControlClasses.
     public static function configFormat(array $field): ?string

@@ -35,6 +35,13 @@ class OrderDocumentLinks
     /** @var array<int, array{counts: array<string, int>, links: array<string, string>}> */
     private array $read = [];
 
+    /**
+     * Order document tab counts and links, limited to what the admin user may see.
+     *
+     * @param AuthorizationInterface $authorization
+     * @param UrlInterface $urls
+     * @param TransactionCollectionFactory $transactions
+     */
     public function __construct(
         private readonly AuthorizationInterface $authorization,
         private readonly UrlInterface $urls,
@@ -43,6 +50,9 @@ class OrderDocumentLinks
     }
 
     /**
+     * How many records each document tab lists for the order.
+     *
+     * @param Order $order
      * @return array<string, int> By tab ID: order_invoices, order_shipments, order_creditmemos, order_transactions.
      */
     public function counts(Order $order): array
@@ -51,6 +61,9 @@ class OrderDocumentLinks
     }
 
     /**
+     * The record page each tab goes straight to, for tabs with exactly one record the admin may open.
+     *
+     * @param Order $order
      * @return array<string, string> By tab ID, for each tab with exactly one record the admin may open: its page.
      */
     public function links(Order $order): array
@@ -59,6 +72,9 @@ class OrderDocumentLinks
     }
 
     /**
+     * Counts and single-record links of the order's document tabs, read once per order.
+     *
+     * @param Order $order
      * @return array{counts: array<string, int>, links: array<string, string>}
      */
     private function read(Order $order): array

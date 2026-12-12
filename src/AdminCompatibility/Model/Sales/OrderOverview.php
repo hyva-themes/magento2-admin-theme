@@ -26,12 +26,22 @@ class OrderOverview
     private const DOCUMENTS = [
         'invoice' => ['Magento_Sales::sales_invoice', 'getInvoiceCollection', 'sales/order_invoice/view', 'invoice_id',
             'sales/order_invoice/print'],
-        'shipment' => ['Magento_Sales::shipment', 'getShipmentsCollection', 'adminhtml/order_shipment/view', 'shipment_id',
-            'adminhtml/order_shipment/print'],
-        'creditmemo' => ['Magento_Sales::sales_creditmemo', 'getCreditmemosCollection', 'sales/order_creditmemo/view', 'creditmemo_id',
-            'sales/order_creditmemo/print'],
+        'shipment' => ['Magento_Sales::shipment', 'getShipmentsCollection', 'adminhtml/order_shipment/view',
+            'shipment_id', 'adminhtml/order_shipment/print'],
+        'creditmemo' => ['Magento_Sales::sales_creditmemo', 'getCreditmemosCollection', 'sales/order_creditmemo/view',
+            'creditmemo_id', 'sales/order_creditmemo/print'],
     ];
 
+    /**
+     * Takes the ACL check, product images, the customer's orders, sales tax display, item notes and date formats.
+     *
+     * @param AuthorizationInterface $authorization
+     * @param Image $images
+     * @param OrderCollectionFactory $orders
+     * @param TaxConfig $tax
+     * @param StockSalesLayout $salesLayout
+     * @param OrderDate $dates
+     */
     public function __construct(
         private readonly AuthorizationInterface $authorization,
         private readonly Image $images,
@@ -43,7 +53,13 @@ class OrderOverview
     }
 
     /**
-     * @param array<int, array> $giftCards Translated options of gift card items, keyed by item ID.
+     * The order page's overview: payment and fulfilment state, next step, lines, documents and activity.
+     *
+     * @param Order $order
+     * @param Info $info
+     * @param History $history
+     * @param array<int,array> $giftCards Translated options of gift card items, keyed by item ID.
+     * @return array<string,mixed>
      */
     public function prepare(Order $order, Info $info, History $history, array $giftCards = []): array
     {
@@ -73,6 +89,12 @@ class OrderOverview
         ];
     }
 
+    /**
+     * The payment status pill: label and tone, from what was paid, refunded and is still due.
+     *
+     * @param Order $order
+     * @return array{label:string,tone:string}
+     */
     private function payment(Order $order): array
     {
         $paid = (float) $order->getTotalPaid();
@@ -91,27 +113,51 @@ class OrderOverview
         return ['label' => (string) $label, 'tone' => $tone];
     }
 
+    /**
+     * The next thing to do with the order, or null when nothing is left.
+     *
+     * @param Order $order
+     * @param int $toShip The number of lines still to ship.
+     * @param array<int,array<string,mixed>> $documents
+     * @return string|null
+     */
     private function next(Order $order, int $toShip, array $documents): ?string
     {
         $due = (float) $order->getTotalDue();
         $invoiced = array_filter($documents, static fn (array $document): bool => $document['kind'] === 'invoice');
 
         return match (true) {
-            in_array($order->getState(), [Order::STATE_CANCELED, Order::STATE_CLOSED, Order::STATE_COMPLETE], true) => null,
-            $order->getState() === Order::STATE_HOLDED => (string) __('This order is on hold. Release the hold to invoice or ship it.'),
-            $order->getState() === Order::STATE_PAYMENT_REVIEW => (string) __('The payment is under review. Accept or deny it before you continue.'),
-            $due > 0.005 && !$invoiced => (string) __('Waiting for payment of %1. Invoice the order once it is paid.', $order->formatPriceTxt($due)),
-            $toShip > 0 => (string) ($toShip === 1 ? __('1 item left to ship.') : __('%1 items left to ship.', $toShip)),
+            in_array($order->getState(), [Order::STATE_CANCELED, Order::STATE_CLOSED, Order::STATE_COMPLETE], true)
+                => null,
+            $order->getState() === Order::STATE_HOLDED
+                => (string) __('This order is on hold. Release the hold to invoice or ship it.'),
+            $order->getState() === Order::STATE_PAYMENT_REVIEW
+                => (string) __('The payment is under review. Accept or deny it before you continue.'),
+            $due > 0.005 && !$invoiced => (string) __(
+                'Waiting for payment of %1. Invoice the order once it is paid.',
+                $order->formatPriceTxt($due)
+            ),
+            $toShip > 0
+                => (string) ($toShip === 1 ? __('1 item left to ship.') : __('%1 items left to ship.', $toShip)),
             $due > 0.005 => (string) __('%1 still to invoice.', $order->formatPriceTxt($due)),
             default => null,
         };
     }
 
+    /**
+     * The order's visible items with their options, image, quantity, total and shipping progress.
+     *
+     * @param Order $order
+     * @param Info $info
+     * @param array<int,array> $giftCards Translated options of gift card items, keyed by item ID.
+     * @return array<int,array<string,mixed>>
+     */
     private function lines(Order $order, Info $info, array $giftCards): array
     {
         $editProducts = $this->authorization->isAllowed('Magento_Catalog::products');
         // Lines follow the store's setting for sales subtotals, so they add up to the Subtotal shown below them.
-        $inclTax = $this->tax->displaySalesSubtotalInclTax($order->getStoreId()) || $this->tax->displaySalesSubtotalBoth($order->getStoreId());
+        $inclTax = $this->tax->displaySalesSubtotalInclTax($order->getStoreId())
+            || $this->tax->displaySalesSubtotalBoth($order->getStoreId());
         $lines = [];
         foreach ($order->getAllVisibleItems() as $item) {
             $ordered = (float) $item->getQtyOrdered();
@@ -124,7 +170,9 @@ class OrderOverview
                 // Canceled is an outcome, not an error.
                 $canceled >= $ordered => [__('Canceled'), 'neutral'],
                 $refunded >= $ordered => [__('Refunded'), 'neutral'],
-                (bool) $item->getIsVirtual() => (float) $item->getQtyInvoiced() >= $need ? [__('Invoiced'), 'success'] : [__('Not invoiced'), 'neutral'],
+                (bool) $item->getIsVirtual() => (float) $item->getQtyInvoiced() >= $need
+                    ? [__('Invoiced'), 'success']
+                    : [__('Not invoiced'), 'neutral'],
                 $shippedQty >= $need => [__('Shipped'), 'success'],
                 $shippedQty > 0 => [__('%1 of %2 shipped', $this->qty($shippedQty), $this->qty($need)), 'warning'],
                 default => [__('Unfulfilled'), 'neutral'],
@@ -140,7 +188,10 @@ class OrderOverview
                         ? array_map($this->note(...), $giftCards[(int) $item->getId()])
                         : $this->options($item)),
                     // Notes other modules print under the item (gift wrapping); the items translation rejects others.
-                    ...array_map($this->note(...), $this->salesLayout->itemExtraOptions($info->getLayout(), $item) ?? []),
+                    ...array_map(
+                        $this->note(...),
+                        $this->salesLayout->itemExtraOptions($info->getLayout(), $item) ?? []
+                    ),
                     (string) $item->getSku(),
                 ])),
                 'url' => $editProducts && $item->getProductId()
@@ -158,6 +209,12 @@ class OrderOverview
         return $lines;
     }
 
+    /**
+     * An item note as "Label: value", or the label alone without a value.
+     *
+     * @param array{label:string,value?:string} $note
+     * @return string
+     */
     private function note(array $note): string
     {
         $value = str_replace("\n", ', ', (string) ($note['value'] ?? ''));
@@ -166,7 +223,10 @@ class OrderOverview
     }
 
     /**
-     * @return string[] Configurable choices, custom options and bundle selections, as short values.
+     * The item's configurable choices, custom options and bundle selections, as short values.
+     *
+     * @param Order\Item $item
+     * @return string[]
      */
     private function options(Order\Item $item): array
     {
@@ -187,6 +247,12 @@ class OrderOverview
         return array_values(array_filter($values, static fn (string $value): bool => $value !== ''));
     }
 
+    /**
+     * The URL of the item's product thumbnail, or '' when it has none.
+     *
+     * @param Order\Item $item
+     * @return string
+     */
     private function image(Order\Item $item): string
     {
         try {
@@ -196,12 +262,20 @@ class OrderOverview
                 return '';
             }
 
-            return $this->images->init($product, 'product_listing_thumbnail')->setImageFile($file)->resize(88, 88)->getUrl();
+            return $this->images->init($product, 'product_listing_thumbnail')
+                ->setImageFile($file)->resize(88, 88)->getUrl();
         } catch (\Throwable) {
             return '';
         }
     }
 
+    /**
+     * The order's invoices, shipments and credit memos the admin may see, with their links, state and amounts.
+     *
+     * @param Order $order
+     * @param Info $info
+     * @return array<int,array<string,mixed>>
+     */
     private function documents(Order $order, Info $info): array
     {
         $documents = [];
@@ -251,13 +325,23 @@ class OrderOverview
 
     /**
      * Notes and status changes, document events and the order being placed, newest first.
+     *
+     * @param Order $order
+     * @param Info $info
+     * @param History $history
+     * @param array<int,array<string,mixed>> $documents
+     * @return array<int,array<string,mixed>>
      */
     private function activity(Order $order, Info $info, History $history, array $documents): array
     {
         $entries = [];
         foreach ($order->getStatusHistoryCollection(true) as $entry) {
-            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode entities in the stock comment after stripping tags.
-            $comment = trim(html_entity_decode(strip_tags((string) $entry->getComment()), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode entities after strip_tags.
+            $comment = trim(html_entity_decode(
+                strip_tags((string) $entry->getComment()),
+                ENT_QUOTES | ENT_HTML5,
+                'UTF-8'
+            ));
             $status = (string) $entry->getStatusLabel();
             $entries[] = [
                 'note' => $comment !== '',
@@ -305,15 +389,29 @@ class OrderOverview
         return $entries;
     }
 
+    /**
+     * How many orders the order's customer has placed, or null for a guest order.
+     *
+     * @param Order $order
+     * @return int|null
+     */
     private function customerOrders(Order $order): ?int
     {
         if ($order->getCustomerIsGuest() || !$order->getCustomerId()) {
             return null;
         }
 
-        return (int) $this->orders->create()->addFieldToFilter('customer_id', (int) $order->getCustomerId())->getSize();
+        return (int) $this->orders->create()
+            ->addFieldToFilter('customer_id', (int) $order->getCustomerId())
+            ->getSize();
     }
 
+    /**
+     * A quantity without trailing zeros (2, 1.5).
+     *
+     * @param float $quantity
+     * @return string
+     */
     private function qty(float $quantity): string
     {
         return rtrim(rtrim(number_format($quantity, 4, '.', ''), '0'), '.');

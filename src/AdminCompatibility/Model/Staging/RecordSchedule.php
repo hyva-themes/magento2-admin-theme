@@ -30,6 +30,7 @@ class RecordSchedule implements ArgumentInterface
     private array $schedules = [];
 
     /**
+     * @param TimezoneInterface $timezone
      * @param string[] $hosts layout names of the native editors that show the schedule themselves
      */
     public function __construct(
@@ -41,7 +42,8 @@ class RecordSchedule implements ArgumentInterface
     /**
      * An update's days for a status line: "11 Jan – 21 Jan", "From 11 Jan"; the year shows when it is not this year.
      *
-     * @param array<string, string> $update an entry of `updates`
+     * @param array<string,string> $update an entry of `updates`
+     * @return string
      */
     public function shortDates(array $update): string
     {
@@ -56,6 +58,9 @@ class RecordSchedule implements ArgumentInterface
 
     /**
      * Whether a native editor on the block's page shows its schedule, so the block prints nothing in its own place.
+     *
+     * @param AbstractBlock $upcoming
+     * @return bool
      */
     public function isHosted(AbstractBlock $upcoming): bool
     {
@@ -72,23 +77,38 @@ class RecordSchedule implements ArgumentInterface
         return false;
     }
 
+    /**
+     * Check whether the Upcoming block has already handed over its schedule, or found none.
+     *
+     * @param AbstractBlock $upcoming
+     * @return bool
+     */
     public function isKnown(AbstractBlock $upcoming): bool
     {
         return array_key_exists($this->key($upcoming), $this->schedules);
     }
 
     /**
-     * @param array{listing: string, updates: list<array<string, string>>}|null $prepared ScheduledChanges::prepare()
+     * Keep the Upcoming block's prepared updates and original panel HTML for the native editor to show.
+     *
+     * @param AbstractBlock $upcoming
+     * @param array|null $prepared ScheduledChanges::prepare(): `listing` and `updates`
+     * @param string $original
+     * @return void
      */
     public function remember(AbstractBlock $upcoming, ?array $prepared, string $original): void
     {
-        $this->schedules[$this->key($upcoming)] = ['updates' => $prepared['updates'] ?? null, 'original' => $original];
+        $this->schedules[$this->key($upcoming)] = [
+            'updates' => $prepared['updates'] ?? null,
+            'original' => $original
+        ];
     }
 
     /**
      * The schedule of the page's staged record, or null when the page has none (Open Source, a new record, no access).
      * `updates` is null when the updates could not be read: the section then points at the original page.
      *
+     * @param LayoutInterface $layout
      * @return array{updates: list<array<string, string>>|null, original: string}|null
      */
     public function forLayout(LayoutInterface $layout): ?array
@@ -112,7 +132,12 @@ class RecordSchedule implements ArgumentInterface
     }
 
     /**
+     * Format a stored time's day as "11 Jan", with the year when it is not this year.
+     *
      * The grid already converted the stored times to the admin timezone, so only the day is read here.
+     *
+     * @param string $time
+     * @return string
      */
     private function shortDate(string $time): string
     {
@@ -136,6 +161,12 @@ class RecordSchedule implements ArgumentInterface
         }
     }
 
+    /**
+     * Identify an Upcoming block by its layout name, or by the object when it has none.
+     *
+     * @param AbstractBlock $block
+     * @return string
+     */
     private function key(AbstractBlock $block): string
     {
         return (string) $block->getNameInLayout() ?: spl_object_hash($block);

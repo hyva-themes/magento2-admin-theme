@@ -26,6 +26,31 @@ class Form
 {
     private const NAMESPACE = 'product_form';
 
+    /**
+     * Wire the product_form UI component, its field translators and the store-view editors.
+     *
+     * @param LayoutFactory $layouts
+     * @param StructureFactory $structures
+     * @param ContextFactory $contexts
+     * @param UiComponentFactory $components
+     * @param FormFields $fields
+     * @param ScopedFields $scopedFields
+     * @param PreservedData $preservedData
+     * @param DataFactory $uiConfig
+     * @param CreationDefaults $creationDefaults
+     * @param CategoryCreation $categoryCreation
+     * @param ScopedDownloadable $downloads
+     * @param ScopedComposite $composite
+     * @param ScopedBundleTitles $bundleTitles
+     * @param ScopedInventory $inventory
+     * @param ScopedTierPrices $tierPrices
+     * @param SaveActions $saveActions
+     * @param MediaGallery $gallery
+     * @param FixedProductTax $fixedTax
+     * @param ScopedCustomOptions $customOptions
+     * @param FallbackDiagnostics $diagnostics
+     * @param StructuralEditRevision $structuralRevision
+     */
     public function __construct(
         private readonly LayoutFactory $layouts,
         private readonly StructureFactory $structures,
@@ -51,6 +76,14 @@ class Form
     ) {
     }
 
+    /**
+     * The native product editor's sections, hidden inputs and save options read from product_form.
+     *
+     * Returns null when the form holds a field, button or payload the editor cannot post back unchanged.
+     *
+     * @param Product $product
+     * @return array|null
+     */
     public function prepare(Product $product): ?array
     {
         $namespace = self::NAMESPACE;
@@ -88,7 +121,11 @@ class Form
             return null;
         }
         $attributeSets = $scoped ? [] : $this->creationDefaults->getAttributeSets($form);
-        if (!in_array((int) $product->getAttributeSetId(), array_map('intval', array_column($attributeSets, 'value')), true)) {
+        if (!in_array(
+            (int) $product->getAttributeSetId(),
+            array_map('intval', array_column($attributeSets, 'value')),
+            true
+        )) {
             if ($creating) {
                 return null;
             }
@@ -98,11 +135,16 @@ class Form
         if ($scoped && $inventory === null) {
             return null;
         }
-        $optionTitles = $scoped && $product->getOptions() ? $this->customOptions->prepare($form, $record, $product) : null;
+        $optionTitles = $scoped && $product->getOptions()
+            ? $this->customOptions->prepare($form, $record, $product) : null;
         $rendered = [];
         foreach ($groups as $group) {
             foreach ($group['fields'] ?? [] as $field) {
-                if (preg_match('/\Ause_default\[([a-z0-9_]+)\]\z/', (string) ($field['inherit']['name'] ?? ''), $match)) {
+                if (preg_match(
+                    '/\Ause_default\[([a-z0-9_]+)\]\z/',
+                    (string) ($field['inherit']['name'] ?? ''),
+                    $match
+                )) {
                     $rendered[] = $match[1];
                 }
                 // A store-view field without "Use Default Value", such as a gift card information pair, posts its
@@ -138,7 +180,10 @@ class Form
         if ($optionTitles !== null) {
             $hidden[ScopedCustomOptions::TOKEN] = $optionTitles['marker'];
             $groups[] = $optionTitles;
-            usort($groups, static fn (array $first, array $second): int => $first['sortOrder'] <=> $second['sortOrder']);
+            usort(
+                $groups,
+                static fn (array $first, array $second): int => $first['sortOrder'] <=> $second['sortOrder']
+            );
         }
         if ($inventory !== null) {
             $hidden[ScopedInventory::MARKER] = $inventory['marker'];
@@ -156,7 +201,10 @@ class Form
             }
             if ($pricing['group']) {
                 $groups[] = $pricing['group'];
-                usort($groups, static fn (array $first, array $second): int => $first['sortOrder'] <=> $second['sortOrder']);
+                usort(
+                    $groups,
+                    static fn (array $first, array $second): int => $first['sortOrder'] <=> $second['sortOrder']
+                );
             }
         }
         if ($scoped && ($gallery = $this->gallery->translate($form->getComponent('gallery'), $source, $product))) {
@@ -164,7 +212,10 @@ class Form
                 $hidden[ScopedGallery::MARKER] = $gallery['marker'];
             }
             $groups[] = $gallery + ['id' => 'gallery', 'fields' => []];
-            usort($groups, static fn (array $first, array $second): int => $first['sortOrder'] <=> $second['sortOrder']);
+            usort(
+                $groups,
+                static fn (array $first, array $second): int => $first['sortOrder'] <=> $second['sortOrder']
+            );
         }
         if ($this->downloads->appliesTo($product)) {
             $token = $this->downloads->prepare($product, $source);
@@ -176,7 +227,10 @@ class Form
             if ($titles !== null) {
                 $hidden[ScopedDownloadable::TITLE_TOKEN] = $titles['marker'];
                 $groups[] = $titles;
-                usort($groups, static fn (array $first, array $second): int => $first['sortOrder'] <=> $second['sortOrder']);
+                usort(
+                    $groups,
+                    static fn (array $first, array $second): int => $first['sortOrder'] <=> $second['sortOrder']
+                );
             }
         }
         if ($scoped && in_array($product->getTypeId(), ScopedComposite::TYPES, true)) {
@@ -195,7 +249,10 @@ class Form
                     $hidden[ScopedBundleTitles::PROOF] = $titles['proof'];
                     unset($titles['proof']);
                     $groups[] = $titles;
-                    usort($groups, static fn (array $first, array $second): int => $first['sortOrder'] <=> $second['sortOrder']);
+                    usort(
+                        $groups,
+                        static fn (array $first, array $second): int => $first['sortOrder'] <=> $second['sortOrder']
+                    );
                 }
             }
         }
@@ -226,7 +283,8 @@ class Form
                 }
                 if (isset($names[$name]) || isset($hidden[$name])) {
                     $this->diagnostics->record('form-field-unsupported', [
-                        'component' => $namespace, 'field' => (string) ($field['scope'] ?? ''), 'detail' => 'duplicate-name',
+                        'component' => $namespace, 'field' => (string) ($field['scope'] ?? ''),
+                        'detail' => 'duplicate-name',
                     ]);
                     return null;
                 }
@@ -235,7 +293,9 @@ class Form
                 $controlCount += isset($field['configFlag']) ? 2 : 0;
                 $controlCount += (int) ($field['inputCount'] ?? 0);
                 $controlCount += match ($field['type']) {
-                    'multiselect' => count(is_array($field['value']) ? $field['value'] : explode(',', (string) $field['value'])) + 1,
+                    'multiselect' => count(
+                        is_array($field['value']) ? $field['value'] : explode(',', (string) $field['value'])
+                    ) + 1,
                     'checkbox' => 2,
                     FixedProductTax::TYPE => count($field['value']) * 4,
                     default => 1,
@@ -267,6 +327,13 @@ class Form
         ];
     }
 
+    /**
+     * The New Category popup for the Categories field, and the field marked to open it.
+     *
+     * @param UiComponentInterface $form
+     * @param array $groups
+     * @return array|null Empty when there is no editable Categories field or no access; null when it cannot be shown.
+     */
     private function categoryPopup(UiComponentInterface $form, array &$groups): ?array
     {
         foreach ($groups as &$group) {
@@ -289,6 +356,12 @@ class Form
         return [];
     }
 
+    /**
+     * The Add Attribute popup's URLs and target group, with the create-attribute form when it is the stock one.
+     *
+     * @param UiComponentInterface $form
+     * @return array|null
+     */
     private function attributeAssignment(UiComponentInterface $form): ?array
     {
         $modal = $form->getChildComponents()['add_attribute_modal'] ?? null;
@@ -316,6 +389,13 @@ class Form
         return $assignment;
     }
 
+    /**
+     * Remove a preserved input and every input nested under its name.
+     *
+     * @param array<string,mixed> $hidden
+     * @param string $prefix
+     * @return void
+     */
     private function removePreserved(array &$hidden, string $prefix): void
     {
         foreach (array_keys($hidden) as $name) {
@@ -325,6 +405,12 @@ class Form
         }
     }
 
+    /**
+     * Prepare a UI component and all of its children, children first.
+     *
+     * @param UiComponentInterface $component
+     * @return void
+     */
     private function prepareComponent(UiComponentInterface $component): void
     {
         foreach ($component->getChildComponents() as $child) {
@@ -333,10 +419,18 @@ class Form
         $component->prepare();
     }
 
+    /**
+     * Create and prepare a UI component on its own layout.
+     *
+     * @param string $namespace
+     * @return UiComponentInterface
+     */
     private function component(string $namespace): UiComponentInterface
     {
         $form = $this->components->create($namespace, null, [
-            'context' => $this->contexts->create(['namespace' => $namespace, 'pageLayout' => $this->layouts->create()]),
+            'context' => $this->contexts->create(
+                ['namespace' => $namespace, 'pageLayout' => $this->layouts->create()]
+            ),
             'structure' => $this->structures->create(),
         ]);
         $this->prepareComponent($form);

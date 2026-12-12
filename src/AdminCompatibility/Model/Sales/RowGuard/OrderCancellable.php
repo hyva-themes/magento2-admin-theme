@@ -25,10 +25,20 @@ class OrderCancellable implements RowGuardInterface
     /** @var array<string, list<string>>|null status => its states */
     private ?array $states = null;
 
+    /**
+     * @param CollectionFactory $statuses
+     */
     public function __construct(private readonly CollectionFactory $statuses)
     {
     }
 
+    /**
+     * Allow cancelling an order whose status belongs to the new, pending payment or processing state.
+     *
+     * @param array $row
+     * @param array $rows
+     * @return bool
+     */
     public function allows(array $row, array $rows): bool
     {
         $status = $row['status'] ?? null;
@@ -40,6 +50,11 @@ class OrderCancellable implements RowGuardInterface
         return (bool) array_intersect($this->states()[(string) $status] ?? [], self::STATES);
     }
 
+    /**
+     * Map each order status to the states it is assigned to, loaded once.
+     *
+     * @return array
+     */
     private function states(): array
     {
         if ($this->states === null) {

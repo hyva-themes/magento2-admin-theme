@@ -30,13 +30,15 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
 class Placement implements ArgumentInterface
 {
     /**
-     * @param array<string, array{label?: string, sortOrder?: int}> $sections
-     * @param array<string, array{section?: string, label?: string, description?: string, stack?: bool, sortOrder?: int}> $cards
+     * Category page placement map, with module additions from di.xml merged over the defaults.
+     *
+     * @param array<string,array{label?:string,sortOrder?:int}> $sections
+     * @param array<string,array{section?:string,label?:string,description?:string,stack?:bool,sortOrder?:int}> $cards
      *        (stack: one field per row, as for a card of switches)
-     * @param array<string, array<string, mixed>> $fields attribute code => [section, card, advanced, label, sublabel,
+     * @param array<string,array<string,mixed>> $fields attribute code => [section, card, advanced, label, sublabel,
      *        notice, placeholder, chips, sortOrder, options (option value => new label), emptyChoice (as choice
      *        chips: '' keeps the empty option as a chip, an option value shows that chip chosen while empty)]
-     * @param array<string, string> $groups stock fieldset => section that takes its unmapped fields
+     * @param array<string,string> $groups stock fieldset => section that takes its unmapped fields
      * @param DeclarationCheck|null $check reports a card or field placed in a section that does not exist
      */
     public function __construct(
@@ -49,8 +51,10 @@ class Placement implements ArgumentInterface
     }
 
     /**
-     * @param list<array{id: string, label: string, fields: list<array<string, mixed>>}> $groups FormFields groups
-     * @param array{parent?: string|null, leaf?: bool, name?: string, isNew?: bool, image?: array<string, mixed>|null} $context
+     * Sections of the category page in page order, with each form field placed on its card.
+     *
+     * @param list<array{id:string,label:string,fields:list<array<string,mixed>>}> $groups FormFields groups
+     * @param array{parent?:string|null,leaf?:bool,name?:string,isNew?:bool,image?:array<string,mixed>|null} $context
      *        (leaf: the category has no subcategories; name: its saved name, for hints that quote it; isNew: not
      *        created yet)
      * @return list<array<string, mixed>>
@@ -150,7 +154,7 @@ class Placement implements ArgumentInterface
     /**
      * Report a card or field a module placed in a section the page does not have: it would move without a word.
      *
-     * @param array<string, array<string, mixed>> $sections
+     * @param array<string,array<string,mixed>> $sections
      * @return void
      */
     private function checkSections(array $sections): void
@@ -176,6 +180,11 @@ class Placement implements ArgumentInterface
         }
     }
 
+    /**
+     * Page sections by ID with their labels, defaults merged with di.xml, in sort order.
+     *
+     * @return array<string, array{label: string, sortOrder: int}>
+     */
     private function sectionMap(): array
     {
         $defaults = [
@@ -192,6 +201,8 @@ class Placement implements ArgumentInterface
     }
 
     /**
+     * Cards by ID with their section and label, defaults merged with di.xml, in sort order.
+     *
      * @return array<string, array{section: string, label: string, description?: string}>
      */
     private function cardMap(): array
@@ -218,7 +229,9 @@ class Placement implements ArgumentInterface
     }
 
     /**
-     * @param array{parent?: string|null, leaf?: bool, name?: string, isNew?: bool} $context
+     * Where each attribute goes and how it is labelled, by attribute code, defaults merged with di.xml.
+     *
+     * @param array{parent?:string|null,leaf?:bool,name?:string,isNew?:bool} $context
      * @return array<string, array<string, mixed>>
      */
     private function fieldMap(array $context): array
@@ -228,7 +241,9 @@ class Placement implements ArgumentInterface
             'name' => ['section' => 'general', 'card' => 'name_url', 'label' => __('Name'), 'sortOrder' => 1],
             'url_key' => [
                 'section' => 'general', 'card' => 'name_url', 'label' => __('URL key'), 'sortOrder' => 2,
-            ] + (!empty($context['isNew']) ? ['notice' => __('Leave it empty to make it from the name'), 'showOptional' => true] : []),
+            ] + (!empty($context['isNew'])
+                ? ['notice' => __('Leave it empty to make it from the name'), 'showOptional' => true]
+                : []),
             'url_key_create_redirect' => ['section' => 'general', 'card' => 'name_url', 'sortOrder' => 3],
             'is_active' => [
                 'section' => 'general', 'card' => 'visibility', 'label' => __('Enabled'),
@@ -245,7 +260,8 @@ class Placement implements ArgumentInterface
             // Choice chips (Record inputs I-07). Magento treats no display mode as products only, so an empty value
             // shows as that chip; the block field shows only while a block is part of the page (category.js).
             'display_mode' => [
-                'section' => 'content', 'card' => 'page', 'label' => __('The page shows'), 'chips' => true, 'sortOrder' => 1,
+                'section' => 'content', 'card' => 'page', 'label' => __('The page shows'), 'chips' => true,
+                'sortOrder' => 1,
                 'options' => [
                     'PRODUCTS' => __('Products'), 'PAGE' => __('A CMS block'), 'PRODUCTS_AND_PAGE' => __('Both'),
                 ],
@@ -264,7 +280,8 @@ class Placement implements ArgumentInterface
                     : __('Known in Magento as Anchor; needed for filters on parent categories.'),
             ],
             'available_sort_by' => [
-                'section' => 'products', 'card' => 'list', 'label' => __('Sort options shoppers can pick'), 'sortOrder' => 1,
+                'section' => 'products', 'card' => 'list', 'label' => __('Sort options shoppers can pick'),
+                'sortOrder' => 1,
             ],
             'default_sort_by' => [
                 'section' => 'products', 'card' => 'list', 'label' => __('Sorted by default'), 'sortOrder' => 2,
@@ -322,13 +339,17 @@ class Placement implements ArgumentInterface
     }
 
     /**
-     * @param array<string, mixed> $field
-     * @param array<string, mixed> $place
+     * The field with the labels, hints and display flags its placement entry overrides.
+     *
+     * @param array<string,mixed> $field
+     * @param array<string,mixed> $place
      * @return array<string, mixed>
      */
     private function relabel(array $field, array $place): array
     {
-        foreach (['label', 'sublabel', 'notice', 'placeholder', 'recommendedHint', 'dateRangeLabel', 'dateRangeHint'] as $key) {
+        foreach ([
+            'label', 'sublabel', 'notice', 'placeholder', 'recommendedHint', 'dateRangeLabel', 'dateRangeHint'
+        ] as $key) {
             if (isset($place[$key])) {
                 $field[$key] = (string) $place[$key];
             }

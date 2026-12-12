@@ -29,6 +29,14 @@ class ProductsSummary implements ArgumentInterface
 {
     private const THUMBNAILS = 4;
 
+    /**
+     * @param ResourceConnection $resource
+     * @param CollectionFactory $products
+     * @param Visibility $visibility
+     * @param Image $images
+     * @param CatalogConfig $catalogConfig
+     * @param ScopeConfigInterface $config
+     */
     public function __construct(
         private readonly ResourceConnection $resource,
         private readonly CollectionFactory $products,
@@ -40,7 +48,9 @@ class ProductsSummary implements ArgumentInterface
     }
 
     /**
-     * @param array<string, mixed> $form Model\Category\Form::prepare()
+     * Count the category's products, shown and hidden, with its sort order and first thumbnails.
+     *
+     * @param array $form Model\Category\Form::prepare()
      * @return array{
      *     total: int,
      *     shown: int,
@@ -86,8 +96,15 @@ class ProductsSummary implements ArgumentInterface
         if ($total === 0 && !empty($form['childrenCount']) && !empty($form['path'])) {
             $inside = (int) $connection->fetchOne(
                 $connection->select()
-                    ->from(['link' => $this->resource->getTableName('catalog_category_product')], ['COUNT(DISTINCT link.product_id)'])
-                    ->join(['category' => $this->resource->getTableName('catalog_category_entity')], 'category.entity_id = link.category_id', [])
+                    ->from(
+                        ['link' => $this->resource->getTableName('catalog_category_product')],
+                        ['COUNT(DISTINCT link.product_id)']
+                    )
+                    ->join(
+                        ['category' => $this->resource->getTableName('catalog_category_entity')],
+                        'category.entity_id = link.category_id',
+                        []
+                    )
                     ->where('category.path LIKE ?', $form['path'] . '/%')
             );
         }
@@ -108,7 +125,7 @@ class ProductsSummary implements ArgumentInterface
      * "content" is the image's path under the media URL's path, as the Media Gallery inserts it, so it saves the same
      * way as a gallery pick.
      *
-     * @param array<string, mixed> $form Model\Category\Form::prepare()
+     * @param array $form Model\Category\Form::prepare()
      * @param string $mediaUrl the store's media base URL
      * @return list<array{name: string, url: string, thumbnail: string, content: string, product: string}>
      */
@@ -135,7 +152,9 @@ class ProductsSummary implements ArgumentInterface
             $suggestions[] = [
                 'name' => basename($file),
                 'url' => rtrim($mediaUrl, '/') . '/catalog/product' . $file,
-                'thumbnail' => $this->images->init($product, 'product_listing_thumbnail')->setImageFile($file)->getUrl(),
+                'thumbnail' => $this->images->init($product, 'product_listing_thumbnail')
+                    ->setImageFile($file)
+                    ->getUrl(),
                 'content' => $base . $file,
                 'product' => (string) $product->getName(),
             ];
@@ -144,6 +163,13 @@ class ProductsSummary implements ArgumentInterface
         return $suggestions;
     }
 
+    /**
+     * Start a product collection of the category's own products in the store, in the category's position order.
+     *
+     * @param int $id
+     * @param int $store
+     * @return Collection
+     */
     private function collection(int $id, int $store): Collection
     {
         $collection = $this->products->create();
@@ -164,7 +190,9 @@ class ProductsSummary implements ArgumentInterface
     /**
      * The order the category lists its products in: its own default sort, or the store's.
      *
-     * @param array<string, mixed> $form
+     * @param array $form
+     * @param int $store
+     * @return string
      */
     private function order(array $form, int $store): string
     {
@@ -172,7 +200,8 @@ class ProductsSummary implements ArgumentInterface
         foreach ($form['groups'] as $group) {
             foreach ($group['fields'] as $field) {
                 if (($field['scope'] ?? '') === 'default_sort_by') {
-                    $value = empty($field['inherit']['checked']) || !str_starts_with((string) $field['inherit']['name'], 'use_config')
+                    $value = empty($field['inherit']['checked'])
+                        || !str_starts_with((string) $field['inherit']['name'], 'use_config')
                         ? (string) $field['value'] : '';
                 }
             }
@@ -182,9 +211,12 @@ class ProductsSummary implements ArgumentInterface
     }
 
     /**
+     * Get the sort labels the Order figure needs to follow the sort field before saving.
+     *
      * What category.js needs to keep the Order figure in step with the Default Product Listing Sort By field before
      * the category is saved: the label of each sort, of manual order and of the configured default.
      *
+     * @param int $store
      * @return array{options: array<string, string>, manual: string, config: string, aria: string}
      */
     private function orderLabels(int $store): array
@@ -207,6 +239,12 @@ class ProductsSummary implements ArgumentInterface
         ];
     }
 
+    /**
+     * Get the label of a sort attribute, "Manual" for position or none.
+     *
+     * @param string $value
+     * @return string
+     */
     private function sortLabel(string $value): string
     {
         if ($value === '' || $value === 'position') {

@@ -229,7 +229,11 @@ class StylesTest extends TestCase
             $this->state(State::MODE_PRODUCTION),
             new ConstantRecipes(),
             ['control' => ControlClasses::class, 'sample' => SampleClasses::class],
-            ['panel' => 'control.panel', 'button.primary' => 'control.primary', 'button.size.small' => 'control.button-size-small']
+            [
+                'panel' => 'control.panel',
+                'button.primary' => 'control.primary',
+                'button.size.small' => 'control.button-size-small'
+            ]
         );
     }
 

@@ -22,15 +22,27 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
  *
  *   <select name="product[category_ids][]" multiple
  *       <?= $categorySelector->fieldAttribute(['store' => 1, 'selected' => $ids]) ?>>…</select>
- *   <input type="text" name="rule[conditions][1--1][value]" <?= $categorySelector->fieldAttribute(['multiple' => true]) ?>>
+ *   <input type="text" name="rule[conditions][1--1][value]"
+ *       <?= $categorySelector->fieldAttribute(['multiple' => true]) ?>>
  *
  * The control keeps its name and value shape (selected options, or comma-separated IDs in a text input); the script
  * hides it and shows the selection as chips with a "Choose categories" button.
  */
 class CategorySelector implements ArgumentInterface
 {
+    /**
+     * @var bool Whether a page has claimed the selector template already.
+     */
     private bool $rendered = false;
 
+    /**
+     * Category selector view model.
+     *
+     * @param UrlInterface $urls
+     * @param SelectorTree $tree
+     * @param Escaper $escaper
+     * @param DeclarationCheck|null $check reports an option or value the selector does not know
+     */
     public function __construct(
         private readonly UrlInterface $urls,
         private readonly SelectorTree $tree,
@@ -39,7 +51,11 @@ class CategorySelector implements ArgumentInterface
     ) {
     }
 
-    /** True the first time a page asks, so the template is rendered once. */
+    /**
+     * True the first time a page asks, so the template is rendered once.
+     *
+     * @return bool
+     */
     public function claim(): bool
     {
         if ($this->rendered) {
@@ -49,7 +65,11 @@ class CategorySelector implements ArgumentInterface
         return $this->rendered = true;
     }
 
-    /** The selector's data endpoint (GET; children, search, lookup and branch modes). */
+    /**
+     * The selector's data endpoint (GET; children, search, lookup and branch modes).
+     *
+     * @return string
+     */
     public function url(): string
     {
         return $this->urls->getUrl('hyva_admin_config/category/selector');
@@ -59,25 +79,37 @@ class CategorySelector implements ArgumentInterface
      * Saved categories with their paths, so a field shows its chips without a request.
      *
      * @param list<int|string> $ids
-     * @return list<array{id: string, name: string, path: list<string>, parents: list<string>, active: bool, children: int}>
+     * @param int $store
+     * @return list<array{id: string, name: string, path: list<string>, parents: list<string>, active: bool,
+     *     children: int}>
      */
     public function nodes(array $ids, int $store = 0): array
     {
-        $ids = array_map('intval', array_filter($ids, static fn ($id): bool => is_scalar($id) && ctype_digit((string) $id)));
+        $ids = array_map(
+            'intval',
+            array_filter($ids, static fn ($id): bool => is_scalar($id) && ctype_digit((string) $id))
+        );
 
         return $ids ? $this->tree->lookup($ids, $store) : [];
     }
 
     /**
-     * The data-category-selector-field attribute for a field's control. Options: multiple (default true), store
-     * (store view whose names are shown, default 0), selected (IDs whose chips are rendered without a request), title,
-     * description, chooseLabel and chipLimit (chips shown before "+n more", default 8); appearance "tokens" for the
-     * record field (a select-looking box with each category as a token keyed by its path) with summary ['one' =>
-     * '%1 category…', 'many' => '%1 categories…'], the line under it; presentation "inline" opens the list under the
-     * field instead of a dialog (the product page design), with footerAction ['label' => …, 'target' => element id], a
-     * button under the list that closes it and clicks that element.
+     * The data-category-selector-field attribute for a field's control.
      *
-     * @param array{multiple?: bool, store?: int, selected?: list<int|string>, title?: string, description?: string, chooseLabel?: string, chipLimit?: int, appearance?: string, summary?: array{one: string, many: string}, presentation?: string, footerAction?: array{label: string, target: string}} $options
+     * Options: multiple (default true), store (store view whose names are shown, default 0), selected (IDs whose chips
+     * are rendered without a request), title, description, chooseLabel and chipLimit (chips shown before "+n more",
+     * default 8); appearance "tokens" for the record field (a select-looking box with each category as a token keyed by
+     * its path) with summary ['one' => '%1 category…', 'many' => '%1 categories…'], the line under it; presentation
+     * "inline" opens the list under the field instead of a dialog (the product page design), with footerAction ['label'
+     * => …, 'target' => element id], a button under the list that closes it and clicks that element.
+     *
+     * Shape of $options: array{multiple?: bool, store?: int, selected?: list<int|string>, title?: string,
+     *     description?: string, chooseLabel?: string, chipLimit?: int, appearance?: string,
+     *     summary?: array{one: string, many: string}, presentation?: string,
+     *     footerAction?: array{label: string, target: string}}
+     *
+     * @param array $options
+     * @return string
      */
     public function fieldAttribute(array $options = []): string
     {
@@ -95,7 +127,10 @@ class CategorySelector implements ArgumentInterface
             'summary' => isset($options['summary']) ? array_map('strval', (array) $options['summary']) : null,
             'presentation' => isset($options['presentation']) ? (string) $options['presentation'] : null,
             'footerAction' => isset($options['footerAction']['label'], $options['footerAction']['target'])
-                ? ['label' => (string) $options['footerAction']['label'], 'target' => (string) $options['footerAction']['target']]
+                ? [
+                    'label' => (string) $options['footerAction']['label'],
+                    'target' => (string) $options['footerAction']['target']
+                ]
                 : null,
         ], static fn ($value): bool => $value !== null);
 

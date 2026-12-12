@@ -60,7 +60,8 @@ class RenderScheduledChangesTest extends TestCase
         $resetTheme = $this->createStub(ResetTheme::class);
         $resetTheme->method('matches')->willReturn(true);
         $original = $this->createStub(OriginalPage::class);
-        $original->method('getCompatibilityUrl')->willReturn('https://admin.test/catalog/product/edit/id/1/?hyva_admin_legacy=1');
+        $original->method('getCompatibilityUrl')
+            ->willReturn('https://admin.test/catalog/product/edit/id/1/?hyva_admin_legacy=1');
 
         return new RenderScheduledChanges($design, $resetTheme, $scheduledChanges, $original, $schedule);
     }

@@ -22,6 +22,12 @@ class InheritedSettings
 {
     private const PRICE_STEP = 'catalog/layered_navigation/price_range_step';
 
+    /**
+     * Wire the catalog configuration that holds the inherited sort and price step settings.
+     *
+     * @param CatalogConfig $catalogConfig
+     * @param ScopeConfigInterface $scopeConfig
+     */
     public function __construct(
         private readonly CatalogConfig $catalogConfig,
         private readonly ScopeConfigInterface $scopeConfig
@@ -29,6 +35,9 @@ class InheritedSettings
     }
 
     /**
+     * The sort options a category without its own offers, and the configured default sort.
+     *
+     * @param int $storeId
      * @return array{on: list<string>, default: string}
      */
     public function sortBy(int $storeId): array
@@ -39,6 +48,12 @@ class InheritedSettings
         return ['on' => $options, 'default' => in_array($default, $options, true) ? $default : ($options[0] ?? '')];
     }
 
+    /**
+     * The configured layered navigation price step for the store, or the default scope's for store 0.
+     *
+     * @param int $storeId
+     * @return string
+     */
     public function priceStep(int $storeId): string
     {
         $value = $storeId

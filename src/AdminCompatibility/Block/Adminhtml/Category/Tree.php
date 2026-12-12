@@ -17,9 +17,26 @@ class Tree extends CategoryTree
 {
     public const ID_PLACEHOLDER = '00000';
     private const INITIAL_DEPTH = 3;
+
+    /**
+     * Whether this request renders one lazily loaded branch rather than the initial tree.
+     *
+     * @var bool
+     */
     private bool $loadingBranch = false;
+
+    /**
+     * The new category's parent once looked up: false when there is none, null before the lookup.
+     *
+     * @var Category|false|null
+     */
     private Category|false|null $pendingParent = null;
 
+    /**
+     * Leave product counts out of Magento's tree query; the rows add their own counts in one grouped query.
+     *
+     * @return void
+     */
     protected function _construct(): void
     {
         parent::_construct();
@@ -27,6 +44,8 @@ class Tree extends CategoryTree
     }
 
     /**
+     * Title the add page "Untitled category" while it creates a category under a parent.
+     *
      * The shell's page heading on the add page says what the page header does ("Untitled category", D-050) rather
      * than Magento's "New Category". The browser tab keeps Magento's title.
      *
@@ -42,14 +61,24 @@ class Tree extends CategoryTree
         return parent::_prepareLayout();
     }
 
+    /**
+     * Name a tree row with the category name alone, without Magento's product count.
+     *
+     * @param \Magento\Framework\Data\Tree\Node $node
+     * @return string
+     */
     public function buildNodeName($node): string
     {
         return (string) $node->getName();
     }
 
     /**
+     * Find the parent a new category is being added to, or null when not adding one.
+     *
      * The parent a category that is not created yet goes into (catalog/category/add/parent/<id>): the tree opens to
      * it and shows the new category as its last row (tree-node.phtml). Null on any other page.
+     *
+     * @return Category|null
      */
     public function getPendingParent(): ?Category
     {
@@ -84,7 +113,9 @@ class Tree extends CategoryTree
             return parent::getRoot($parentNodeCategory, $recursionLevel);
         }
         $storeId = (int) $this->getRequest()->getParam('store');
-        $rootId = $storeId ? (int) $this->_storeManager->getStore($storeId)->getRootCategoryId() : Category::TREE_ROOT_ID;
+        $rootId = $storeId
+            ? (int) $this->_storeManager->getStore($storeId)->getRootCategoryId()
+            : Category::TREE_ROOT_ID;
         $tree = $this->_categoryTree->load(null, $recursionLevel);
         $tree->loadEnsuredNodes($pending, $tree->getNodeById($rootId));
         $tree->addCollectionData($this->getCategoryCollection());
@@ -116,6 +147,11 @@ class Tree extends CategoryTree
         return parent::_isParentSelectedCategory($node);
     }
 
+    /**
+     * Build the tree rows for the navigation: the store's catalogue, or every root category for all stores.
+     *
+     * @return array
+     */
     public function getNavigation(): array
     {
         $root = $this->getRoot(null, $this->isFullTreeRequest() ? 0 : self::INITIAL_DEPTH);
@@ -133,6 +169,11 @@ class Tree extends CategoryTree
         return $this->withFacts([$node]);
     }
 
+    /**
+     * Build the child rows of the requested category, for a branch the tree loads when opened.
+     *
+     * @return array
+     */
     public function getNavigationBranch(): array
     {
         $this->loadingBranch = true;
@@ -145,8 +186,13 @@ class Tree extends CategoryTree
     }
 
     /**
+     * Add each row's product count, level, and for a root the stores that use it.
+     *
      * Adds what each row shows beside its name: the own product count ('count', one grouped query for the whole
      * response), the level, and for a root (a catalogue) the stores that use it ('usedBy').
+     *
+     * @param array $nodes
+     * @return array
      */
     private function withFacts(array $nodes): array
     {
@@ -184,6 +230,8 @@ class Tree extends CategoryTree
     }
 
     /**
+     * List the row action URLs with a placeholder id, keyed by action.
+     *
      * Admin URLs with a placeholder id, for the row menu and the search results: one URL per action instead of one
      * per row. The key is per route, so the placeholder can be swapped in the browser.
      *
@@ -194,18 +242,29 @@ class Tree extends CategoryTree
         $store = (int) $this->getStore()->getId();
         $urls = [
             'edit' => $this->getUrl('catalog/category/edit', ['id' => self::ID_PLACEHOLDER, 'store' => $store]),
-            'storefront' => $this->getUrl('hyva_admin_config/category/storefront', ['id' => self::ID_PLACEHOLDER, 'store' => $store]),
+            'storefront' => $this->getUrl(
+                'hyva_admin_config/category/storefront',
+                ['id' => self::ID_PLACEHOLDER, 'store' => $store]
+            ),
         ];
         if ($store === 0 && $this->canAddSubCategory()) {
             $urls['add'] = $this->getUrl('catalog/category/add', ['parent' => self::ID_PLACEHOLDER, 'store' => 0]);
         }
         if ($this->_authorization->isAllowed('Magento_Catalog::categories')) {
-            $urls['delete'] = $this->getUrl('catalog/category/delete', ['id' => self::ID_PLACEHOLDER, 'store' => $store]);
+            $urls['delete'] = $this->getUrl(
+                'catalog/category/delete',
+                ['id' => self::ID_PLACEHOLDER, 'store' => $store]
+            );
         }
 
         return $urls;
     }
 
+    /**
+     * Get the URL that searches categories in the current store.
+     *
+     * @return string
+     */
     public function getSearchUrl(): string
     {
         return $this->getUrl('hyva_admin_config/category/selector', ['_query' => [
@@ -213,12 +272,22 @@ class Tree extends CategoryTree
         ]]);
     }
 
+    /**
+     * Check whether this is a branch request for the whole tree, as the tree's search asks for.
+     *
+     * @return bool
+     */
     public function isFullTreeRequest(): bool
     {
         return $this->getRequest()->getFullActionName() === 'hyva_admin_config_category_branch'
             && $this->getRequest()->getParam('tree_all') === '1';
     }
 
+    /**
+     * Get the URL that loads the whole tree of the current store at once.
+     *
+     * @return string
+     */
     public function getFullTreeUrl(): string
     {
         $store = $this->getStore();
@@ -230,6 +299,13 @@ class Tree extends CategoryTree
         ]);
     }
 
+    /**
+     * Magento's row data, with a URL to load the children of a row whose branch is not loaded yet.
+     *
+     * @param \Magento\Framework\Data\Tree\Node|array $node
+     * @param int $level
+     * @return array
+     */
     protected function _getNodeJson($node, $level = 0): array
     {
         $item = parent::_getNodeJson($node, $level);
@@ -246,6 +322,11 @@ class Tree extends CategoryTree
         return $item;
     }
 
+    /**
+     * Check whether rows can be dragged: an existing, editable category is open and the request allows moving.
+     *
+     * @return bool
+     */
     public function canMoveNodes(): bool
     {
         $category = $this->getCategory();
@@ -254,12 +335,24 @@ class Tree extends CategoryTree
                 || $this->getRequest()->getParam('tree_move') === '1');
     }
 
+    /**
+     * Check whether Magento lets this category move to another place in the tree.
+     *
+     * @param Category $category
+     * @return bool
+     */
     public function canMoveCategory(Category $category): bool
     {
         $node = $this->getNode($category, 1);
         return $node && $this->_isCategoryMoveable($node);
     }
 
+    /**
+     * Get the edit URL of a category in the current store.
+     *
+     * @param int $id
+     * @return string
+     */
     public function getNodeUrl(int $id): string
     {
         return $this->getUrl('catalog/category/edit', [
@@ -268,6 +361,12 @@ class Tree extends CategoryTree
         ]);
     }
 
+    /**
+     * Get the URL that adds a root category, or a subcategory of the open category.
+     *
+     * @param bool $root
+     * @return string
+     */
     public function getAddUrl(bool $root): string
     {
         return $this->getUrl('catalog/category/add', [

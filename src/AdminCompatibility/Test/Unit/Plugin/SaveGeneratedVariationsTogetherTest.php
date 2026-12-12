@@ -38,12 +38,39 @@ class SaveGeneratedVariationsTogetherTest extends TestCase
     private const MATRIX = '[{"id":"11","newProduct":0},{"id":null,"newProduct":1,"sku":"chair-Leather"}]';
     private const CHANGED = '[{"id":"11","newProduct":0,"was_changed":true,"status":2},{"id":"12","newProduct":0}]';
 
+    /**
+     * @var string[] Transaction calls, saves and after-commit callbacks, in order.
+     */
     private array $log = [];
+
+    /**
+     * @var int Open transaction depth of the fake connection.
+     */
     private int $level = 0;
+
+    /**
+     * @var bool Whether an inner transaction was rolled back, so the outer commit fails.
+     */
     private bool $innerRolledBack = false;
+
+    /**
+     * @var array|null The form draft the session keeps for the product page.
+     */
     private ?array $draft = null;
+
+    /**
+     * @var Collection Admin messages added by the save.
+     */
     private Collection $messages;
+
+    /**
+     * @var array|null Route and parameters of the redirect the save returns.
+     */
     private ?array $redirect = null;
+
+    /**
+     * @var AdapterInterface
+     */
     private AdapterInterface $connection;
 
     protected function setUp(): void
@@ -98,7 +125,9 @@ class SaveGeneratedVariationsTogetherTest extends TestCase
 
     public static function successfulSaves(): array
     {
-        return ['save' => [null], 'save and continue' => ['edit'], 'duplicate' => ['duplicate'], 'save and new' => ['new']];
+        return [
+            'save' => [null], 'save and continue' => ['edit'], 'duplicate' => ['duplicate'], 'save and new' => ['new']
+        ];
     }
 
     #[DataProvider('successfulSaves')]
@@ -173,8 +202,12 @@ class SaveGeneratedVariationsTogetherTest extends TestCase
         $this->save(fn () => 'saved', [], enabled: false);
         $this->save(fn () => 'saved', [], enabled: false, post: ['configurable-matrix-serialized' => self::CHANGED]);
         // No new or changed variations.
-        $this->save(fn () => 'saved', [], post: [EditRevision::FIELD => 'revision', 'configurable-matrix-serialized' => '[{"id":"11","newProduct":0}]']);
-        $this->save(fn () => 'saved', [], post: ['configurable-matrix-serialized' => '[{"id":"11","newProduct":0,"was_changed":false}]']);
+        $this->save(fn () => 'saved', [], post: [
+            EditRevision::FIELD => 'revision', 'configurable-matrix-serialized' => '[{"id":"11","newProduct":0}]'
+        ]);
+        $this->save(fn () => 'saved', [], post: [
+            'configurable-matrix-serialized' => '[{"id":"11","newProduct":0,"was_changed":false}]'
+        ]);
         $this->save(fn () => 'saved', [], post: ['product' => ['name' => 'Chair']]);
         self::assertSame([], $this->log);
     }
@@ -205,7 +238,9 @@ class SaveGeneratedVariationsTogetherTest extends TestCase
     {
         return [
             'status' => [['configurable-matrix-serialized' => self::CHANGED]],
-            'price and quantity' => [['configurable-matrix-serialized' => self::CHANGED, 'hyva_admin_configurable_values' => '{"11":"proof"}']],
+            'price and quantity' => [[
+                'configurable-matrix-serialized' => self::CHANGED, 'hyva_admin_configurable_values' => '{"11":"proof"}'
+            ]],
             'source quantities' => [['hyva_admin_configurable_source_quantities' => '{"11":{"default":"4"}}']],
         ];
     }
@@ -223,7 +258,8 @@ class SaveGeneratedVariationsTogetherTest extends TestCase
         $request = $this->createStub(Http::class);
         $request->method('isPost')->willReturn(true);
         $request->method('getPost')->willReturnCallback(fn (string $name) => $post[$name] ?? null);
-        $request->method('getPostValue')->willReturn(['product' => ['name' => 'Chair'], EditRevision::FIELD => 'revision']);
+        $request->method('getPostValue')
+            ->willReturn(['product' => ['name' => 'Chair'], EditRevision::FIELD => 'revision']);
         $request->method('getParam')->willReturnCallback(fn (string $name) => $params[$name] ?? null);
         $save = $this->createStub(Save::class);
         $save->method('getRequest')->willReturn($request);

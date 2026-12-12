@@ -96,6 +96,9 @@ class ProviderDateFieldTest extends TestCase
         return $translated === null ? null : $translated[0];
     }
 
+    /**
+     * @var array The UI component config the stubbed field extensions return for the field.
+     */
     private array $configuration = [];
 
     private function fields(bool $expectReport = false): array

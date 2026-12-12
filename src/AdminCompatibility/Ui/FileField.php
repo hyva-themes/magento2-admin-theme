@@ -37,6 +37,11 @@ class FileField
     /** The id of the media picker dialog the image fields of a page share. */
     public const MEDIA_DIALOG = 'hyva-file-field-media';
 
+    /**
+     * Whether this request rendered an image field, so the page needs the shared media picker dialog.
+     *
+     * @var bool
+     */
     private static bool $imageFields = false;
 
     /**
@@ -112,7 +117,9 @@ class FileField
                 'cleared' => (string) __('File removed'),
                 'gallery' => (string) __('From the gallery'),
                 'galleryLoad' => (string) __('The Media Gallery could not be loaded.'),
-                'galleryFetch' => (string) __('%1 could not be loaded from the Media Gallery. Try again or choose another image.'),
+                'galleryFetch' => (string) __(
+                    '%1 could not be loaded from the Media Gallery. Try again or choose another image.'
+                ),
             ],
         ];
 
@@ -120,8 +127,12 @@ class FileField
     }
 
     /**
+     * Check whether this request rendered an image field.
+     *
      * Whether this request rendered an image field, so the page needs the shared media picker dialog. Templates
      * render before the end of the body, where form/file-field-media.phtml asks.
+     *
+     * @return bool
      */
     // phpcs:ignore Magento2.Functions.StaticFunction -- A class helper for templates, like ControlClasses.
     public static function hasImageFields(): bool
@@ -159,25 +170,37 @@ class FileField
         $dot = strrpos($name, '.');
         $extension = $dot === false ? '' : strtoupper(substr($name, $dot + 1));
         $thumbnail = $url === ''
-            ? '<span class="' . $escaper->escapeHtmlAttr($get('image-row.file-type', ImageRow::FILE_TYPE)) . '" aria-hidden="true">'
+            ? '<span class="' . $escaper->escapeHtmlAttr($get('image-row.file-type', ImageRow::FILE_TYPE))
+                . '" aria-hidden="true">'
                 . $escaper->escapeHtml(substr($extension, 0, 4)) . '</span>'
-            : '<a class="' . $escaper->escapeHtmlAttr($get('image-row.thumb', ImageRow::THUMB) . ' group-has-[:checked]/current:opacity-50')
+            : '<a class="'
+                . $escaper->escapeHtmlAttr(
+                    $get('image-row.thumb', ImageRow::THUMB) . ' group-has-[:checked]/current:opacity-50'
+                )
                 . '" target="_blank" rel="noopener" href="' . $escaper->escapeUrl($url) . '" title="'
                 . $escaper->escapeHtmlAttr($path) . '">'
-                . '<img class="' . $escaper->escapeHtmlAttr($get('image-row.image', ImageRow::IMAGE)) . '" loading="lazy" alt="'
+                . '<img class="' . $escaper->escapeHtmlAttr($get('image-row.image', ImageRow::IMAGE))
+                . '" loading="lazy" alt="'
                 . $escaper->escapeHtmlAttr($caption . ': ' . $path) . '" src="' . $escaper->escapeUrl($url) . '"></a>';
 
         return '<div class="@container min-w-0" data-file-current>'
             . '<div class="' . $escaper->escapeHtmlAttr($get('image-row.row', ImageRow::ROW)) . '">'
             . $thumbnail
-            . '<span class="' . $escaper->escapeHtmlAttr($get('image-row.text', ImageRow::TEXT)) . '" title="' . $escaper->escapeHtmlAttr($path) . '">'
-            . '<span class="' . $escaper->escapeHtmlAttr($get('image-row.name', ImageRow::NAME) . ' group-has-[:checked]/current:text-muted'
-                . ' group-has-[:checked]/current:line-through') . '" aria-hidden="true">' . $escaper->escapeHtml($name) . '</span>'
+            . '<span class="' . $escaper->escapeHtmlAttr($get('image-row.text', ImageRow::TEXT))
+                . '" title="' . $escaper->escapeHtmlAttr($path) . '">'
+            . '<span class="'
+                . $escaper->escapeHtmlAttr(
+                    $get('image-row.name', ImageRow::NAME) . ' group-has-[:checked]/current:text-muted'
+                    . ' group-has-[:checked]/current:line-through'
+                )
+                . '" aria-hidden="true">' . $escaper->escapeHtml($name) . '</span>'
             . '<span class="sr-only">' . $escaper->escapeHtml($path) . '</span>'
-            . '<span class="' . $escaper->escapeHtmlAttr($get('image-row.meta', ImageRow::META)) . '" data-file-current-meta>'
+            . '<span class="' . $escaper->escapeHtmlAttr($get('image-row.meta', ImageRow::META))
+                . '" data-file-current-meta>'
                 . $escaper->escapeHtml($caption) . '</span>'
             . '</span>'
-            . '<div class="' . $escaper->escapeHtmlAttr($get('image-row.actions', ImageRow::ACTIONS)) . ' min-w-0" data-file-current-actions>'
+            . '<div class="' . $escaper->escapeHtmlAttr($get('image-row.actions', ImageRow::ACTIONS))
+                . ' min-w-0" data-file-current-actions>'
                 . $control . '</div>'
             . '</div></div>';
     }

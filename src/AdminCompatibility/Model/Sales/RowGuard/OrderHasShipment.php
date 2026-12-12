@@ -24,10 +24,22 @@ class OrderHasShipment implements RowGuardInterface
     /** @var array<string, true> */
     private array $checked = [];
 
+    /**
+     * Takes the database connection the shipments are read from.
+     *
+     * @param ResourceConnection $resource
+     */
     public function __construct(private readonly ResourceConnection $resource)
     {
     }
 
+    /**
+     * True for an order row that has at least one shipment.
+     *
+     * @param array $row The row as the grid prints it (column values, massaction_id).
+     * @param list<array> $rows Every row on the page.
+     * @return bool
+     */
     public function allows(array $row, array $rows): bool
     {
         $id = $row['massaction_id'] ?? null;
@@ -41,6 +53,13 @@ class OrderHasShipment implements RowGuardInterface
         return isset($this->shipped[(string) $id]);
     }
 
+    /**
+     * Looks up which of the page's orders, and this one, have a shipment, in one query.
+     *
+     * @param list<array> $rows
+     * @param string $id
+     * @return void
+     */
     private function load(array $rows, string $id): void
     {
         $ids = [$id => (int) $id];

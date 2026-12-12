@@ -43,9 +43,36 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
 {
     public const ACTION = 'sales_order_view';
 
+    /**
+     * The translated order page, once prepared; null when it falls back to Magento's.
+     *
+     * @var array|null
+     */
     private ?array $prepared = null;
+
+    /**
+     * Session messages that existed before Magento's order view ran, so they can be shown on the translated page.
+     *
+     * @var array
+     */
     private array $messagesBeforeView = [];
 
+    /**
+     * @param Registry $registry
+     * @param Http $request
+     * @param DesignInterface $design
+     * @param AuthorizationInterface $authorization
+     * @param ProcessorFactory $updates
+     * @param StockSalesLayout $salesLayout
+     * @param LegacyLayoutFactory $layouts
+     * @param LegacyGrid $grids
+     * @param OrderDetails $details
+     * @param OrderDocuments $documents
+     * @param OrderTabs $tabs
+     * @param OrderDocumentLinks $documentLinks
+     * @param ManagerInterface $messages
+     * @param LoggerInterface $logger
+     */
     public function __construct(
         private readonly Registry $registry,
         private readonly Http $request,
@@ -64,9 +91,19 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
     ) {
     }
 
+    /**
+     * Keep the admin theme for the order view page, and build it as an isolated page once it is translated.
+     *
+     * @param PageFactory $factory
+     * @param bool $isView
+     * @param array $arguments
+     * @return array|null
+     */
     public function beforeCreate(PageFactory $factory, $isView = false, array $arguments = []): ?array
     {
-        if ($this->request->getFullActionName() === self::ACTION && $this->registry->registry('current_order') instanceof Order) {
+        if ($this->request->getFullActionName() === self::ACTION
+            && $this->registry->registry('current_order') instanceof Order
+        ) {
             $this->design->setDesignTheme($this->design->getDesignTheme(), Area::AREA_ADMINHTML);
             if ($this->prepared !== null) {
                 return [$isView, ['isIsolated' => true] + $arguments];
@@ -76,11 +113,24 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
         return null;
     }
 
+    /**
+     * Remember the session messages before Magento's order view consumes them.
+     *
+     * @param View $controller
+     * @return void
+     */
     public function beforeExecute(View $controller): void
     {
         $this->messagesBeforeView = $this->messages->getMessages()->getItems();
     }
 
+    /**
+     * Add the layout handle for the document or transactions grid the translated page shows.
+     *
+     * @param PageFactory $factory
+     * @param Page $page
+     * @return Page
+     */
     public function afterCreate(PageFactory $factory, Page $page): Page
     {
         if (!empty($this->prepared['documentGrid'])) {
@@ -91,6 +141,13 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
         return $page;
     }
 
+    /**
+     * Show the remembered session messages on the translated order page.
+     *
+     * @param View $controller
+     * @param ResultInterface $result
+     * @return ResultInterface
+     */
     public function afterExecute(View $controller, ResultInterface $result): ResultInterface
     {
         if ($this->prepared === null || !$result instanceof Page) {
@@ -111,9 +168,18 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
         return $result;
     }
 
+    /**
+     * Translate the order view (details, documents, transactions, timeline, tabs), reporting whether it can be shown.
+     *
+     * @param RequestInterface $request
+     * @param ThemeInterface $theme
+     * @return bool
+     */
     public function prepareForTheme(RequestInterface $request, ThemeInterface $theme): bool
     {
-        if (!$request instanceof Http || $request->isAjax() || !$this->authorization->isAllowed(View::ADMIN_RESOURCE)) {
+        if (!$request instanceof Http || $request->isAjax()
+            || !$this->authorization->isAllowed(View::ADMIN_RESOURCE)
+        ) {
             return false;
         }
         $order = $this->registry->registry('current_order');
@@ -158,7 +224,10 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
                         'transactions' => $transactions,
                         'timeline' => $timeline,
                         'tabs' => $tabs,
-                        'activeTab' => $this->activeTab($tabs, $documents['documentTab'] ?: $request->getParam('active_tab')),
+                        'activeTab' => $this->activeTab(
+                            $tabs,
+                            $documents['documentTab'] ?: $request->getParam('active_tab')
+                        ),
                     ];
                 }
             }
@@ -169,11 +238,21 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
         return $this->prepared !== null;
     }
 
+    /**
+     * Get the translated order page, or null when it was not prepared.
+     *
+     * @return array|null
+     */
     public function getPrepared(): ?array
     {
         return $this->prepared;
     }
 
+    /**
+     * Get the grid the page shows: the open document list, otherwise the order's transactions.
+     *
+     * @return array
+     */
     public function getGrid(): array
     {
         return ($this->prepared['documentGrid'] ?? []) ?: ($this->prepared['transactions'] ?? []);
@@ -181,6 +260,10 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
 
     /**
      * The tab a link to the order asks for (?active_tab=order_history), by its hash; Information otherwise.
+     *
+     * @param array $tabs
+     * @param mixed $requested
+     * @return string
      */
     private function activeTab(array $tabs, mixed $requested): string
     {
@@ -193,6 +276,13 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
         return 'information';
     }
 
+    /**
+     * Get the URL the order history timeline loads from, empty when hidden, or null when its tab is customised.
+     *
+     * @param LegacyLayout $layout
+     * @param Order $order
+     * @return string|null
+     */
     private function prepareTimeline(LegacyLayout $layout, Order $order): ?string
     {
         if (!$this->authorization->isAllowed(CommentsHistory::ADMIN_RESOURCE)) {
@@ -214,6 +304,14 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
         ]);
     }
 
+    /**
+     * Translate the order's transactions grid, empty when hidden, or null when its tab or grid is customised.
+     *
+     * @param LegacyLayout $layout
+     * @param Order $order
+     * @param Http $request
+     * @return array|null
+     */
     private function prepareTransactions(LegacyLayout $layout, Order $order, Http $request): ?array
     {
         if (!$this->authorization->isAllowed(Fetch::ADMIN_RESOURCE)) {
@@ -253,6 +351,13 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
         return $prepared === null ? null : $prepared + ['routeParams' => $route];
     }
 
+    /**
+     * Check that an object is exactly the given class or its interceptor, not a subclass a module swapped in.
+     *
+     * @param object $component
+     * @param string $class
+     * @return bool
+     */
     private function isStock(object $component, string $class): bool
     {
         return in_array($component::class, [$class, $class . '\\Interceptor'], true);

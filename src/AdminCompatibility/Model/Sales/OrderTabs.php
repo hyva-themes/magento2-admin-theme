@@ -49,6 +49,12 @@ class OrderTabs
     private const TABS_BLOCK = 'sales_order_tabs';
     private const COMMENTS_TEMPLATE = 'Hyva_AdminCompatibility::order/comments-history.phtml';
 
+    /**
+     * Takes the ACL check for the Comments tab and the registry its block reads the order from.
+     *
+     * @param AuthorizationInterface $authorization
+     * @param Registry $registry
+     */
     public function __construct(
         private readonly AuthorizationInterface $authorization,
         private readonly Registry $registry
@@ -56,13 +62,17 @@ class OrderTabs
     }
 
     /**
-     * @param array<string, int> $counts What Magento's own tabs list for this order, by tab ID: invoices, shipments,
+     * The order page's tabs: Information, Magento's own tabs with something to list, then other modules' tabs.
+     *
+     * @param LayoutInterface $layout
+     * @param Order $order
+     * @param array<string,int> $counts What Magento's own tabs list for this order, by tab ID: invoices, shipments,
      *     credit memos and transactions the admin may see.
      * @param bool $content Whether to render the panels' content (the order overview), or only the tab row.
-     * @param array<string, string> $links By tab ID, the page of a tab's only record (OrderDocumentLinks): the tab
+     * @param array<string,string> $links By tab ID, the page of a tab's only record (OrderDocumentLinks): the tab
      *     links there (href) and has no panel.
-     * @return list<array{id: string, slug: string, label: string, kind: string, count: ?int, html?: string,
-     *     url?: string, original?: string, href?: string}>
+     * @return list<array<string,mixed>> Each with id, slug, label, kind and count (int or null), and optionally
+     *     html, url, original and href.
      */
     public function prepare(
         LayoutInterface $layout,
@@ -103,7 +113,9 @@ class OrderTabs
             if (isset(self::STOCK[$id]) || !$this->visible($tab)) {
                 continue;
             }
-            $label = trim(strip_tags((string) ($tab instanceof TabInterface ? $tab->getTabLabel() : $tab->getData('label'))));
+            $label = trim(strip_tags((string) (
+                $tab instanceof TabInterface ? $tab->getTabLabel() : $tab->getData('label')
+            )));
             if ($label === '') {
                 continue;
             }
@@ -128,13 +140,20 @@ class OrderTabs
     }
 
     /**
-     * The order's tab row on one of its documents' pages (invoice, shipment, credit memo): Magento's own tabs, each a
-     * link. Information goes to the order; a tab with one record to that record's page; any other to the order with
-     * that tab open (#shipments), which is also where the current tab leads when the order has several of its kind.
+     * The order's tab row on one of its documents' pages (invoice, shipment, credit memo).
      *
+     * Magento's own tabs, each a link. Information goes to the order; a tab with one record to that record's page;
+     * any other to the order with that tab open (#shipments), which is also where the current tab leads when the
+     * order has several of its kind.
+     *
+     * @param LayoutInterface $layout
+     * @param Order $order
+     * @param array<string,int> $counts What Magento's own tabs list for this order, by tab ID.
+     * @param array<string,string> $links By tab ID, the page of a tab's only record.
      * @param string $current The tab of this document (order_invoices…), selected even if the admin may not list it.
-     * @return list<array{id: string, slug: string, label: string, kind: string, count: ?int, href: string,
-     *     current: bool}> Empty when the admin may not open the order.
+     * @param string $orderUrl The order page, or '' when the admin may not open it.
+     * @return list<array<string,mixed>> Each with id, slug, label, kind, count, href and current; empty when the
+     *     admin may not open the order.
      */
     public function forDocument(
         LayoutInterface $layout,
@@ -169,7 +188,9 @@ class OrderTabs
     }
 
     /**
-     * @return array<string, \Magento\Framework\Phrase> Magento's own tabs after Information, in the design's order.
+     * The labels of Magento's own tabs after Information, by tab ID, in the design's order.
+     *
+     * @return array<string,\Magento\Framework\Phrase>
      */
     private function labels(): array
     {
@@ -183,8 +204,13 @@ class OrderTabs
     }
 
     /**
-     * The written comments Magento's Comments History lists for the order, outside the order page (where its block
-     * reads the order from the registry).
+     * The number of written comments Magento's Comments History lists for the order, outside the order page.
+     *
+     * On the order page its block reads the order from the registry.
+     *
+     * @param LayoutInterface $layout
+     * @param Order $order
+     * @return int
      */
     private function writtenComments(LayoutInterface $layout, Order $order): int
     {
@@ -209,6 +235,12 @@ class OrderTabs
         }
     }
 
+    /**
+     * The number of history entries with a comment that has text.
+     *
+     * @param array<int,array<string,mixed>> $history
+     * @return int
+     */
     private function countWritten(array $history): int
     {
         $count = 0;
@@ -222,7 +254,8 @@ class OrderTabs
     /**
      * The tabs Magento registered on the order view's tab block, by tab ID, in Magento's order.
      *
-     * @return array<string, DataObject>
+     * @param LayoutInterface $layout
+     * @return array<string,DataObject>
      */
     private function registered(LayoutInterface $layout): array
     {
@@ -245,12 +278,15 @@ class OrderTabs
     /**
      * Magento's order: as registered, with a tab registered "after" another one moved behind it.
      *
-     * @param array<string, DataObject> $tabs
-     * @return array<string, DataObject>
+     * @param array<string,DataObject> $tabs
+     * @return array<string,DataObject>
      */
     private function ordered(array $tabs): array
     {
-        $ordered = array_filter($tabs, static fn (DataObject $tab): bool => !isset($tabs[(string) $tab->getData('after')]));
+        $ordered = array_filter(
+            $tabs,
+            static fn (DataObject $tab): bool => !isset($tabs[(string) $tab->getData('after')])
+        );
         $moved = array_diff_key($tabs, $ordered);
         // A chain (b after a, c after b) settles in as many passes as it is long.
         for ($pass = count($moved); $moved && $pass > 0; $pass--) {
@@ -269,6 +305,12 @@ class OrderTabs
         return $ordered + $moved;
     }
 
+    /**
+     * Whether Magento would show the tab.
+     *
+     * @param DataObject $tab
+     * @return bool
+     */
     private function visible(DataObject $tab): bool
     {
         return $tab instanceof TabInterface ? $tab->canShowTab() && !$tab->isHidden() : !$tab->getData('is_hidden');
@@ -277,7 +319,9 @@ class OrderTabs
     /**
      * Magento's Comments History: the count of written comments (on the order and its documents), and its list.
      *
-     * @return array{count: int, html?: string}|null Null when there is nothing written, or the tab is not Magento's own.
+     * @param DataObject $tab
+     * @param bool $content Whether to render the list as well.
+     * @return array{count:int,html?:string}|null Null when there is nothing written, or the tab is not Magento's own.
      */
     private function comments(DataObject $tab, bool $content): ?array
     {
@@ -298,18 +342,27 @@ class OrderTabs
     }
 
     /**
-     * A module's tab: its AJAX URL (loaded into the panel when opened) or its rendered content. Content that runs
-     * Magento's scripts (an inline script, a RequireJS widget, such as Adobe Commerce's Returns grid) cannot work on
-     * this page, so the tab links to the original page with that tab open instead.
+     * A module's tab: its AJAX URL (loaded into the panel when opened) or its rendered content.
      *
-     * @return array{url?: string, html?: string, href?: string}
+     * Content that runs Magento's scripts (an inline script, a RequireJS widget, such as Adobe Commerce's Returns
+     * grid) cannot work on this page, so the tab links to the original page with that tab open instead.
+     *
+     * @param DataObject $tab
+     * @param string $original The order page with this tab open in the original admin.
+     * @return array{url?:string,html?:string,href?:string}
      */
     private function moduleContent(DataObject $tab, string $original): array
     {
         $isTab = $tab instanceof TabInterface;
-        $url = $isTab ? (method_exists($tab, 'getTabUrl') ? (string) $tab->getTabUrl() : '') : (string) $tab->getData('url');
-        $class = $isTab ? (method_exists($tab, 'getTabClass') ? (string) $tab->getTabClass() : '') : (string) $tab->getData('class');
-        if ($url !== '' && $url !== '#' && (str_contains(" $class ", ' ajax ') || $tab->getData('skip_generate_content'))) {
+        $url = $isTab
+            ? (method_exists($tab, 'getTabUrl') ? (string) $tab->getTabUrl() : '')
+            : (string) $tab->getData('url');
+        $class = $isTab
+            ? (method_exists($tab, 'getTabClass') ? (string) $tab->getTabClass() : '')
+            : (string) $tab->getData('class');
+        if ($url !== '' && $url !== '#'
+            && (str_contains(" $class ", ' ajax ') || $tab->getData('skip_generate_content'))
+        ) {
             return ['url' => $url];
         }
         if ($tab->getData('skip_generate_content')) {
@@ -331,16 +384,31 @@ class OrderTabs
     /**
      * The panel's hash: the tab ID without Magento's "order_" prefix, in lower case words joined by hyphens.
      *
+     * @param string $id
      * @param string[] $taken
+     * @return string
      */
     private function slug(string $id, array $taken): string
     {
-        $slug = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower((string) preg_replace('/^order_?/i', '', $id))), '-');
-        $slug = $slug === '' || in_array($slug, $taken, true) ? 'tab-' . trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($id)), '-') : $slug;
+        $slug = trim(
+            (string) preg_replace('/[^a-z0-9]+/', '-', strtolower((string) preg_replace('/^order_?/i', '', $id))),
+            '-'
+        );
+        $slug = $slug === '' || in_array($slug, $taken, true)
+            ? 'tab-' . trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($id)), '-')
+            : $slug;
 
         return $slug;
     }
 
+    /**
+     * An admin URL built by the order's tab block, or '' without that block.
+     *
+     * @param LayoutInterface $layout
+     * @param string $route
+     * @param array<string,mixed> $params
+     * @return string
+     */
     private function url(LayoutInterface $layout, string $route, array $params): string
     {
         $block = $layout->getBlock(self::TABS_BLOCK);
