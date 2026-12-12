@@ -3205,6 +3205,9 @@
     <type name="Magento\Csp\Model\CompositePolicyCollector">
         <plugin name="hyva_admin_native_csp_policies" type="Hyva\AdminCompatibility\Plugin\NativeCsp"/>
     </type>
+    <type name="Magento\Csp\Model\Collector\ConfigCollector">
+        <plugin name="hyva_admin_native_csp_policies" type="Hyva\AdminCompatibility\Plugin\NativeCsp"/>
+    </type>
     <type name="Magento\Config\Block\System\Config\Edit">
         <plugin name="hyva_admin_configuration_frame_save_url" type="Hyva\AdminCompatibility\Plugin\KeepConfigurationFrame"/>
     </type>

@@ -15,7 +15,7 @@ use Hyva\AdminCompatibility\Model\Sales\DocumentCreatePage;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Csp\Api\Data\ModeConfiguredInterface;
-use Magento\Csp\Model\CompositePolicyCollector;
+use Magento\Csp\Api\PolicyCollectorInterface;
 use Magento\Csp\Model\Mode\ConfigManager;
 use Magento\Csp\Model\Mode\Data\ModeConfiguredFactory;
 use Magento\Csp\Model\Policy\FetchPolicy;
@@ -39,7 +39,11 @@ class NativeCsp
             : $mode;
     }
 
-    public function afterCollect(CompositePolicyCollector $subject, array $policies): array
+    /**
+     * Applies to the composite collector that builds the header and to the configuration collector that Magento's
+     * InlineUtil reads, so scripts printed through SecureHtmlRenderer on a native page get the nonce the header allows.
+     */
+    public function afterCollect(PolicyCollectorInterface $subject, array $policies): array
     {
         if (!$this->isNative()) {
             return $policies;
