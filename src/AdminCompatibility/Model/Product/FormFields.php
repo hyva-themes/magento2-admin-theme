@@ -1503,8 +1503,11 @@ class FormFields
                 ? $config['addafter'] : '',
             'type' => $element,
             'value' => $value,
+            // Magento's single checkbox posts its default or its unchecked value for a missing value (Adobe Commerce's
+            // "Set Product as New" posts is_new=0), so a checkbox is never left out.
             'omitUntouched' => $element === 'date'
-                || (!$firstOption && $current === null && ((!$root && !in_array($element, ['input', 'textarea'], true))
+                || (!$firstOption && $current === null && $element !== 'checkbox'
+                    && ((!$root && !in_array($element, ['input', 'textarea'], true))
                     || !isset($config['value']) && !isset($config['default']))),
             'options' => $options,
             'valueMap' => (array) ($config['valueMap'] ?? []),

@@ -210,6 +210,28 @@ class UseConfigPairTest extends TestCase
         self::assertTrue($captioned['omitUntouched']);
     }
 
+    public function testCheckboxWithoutAValuePostsItsUncheckedValueAsMagentosCheckboxDoes(): void
+    {
+        // Adobe Commerce's "Set Product as New" (is_new) has no stored value on a product that is not new; Magento's
+        // single checkbox still posts its unchecked value, and Commerce's staging observer reads it.
+        $extensions = $this->createStub(FieldExtensions::class);
+        $extensions->method('prepareField')->willReturnArgument(0);
+        $extensions->method('validation')->willReturn([]);
+        $fields = $this->fields($extensions);
+        $field = $this->createStub(Field::class);
+        $field->method('getName')->willReturn('is_new');
+        $config = ['formElement' => 'checkbox', 'dataScope' => 'is_new', 'prefer' => 'toggle',
+            'component' => 'Magento_Ui/js/form/element/single-checkbox',
+            'valueMap' => ['true' => '1', 'false' => '0']];
+
+        $missing = $this->invoke($fields, 'field', $field, $config, ['entity_id' => '7'], false, '', false);
+        self::assertFalse($missing['omitUntouched']);
+
+        $stored = $this->invoke($fields, 'field', $field, $config, ['is_new' => '1'], false, '', false);
+        self::assertSame('1', (string) $stored['value']);
+        self::assertFalse($stored['omitUntouched']);
+    }
+
     private function pair(string $code, array $value, array $flag): array
     {
         $configs = [

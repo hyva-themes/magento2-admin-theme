@@ -180,6 +180,8 @@ class ProductSections implements ArgumentInterface
         'category_ids' => 'general/basics',
         'news_from_date' => 'general/new',
         'news_to_date' => 'general/new',
+        // Adobe Commerce's content staging replaces the dates with this switch.
+        'is_new' => ['place' => 'general/new', 'label' => 'Show as new'],
         'price' => 'price/selling',
         'price_type' => ['place' => 'price/selling', 'label' => 'Dynamic price'],
         'tax_class_id' => ['place' => 'price/selling', 'label' => 'Tax class'],
