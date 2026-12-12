@@ -664,7 +664,7 @@
         updateRoleMarks();
 
         // Uploads: one at a time, each shown as a tile with its progress and Cancel until it becomes an image.
-        const formKey = form.elements.namedItem('form_key').value;
+        const formKey = window.hyvaAdminUtils.formKey(form);
         let currentUpload = null;
         function send(file, progress) {
             return new Promise((resolve, reject) => {

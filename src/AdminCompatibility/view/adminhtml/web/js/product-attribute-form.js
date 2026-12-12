@@ -20,7 +20,7 @@
         resetDefault: panel.dataset.resetDefault === '1',
     }]));
     const status = form.querySelector('[data-attribute-status]');
-    const typeHidden = JSON.parse(status.dataset.typeHidden);
+    const typeHidden = window.hyvaAdminUtils.json(status, 'typeHidden', {});
     const storefront = get('is_searchable')?.closest('fieldset');
     const apply = form.querySelector('[data-attribute-apply]');
     const defaults = new Map(Array.from(form.elements, element => [element, element.disabled]));

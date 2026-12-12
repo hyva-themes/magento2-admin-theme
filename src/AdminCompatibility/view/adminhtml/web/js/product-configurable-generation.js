@@ -18,7 +18,8 @@
     for (const dialog of document.querySelectorAll('[data-generation-dialog]')) {
         const widget = dialog.closest('[data-product-configurations]');
         const form = widget.closest('form');
-        const config = JSON.parse(dialog.dataset.generationDialog);
+        const config = window.hyvaAdminUtils.json(dialog, 'generationDialog');
+        if (!config) continue;
         const inventory = config.inventory;
         const expansion = config.expansion;
         const edit = config.edit;
@@ -26,7 +27,7 @@
         const retainedKeys = new Set(retained.map(row => row.key));
         const rowFields = inventory ? ['sku', 'price'] : ['sku', 'price', 'qty'];
         const bulkFields = inventory ? ['price'] : ['price', 'qty'];
-        const numberFormat = JSON.parse(widget.dataset.numberFormat ?? '{}');
+        const numberFormat = window.hyvaAdminUtils.json(widget, 'numberFormat', {});
         const field = name => dialog.querySelector('[data-generation-' + name + ']');
         const open = widget.querySelector('[data-generation-open]');
         const createLabel = open.textContent.trim();
@@ -152,12 +153,8 @@
         }
 
         function parseValues(json) {
-            try {
-                const values = JSON.parse(json ?? '{}');
-                return values && typeof values === 'object' ? values : {};
-            } catch {
-                return {};
-            }
+            const values = window.hyvaAdminUtils.parse(json, {}, 'configurable values');
+            return values && typeof values === 'object' ? values : {};
         }
 
         // Magento's variation key: the value IDs, sorted as text, joined with "-".
@@ -404,7 +401,7 @@
         // joins step one, chosen, with its values in step two, outside the attribute set until applied.
         const attributeDialog = field('attribute-dialog');
         if (attributeDialog && config.newAttribute) {
-            const labels = JSON.parse(attributeDialog.dataset.labels);
+            const labels = window.hyvaAdminUtils.json(attributeDialog, 'labels', {});
             const nameInput = attributeDialog.querySelector('[data-generation-attribute-label]');
             const valuesInput = attributeDialog.querySelector('[data-generation-attribute-values]');
             const errorText = attributeDialog.querySelector('[data-generation-attribute-error]');
@@ -1529,7 +1526,7 @@
         async function createSet(name) {
             if (createdSet?.name === name) return createdSet.id;
             const body = new URLSearchParams({
-                form_key: window.FORM_KEY ?? form.elements.namedItem('form_key')?.value ?? '',
+                form_key: window.hyvaAdminUtils.formKey(form),
                 gotoEdit: '1',
                 attribute_set_name: name,
                 skeleton_set: String(config.attributeSet),

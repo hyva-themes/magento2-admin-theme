@@ -17,8 +17,8 @@
     const parent = form.elements.namedItem('parent');
     const status = form.querySelector('[data-product-category-status]');
     const save = form.querySelector('button[type="submit"]');
-    const formKey = productField.form.elements.namedItem('form_key').value;
-    const defaults = JSON.parse(dialog.dataset.defaults);
+    const formKey = window.hyvaAdminUtils.formKey(productField);
+    const defaults = window.hyvaAdminUtils.json(dialog, 'defaults', {});
     let pending = false;
 
     function message(text = '', error = false) {
