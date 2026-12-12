@@ -82,6 +82,13 @@ class OrderProductsPage
             }
             unset($grid['columns']['in_products'], $grid['filters']['in_products'], $grid['query']['filters']['in_products']);
             $grid['columns']['qty']['label'] = (string) __('Add to Order');
+            // SKU and price are short: their compact width leaves the Add to Order controls room at 1440px with the
+            // menu open, instead of pushing them past the grid's edge.
+            foreach (['sku', 'price'] as $key) {
+                if (isset($grid['columns'][$key])) {
+                    $grid['columns'][$key]['size'] = 'compact';
+                }
+            }
             foreach ($grid['items'] as $key => $row) {
                 if (!$row['qty']['native'] && $row['qty']['configure']) {
                     $grid['items'][$key]['qty']['configureUrl'] = $this->products->url('index', [

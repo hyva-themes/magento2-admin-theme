@@ -114,6 +114,8 @@ foreach ($ordered as $key => $column) {
         <colgroup>
             <?php foreach ($ordered as $key => $column): ?>
                 <?php $size = match (true) {
+                    // A page adapter that knows the column's content can size it (create-order product search).
+                    in_array($column['size'] ?? null, ['compact', 'identifier', 'text'], true) => $column['size'],
                     // A record number (an order's increment ID) needs room for itself and the select box, not a name's width.
                     $key === $primary => (in_array($key, $identifiers, true) || $key === 'id' || str_ends_with($key, '_id')
                         ? 'primary-identifier' : ($photo !== null ? 'primary-image' : 'primary')),
