@@ -41,6 +41,16 @@ const READ_ONLY_REQUESTS = [
 /** The write guard of each browser context: the matchers a test allowed and the writes it blocked. */
 const writeGuards = new WeakMap();
 
+/**
+ * Hyvä Commerce's dashboard loads each widget with a POST (operation "render", or "customize" for the widget
+ * catalogue): both only read. Its other operations (save, create, rename, share, display…) store a view.
+ */
+function isDashboardRead(request) {
+    if (!/\/hyva_admin_commerce\/dashboard\/manage\//.test(request.url())) return false;
+    const operation = parseFormBody(request).find(([key]) => key === 'operation')?.[1];
+    return operation === 'render' || operation === 'customize';
+}
+
 function isSignIn(request) {
     return (request.postData() || '').includes('login%5Busername%5D') || (request.postData() || '').includes('name="login[username]"');
 }
@@ -61,6 +71,7 @@ async function guardWrites(context) {
         if (['GET', 'HEAD', 'OPTIONS'].includes(request.method())
             || READ_ONLY_REQUESTS.some(pattern => pattern.test(request.url()))
             || isSignIn(request)
+            || isDashboardRead(request)
             || guard.allowed.some(matcher => (matcher instanceof RegExp ? matcher.test(request.url()) : matcher(request)))) {
             return route.fallback();
         }
