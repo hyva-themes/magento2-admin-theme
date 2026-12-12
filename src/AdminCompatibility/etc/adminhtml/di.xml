@@ -4593,4 +4593,26 @@
             </argument>
         </arguments>
     </type>
+    <!-- One rule set decides which Magento_Ui settings send a form field to fallback (Model\Form\FieldBehavior).
+         A module adds a key with <type name="Hyva\AdminCompatibility\Model\Form\FieldBehavior"> and a keys item. -->
+    <type name="Hyva\AdminCompatibility\Model\Form\UiFields">
+        <arguments>
+            <argument name="behavior" xsi:type="object">Hyva\AdminCompatibility\Model\Form\FieldBehavior</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Category\FormFields">
+        <arguments>
+            <argument name="behavior" xsi:type="object">Hyva\AdminCompatibility\Model\Form\FieldBehavior</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Cms\FormFields">
+        <arguments>
+            <argument name="behavior" xsi:type="object">Hyva\AdminCompatibility\Model\Form\FieldBehavior</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Model\Customer\FormFields">
+        <arguments>
+            <argument name="behavior" xsi:type="object">Hyva\AdminCompatibility\Model\Form\FieldBehavior</argument>
+        </arguments>
+    </type>
 </config>

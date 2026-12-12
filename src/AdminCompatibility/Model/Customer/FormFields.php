@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Customer;
 
+use Hyva\AdminCompatibility\Model\Form\FieldBehavior;
 use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
 use Hyva\AdminCompatibility\Model\Form\ProviderRemainder;
 use Hyva\AdminCompatibility\Model\Form\SelectInitialValue;
@@ -47,6 +48,8 @@ class FormFields
     /** Account data the editor posts in its own way; the rest goes as Magento's form posts it. */
     private const MAGENTO_CUSTOMER_DATA = ['entity_id', 'id', 'extension_attributes', 'custom_attributes', 'addresses'];
 
+    private readonly FieldBehavior $behavior;
+
     public function __construct(
         private readonly AuthorizationInterface $authorization,
         private readonly TimezoneInterface $timezone,
@@ -55,8 +58,10 @@ class FormFields
         private readonly CustomerMetadataInterface $metadata,
         private readonly FieldExtensions $extensions,
         private readonly ProviderRemainder $providerRemainder,
-        private readonly UiFormSubmission $submission
+        private readonly UiFormSubmission $submission,
+        ?FieldBehavior $behavior = null
     ) {
+        $this->behavior = $behavior ?? new FieldBehavior();
     }
 
     /**
@@ -384,10 +389,8 @@ class FormFields
         ) {
             return null;
         }
-        foreach (['imports', 'exports', 'listens', 'links', 'switcherConfig', 'filterBy', 'service', 'deps'] as $behavior) {
-            if (!empty($config[$behavior])) {
-                return null;
-            }
+        if ($this->behavior->has($config)) {
+            return null;
         }
 
         $options = $config['options'] ?? [];

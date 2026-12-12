@@ -36,14 +36,16 @@ class UiFields
         'validate-url', 'validate-trailing-hyphen',
     ];
     private const NESTED_SCOPE = '/\A[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z0-9_]+){1,2}\z/';
-    private const BEHAVIORS = ['imports', 'exports', 'links', 'listens', 'switcherConfig', 'filterBy', 'service', 'deps'];
+    private readonly FieldBehavior $behavior;
 
     public function __construct(
         private readonly UiDynamicRows $dynamicRows,
         private readonly FieldExtensions $extensions,
         private readonly Compatibility $compatibility,
-        private readonly ListingPicker $picker
+        private readonly ListingPicker $picker,
+        ?FieldBehavior $behavior = null
     ) {
+        $this->behavior = $behavior ?? new FieldBehavior();
     }
 
     public function translate(
@@ -86,7 +88,7 @@ class UiFields
         $roots = [];
         $namespace = (string) $form->getContext()->getNamespace();
         $tabbed = (((array) $form->getData('layout'))['type'] ?? null) === 'tabs';
-        foreach ($this->ordered($form) as $group) {
+        foreach (FieldBehavior::ordered($form) as $group) {
             if ($group instanceof DataSource) {
                 continue;
             }
@@ -288,7 +290,7 @@ class UiFields
         $value = $adapted?->value ?? $this->recordValue($record, $name) ?? $config['value'] ?? $config['default'] ?? '';
         if (!is_string($element) || !isset(self::ELEMENTS[$element])
             || ($element !== 'multiselect' && !is_scalar($value))
-            || $this->hasBehavior($config) || (!empty($config['disabled']) && empty($effects['enabled'])
+            || $this->behavior->has($config) || (!empty($config['disabled']) && empty($effects['enabled'])
                 && !in_array($element, ['input', 'textarea'], true))
             || (!empty($config['readonly']) && empty($config['nativePresentation']))
         ) {
@@ -420,7 +422,7 @@ class UiFields
         $config = (array) $group->getData('config');
         $label = $this->text($config['label'] ?? '');
         $scope = $config['dataScope'] ?? '';
-        if ($label === null || !$this->isCore($group, Fieldset::class) || $this->hasBehavior($config)
+        if ($label === null || !$this->isCore($group, Fieldset::class) || $this->behavior->has($config)
             || (!empty($scope) && (!$ownScope || !is_string($scope) || !preg_match('/\A[a-zA-Z][a-zA-Z0-9_]*\z/', $scope)))
             || ($label === '' && array_diff(array_keys($config), ['label', 'sortOrder', 'visible']))
             || ($record === null && $group->getData('js_config/component') !== 'Magento_Ui/js/form/components/fieldset')
@@ -441,7 +443,7 @@ class UiFields
     private function controls(UiComponentInterface $group, ?array $record): array
     {
         $controls = [];
-        foreach ($this->ordered($group) as $component) {
+        foreach (FieldBehavior::ordered($group) as $component) {
             if ($component instanceof Fieldset && $component->getChildComponents()
                 && $this->fieldsetLabel($component, $record) !== null
             ) {
@@ -473,13 +475,6 @@ class UiFields
         return array_shift($keys) . implode('', array_map(static fn (string $key): string => '[' . $key . ']', $keys));
     }
 
-    private function ordered(UiComponentInterface $component): array
-    {
-        $children = $component->getChildComponents();
-        uasort($children, static fn (UiComponentInterface $a, UiComponentInterface $b): int =>
-            (int) $a->getData('config/sortOrder') <=> (int) $b->getData('config/sortOrder'));
-        return $children;
-    }
 
     private function isCore(UiComponentInterface $component, string $class): bool
     {
@@ -494,11 +489,6 @@ class UiFields
             }
         }
         return false;
-    }
-
-    private function hasBehavior(array $config): bool
-    {
-        return (bool) array_filter(array_intersect_key($config, array_fill_keys(self::BEHAVIORS, true)));
     }
 
     private function multiselectValue(mixed $value): ?array

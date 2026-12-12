@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Category;
 
+use Hyva\AdminCompatibility\Model\Form\FieldBehavior;
 use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
 use Hyva\AdminCompatibility\Model\Form\SelectInitialValue;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
@@ -38,6 +39,8 @@ class FormFields
         'image' => 'Magento_Ui/js/form/element/image-uploader',
     ];
 
+    private readonly FieldBehavior $behavior;
+
     /**
      * Category form fields, with module groups and content previews that keep the original page.
      *
@@ -58,8 +61,10 @@ class FormFields
         private readonly InheritedSettings $inherited,
         private readonly array $legacyGroups = [],
         private readonly array $legacyContent = [],
-        private readonly array $legacyNotes = []
+        private readonly array $legacyNotes = [],
+        ?FieldBehavior $behavior = null
     ) {
+        $this->behavior = $behavior ?? new FieldBehavior();
     }
 
     /**
@@ -77,7 +82,7 @@ class FormFields
         $assignments = null;
         $names = array_fill_keys(['entity_id', 'store_id', 'form_key', 'parent', 'category_products'], true);
         $inputCount = 0;
-        foreach ($this->ordered($form) as $name => $group) {
+        foreach (FieldBehavior::ordered($form) as $name => $group) {
             $config = (array) $group->getData('config');
             if ($group instanceof DataSource || !$this->isVisible($config)) {
                 continue;
@@ -168,7 +173,7 @@ class FormFields
     {
         $fields = [];
         $legacyContent = self::LEGACY_CONTENT + $this->legacyContent;
-        foreach ($this->ordered($group) as $name => $child) {
+        foreach (FieldBehavior::ordered($group) as $name => $child) {
             $config = $this->extensions->configuration($child);
             if (!empty($config['componentDisabled'])
                 || (!($config['visible'] ?? true) && ($config['formElement'] ?? '') !== 'hidden')
@@ -352,7 +357,7 @@ class FormFields
 
         $options = (array) ($config['options'] ?? []);
         if ($type === 'select' || $type === 'multiselect') {
-            $optionValues = $this->optionValues($options);
+            $optionValues = FieldBehavior::optionValues($options);
             $selected = $type === 'multiselect' && !is_array($value) ? explode(',', (string) $value) : (array) $value;
             if ($optionValues === null || array_filter($selected, static fn ($choice): bool => !is_scalar($choice))
                 || array_diff(array_filter(array_map('strval', $selected), 'strlen'), $optionValues)
@@ -423,7 +428,7 @@ class FormFields
     private function withInherited(array $field, int $storeId): array
     {
         if ($field['scope'] === 'available_sort_by' && isset($field['toggles']) && is_array($field['toggles'])) {
-            $values = $this->optionValues((array) $field['options']) ?? [];
+            $values = FieldBehavior::optionValues((array) $field['options']) ?? [];
             $sortBy = $this->inherited->sortBy($storeId);
             $on = array_values(array_intersect($sortBy['on'], $values));
             if ($on) {
@@ -443,16 +448,15 @@ class FormFields
     }
 
     /**
-     * Whether the component links to others through imports, exports, links, listens or a switcher.
+     * Whether the component runs front-end behaviour the page does not; the store view's Use Default Value
+     * (service) is the page's own.
      *
      * @param array $config
      * @return bool
      */
     private function hasBehavior(array $config): bool
     {
-        return (bool) array_filter(array_intersect_key($config, array_flip([
-            'imports', 'exports', 'links', 'listens', 'switcherConfig',
-        ])));
+        return $this->behavior->has($config, ['service']);
     }
 
     /**
@@ -492,48 +496,5 @@ class FormFields
     private function isVisible(array $config): bool
     {
         return ($config['visible'] ?? true) && empty($config['componentDisabled']);
-    }
-
-    /**
-     * Values of the options, one level of option groups included, or null when an option is malformed.
-     *
-     * @param array $options
-     * @param bool $mayGroup
-     * @return string[]|null
-     */
-    private function optionValues(array $options, bool $mayGroup = true): ?array
-    {
-        $values = [];
-        foreach ($options as $option) {
-            if (!is_array($option) || !isset($option['label'], $option['value'])) {
-                return null;
-            }
-            if (is_scalar($option['value'])) {
-                $values[] = (string) $option['value'];
-                continue;
-            }
-            $nested = $mayGroup && is_array($option['value']) ? $this->optionValues($option['value'], false) : null;
-            if ($nested === null) {
-                return null;
-            }
-            $values = [...$values, ...$nested];
-        }
-
-        return $values;
-    }
-
-    /**
-     * Child components by name, in sort order.
-     *
-     * @param UiComponentInterface $element
-     * @return array<string, UiComponentInterface>
-     */
-    private function ordered(UiComponentInterface $element): array
-    {
-        $parts = $element->getChildComponents();
-        uasort($parts, static fn (UiComponentInterface $a, UiComponentInterface $b): int =>
-            (int) $a->getData('config/sortOrder') <=> (int) $b->getData('config/sortOrder'));
-
-        return $parts;
     }
 }

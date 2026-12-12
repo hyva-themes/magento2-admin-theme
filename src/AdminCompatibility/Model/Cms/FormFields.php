@@ -24,6 +24,7 @@ use Magento\Ui\Component\Form\Fieldset;
 use Magento\Ui\Component\Container;
 use Magento\Ui\Component\HtmlContent;
 use Magento\Ui\Config\DataFactory;
+use Hyva\AdminCompatibility\Model\Form\FieldBehavior;
 
 class FormFields
 {
@@ -49,6 +50,8 @@ class FormFields
         'validate-date', 'validate-date-range',
     ];
 
+    private readonly FieldBehavior $behavior;
+
     public function __construct(
         private readonly ScopeConfigInterface $config,
         private readonly FallbackDiagnostics $diagnostics,
@@ -57,8 +60,10 @@ class FormFields
         private readonly ProviderRemainder $providerRemainder,
         private readonly array $externalEditor = [],
         private readonly array $legacyGroups = [],
-        private readonly array $blockFields = []
+        private readonly array $blockFields = [],
+        ?FieldBehavior $behavior = null
     ) {
+        $this->behavior = $behavior ?? new FieldBehavior();
     }
 
     public function prepare(
@@ -116,7 +121,7 @@ class FormFields
         $inputCount = $id && $idField === 'page_id' ? 8 : 7;
         $namespace = (string) $form->getContext()->getNamespace();
 
-        foreach ($this->ordered($form) as $group) {
+        foreach (FieldBehavior::ordered($form) as $group) {
             if ($group instanceof DataSource || in_array($group->getName(), $this->legacyGroups, true)) {
                 continue;
             }
@@ -132,7 +137,7 @@ class FormFields
             }
 
             $fields = [];
-            foreach ($this->ordered($group) as $child) {
+            foreach (FieldBehavior::ordered($group) as $child) {
                 $configField = $this->extensions->configuration($child);
                 $name = $configField['dataScope'] ?? $child->getName();
                 if (in_array($child->getName(), [$editorField, $stylesField], true)) {
@@ -570,21 +575,6 @@ class FormFields
 
     private function hasBehavior(array $config): bool
     {
-        foreach (['switcherConfig', 'imports', 'exports', 'links', 'listens', 'deps', 'service', 'additionalForGroup'] as $key) {
-            if (!empty($config[$key])) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private function ordered(UiComponentInterface $parent): array
-    {
-        $children = $parent->getChildComponents();
-        uasort($children, static fn (UiComponentInterface $left, UiComponentInterface $right): int =>
-            (int) $left->getData('config/sortOrder') <=> (int) $right->getData('config/sortOrder'));
-
-        return $children;
+        return $this->behavior->has($config, [], ['additionalForGroup']);
     }
 }

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Test\Unit\Model\Form;
 
+use Hyva\AdminCompatibility\Model\Form\FieldBehavior;
 use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
 use Hyva\AdminCompatibility\Model\Form\TextFieldPresentation;
 use Hyva\AdminCompatibility\Model\Form\UiFields;
@@ -51,7 +52,10 @@ class StockUiFormTest extends TestCase
             new TextFieldPresentation(new StaticTemplate($files, $this->createStub(File::class))),
             $auth
         );
-        $this->fields = (new ObjectManager($this))->getObject(UiFields::class, ['extensions' => $extensions]);
+        $this->fields = (new ObjectManager($this))->getObject(UiFields::class, [
+            'extensions' => $extensions,
+            'behavior' => new FieldBehavior(),
+        ]);
     }
 
     public function testStockOnlyFormWithNestedStoreLabelsIsNative(): void
