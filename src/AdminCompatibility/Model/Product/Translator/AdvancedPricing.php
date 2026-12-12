@@ -13,6 +13,7 @@ use Hyva\AdminCompatibility\Model\Product\CollectionTranslator;
 use Hyva\AdminCompatibility\Model\Product\SectionTranslatorInterface;
 use Magento\Catalog\Model\Product;
 use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
+use Magento\Customer\Api\Data\GroupInterface;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Store\Model\Store;
 
@@ -95,6 +96,13 @@ class AdvancedPricing implements SectionTranslatorInterface
         }
         $fields['value_type']['label'] = (string) __('Price Type');
         $fields['price_qty']['positive'] = true;
+        // Magento labels the every-group option in capitals ("ALL GROUPS"); the design writes it in sentence case.
+        foreach ($fields['cust_group']['options'] as &$option) {
+            if ((string) ($option['value'] ?? '') === (string) GroupInterface::CUST_GROUP_ALL) {
+                $option['label'] = (string) __('All groups');
+            }
+        }
+        unset($option);
         $rows = $this->prepareRows($rows, $types, $websiteField, $fields['cust_group']);
         if ($rows === null) {
             return null;
@@ -224,6 +232,19 @@ class AdvancedPricing implements SectionTranslatorInterface
         }, $rows);
     }
 
+    /**
+     * The stored decimal without its padding (9.000000 becomes 9.00 for a price, 10 for a percentage); digits that
+     * matter are kept, so the posted value is the same number.
+     */
+    private function amount(string $value, int $decimals): string
+    {
+        if (!preg_match('/\A(-?[0-9]*)\.([0-9]+)\z/', $value, $parts)) {
+            return $value;
+        }
+        $fraction = str_pad(rtrim($parts[2], '0'), $decimals, '0');
+        return $parts[1] . ($fraction === '' ? '' : '.' . $fraction);
+    }
+
     private function prepareRows(array $rows, array $types, array $website, array $group): ?array
     {
         $websites = $this->optionValues($website);
@@ -244,6 +265,7 @@ class AdvancedPricing implements SectionTranslatorInterface
                 return null;
             }
             $row['value_type'] = $type;
+            $row[self::AMOUNT_FIELDS[$type]] = $this->amount((string) $row[self::AMOUNT_FIELDS[$type]], $type === 'fixed' ? 2 : 0);
             unset($row[self::AMOUNT_FIELDS[$type === 'fixed' ? 'percent' : 'fixed']]);
         }
         unset($row);
