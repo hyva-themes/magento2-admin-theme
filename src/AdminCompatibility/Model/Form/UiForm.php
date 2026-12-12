@@ -158,7 +158,7 @@ class UiForm
         }
         $prefix = str_replace('_', '-', $namespace);
         $translated = $this->fields->translate($form, $record, $prefix, [], $switchers, $mapRecord === null, $theme);
-        if ($translated === null || ($mapRecord === null && !$this->addProviderValues($translated, $record, $prefix))) {
+        if ($translated === null || !$this->addProviderValues($translated, $record, $prefix)) {
             return $this->reject($namespace, 'form-payload-unsupported', ['field' => $primaryField]);
         }
 
