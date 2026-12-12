@@ -55,8 +55,8 @@
         if (optionDialog) return optionDialog;
         const template = document.querySelector('template[data-bundle-option-dialog-template]');
         if (!template || typeof HTMLDialogElement === 'undefined') return null;
-        const labels = JSON.parse(template.dataset.labels);
-        const classes = JSON.parse(template.dataset.classes);
+        const labels = window.hyvaAdminUtils.json(template, 'labels', {});
+        const classes = window.hyvaAdminUtils.json(template, 'classes', {});
         const element = template.content.firstElementChild.cloneNode(true);
         document.body.append(element);
         const form = element.querySelector('[data-bundle-option-form]');

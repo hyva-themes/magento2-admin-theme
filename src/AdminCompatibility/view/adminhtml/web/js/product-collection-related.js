@@ -20,7 +20,7 @@
 
     function relatedList(api, card, collection, rows, readonly) {
         const { make, button, icon, labels, classes, string } = api;
-        const cardLabels = JSON.parse(card.dataset.cardLabels || '{}');
+        const cardLabels = window.hyvaAdminUtils.json(card, 'cardLabels', {});
         const identityKey = collection.identityKey ?? 'id';
         const body = card.querySelector('[data-collection-card-body]');
         const counter = card.querySelector('[data-collection-card-count]');

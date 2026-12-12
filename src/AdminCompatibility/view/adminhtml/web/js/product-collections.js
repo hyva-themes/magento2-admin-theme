@@ -38,12 +38,7 @@
     };
     const childName = (name, key) => key.split('.').reduce((result, part) => result + '[' + part + ']', name);
     const string = value => typeof value === 'boolean' ? String(Number(value)) : String(value ?? '');
-    const make = (tag, className, label) => {
-        const element = document.createElement(tag);
-        if (className) element.className = className;
-        if (label) element.textContent = label;
-        return element;
-    };
+    const { element: make, json } = window.hyvaAdminUtils;
     const button = (label, className, callback) => {
         const element = make('button', className, label);
         element.type = 'button';
@@ -90,9 +85,10 @@
 
         const kindConfig = root.querySelector(':scope > template[data-collection-kind-config]');
         const kind = kinds[root.dataset.collectionKind] ?? {};
-        const config = JSON.parse(root.dataset.collectionSpec);
-        const classes = { ...JSON.parse(root.dataset.collectionClasses), ...JSON.parse(kindConfig?.dataset.classes || '{}') };
-        const labels = { ...JSON.parse(root.dataset.collectionLabels), ...JSON.parse(kindConfig?.dataset.labels || '{}') };
+        const config = json(root, 'collectionSpec');
+        if (!config) return;
+        const classes = { ...json(root, 'collectionClasses', {}), ...json(kindConfig, 'classes', {}) };
+        const labels = { ...json(root, 'collectionLabels', {}), ...json(kindConfig, 'labels', {}) };
         const icons = new Map([...root.querySelectorAll('template[data-collection-icon]')]
             .map(template => [template.dataset.collectionIcon, template.content.firstElementChild]));
         const icon = name => icons.get(name)?.cloneNode(true) ?? make('span');

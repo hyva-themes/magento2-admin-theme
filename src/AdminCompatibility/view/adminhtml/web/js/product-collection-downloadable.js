@@ -63,7 +63,7 @@
         const data = config.downloadable ?? {};
         const flag = data.control;
         const typesTemplate = root.querySelector('template[data-downloadable-types]');
-        const types = JSON.parse(typesTemplate?.dataset.types || '{}');
+        const types = window.hyvaAdminUtils.json(typesTemplate, 'types', {});
         const money = currencyFormat(data.currency);
         const editor = root.closest('[data-product-editor]');
         const filesHost = root.querySelector('[data-downloadable-cards]');
