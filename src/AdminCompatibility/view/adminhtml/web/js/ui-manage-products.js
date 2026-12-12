@@ -27,15 +27,8 @@
     if (window.hyvaAdminManageProducts) return;
 
     const string = value => value === null || value === undefined ? '' : String(value);
-    const format = (text, ...values) => values.reduce((result, value, index) => result.replace('%' + (index + 1), value), text);
+    const { element: make, fill: format, json } = window.hyvaAdminUtils;
     let active = null;
-
-    function make(tag, className = '', text = '') {
-        const element = document.createElement(tag);
-        if (className) element.className = className;
-        if (text) element.textContent = text;
-        return element;
-    }
 
     function open(options = {}) {
         if (active) return Promise.resolve(null);
@@ -45,8 +38,8 @@
             return Promise.reject(new Error('Manage products is not on this page'));
         }
 
-        const labels = { ...JSON.parse(template.dataset.labels), ...(options.labels ?? {}) };
-        const classes = JSON.parse(template.dataset.classes);
+        const labels = { ...json(template, 'labels', {}), ...(options.labels ?? {}) };
+        const classes = json(template, 'classes', {});
         const maxSkus = Number(template.dataset.maxSkus) || 200;
         const icons = new Map([...template.content.querySelectorAll('template[data-manage-icon]')]
             .map(icon => [icon.dataset.manageIcon, icon.content.firstElementChild]));

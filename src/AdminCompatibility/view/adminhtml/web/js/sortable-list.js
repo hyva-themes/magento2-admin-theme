@@ -23,12 +23,12 @@
     const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
         || document.documentElement.dataset.motion === 'reduced';
 
-    const format = (text, ...values) => values.reduce((result, value, index) => result.replace('%' + (index + 1), value), text);
+    const { fill: format, json } = window.hyvaAdminUtils;
 
     class SortableList {
         constructor(list) {
             this.list = list;
-            this.labels = JSON.parse(list.dataset.sortableList || '{}');
+            this.labels = json(list, 'sortableList', {});
             this.lifted = null;
             this.drag = null;
             this.moving = false;

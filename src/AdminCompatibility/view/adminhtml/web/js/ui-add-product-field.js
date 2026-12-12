@@ -26,21 +26,14 @@
     if (window.hyvaAdminAddProductField) return;
 
     const string = value => value === null || value === undefined ? '' : String(value);
-    const format = (text, ...values) => values.reduce((result, value, index) => result.replace('%' + (index + 1), value), text);
+    const { element: make, fill: format, json } = window.hyvaAdminUtils;
     let sequence = 0;
-
-    function make(tag, className = '', text = '') {
-        const element = document.createElement(tag);
-        if (className) element.className = className;
-        if (text) element.textContent = text;
-        return element;
-    }
 
     function create(options) {
         const template = document.querySelector('template[data-add-product-field]');
         if (!template) throw new Error('The Add field is not on this page');
-        const labels = { ...JSON.parse(template.dataset.labels), ...(options.labels ?? {}) };
-        const classes = JSON.parse(template.dataset.classes);
+        const labels = { ...json(template, 'labels', {}), ...(options.labels ?? {}) };
+        const classes = json(template, 'classes', {});
         const icons = new Map([...template.content.querySelectorAll('template[data-add-icon]')]
             .map(icon => [icon.dataset.addIcon, icon.content.firstElementChild]));
         const icon = name => icons.get(name)?.cloneNode(true) ?? make('span');

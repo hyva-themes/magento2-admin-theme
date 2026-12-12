@@ -728,12 +728,8 @@
     let togglesId = 0;
     class TogglesControl {
         static prepare(select) {
-            let config;
-            try {
-                config = JSON.parse(select.dataset.pickerToggles);
-            } catch (error) {
-                return null;
-            }
+            const config = window.hyvaAdminUtils.json(select, 'pickerToggles');
+            if (!config) return null;
             const options = [...select.options];
             if (config.values && !select.multiple) {
                 const known = Object.keys(config.values);
@@ -1100,8 +1096,8 @@
         if (!root || typeof HTMLDialogElement === 'undefined' || !HTMLDialogElement.prototype.showModal) {
             return;
         }
-        const labels = JSON.parse(root.dataset.pickerLabels);
-        const classes = JSON.parse(root.dataset.pickerClasses);
+        const labels = window.hyvaAdminUtils.json(root, 'pickerLabels', {});
+        const classes = window.hyvaAdminUtils.json(root, 'pickerClasses', {});
         const controls = new Map();
         let dialog;
         const enhance = select => {
