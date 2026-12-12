@@ -47,7 +47,8 @@ class ConfigurableGenerationChoices
             ->where('attribute_set_id = ?', $attributeSet))), true);
         $choices = array_map(
             static fn (array $choice): array => $choice + ['inSet' => isset($inSet[$choice['id']])],
-            $this->choices($all)
+            // An option without values yet: its values are created in step two, as in Magento's wizard.
+            $this->choices($all, true)
         );
         usort($choices, static fn (array $a, array $b): int => $b['inSet'] <=> $a['inSet']);
         return $choices;
@@ -66,9 +67,14 @@ class ConfigurableGenerationChoices
         return array_column($provider->getData()['items'], 'attribute_id');
     }
 
-    private function choices(array $ids): array
+    private function choices(array $ids, bool $withoutValues = false): array
     {
         $eligible = array_fill_keys($ids, true);
+        // Its scope, as the design's step one says it: one value for all store views, per website or per store view.
+        $connection = $this->resources->getConnection();
+        $meta = $connection->fetchAssoc($connection->select()
+            ->from($this->resources->getTableName('catalog_eav_attribute'), ['attribute_id', 'is_global', 'additional_data'])
+            ->where('attribute_id IN (?)', array_map('intval', $ids)));
         $choices = [];
         foreach ($this->attributes->getAttributes($ids) as $attribute) {
             if (!isset($eligible[$attribute['id'] ?? 0]) || !is_string($attribute['code'] ?? null)
@@ -86,17 +92,29 @@ class ConfigurableGenerationChoices
                 }
                 $options[] = ['value' => (string) $value, 'label' => (string) $option['label']];
             }
-            if ($options) {
+            // Magento's wizard offers "Create New Value" for attributes that are not swatches (Magento_Swatches' list,
+            // which only its wizard controller is given); the same test when the list does not say.
+            $canCreate = (bool) ($attribute['canCreateOption'] ?? !$this->isSwatch($meta[$attribute['id']] ?? []));
+            if ($options || ($withoutValues && $canCreate)) {
                 $choices[] = [
                     'id' => (int) $attribute['id'], 'code' => $attribute['code'],
                     'label' => (string) $attribute['label'], 'options' => $options,
-                    // Magento_Swatches lists this for attributes that are not swatches; without it the wizard offers none.
-                    'canCreate' => !empty($attribute['canCreateOption']),
+                    'canCreate' => $canCreate,
+                    'scope' => match ((int) ($meta[$attribute['id']]['is_global'] ?? 1)) {
+                        0 => 'store', 2 => 'website', default => 'global',
+                    },
                 ];
             }
         }
         usort($choices, static fn (array $a, array $b): int => strcasecmp($a['label'], $b['label']) ?: strcmp($a['code'], $b['code']));
 
         return $choices;
+    }
+
+    /** Magento_Swatches' test: a visual or text swatch, from the attribute's additional data. */
+    private function isSwatch(array $meta): bool
+    {
+        $data = json_decode((string) ($meta['additional_data'] ?? ''), true);
+        return in_array(is_array($data) ? ($data['swatch_input_type'] ?? null) : null, ['visual', 'text'], true);
     }
 }

@@ -276,6 +276,8 @@
             if (added > config.variantWarning && added <= config.variantLimit) {
                 total.textContent = dialog.dataset.warningLabel.replace('%1', count);
             }
+            // Each option's head counts its chosen values; the total shows only when it nears or passes the limit.
+            total.hidden = !total.dataset.tone;
         }
 
         function filterOptions(group) {
@@ -296,7 +298,8 @@
             renderInventory();
         }
 
-        for (const group of dimensions) {
+        // Step two's controls for one option's values (search, All or Chosen, Select all, Clear, a new value).
+        function bindDimension(group) {
             const show = [...group.querySelectorAll('[data-generation-show]')];
             for (const button of show) {
                 button.addEventListener('click', () => {
@@ -325,6 +328,7 @@
             const create = group.querySelector('[data-generation-create]');
             if (create) bindCreateValue(group, create);
         }
+        dimensions.forEach(bindDimension);
 
         // "Create New Value" as in Magento's wizard: the value is saved on the attribute right away and selected here.
         function bindCreateValue(group, create) {
@@ -350,19 +354,22 @@
                 try {
                     const endpoint = new URL(config.optionUrl, location.href);
                     if (endpoint.origin !== location.origin) throw new Error();
-                    const body = new URLSearchParams({
-                        form_key: form.elements.namedItem('form_key').value,
-                        'options[0][label]': label,
-                        'options[0][is_new]': '1',
-                        'options[0][attribute_id]': group.dataset.id,
-                        'options[0][id]': 'hyva_new',
-                    });
+                    // What Magento's wizard posts for a new value: a temporary id the response answers with.
+                    const temporary = Math.random().toString(36).slice(2, 9).toUpperCase().padEnd(7, '0');
+                    const body = new URLSearchParams([
+                        ['options[0][value]', '0'],
+                        ['options[0][label]', label],
+                        ['options[0][id]', temporary],
+                        ['options[0][attribute_id]', group.dataset.id],
+                        ['options[0][is_new]', 'true'],
+                        ['form_key', form.elements.namedItem('form_key').value],
+                    ]);
                     const response = await fetch(endpoint, {
                         method: 'POST', body, mode: 'same-origin', redirect: 'error',
                         headers: { 'X-Requested-With': 'XMLHttpRequest' }, signal: AbortSignal.timeout(20000),
                     });
                     const result = response.ok ? await response.json() : null;
-                    const value = String(result?.hyva_new ?? '');
+                    const value = String(result?.[temporary] ?? '');
                     if (!/^[1-9][0-9]*$/.test(value)) {
                         throw new Error(typeof result?.message === 'string' ? result.message : '');
                     }
@@ -389,6 +396,197 @@
                 if (event.key !== 'Enter') return;
                 event.preventDefault();
                 submit();
+            });
+        }
+
+        // "New option": Magento's "Create New Attribute". The attribute is posted to Magento's popup validate and save
+        // as its popup form posts it; the page Magento then opens hands it back (catalog/product/addAttribute), and it
+        // joins step one, chosen, with its values in step two, outside the attribute set until applied.
+        const attributeDialog = field('attribute-dialog');
+        if (attributeDialog && config.newAttribute) {
+            const labels = JSON.parse(attributeDialog.dataset.labels);
+            const nameInput = attributeDialog.querySelector('[data-generation-attribute-label]');
+            const valuesInput = attributeDialog.querySelector('[data-generation-attribute-values]');
+            const errorText = attributeDialog.querySelector('[data-generation-attribute-error]');
+            const statusText = attributeDialog.querySelector('[data-generation-attribute-status]');
+            const createButton = attributeDialog.querySelector('[data-generation-attribute-create]');
+            const rowTemplate = field('attribute-template');
+            const groupTemplate = field('dimension-template');
+            const rowList = attributesPanel.querySelector('[data-generation-attribute-row]')?.parentElement;
+            const placeholder = '\uE000';
+            let busy = false;
+
+            const fill = (root, attribute) => {
+                const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+                for (let node = walker.currentNode; node; node = walker.nextNode()) {
+                    if (node.nodeType === Node.TEXT_NODE) {
+                        if (node.data.includes(placeholder)) node.data = node.data.replaceAll(placeholder, attribute.label);
+                        continue;
+                    }
+                    for (const attr of [...node.attributes]) {
+                        let value = attr.value.replaceAll(placeholder, attribute.label);
+                        if (attr.name === 'id' || attr.name === 'aria-labelledby') value = value.replace(/-0$/, '-' + attribute.id);
+                        if (value !== attr.value) attr.value = value;
+                    }
+                }
+            };
+            const countText = count => count === 0 ? labels.none : count === 1 ? labels.one : labels.many.replace('%1', count);
+            const formFields = label => {
+                // The fields Magento's popup posts for a new dropdown with one value for all store views.
+                const body = new URLSearchParams();
+                body.append('form_key', form.elements.namedItem('form_key').value);
+                const values = valuesInput.value.split('\n').map(value => value.trim()).filter(Boolean);
+                body.append('serialized_options', JSON.stringify(values.map((value, index) => {
+                    // Encoded as the popup's form serialisation encodes it (spaces as %20).
+                    const option = [[`option[order][option_${index}]`, String(index + 1)], [`option[value][option_${index}][0]`, value],
+                        ...config.newAttribute.stores.filter(Boolean).map(store => [`option[value][option_${index}][${store}]`, '']),
+                        [`option[delete][option_${index}]`, '']];
+                    return option.map(pair => pair.map(encodeURIComponent).join('=')).join('&');
+                })));
+                body.append('frontend_label[0]', label);
+                for (const [name, value] of [
+                    ['frontend_input', 'select'], ['is_required', '0'], ['update_product_preview_image', '0'],
+                    ['use_product_image_for_swatch', '0'], ['visual_swatch_validation', ''],
+                    ['visual_swatch_validation_unique', ''], ['reset_is-default_option', ''], ['text_swatch_validation', ''],
+                    ['text_swatch_validation_unique', ''], ['reset_is-default_option', ''],
+                    ['dropdown_attribute_validation', ''], ['dropdown_attribute_validation_unique', ''],
+                    ['reset_is-default_option', ''], ['attribute_code', ''], ['is_global', '1'], ['default_value_text', ''],
+                    ['default_value_yesno', '0'], ['default_value_date', ''], ['default_value_datetime', ''],
+                    ['default_value_textarea', ''], ['is_unique', '0'], ['is_used_in_grid', '1'], ['is_visible_in_grid', '1'],
+                    ['is_filterable_in_grid', '1'],
+                ]) body.append(name, value);
+                for (const store of config.newAttribute.stores) {
+                    if (store) body.append(`frontend_label[${store}]`, '');
+                }
+                for (const [name, value] of [
+                    ['is_searchable', '0'], ['is_comparable', '0'], ['is_filterable', '0'], ['is_filterable_in_search', '0'],
+                    ['position', ''], ['is_used_for_promo_rules', '0'], ['is_html_allowed_on_front', '1'],
+                    ['is_visible_on_front', '0'], ['used_in_product_listing', '0'], ['used_for_sort_by', '0'],
+                ]) body.append(name, value);
+                return { body, values };
+            };
+            const post = (url, body) => {
+                const endpoint = new URL(url, location.href);
+                if (endpoint.origin !== location.origin) throw new Error();
+                return fetch(endpoint, {
+                    method: 'POST', body, mode: 'same-origin', credentials: 'same-origin',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }, signal: AbortSignal.timeout(30000),
+                });
+            };
+            const textOf = html => {
+                const doc = new DOMParser().parseFromString(String(html ?? ''), 'text/html');
+                return doc.body.textContent.replace(/\s+/g, ' ').trim();
+            };
+            const addAttribute = attribute => {
+                const row = rowTemplate.content.firstElementChild.cloneNode(true);
+                const group = groupTemplate.content.firstElementChild.cloneNode(true);
+                fill(row, attribute);
+                fill(group, attribute);
+                const checkbox = row.querySelector('[data-generation-attribute]');
+                checkbox.value = String(attribute.id);
+                checkbox.checked = true;
+                row.dataset.label = attribute.label + ' ' + attribute.code;
+                row.querySelector('[data-generation-value-count]').textContent = countText(attribute.options.length);
+                Object.assign(group.dataset, { id: String(attribute.id), code: attribute.code, label: attribute.label });
+                const options = group.querySelector('[data-generation-options]');
+                const optionTemplate = field('new-option').content.firstElementChild;
+                for (const { value, label } of attribute.options) {
+                    const item = optionTemplate.cloneNode(true);
+                    const input = item.querySelector('input');
+                    input.value = String(value);
+                    input.dataset.generationOption = label;
+                    item.querySelector('span').textContent = label;
+                    options.append(item);
+                }
+                rowList.append(row);
+                choices.insertBefore(group, total);
+                attributeChoices.push(checkbox);
+                dimensions.push(group);
+                bindDimension(group);
+                order = order.filter(id => id !== checkbox.value);
+                order.push(checkbox.value);
+                filterAttributes();
+                showChosenDimensions();
+                changedSelection();
+                return checkbox;
+            };
+            const close = () => {
+                if (!busy) attributeDialog.close();
+            };
+            field('new-attribute').addEventListener('click', () => {
+                nameInput.value = valuesInput.value = '';
+                errorText.textContent = statusText.textContent = '';
+                nameInput.removeAttribute('aria-invalid');
+                attributeDialog.showModal();
+                nameInput.focus();
+            });
+            for (const button of attributeDialog.querySelectorAll('[data-generation-attribute-cancel]')) {
+                button.addEventListener('click', close);
+            }
+            attributeDialog.addEventListener('cancel', event => {
+                event.preventDefault();
+                close();
+            });
+            attributeDialog.addEventListener('keydown', event => event.stopPropagation());
+            nameInput.addEventListener('keydown', event => {
+                if (event.key !== 'Enter') return;
+                event.preventDefault();
+                createButton.click();
+            });
+            createButton.addEventListener('click', async () => {
+                if (busy) return;
+                const label = nameInput.value.trim();
+                nameInput.setCustomValidity(label ? '' : nameInput.validationMessage || ' ');
+                if (!label) {
+                    nameInput.value = '';
+                    nameInput.reportValidity();
+                    return;
+                }
+                const { body, values } = formFields(label);
+                const seen = new Set();
+                const twice = values.find(value => seen.size === seen.add(value.toLocaleLowerCase()).size);
+                if (twice) {
+                    errorText.textContent = labels.duplicate.replace('%1', () => twice);
+                    valuesInput.focus();
+                    return;
+                }
+                busy = true;
+                createButton.disabled = true;
+                errorText.textContent = '';
+                statusText.textContent = labels.saving;
+                try {
+                    const validation = await post(config.newAttribute.validate, body).then(response => response.json());
+                    if (validation?.error) {
+                        throw new Error(textOf(validation.html_message ?? validation.message) || labels.failed);
+                    }
+                    const response = await post(config.newAttribute.save, body);
+                    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+                    const data = page.querySelector('[data-hyva-admin-attribute-created]')?.dataset.hyvaAdminAttributeCreated;
+                    if (!data) {
+                        throw new Error(textOf(page.querySelector('.message-error, [data-ui-id*="message-error"]')?.innerHTML)
+                            || labels.failed);
+                    }
+                    const created = JSON.parse(data).attribute ?? {};
+                    const attribute = {
+                        id: Number(created.id), code: String(created.code ?? ''), label: String(created.label ?? label),
+                        options: (Array.isArray(created.options) ? created.options : [])
+                            .filter(option => /^[1-9][0-9]*$/.test(String(option?.value ?? '')))
+                            .map(option => ({ value: String(option.value), label: String(option.label ?? '') })),
+                    };
+                    if (!Number.isInteger(attribute.id) || attribute.id < 1 || !/^[a-z][a-z0-9_]*$/i.test(attribute.code)) {
+                        throw new Error(labels.notUsable.replace('%1', () => label));
+                    }
+                    const checkbox = addAttribute(attribute);
+                    busy = false;
+                    attributeDialog.close();
+                    checkbox.focus();
+                } catch (error) {
+                    errorText.textContent = error?.message || labels.failed;
+                } finally {
+                    busy = false;
+                    createButton.disabled = false;
+                    statusText.textContent = '';
+                }
             });
         }
 

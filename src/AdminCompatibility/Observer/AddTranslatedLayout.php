@@ -60,6 +60,15 @@ class AddTranslatedLayout implements ObserverInterface
             return;
         }
 
+        // The native wizard's "New option" saved an attribute through Magento's popup save: the page Magento redirects
+        // to hands the attribute back as data instead of calling the original product page's scripts.
+        if ($action === 'catalog_product_addattribute' && $this->request->getParam('hyva_admin_variations') === '1'
+            && $this->request->getParam('product_tab') === 'variations' && $this->currentTheme->isSwitchedOn()
+        ) {
+            $observer->getData('layout')->getUpdate()->addHandle('hyva_admin_variations_attribute_created');
+            return;
+        }
+
         $handle = $this->handles[$action] ?? $this->registry->layout($action);
         if ($handle && $this->resetTheme->matches($this->design->getDesignTheme(), SelectTheme::SHELL_THEME)) {
             $observer->getData('layout')->getUpdate()->addHandle($handle);

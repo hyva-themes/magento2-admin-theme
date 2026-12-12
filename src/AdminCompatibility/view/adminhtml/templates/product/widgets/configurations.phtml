@@ -377,7 +377,7 @@ foreach ($columns as $code => $column) {
                         }) ?>
                     </button>
                 <?php endif; ?>
-                <?php if ($canEditAll || $generationButton || $editing): ?>
+                <?php if ($canEditAll || $generationButton): ?>
                     <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?>"
                             aria-haspopup="menu" aria-expanded="false" popovertarget="<?= $escaper->escapeHtmlAttr($menuId) ?>"
                             aria-label="<?= $escaper->escapeHtmlAttr(__('More for the variants')) ?>"
@@ -398,13 +398,12 @@ foreach ($columns as $code => $column) {
                                     data-edit-label="<?= $escaper->escapeHtmlAttr(!empty($generation['expansion'])
                                         ? __('Edit added variants') : __('Edit generated variants')) ?>"><?= $escaper->escapeHtml(!empty($generation['expansion']) ? __('Add variants') : __('Create configurations')) ?></button>
                         <?php endif; ?>
-                        <?php if ($editing): ?>
-                            <?php // Magento's wizard can also create a new attribute, or use one that has no values yet. ?>
-                            <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($menuItem) ?>"
-                                    data-configurations-open data-url="<?= $escaper->escapeUrl($data['url']) ?>"
-                                    aria-haspopup="dialog"><?= $escaper->escapeHtml(__('Use Magento’s wizard')) ?></button>
-                        <?php endif; ?>
                     </div>
+                <?php endif; ?>
+                <?php if ($editing): ?>
+                    <?php // Not offered: Edit configurations opens Magento's wizard itself for variants it can't account for. ?>
+                    <button type="button" hidden data-configurations-open data-url="<?= $escaper->escapeUrl($data['url']) ?>"
+                            aria-haspopup="dialog"><?= $escaper->escapeHtml(__('Edit configurations')) ?></button>
                 <?php endif; ?>
             </div>
         </header>

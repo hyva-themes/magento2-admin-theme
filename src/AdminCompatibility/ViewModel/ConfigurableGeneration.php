@@ -23,6 +23,7 @@ use Magento\Catalog\Model\Product\AttributeSet\Options as AttributeSets;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\InventoryCatalogApi\Model\IsSingleSourceModeInterface;
+use Magento\Store\Model\StoreManagerInterface;
 
 class ConfigurableGeneration implements ArgumentInterface
 {
@@ -36,7 +37,8 @@ class ConfigurableGeneration implements ArgumentInterface
         private readonly VariationMediaStage $media,
         private readonly ConfigurableExpansion $expansion,
         private readonly UrlInterface $url,
-        private readonly AttributeSets $attributeSets
+        private readonly AttributeSets $attributeSets,
+        private readonly StoreManagerInterface $stores
     ) {
     }
 
@@ -105,6 +107,11 @@ class ConfigurableGeneration implements ArgumentInterface
         }
 
         $expansion = $sourceScope['expansion'] ?? $expansion;
+        $optionUrl = !$multipleSources && $this->authorization->isAllowed('Magento_Catalog::attributes_attributes')
+            ? $this->url->getUrl('catalog/product_attribute/createOptions') : null;
+        if ($edit && !$optionUrl) {
+            $choices = array_values(array_filter($choices, static fn (array $choice): bool => (bool) $choice['options']));
+        }
         return $choices ? [
             'attributeSet' => $attributeSet,
             'conversionProof' => $proof,
@@ -115,12 +122,33 @@ class ConfigurableGeneration implements ArgumentInterface
             'attributes' => $expansion['attributes'] ?? $choices,
             // Magento's wizard offers "Create New Value" for attributes its attribute list allows, to staff who manage
             // attributes. A new value changes the choices the multi-source proof was issued for, so not there.
-            'optionUrl' => !$multipleSources && $this->authorization->isAllowed('Magento_Catalog::attributes_attributes')
-                ? $this->url->getUrl('catalog/product_attribute/createOptions') : null,
+            'optionUrl' => $optionUrl,
+            // "Create New Attribute" in Magento's wizard step one: its popup form, posted as the popup posts it.
+            'newAttribute' => $edit && $optionUrl ? $this->newAttribute() : null,
             'skuLimit' => Sku::SKU_MAX_LENGTH,
             'variantLimit' => Configurations::VARIANT_LIMIT,
             'variantWarning' => Configurations::VARIANT_WARNING,
         ] : [];
+    }
+
+    /**
+     * Where the native "New option" posts: Magento's attribute validate and save, with the parameters of the popup its
+     * wizard opens (catalog/product_attribute/new, product_tab variations, popup). Saved, Magento redirects to
+     * catalog/product/addAttribute, which hands the new attribute back (hyva_admin_variations asks for it as data).
+     */
+    private function newAttribute(): array
+    {
+        $params = ['store' => 0, 'product_tab' => 'variations', 'popup' => 1];
+        $stores = [];
+        foreach ($this->stores->getStores(true) as $store) {
+            $stores[] = (int) $store->getId();
+        }
+        sort($stores);
+        return [
+            'validate' => $this->url->getUrl('catalog/product_attribute/validate', $params + ['_query' => ['isAjax' => 'true']]),
+            'save' => $this->url->getUrl('catalog/product_attribute/save', $params + ['hyva_admin_variations' => 1]),
+            'stores' => $stores,
+        ];
     }
 
     /**
