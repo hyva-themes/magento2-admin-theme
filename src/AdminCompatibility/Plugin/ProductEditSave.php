@@ -13,6 +13,8 @@ use Hyva\AdminCompatibility\Model\Product\EditConflictDraft;
 use Hyva\AdminCompatibility\Model\Product\EditRevision;
 use Hyva\AdminCompatibility\Model\Product\Form;
 use Hyva\AdminCompatibility\Model\Product\RejectedSave;
+use Hyva\AdminCompatibility\Model\Product\SaveRequest\NativeSave;
+use Hyva\AdminCompatibility\Model\Product\SaveRequest\NativeSaveRequest;
 use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Backend\Model\View\Result\Page;
 use Magento\Catalog\Controller\Adminhtml\Product\Builder;
@@ -46,13 +48,44 @@ class ProductEditSave
         private readonly Validator $formKey,
         private readonly LoggerInterface $logger,
         private readonly LockManagerInterface $locks,
-        private readonly CurrentTheme $currentTheme
+        private readonly CurrentTheme $currentTheme,
+        private readonly NativeSaveRequest $nativeRequest,
+        private readonly NativeSave $nativeSave
     ) {
     }
 
     public function aroundExecute(Save $action, callable $proceed): mixed
     {
-        $request = $action->getRequest();
+        try {
+            return $this->save($proceed);
+        } finally {
+            $this->keepNativeDraft();
+        }
+    }
+
+    /**
+     * Magento's controller keeps the request it was given for the form after a rejected save: the editor's request
+     * goes back to the editor instead (NativeSave).
+     *
+     * @return void
+     */
+    private function keepNativeDraft(): void
+    {
+        $native = $this->nativeSave->nativeOf($this->drafts->get('catalog_product'));
+        if ($native !== null) {
+            $this->drafts->set('catalog_product', $native);
+        }
+    }
+
+    /**
+     * Check the editor's revision, then save.
+     *
+     * @param callable $proceed
+     * @return mixed
+     */
+    private function save(callable $proceed): mixed
+    {
+        $request = $this->nativeRequest;
         if (!$request instanceof Http || !$request->isPost() || !$request->getParam('id') || !$this->formKey->validate($request)) {
             return $proceed();
         }
@@ -101,6 +134,7 @@ class ProductEditSave
                 $request->setPostValue($post);
             }
             $result = $proceed();
+            $this->keepNativeDraft();
             if ($checkedRevision !== null && $result instanceof Redirect && isset($post[RejectedSave::PROOF])) {
                 $failed = $this->drafts->get('catalog_product');
                 if (($failed[RejectedSave::PROOF] ?? null) === $post[RejectedSave::PROOF]

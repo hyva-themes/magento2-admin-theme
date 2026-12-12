@@ -383,6 +383,51 @@
             <argument name="filesystem" xsi:type="object">Hyva\AdminCompatibility\Model\Product\GalleryFilesystem</argument>
         </arguments>
     </type>
+    <type name="Hyva\AdminCompatibility\Plugin\ScopedFixedTaxSave">
+        <arguments>
+            <argument name="request" xsi:type="object">Hyva\AdminCompatibility\Model\Product\SaveRequest\NativeSaveRequest</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Plugin\ScopedInventorySave">
+        <arguments>
+            <argument name="request" xsi:type="object">Hyva\AdminCompatibility\Model\Product\SaveRequest\NativeSaveRequest</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Plugin\DownloadableFileDraft">
+        <arguments>
+            <argument name="request" xsi:type="object">Hyva\AdminCompatibility\Model\Product\SaveRequest\NativeSaveRequest</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Plugin\ScopedCompositeSave">
+        <arguments>
+            <argument name="request" xsi:type="object">Hyva\AdminCompatibility\Model\Product\SaveRequest\NativeSaveRequest</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Plugin\ScopedCustomOptionSave">
+        <arguments>
+            <argument name="request" xsi:type="object">Hyva\AdminCompatibility\Model\Product\SaveRequest\NativeSaveRequest</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Plugin\SaveConfigurableConversion">
+        <arguments>
+            <argument name="request" xsi:type="object">Hyva\AdminCompatibility\Model\Product\SaveRequest\NativeSaveRequest</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Plugin\ScopedDownloadableSave">
+        <arguments>
+            <argument name="request" xsi:type="object">Hyva\AdminCompatibility\Model\Product\SaveRequest\NativeSaveRequest</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Plugin\ScopedTierPriceSave">
+        <arguments>
+            <argument name="request" xsi:type="object">Hyva\AdminCompatibility\Model\Product\SaveRequest\NativeSaveRequest</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminCompatibility\Plugin\ScopedGallerySave">
+        <arguments>
+            <argument name="request" xsi:type="object">Hyva\AdminCompatibility\Model\Product\SaveRequest\NativeSaveRequest</argument>
+        </arguments>
+    </type>
     <type name="Magento\Catalog\Controller\Adminhtml\Product\Save">
         <plugin name="hyva_admin_product_edit_revision" type="Hyva\AdminCompatibility\Plugin\ProductEditSave" sortOrder="-200"/>
         <plugin name="hyva_admin_scoped_gallery_draft" type="Hyva\AdminCompatibility\Plugin\ScopedGallerySave"/>

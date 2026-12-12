@@ -13,6 +13,9 @@ use Hyva\AdminCompatibility\Model\Product\EditConflictDraft;
 use Hyva\AdminCompatibility\Model\Product\EditRevision;
 use Hyva\AdminCompatibility\Model\Product\Form;
 use Hyva\AdminCompatibility\Model\Product\RejectedSave;
+use Hyva\AdminCompatibility\Model\Product\SaveRequest\NativeSave;
+use Hyva\AdminCompatibility\Model\Product\SaveRequest\NativeSaveRequest;
+use Hyva\AdminCompatibility\Model\Product\SaveRequest\Normaliser;
 use Hyva\AdminCompatibility\Plugin\ProductEditSave;
 use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Catalog\Controller\Adminhtml\Product\Builder;
@@ -75,7 +78,7 @@ class ProductEditSaveTest extends TestCase
 
         $saved = null;
         $result = $this->createStub(Redirect::class);
-        $returned = $this->plugin($revisions, $builder, $form)->aroundExecute(
+        $returned = $this->plugin($revisions, $builder, $form, $request)->aroundExecute(
             $action,
             static function () use (&$post, &$saved, $result) {
                 $saved = $post;
@@ -94,8 +97,9 @@ class ProductEditSaveTest extends TestCase
         self::assertSame($original, $post);
     }
 
-    private function plugin(EditRevision $revisions, Builder $builder, Form $form): ProductEditSave
+    private function plugin(EditRevision $revisions, Builder $builder, Form $form, Http $request): ProductEditSave
     {
+        $save = new NativeSave($request, new Normaliser());
         $store = $this->createStub(StoreInterface::class);
         $store->method('getId')->willReturn(0);
         $stores = $this->createStub(StoreManagerInterface::class);
@@ -118,7 +122,9 @@ class ProductEditSaveTest extends TestCase
             $formKey,
             $this->createStub(LoggerInterface::class),
             $locks,
-            $this->createStub(CurrentTheme::class)
+            $this->createStub(CurrentTheme::class),
+            new NativeSaveRequest($request, $save),
+            $save
         );
     }
 }

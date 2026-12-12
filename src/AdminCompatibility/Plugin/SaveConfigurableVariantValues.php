@@ -14,6 +14,7 @@ use Hyva\AdminCompatibility\Model\Product\ConfigurableSourceQuantities;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableVariantValues;
 use Hyva\AdminCompatibility\Model\Product\Configurations;
 use Hyva\AdminCompatibility\Model\Product\GeneratedVariationSources;
+use Hyva\AdminCompatibility\Model\Product\SaveRequest\NativeSaveRequest;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Controller\Adminhtml\Product\Save;
 use Magento\Catalog\Model\Product;
@@ -37,7 +38,8 @@ class SaveConfigurableVariantValues
         private readonly ManagerInterface $messages,
         private readonly RedirectFactory $redirects,
         private readonly ConfigurableSourceQuantities $sources,
-        private readonly ConfigurableLinks $links
+        private readonly ConfigurableLinks $links,
+        private readonly NativeSaveRequest $nativeRequest
     ) {
     }
 
@@ -49,7 +51,7 @@ class SaveConfigurableVariantValues
         if ($subject instanceof ProcessSourceItemsObserver) {
             return $this->saveSourceQuantities($proceed, $observer);
         }
-        $request = $subject->getRequest();
+        $request = $this->nativeRequest;
         $post = $request instanceof Http ? $request->getPostValue() : [];
         $changesValues = isset($post[ConfigurableVariantValues::PROOF]);
         $changesSources = isset($post[ConfigurableSourceQuantities::FIELD]);

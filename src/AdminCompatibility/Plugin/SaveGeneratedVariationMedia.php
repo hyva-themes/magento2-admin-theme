@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Plugin;
 use Hyva\AdminCompatibility\Model\Product\Configurations;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableConversion;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableLinks;
+use Hyva\AdminCompatibility\Model\Product\SaveRequest\NativeSaveRequest;
 use Hyva\AdminCompatibility\Model\Product\VariationMediaStage;
 use Magento\Catalog\Controller\Adminhtml\Product\Save;
 use Magento\Catalog\Model\Product\Type;
@@ -29,13 +30,14 @@ class SaveGeneratedVariationMedia
         private readonly IsSingleSourceModeInterface $inventoryMode,
         private readonly LockManagerInterface $locks,
         private readonly ManagerInterface $messages,
-        private readonly RedirectFactory $redirects
+        private readonly RedirectFactory $redirects,
+        private readonly NativeSaveRequest $nativeRequest
     ) {
     }
 
     public function aroundExecute(Save $subject, callable $proceed): mixed
     {
-        $request = $subject->getRequest();
+        $request = $this->nativeRequest;
         $post = $request instanceof Http ? $request->getPostValue() : [];
         if (!isset($post[VariationMediaStage::FIELD])) {
             return $proceed();

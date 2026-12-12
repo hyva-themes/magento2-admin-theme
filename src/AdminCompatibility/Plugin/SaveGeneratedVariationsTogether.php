@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Plugin;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableSourceQuantities;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableVariantValues;
 use Hyva\AdminCompatibility\Model\Product\Configurations;
+use Hyva\AdminCompatibility\Model\Product\SaveRequest\NativeSaveRequest;
 use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Backend\Model\View\Result\RedirectFactory;
 use Magento\Catalog\Controller\Adminhtml\Product\Save;
@@ -50,7 +51,8 @@ class SaveGeneratedVariationsTogether
         private readonly CurrentTheme $currentTheme,
         private readonly ManagerInterface $messages,
         private readonly RedirectFactory $redirects,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly NativeSaveRequest $nativeRequest
     ) {
     }
 
@@ -64,7 +66,7 @@ class SaveGeneratedVariationsTogether
      */
     public function aroundExecute(Save $subject, callable $proceed): mixed
     {
-        $request = $subject->getRequest();
+        $request = $this->nativeRequest;
         $connection = $this->resources->getConnection();
         if (!$this->appliesTo($request) || $connection->getTransactionLevel() !== 0) {
             return $proceed();

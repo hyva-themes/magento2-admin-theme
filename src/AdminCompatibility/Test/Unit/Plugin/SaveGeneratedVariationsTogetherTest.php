@@ -10,6 +10,9 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Test\Unit\Plugin;
 
 use Hyva\AdminCompatibility\Model\Product\EditRevision;
+use Hyva\AdminCompatibility\Model\Product\SaveRequest\NativeSave;
+use Hyva\AdminCompatibility\Model\Product\SaveRequest\NativeSaveRequest;
+use Hyva\AdminCompatibility\Model\Product\SaveRequest\Normaliser;
 use Hyva\AdminCompatibility\Plugin\SaveGeneratedVariationsTogether;
 use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Backend\Model\View\Result\Redirect;
@@ -288,7 +291,8 @@ class SaveGeneratedVariationsTogetherTest extends TestCase
             $theme,
             $messages,
             $redirects,
-            $this->createStub(LoggerInterface::class)
+            $this->createStub(LoggerInterface::class),
+            new NativeSaveRequest($request, new NativeSave($request, new Normaliser()))
         );
         return $plugin->aroundExecute($save, $proceed);
     }

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Test\Unit\Plugin;
 
+use Hyva\AdminCompatibility\Model\Product\SaveRequest\NativeSaveRequest;
 use Hyva\AdminCompatibility\Model\Product\VariationMediaStage;
 use Hyva\AdminCompatibility\Plugin\SaveGeneratedVariationMedia;
 use Magento\Framework\Controller\Result\RedirectFactory;
@@ -55,7 +56,8 @@ class SaveGeneratedVariationMediaTest extends TestCase
             $this->createStub(IsSingleSourceModeInterface::class),
             $this->createStub(LockManagerInterface::class),
             $this->createStub(ManagerInterface::class),
-            $this->createStub(RedirectFactory::class)
+            $this->createStub(RedirectFactory::class),
+            $this->createStub(NativeSaveRequest::class)
         );
         return (new \ReflectionMethod($plugin, 'newRows'))->invoke($plugin, $rows, $associated);
     }
