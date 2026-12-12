@@ -59,7 +59,8 @@ class DocumentDetails
         private readonly StockSalesLayout $salesLayout,
         private readonly StockSalesItem $salesItem,
         private readonly OrderTabs $orderTabs,
-        private readonly OrderDocumentLinks $documentLinks
+        private readonly OrderDocumentLinks $documentLinks,
+        private readonly OrderDate $dates
     ) {
     }
 
@@ -140,7 +141,7 @@ class DocumentDetails
             'title' => (string) __('%1 #%2', $label, $entity->getIncrementId()),
             'status' => $shipment ? '' : (string) $entity->getStateName(),
             'state' => $shipment ? null : (int) $entity->getState(),
-            'date' => $info->formatDate($entity->getCreatedAt(), \IntlDateFormatter::MEDIUM, true),
+            ...$this->dates->fields($entity->getCreatedAt()),
             'emailSent' => (bool) $entity->getEmailSent(),
             'paymentDetails' => $paymentDetails,
             'shippingCharges' => $shippingCharges,
@@ -453,7 +454,7 @@ class DocumentDetails
             $canEdit = $edit && $checker->isCommentAllowedToEdit($comment);
             $history[] = [
                 'note' => $this->orders->text((string) $comment->getComment()),
-                'date' => $block->formatDate($comment->getCreatedAt(), \IntlDateFormatter::MEDIUM, true),
+                ...$this->dates->fields($comment->getCreatedAt()),
                 'notified' => (bool) $comment->getIsCustomerNotified(),
                 'visible' => (bool) $comment->getIsVisibleOnFront(),
                 'editId' => $canEdit ? (int) $comment->getId() : null,
