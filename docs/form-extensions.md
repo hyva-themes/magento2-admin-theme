@@ -715,3 +715,37 @@ A payment method that uses Magento's default payment information block can opt i
 | `hyva_admin_sales_document_view` | `hyva.admin.document.payment.extensions` |
 
 Declare boolean credit memo choices under `default/admin/hyva_admin/creditmemo_flags` in `etc/config.xml`, using each Magento form field name as the configuration key with value `1`. A rejected submission restores its checked or unchecked value on the signed retry page.
+
+## Recover a rejected save on a new page
+
+When Magento rejects a save (a duplicate URL key, a failed validation), the page should come back with what the admin typed. Two shared services do the work, so a new page needs a few lines and no key, signing or message-counting code of its own:
+
+- `Model\Draft\DraftStore` keeps drafts in the admin session. `slot($prefix, ...$owner)` returns a `DraftSlot` keyed by the prefix, the signed-in admin user and the record (`hyva_admin_x_draft_<user>_<id>_<flow>`). Another admin user or another record never reads it. `signedFlow()` reads an editing tab's flow id from the URL only when its proof (`slot->sign($intent)`, bound to the key, the intent and the form key) matches.
+- `Model\Draft\SaveGuard` decides whether a save request may be watched (`accepts()`: POST, ACL, valid form key posted in the body) and reads its outcome from the messages Magento adds (`snapshot()`, then `succeeded()` or `failed()`).
+
+An around plugin on the save controller, with the editor's action and reset URLs signed the same way:
+
+```php
+public function aroundExecute(Save $action, callable $proceed): mixed
+{
+    $request = $action->getRequest();
+    $id = (int) $request->getPostValue('id');
+    $flow = $this->drafts->signedFlow($request, self::FLOW, self::PROOF, 'save', self::PROOF, $id);
+    if ($flow === null || !$this->guard->accepts($request, Save::ADMIN_RESOURCE)) {
+        return $proceed();
+    }
+    $slot = $this->drafts->slot(self::PROOF, $id, $flow);
+    $before = $this->guard->snapshot();
+    $result = $proceed();
+    if ($this->guard->succeeded($before)) {
+        $slot->clear();
+    } elseif ($result instanceof Redirect && $this->guard->failed($before)) {
+        $slot->save(array_intersect_key($request->getPostValue(), array_flip(self::FIELDS)));
+        $result->setUrl($this->editUrl($id, $flow));
+    }
+
+    return $result;
+}
+```
+
+On the edit page, `$slot->discardIfRequested($request, self::DISCARD)` honours the reset link, `$slot->values()` returns the values to put back into the prepared fields, and `$slot->discardProof(self::DISCARD)` is the proof for the reset link (null when there is no draft). Restore a value only into a field that can show it, and open Magento's page when a value cannot be shown. A page whose retry link carries a one-off token instead of a signed flow uses `$slot->stash($payload)` when the save fails and `$slot->claim($token)` on the next page. A record editor with signed edit, save and "save and continue" links can extend `Model\Draft\EditorDraft`, as the CMS and promotion rule drafts do. A draft whose stored shape no longer matches is ignored, so changing what a page stores never breaks an admin's open session.
