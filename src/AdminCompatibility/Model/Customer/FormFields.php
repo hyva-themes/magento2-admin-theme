@@ -13,6 +13,7 @@ use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
 use Hyva\AdminCompatibility\Model\Form\ProviderRemainder;
 use Hyva\AdminCompatibility\Model\Form\SelectInitialValue;
 use Hyva\AdminCompatibility\Model\Form\SingleCheckboxValue;
+use Hyva\AdminCompatibility\Model\Form\UiFormSubmission;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Magento\Customer\Api\CustomerMetadataInterface;
 use Magento\Framework\AuthorizationInterface;
@@ -40,17 +41,11 @@ class FormFields
     ];
     private const ASSISTANCE = 'extension_attributes.assistance_allowed';
 
-    /** Customer form data Magento posts in its own way, or the editor posts through its fields. */
-    private const MAGENTO_DATA = [
-        'customer', 'customer_id', 'address', 'default_billing_address', 'default_shipping_address',
-    ];
+    /** Customer form data the editor posts in its own way (the account, the customer id, the address book). */
+    private const MAGENTO_DATA = ['customer', 'customer_id', 'address'];
 
-    private const MAGENTO_CUSTOMER_DATA = [
-        'entity_id', 'id', 'extension_attributes', 'custom_attributes', 'sendemail_store_id', 'addresses',
-        'default_billing', 'default_shipping', 'confirmation', 'rp_token', 'rp_token_created_at', 'failures_num',
-        'first_failure', 'lock_expires', 'created_at', 'updated_at', 'created_in', 'disable_auto_group_change',
-        'website_id', 'store_id', 'group_id',
-    ];
+    /** Account data the editor posts in its own way; the rest goes as Magento's form posts it. */
+    private const MAGENTO_CUSTOMER_DATA = ['entity_id', 'id', 'extension_attributes', 'custom_attributes', 'addresses'];
 
     public function __construct(
         private readonly AuthorizationInterface $authorization,
@@ -59,26 +54,29 @@ class FormFields
         private readonly FormDraft $drafts,
         private readonly CustomerMetadataInterface $metadata,
         private readonly FieldExtensions $extensions,
-        private readonly ProviderRemainder $providerRemainder
+        private readonly ProviderRemainder $providerRemainder,
+        private readonly UiFormSubmission $submission
     ) {
     }
 
     /**
-     * What a module adds to the customer form data without a field: Magento's form posts it with every save.
+     * The customer form data the account form shows no field for, posted as Magento's form posts it.
      *
-     * The customer's attributes and Magento's own entries are left out: the account form posts the attributes it shows
-     * and Magento keeps the others, and addresses have their own editor.
+     * Magento's form posts its whole data source with every save: the account (its stored dates, default addresses,
+     * failure count…), the default billing and shipping address of the Customer View and a module's own entries, each
+     * field with its starting value. The address book has its own editor.
      *
      * @param array $source The customer form data: customer, addresses and a module's own entries.
      * @param array $form The prepared account form.
+     * @param UiComponentInterface|null $component The customer_form component, for the starting values of its fields.
      * @return array<string,string>|null Request name => value, or null when a value cannot be posted.
      */
-    public function providerValues(array $source, array $form): ?array
+    public function providerValues(array $source, array $form, ?UiComponentInterface $component = null): ?array
     {
-        $customer = (array) ($source['customer'] ?? []);
-        foreach ($this->metadata->getAllAttributesMetadata() as $attribute) {
-            unset($customer[$attribute->getAttributeCode()]);
+        if ($component !== null) {
+            $source = $this->submission->record($component, $source)['record'];
         }
+        $customer = (array) ($source['customer'] ?? []);
         $posted = $form['hidden'] ?? [];
         foreach (array_keys($form['fields'] ?? []) as $code) {
             $posted['customer[' . strtok((string) $code, '.') . ']'] = true;
@@ -160,8 +158,8 @@ class FormFields
             $options = $defaults['options'];
             $selection = $creating ? $defaults['store'] : ($storedView ?? $defaults['firstStore']);
             if (!$creating && $storedView === 0) {
+                // Magento's form posts an empty Send Welcome Email From for a customer without a store view.
                 $selection = '';
-                $configs['sendemail_store_id']['required'] = true;
                 array_unshift($options, ['value' => '', 'label' => __('Choose a Store View')]);
             }
             $customer += [
@@ -253,17 +251,7 @@ class FormFields
                 $inputName = $translated['name'] . ($translated['type'] === 'multiselect' ? '[]' : '');
                 $requiredWebsites[$inputName] = array_map('strval', $translated['validation']['required-entry-website']);
             }
-            if (!$creating && $value === null && $translated['type'] !== 'checkbox'
-                && ($translated['type'] !== 'multiselect' || $translated['value'] === [])
-            ) {
-                $omit[$translated['name']] = '';
-            }
-            if (!$creating && $name === 'sendemail_store_id' && !$unassigned) {
-                $omit[$translated['name']] = (string) $storedView;
-            }
-            if (!$creating && $name === self::ASSISTANCE) {
-                $omit[$translated['name']] = (string) $translated['value'];
-            }
+            // Every field posts its value, empty or untouched, as Magento's form posts it ($omit stays empty).
             $fields[$name] = $translated;
             $inputCount += $translated['type'] === 'multiselect'
                 ? 1 + array_sum(array_map('count', PickerConfig::optionGroups($translated['options']))) : 2;

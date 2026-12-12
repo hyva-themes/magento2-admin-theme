@@ -217,7 +217,7 @@ class Form
         $translated['hidden'] += $carried;
         $translated['providerValues'] = [];
         if ($view === 'account') {
-            $providerValues = $this->fields->providerValues($source, $translated);
+            $providerValues = $this->fields->providerValues($source, $translated, $form);
             if ($providerValues === null) {
                 return null;
             }
