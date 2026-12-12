@@ -149,6 +149,15 @@ Returns a file size in the page's locale, in binary multiples as Magento's limit
 formatSize(2516582); // "2.4 MB" in English
 ```
 
+### webUrl(value, base = location.href)
+
+Returns `value` (a string or a `URL`) as a `URL` resolved against `base`, when it is an `http:` or `https:` address without a user name or password. Anything else returns `null`. Check an address that comes from data before you use it as an image source or a link.
+
+```js
+const url = webUrl(row.thumbnail);
+if (url) image.src = url.href;
+```
+
 ### Class names in scripts
 
 A script that builds markup reads class names from `window.hyvaAdminStyles` (`Hyva_AdminShell::js/style-classes.js`), rather than hard-coding classes. It has `get(name, fallback)`, `has(name)`, `button(size, variant, icon, fallback)` and `from(element, attribute)`. The page prints only the names listed in the `names` argument of the `hyva.admin.style.classes` block, so add yours there. See [Change the admin's look with layout XML](theme-styles.md#in-scripts).
@@ -317,7 +326,7 @@ These globals are part of what you can rely on. Each lists the keys of the objec
 
 | Global | Keys | More |
 | --- | --- | --- |
-| `hyvaAdminUtils` | `json`, `parse`, `formKey`, `post`, `announce`, `place`, `follow`, `debounce`, `throttle`, `element`, `styled`, `fill`, `formatNumber`, `formatSize` | [Shared helpers](#shared-helpers) |
+| `hyvaAdminUtils` | `json`, `parse`, `formKey`, `post`, `announce`, `place`, `follow`, `debounce`, `throttle`, `element`, `styled`, `fill`, `formatNumber`, `formatSize`, `webUrl` | [Shared helpers](#shared-helpers) |
 | `hyvaAdminStyles` | `get`, `has`, `button`, `from` | [In scripts](theme-styles.md#in-scripts) |
 | `hyvaAdminToasts` | `show(text)` for a success toast, `change(options)` for a reversible change with Undo | |
 | `hyvaAdminMotion` | `reduced`, `enter`, `leave`, `settle`: enter and leave motion that respects reduced motion | |

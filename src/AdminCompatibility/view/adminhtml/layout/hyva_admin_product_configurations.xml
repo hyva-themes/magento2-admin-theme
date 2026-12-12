@@ -11,7 +11,18 @@
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <head>
         <script src="Hyva_AdminCompatibility::js/ui-table-pager.js" defer="defer"/>
+        <!-- The configurable product scripts share window.hyvaAdminConfigurable: the shared file first, then each
+             script's parts before the script itself (product-configurable-shared.js says why). -->
+        <script src="Hyva_AdminCompatibility::js/product-configurable-shared.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-configurations-rows.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-configurations-editors.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-configurations-picker.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-configurations-magento.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-configurations.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-configurable-options.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-configurable-defaults.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-configurable-images.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/product-configurable-review.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-configurable-generation.js" defer="defer"/>
     </head>
     <body>

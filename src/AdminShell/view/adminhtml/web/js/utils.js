@@ -199,6 +199,20 @@
         return values.reduce((result, value, index) => result.replaceAll('%' + (index + 1), () => String(value)), String(text));
     }
 
+    /**
+     * A web address (http or https, without a user name or password) as a URL, resolved against the page; null for
+     * anything else. Use it before an address from data becomes an image source or a link.
+     */
+    function webUrl(value, base = location.href) {
+        if (typeof value !== 'string' && !(value instanceof URL)) return null;
+        try {
+            const url = new URL(value, base);
+            return ['http:', 'https:'].includes(url.protocol) && !url.username && !url.password ? url : null;
+        } catch {
+            return null;
+        }
+    }
+
     /** A number in the page's locale (the html lang), with Intl.NumberFormat options. */
     function formatNumber(value, options = {}) {
         return new Intl.NumberFormat(document.documentElement.lang || undefined, options).format(value);
@@ -220,6 +234,6 @@
 
     window.hyvaAdminUtils = Object.freeze({
         json, parse, formKey, post, announce, place, follow, debounce, throttle, element, styled, fill, formatNumber,
-        formatSize,
+        formatSize, webUrl,
     });
 })();
