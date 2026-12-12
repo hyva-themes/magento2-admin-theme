@@ -62,7 +62,6 @@ class SelectTheme implements ResetAfterRequestInterface
         private readonly FallbackDiagnostics $diagnostics,
         private readonly RouteRegistry $registry,
         private readonly NativeHandles $nativeHandles,
-        private readonly array $routes = [],
         private readonly array $themeRequestFilters = [],
         private readonly array $routeInitializers = []
     ) {
@@ -94,7 +93,7 @@ class SelectTheme implements ResetAfterRequestInterface
             return $proceed($fallback, $area);
         }
         $initialDesign = null;
-        $route = $this->routes[$action] ?? $this->registry->capability($action);
+        $route = $this->registry->capability($action);
         if ($route === null && $this->registry->layout($action) === null && $this->isNativeHandlePage($action)) {
             $candidate = $this->getCandidateTheme();
             if ($candidate && $this->duringRoutePreparation(
@@ -166,7 +165,7 @@ class SelectTheme implements ResetAfterRequestInterface
     public function isKnownRoute(): bool
     {
         $action = strtolower($this->request->getFullActionName());
-        return isset($this->routes[$action]) || $this->registry->hasCapability($action);
+        return $this->registry->hasCapability($action);
     }
 
     public function isEnabledRequest(): bool

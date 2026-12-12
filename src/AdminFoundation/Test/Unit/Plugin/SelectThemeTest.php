@@ -179,6 +179,8 @@ class SelectThemeTest extends TestCase
             $calls[] = 'prepare';
             return true;
         });
+        $objects = $this->createStub(ObjectManagerInterface::class);
+        $objects->method('get')->willReturn($route);
         $initializer = $this->createStub(RoutePreparationInitializerInterface::class);
         $initializer->method('beforeRoutePreparation')->willReturnCallback(static function () use (&$calls): void {
             $calls[] = 'initialize';
@@ -192,9 +194,8 @@ class SelectThemeTest extends TestCase
             new ResetTheme(),
             $this->createStub(Initial::class),
             $this->createStub(FallbackDiagnostics::class),
-            new RouteRegistry($this->createStub(ObjectManagerInterface::class), []),
+            new RouteRegistry($objects, ['vendor_page_edit' => ['capability' => 'Vendor\\Page\\Capability']]),
             new NativeHandles($config, $this->createStub(ProcessorFactory::class), new HyvaHandles()),
-            ['vendor_page_edit' => $route],
             [],
             [$initializer]
         );
