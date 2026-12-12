@@ -29,7 +29,7 @@
         container-name: ha-page category;
     }
 
-    .ha-main[data-product-following-section] {
+    .ha-main[data-section-following] {
         overflow-anchor: none;
     }
 
@@ -343,7 +343,7 @@
     }
 }
 
-/* Find a field (editor-find.js): fields and sections that do not match step aside. */
+/* Find a field (section-index.js): fields, cards and sections that do not match step aside. */
 .ha-find-miss {
     display: none !important;
 }
@@ -364,7 +364,7 @@
 
 /* Category editor, wide: the section list and the tree stand open beside the form. Unlayered, so the menus' own
    display and position utilities (which can come from a stylesheet that loads later) do not turn them back into
-   dropdowns. category-navigation.js reads the summary's display to know which layout is on. */
+   dropdowns. section-index.js reads whether the summary shows to know which layout is on. */
 @container category (width >= 64rem) {
     :is([data-category-section-menu], [data-category-navigation]) > summary {
         display: none;
@@ -386,7 +386,7 @@
 
 /* A long form with its section list (editor/sections.phtml): search and sections in a column beside the form on wide
    screens, a sticky strip of section tabs above it on narrow ones. The rest of their look is utilities in the template
-   and editor-sections.js; grid and position are unlayered here so utilities from a later stylesheet cannot undo them. */
+   and section-index.js; grid and position are unlayered here so utilities from a later stylesheet cannot undo them. */
 .ha-editor-layout {
     display: grid;
     gap: 1.25rem;
@@ -462,7 +462,3 @@
     }
 }
 
-/* While the field search hides every card of a section, the section's frame goes too. */
-[data-category-section]:has([data-editor-find-section]):not(:has([data-editor-find-section]:not(.ha-find-miss))) {
-    display: none;
-}

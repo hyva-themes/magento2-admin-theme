@@ -23,7 +23,6 @@
         <script src="Hyva_AdminCompatibility::js/ui-tree.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/category.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/slim-header.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/category-navigation.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/category-assignments.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-selector.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/category-merchandiser.js" defer="defer"/>

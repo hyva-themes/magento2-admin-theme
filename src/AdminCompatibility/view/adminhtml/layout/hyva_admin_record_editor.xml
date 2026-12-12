@@ -14,7 +14,6 @@
     <update handle="hyva_admin_full_width"/>
     <head>
         <script src="Hyva_AdminCompatibility::js/editor-savebar.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/editor-sections.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/editor-find.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/section-index.js" defer="defer"/>
     </head>
 </page>

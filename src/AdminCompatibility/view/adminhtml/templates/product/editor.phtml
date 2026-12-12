@@ -19,7 +19,7 @@ use Magento\Framework\Escaper;
 /**
  * The product page: the header (toolbar child), the section index on the left, the sections as section frames in the
  * middle and the Availability and Stock frames on the right when there is room (ProductSections places every group
- * and field). Without room the side frames' cards join General and Stock and shipping (product-navigation.js).
+ * and field). Without room the side frames' cards join General and Stock and shipping (section-index.js).
  *
  * Attribute set changes refresh the sections in place (product-form.js): sections and cards are matched by
  * data-product-node, fields by their code inside the data-product-fields container of their card, so fields stay
@@ -52,6 +52,45 @@ $page = $viewModels->require(ProductEditorPage::class)->prepare($block, $form, $
     'firstSection' => $firstSection,
 ] = $page;
 $classes = (array) $block->getData('classes');
+// The section index and its search (section-index.js): the product page switches every option on.
+$sectionIndex = [
+    'form' => '[data-product-form]',
+    'section' => '[data-product-section]',
+    'title' => '[data-product-section-title]',
+    'hashPrefix' => 'product-section-',
+    'nav' => '[data-product-navigation]',
+    'link' => '[data-product-section-link], [data-product-toolbar-link]',
+    'card' => '[data-product-card]',
+    'cardTitle' => '[data-product-card-title]',
+    'cardLink' => '[data-product-card-link]',
+    'cardList' => '[data-product-index-cards]',
+    'jump' => '[data-product-jump]',
+    'top' => '[data-product-toolbar]',
+    'heightVar' => ['name' => '--ha-product-toolbar-height', 'from' => '[data-product-toolbar]'],
+    'history' => 'hyvaAdminProductScrollTop',
+    'search' => [
+        'input' => '[data-product-search]',
+        'toggle' => '[data-product-search-toggle]',
+        'wrap' => '[data-product-search-wrap]',
+        'status' => '[data-product-search-status]',
+        'empty' => '[data-product-no-results]',
+        'field' => '[data-product-field]',
+        'group' => '[data-product-card]',
+        'groupTitle' => '[data-product-card-title]',
+        'text' => ['data-product-field-alias', 'data-product-field-code'],
+        'condition' => 'productConditionMet',
+    ],
+    'marks' => true,
+    'menu' => '[data-product-toolbar-link]',
+    'wake' => 'data-product-wake',
+    'dormant' => 'data-product-dormant',
+    'join' => [
+        'aside' => '[data-product-aside]',
+        'frames' => '[data-product-frames]',
+        'workspace' => '[data-product-workspace]',
+        'width' => 64,
+    ],
+];
 $renderSection = static fn (array $section, string $column): string => Partial::render(
     $block,
     'Hyva_AdminCompatibility::product/editor/section.phtml',
@@ -60,6 +99,7 @@ $renderSection = static fn (array $section, string $column): string => Partial::
 );
 ?>
 <div class="<?= $escaper->escapeHtmlAttr($classes['wrapper'] ?? '') ?>" data-product-editor data-slim-header data-leave-guard
+     <?php if ($native): ?>data-section-index="<?= $escaper->escapeHtmlAttr(json_encode($sectionIndex, JSON_THROW_ON_ERROR)) ?>"<?php endif; ?>
      <?= !empty($form['restoredDraft']) ? 'data-product-dirty' : '' ?>
      <?= $native && !empty($form['id']) ? 'data-product-save-needs-changes' : '' ?>
      data-confirm-leave="<?= $escaper->escapeHtmlAttr(__('Leave this editor and discard unsaved changes?')) ?>"

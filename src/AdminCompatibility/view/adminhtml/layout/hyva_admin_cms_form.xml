@@ -21,7 +21,6 @@
         <script src="Hyva_AdminCompatibility::js/rich-text.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-page-builder.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/cms-form.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/cms-navigation.js" defer="defer"/>
     </head>
     <body>
         <referenceBlock name="google.maps.api" remove="true"/>

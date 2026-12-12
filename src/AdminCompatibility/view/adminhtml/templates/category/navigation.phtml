@@ -12,8 +12,8 @@ use Magento\Framework\Escaper;
 
 /**
  * "On this page": the form's sections, and the cards of the one in view, beside the form; above it as a picker on
- * narrow pages. category-navigation.js fills the list from the sections and cards and follows the scroll. The search
- * (editor-find.js) narrows the sections to the fields that match.
+ * narrow pages. section-index.js (set up by editor.phtml) fills the list from the sections and cards, follows the
+ * scroll, marks unsaved and invalid sections, and its search narrows the sections to the fields that match.
  *
  * @var Escaper $escaper
  * @var ViewModelRegistry $viewModels
@@ -68,18 +68,26 @@ $icons = $viewModels->require(Icons::class);
         </div>
         <template data-category-index-section>
             <div class="grid min-w-0 gap-px" data-category-index-group>
-                <a class="relative flex min-h-8 items-center rounded-tile py-1 ps-3 pe-2 text-small wrap-anywhere text-secondary
-                          no-underline hover:bg-control-hover hover:text-ink hover:no-underline pointer-coarse:min-h-11
-                          before:absolute before:inset-y-1.5 before:start-0 before:w-0.5 before:rounded-full before:content-['']
-                          aria-[current=location]:font-medium aria-[current=location]:text-accent-strong
-                          aria-[current=location]:before:bg-accent" data-category-section-link></a>
+                <a class="group/index-item relative flex min-h-8 items-center gap-1.5 rounded-tile py-1 ps-3 pe-2 text-small
+                          wrap-anywhere text-secondary no-underline hover:bg-control-hover hover:text-ink hover:no-underline
+                          pointer-coarse:min-h-11 before:absolute before:inset-y-1.5 before:start-0 before:w-0.5 before:rounded-full
+                          before:content-[''] aria-[current=location]:font-medium aria-[current=location]:text-accent-strong
+                          aria-[current=location]:before:bg-accent data-error:text-danger data-error:before:bg-danger"
+                   data-category-section-link>
+                    <span class="min-w-0 flex-1" data-section-index-label></span>
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.dot')) ?>"></span>
+                    <span class="sr-only hidden group-data-dirty/index-item:inline"><?= $escaper->escapeHtml(__('(unsaved changes)')) ?></span>
+                </a>
                 <div class="grid min-w-0 gap-px" data-category-index-cards hidden></div>
             </div>
         </template>
         <template data-category-index-card>
-            <a class="flex min-h-7 items-center rounded-tile py-0.5 ps-6 pe-2 text-caption wrap-anywhere text-secondary no-underline
-                      hover:bg-control-hover hover:text-ink hover:no-underline pointer-coarse:min-h-11
-                      aria-[current=location]:font-medium aria-[current=location]:text-ink" data-category-card-link></a>
+            <a class="group/index-item flex min-h-7 items-center gap-1.5 rounded-tile py-0.5 ps-6 pe-2 text-caption wrap-anywhere
+                      text-secondary no-underline hover:bg-control-hover hover:text-ink hover:no-underline pointer-coarse:min-h-11
+                      aria-[current=location]:font-medium aria-[current=location]:text-ink data-error:text-danger" data-category-card-link>
+                <span class="min-w-0 flex-1" data-section-index-label></span>
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.dot')) ?>"></span>
+            </a>
         </template>
     </details>
 </div>

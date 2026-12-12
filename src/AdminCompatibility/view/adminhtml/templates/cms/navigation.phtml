@@ -18,10 +18,10 @@ $styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $groups = (array) $block->getData('groups');
 $label = $block->getData('label') ?: __('Sections');
-$link = 'block rounded-control px-2.5 py-1.5 text-[.8125rem] font-medium wrap-anywhere text-muted'
-    . ' hover:bg-control-hover hover:text-ink'
+$link = 'group/index-item flex items-center gap-1.5 rounded-control px-2.5 py-1.5 text-[.8125rem] font-medium'
+    . ' wrap-anywhere text-muted hover:bg-control-hover hover:text-ink'
     . ' aria-[current=location]:bg-accent-subtle aria-[current=location]:font-semibold'
-    . ' aria-[current=location]:text-ink aria-[current=location]:shadow-navigation-selected';
+    . ' aria-[current=location]:text-ink aria-[current=location]:shadow-navigation-selected data-error:text-danger';
 $search = __('Find a field or value');
 ?>
 <aside class="min-w-0 page-lg:sticky page-lg:top-[calc(var(--ha-cms-toolbar-height,4rem)+1rem)]
@@ -43,7 +43,9 @@ $search = __('Find a field or value');
             <?php foreach ($groups as $group): ?>
                 <a class="<?= $escaper->escapeHtmlAttr($link) ?> pointer-coarse:min-h-11"
                    href="#<?= $escaper->escapeHtmlAttr($group['id']) ?>" data-cms-section-link>
-                    <?= $escaper->escapeHtml($group['label']) ?>
+                    <span class="min-w-0 flex-1"><?= $escaper->escapeHtml($group['label']) ?></span>
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.dot')) ?>"></span>
+                    <span class="sr-only hidden group-data-dirty/index-item:inline"><?= $escaper->escapeHtml(__('(unsaved changes)')) ?></span>
                 </a>
             <?php endforeach; ?>
         </nav>

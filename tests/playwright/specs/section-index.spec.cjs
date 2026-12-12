@@ -27,8 +27,6 @@ const editors = {
         section: '[data-category-section]',
         toggle: '[data-category-find-toggle]',
         search: '[data-category-find] input',
-        // The category page's field find (editor-find.js) narrows the sections but does not jump on Enter.
-        enterJumps: false,
     },
     'CMS page': {
         open: async page => {
@@ -112,14 +110,12 @@ for (const [name, editor] of Object.entries(editors)) {
             await search.fill('url key');
             await expect.poll(() => visibleSections(page, editor).count()).toBeLessThan(before);
             await expect.poll(() => visibleSections(page, editor).count()).toBeGreaterThan(0);
-            if (editor.enterJumps !== false) {
-                // Enter leaves the search for a control in a section that matched.
-                await search.press('Enter');
-                const focused = page.locator(':focus');
-                await expect(focused).not.toHaveAttribute('type', 'search');
-                expect(await focused.evaluate((element, section) => (element.closest(section)?.textContent ?? '').toLowerCase(),
-                    editor.section)).toContain('url key');
-            }
+            // Enter leaves the search for a control in a section that matched.
+            await search.press('Enter');
+            const focused = page.locator(':focus');
+            await expect(focused).not.toHaveAttribute('type', 'search');
+            expect(await focused.evaluate((element, section) => (element.closest(section)?.textContent ?? '').toLowerCase(),
+                editor.section)).toContain('url key');
             // Clearing the search brings every section back.
             await search.fill('');
             await expect.poll(() => visibleSections(page, editor).count()).toBe(before);

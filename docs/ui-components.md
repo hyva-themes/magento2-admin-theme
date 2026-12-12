@@ -142,10 +142,16 @@ neighbouring record. At the page's ends the step is `aria-disabled`.
 - `root`, `head`, `title`, `search-button`: the list and its heading. The search button shows from 12 entries.
 - `list`, `item`: one entry per section. The current one has `aria-current="location"`. An entry gets `data-dirty`
   once a field in it changed (`dot` shows) and `data-error` while one is invalid.
-- `sub-list`, `sub-item`: the current section's cards; the card in view has `data-on`.
+- `sub-list`, `sub-item`: the current section's cards; the card in view has `data-on` (and `aria-current`).
 
-**Script and events.** On the product page `product-navigation.js` keeps these states. Under `page-lg` the index
-hides, and the header's More menu lists the sections under "Go to section" (`[data-product-goto]`,
+**Script and events.** `section-index.js` runs the index of every record editor (product, category, CMS, and the
+section list of `editor/sections.phtml` on configuration and other long forms). The editor's root carries
+`data-section-index` with a JSON object of selectors (the form, its sections and titles, the index, the links, cards
+and the search) and the options the page switches on; the comment at the top of the script lists them. It keeps the
+states above, scrolls a followed section under the header, restores the hash and the scroll, narrows the sections to
+the fields that match the search (Enter goes to the first match, Escape clears), and marks entries with `data-dirty`
+and `data-error` (on the product, category and CMS pages). On the product page, under `page-lg` the index hides, and
+the header's More menu lists the sections under "Go to section" (`[data-product-goto]`,
 `[data-product-toolbar-link]`). Side-column frames carry `data-product-join="<section id>"`: when the workspace is
 narrower than 64rem, their cards move into that section after its first card, and back when there is room.
 
@@ -164,7 +170,7 @@ the default (a setting off the configuration or default scope, text someone wrot
 category pages both use it.
 
 **Script and events.** On the product page a placement map card with `advanced` prints it (`ProductSections`);
-`product-navigation.js` opens it for a field that is invalid, matches a search or is the target of a link.
+`section-index.js` opens it for a field that is invalid, matches a search or is the target of a link.
 
 ### Card summary
 

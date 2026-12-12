@@ -149,10 +149,41 @@ foreach ($form['groups'] as $group) {
         }
     }
 }
+// "On this page" (category/navigation.phtml) and its field search, run by section-index.js.
+$sectionIndex = [
+    'form' => '[data-category-form]',
+    'section' => ':scope > [data-category-section][id]:not([hidden])',
+    'title' => '[data-category-section-title]',
+    'nav' => '[data-category-section-nav]',
+    'link' => '[data-category-section-link]',
+    'card' => '[data-category-subsection]',
+    'cardTitle' => '[data-category-subsection-title]',
+    'cardLink' => '[data-category-card-link]',
+    'cardList' => '[data-category-index-cards]',
+    'build' => ['section' => 'template[data-category-index-section]', 'card' => 'template[data-category-index-card]'],
+    'top' => '[data-category-toolbar]',
+    'heightVar' => ['name' => '--ha-category-toolbar-height', 'from' => ['[data-category-slim]', '[data-category-toolbar]']],
+    'compact' => '[data-category-section-menu]',
+    'compactOffset' => true,
+    'caption' => '[data-category-active-section]',
+    'history' => 'hyvaAdminCategoryScrollTop',
+    'search' => [
+        'input' => '[data-category-find] input',
+        'toggle' => '[data-category-find-toggle]',
+        'wrap' => '[data-category-find]',
+        'openAttribute' => 'data-open',
+        'empty' => '[data-editor-find-empty]',
+        'field' => '[data-editor-find-fields] > :not(input[type="hidden"], template, script)',
+        'group' => '[data-editor-find-section]',
+        'groupTitle' => '[data-category-subsection-title], summary, legend',
+    ],
+    'marks' => true,
+];
 ?>
 <?php // The Categories panel runs down the page's left edge (a drawer below 64rem); the editor fills the rest. ?>
 <div class="group/editor grid min-w-0 @min-[64rem]/category:min-h-full @min-[64rem]/category:grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)]
             @min-[80rem]/category:grid-cols-[19rem_minmax(0,1fr)]" data-category-editor data-slim-header
+     data-section-index="<?= $escaper->escapeHtmlAttr(json_encode($sectionIndex, JSON_THROW_ON_ERROR)) ?>"
      data-confirm-leave="<?= $escaper->escapeHtmlAttr(__('Switch store views and discard unsaved changes?')) ?>"
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">

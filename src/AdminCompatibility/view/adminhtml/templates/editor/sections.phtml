@@ -13,8 +13,8 @@ use Magento\Framework\View\Element\Template;
 
 /**
  * The section list beside a long form, as on the product and category editors: find a field or value, then jump to
- * a section. editor-sections.js builds the links from the form's [data-editor-find-section] sections and follows the
- * scroll; editor-find.js hides what does not match.
+ * a section. section-index.js builds the links from the form's [data-editor-find-section] sections, follows the
+ * scroll and hides what does not match the search.
  *
  * Data: target (a selector for the form), label (the list's accessible name), id (unique on the page).
  *
@@ -27,8 +27,28 @@ $icons = $viewModels->require(Icons::class);
 $target = (string) $block->getData('target');
 $id = (string) ($block->getData('id') ?: 'hyva-admin-editor-sections');
 $label = (string) ($block->getData('label') ?: __('Sections'));
+$sectionIndex = [
+    'form' => $target,
+    'section' => '[data-editor-find-section]',
+    'title' => 'h2, summary, legend',
+    'nav' => '[data-editor-section-nav]',
+    'link' => '[data-section-index-link]',
+    'build' => ['section' => 'template[data-section-index-entry]'],
+    'min' => 2,
+    'edge' => '[data-editor-toolbar]',
+    'strip' => true,
+    'gap' => 16,
+    'history' => 'hyvaAdminEditorScrollTop',
+    'search' => [
+        'input' => '[data-editor-find]',
+        'empty' => '[data-editor-find-empty]',
+        'field' => '[data-editor-find-fields] > :not(input[type="hidden"], template, script)',
+    ],
+];
 ?>
-<aside class="ha-editor-sections z-3 grid min-w-0 content-start gap-2 bg-canvas" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-editor-sections="<?= $escaper->escapeHtmlAttr($target) ?>">
+<aside class="ha-editor-sections z-3 grid min-w-0 content-start gap-2 bg-canvas" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>"
+       data-editor-sections="<?= $escaper->escapeHtmlAttr($target) ?>"
+       data-section-index="<?= $escaper->escapeHtmlAttr(json_encode($sectionIndex, JSON_THROW_ON_ERROR)) ?>">
     <label class="relative block text-sm">
         <span class="sr-only"><?= $escaper->escapeHtml(__('Find a field or value')) ?></span>
         <?= $icons->renderHtml('records/search', 'pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted') ?>
@@ -39,4 +59,10 @@ $label = (string) ($block->getData('label') ?: __('Sections'));
     <p id="<?= $escaper->escapeHtmlAttr($id) ?>-status" class="px-2 text-xs text-muted empty:sr-only" role="status"
        data-matches="<?= $escaper->escapeHtmlAttr(__('%1 matches')) ?>" data-one="<?= $escaper->escapeHtmlAttr(__('1 match')) ?>"></p>
     <nav class="ha-editor-section-nav" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-editor-section-nav></nav>
+    <template data-section-index-entry>
+        <a class="ha-editor-section-link flex shrink-0 items-center rounded-control px-2.5 py-1.5 text-[.8125rem] font-medium
+                  whitespace-nowrap text-muted hover:bg-control-hover hover:text-ink pointer-coarse:min-h-11
+                  aria-[current=location]:bg-accent-subtle aria-[current=location]:font-semibold aria-[current=location]:text-ink"
+           data-section-index-link></a>
+    </template>
 </aside>

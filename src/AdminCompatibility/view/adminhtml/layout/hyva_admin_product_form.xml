@@ -31,7 +31,7 @@
         <script src="Hyva_AdminCompatibility::js/product-inheritance.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-stock-inventory.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-source-assignments.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/product-navigation.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/section-index.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-attribute-form.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-attribute-swatches.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-attributes.js" defer="defer"/>

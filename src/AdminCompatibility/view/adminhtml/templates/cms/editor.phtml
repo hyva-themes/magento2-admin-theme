@@ -31,6 +31,34 @@ $firstSection = $form['groups'][0]['label'] ?? __('Sections');
 $sectionsLabel = $form['kind'] === 'page' ? __('Page sections') : __('Block sections');
 $backLabel = $form['kind'] === 'page' ? __('Back to Pages') : __('Back to Blocks');
 $toolbarLabel = $form['kind'] === 'page' ? __('Page editor controls') : __('Block editor controls');
+// The section list (cms/navigation.phtml, folded into the header on narrow pages) and its search: section-index.js.
+$sectionIndex = [
+    'form' => '[data-cms-form]',
+    'section' => '[data-cms-section]',
+    'title' => '[data-cms-section-title]',
+    'nav' => '[data-cms-navigation] nav',
+    'link' => '[data-cms-section-link]',
+    'top' => '[data-cms-toolbar]',
+    'heightVar' => ['name' => '--ha-cms-toolbar-height', 'from' => '[data-cms-toolbar]'],
+    'compact' => '[data-cms-section-nav]',
+    'caption' => '[data-cms-active-section]',
+    'relocate' => [
+        'element' => '[data-cms-navigation]',
+        'wide' => '[data-cms-sidebar]',
+        'narrow' => '[data-cms-toolbar-navigation]',
+        'query' => '47rem',
+    ],
+    'history' => 'hyvaAdminCmsScrollTop',
+    'search' => [
+        'input' => '[data-cms-search]',
+        'wrap' => '[data-cms-search-wrap]',
+        'status' => '[data-cms-search-status]',
+        'empty' => '[data-cms-no-results]',
+        'field' => '[data-product-field]',
+        'text' => ['data-product-field-code'],
+    ],
+    'marks' => true,
+];
 $isEnabled = null;
 foreach ($form['groups'] as $group) {
     foreach ($group['fields'] as $field) {
@@ -41,8 +69,9 @@ foreach ($form['groups'] as $group) {
     }
 }
 ?>
-<div class="group/editor grid w-full min-w-0 gap-5 [&_[data-cms-search-excluded]]:hidden"
+<div class="group/editor grid w-full min-w-0 gap-5"
      data-cms-editor
+     data-section-index="<?= $escaper->escapeHtmlAttr(json_encode($sectionIndex, JSON_THROW_ON_ERROR)) ?>"
      <?= $form['draft'] ? 'data-cms-edited' : '' ?>
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
