@@ -147,7 +147,7 @@
             layout();
             if (hadFocus && !automatic) (list.firstElementChild?.querySelector('button') ?? document.body).focus?.();
         };
-        const motion = !(window.hyvaAdminMotion?.reduced() ?? matchMedia('(prefers-reduced-motion: reduce)').matches);
+        const motion = !window.hyvaAdminUtils.reducedMotion();
         const swipe = Number(toast.dataset.swipe || 0);
         if (swipe) toast.style.setProperty('--ha-toast-x', '0px');
         if (!motion || typeof toast.animate !== 'function') {

@@ -39,9 +39,7 @@ export const openMediaAssetDetails = (() => {
         element.hidden = !message;
     }
 
-    const reducedMotion = () => window.hyvaAdminMotion
-        ? window.hyvaAdminMotion.reduced()
-        : matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reducedMotion = () => window.hyvaAdminUtils.reducedMotion();
 
     function setImage(element, url) {
         element.hidden = !url;

@@ -53,7 +53,6 @@
         sections.push(section);
         navigation.append(group);
     }
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const scrollKeys = new Set(['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' ']);
     const activeLabels = editor.querySelectorAll('[data-category-active-section]');
     let active;
@@ -138,7 +137,7 @@
         followed = target;
         if (window.scrollX || window.scrollY) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
         if (focus) target.title.focus({ preventScroll: true });
-        align(target.element, focus && !reduceMotion.matches ? 'smooth' : 'instant');
+        align(target.element, focus && !window.hyvaAdminUtils.reducedMotion() ? 'smooth' : 'instant');
         scheduleActive();
     }
 

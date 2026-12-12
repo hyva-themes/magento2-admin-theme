@@ -13,7 +13,7 @@
     const INHERIT = '[data-config-inherit], [data-product-inherit], [data-category-inherit]';
     const RANK = { default: 0, global: 0, website: 1, store: 2, view: 2 };
     const ICONS = {};
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const { reducedMotion } = window.hyvaAdminUtils;
     let scene = null;
     let context = null;
     const asides = [];
@@ -175,7 +175,7 @@
         }
         if (word.textContent !== text) {
             word.textContent = text;
-            if (!reduce.matches && aside.ready) {
+            if (!reducedMotion() && aside.ready) {
                 word.classList.remove('is-in');
                 void word.offsetWidth;
                 word.classList.add('is-in');
@@ -187,7 +187,7 @@
             const previous = wrapper.dataset.scopeState;
             wrapper.dataset.scopeState = info.state;
             aside.nested.forEach(element => { element.dataset.scopeState = info.state; });
-            if (aside.ready && previous !== info.state && info.state === 'own' && !reduce.matches) {
+            if (aside.ready && previous !== info.state && info.state === 'own' && !reducedMotion()) {
                 wrapper.classList.remove('is-fresh');
                 void wrapper.offsetWidth;
                 wrapper.classList.add('is-fresh');
@@ -682,7 +682,7 @@
     function roll(element, value) {
         if (!element || element.textContent === String(value)) return;
         element.textContent = String(value);
-        if (!reduce.matches) {
+        if (!reducedMotion()) {
             element.classList.remove('is-roll');
             void element.offsetWidth;
             element.classList.add('is-roll');

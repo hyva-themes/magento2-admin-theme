@@ -20,8 +20,7 @@
     const LIST = '[data-sortable-list]';
     const HANDLE = '[data-sortable-handle]';
     const lists = new WeakMap();
-    const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
-        || document.documentElement.dataset.motion === 'reduced';
+    const { reducedMotion: reduced } = window.hyvaAdminUtils;
 
     const { fill: format, json } = window.hyvaAdminUtils;
 

@@ -323,6 +323,15 @@
             : Promise.reject(new Error(`[Hyvä Admin] Refused a module from ${url.origin}`));
     }
 
+    /**
+     * Whether motion is reduced as the admin chose it in Appearance: Reduced, Full, or (the default) the system
+     * setting. Scripts check this before they animate or scroll smoothly.
+     */
+    function reducedMotion() {
+        const choice = document.documentElement.dataset.motion;
+        return choice === 'reduced' || (choice !== 'full' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    }
+
     /** A number in the page's locale (the html lang), with Intl.NumberFormat options. */
     function formatNumber(value, options = {}) {
         return new Intl.NumberFormat(document.documentElement.lang || undefined, options).format(value);
@@ -342,8 +351,47 @@
         });
     }
 
+    /**
+     * Run `update` (a DOM change) as a view transition where the browser has them and motion is not reduced, else
+     * straight away. The change runs exactly once either way. A transition the browser skips or aborts (another
+     * transition or a navigation interrupted it) is not an error; anything else still surfaces. Resolves once the
+     * change is made; rejects only when `update` itself throws.
+     */
+    function viewTransition(update) {
+        if (!document.startViewTransition || reducedMotion()) {
+            try {
+                return Promise.resolve(update());
+            } catch (error) {
+                return Promise.reject(error);
+            }
+        }
+        const transition = document.startViewTransition(update);
+        settle(transition, ['ready', 'finished']);
+        return transition.updateCallbackDone;
+    }
+
+    // Skipped (AbortError) and aborted (InvalidStateError) transitions are normal; other rejections stay unhandled.
+    function settle(transition, promises) {
+        for (const name of promises) {
+            transition[name]?.catch(error => {
+                if (error?.name !== 'AbortError' && error?.name !== 'InvalidStateError') throw error;
+            });
+        }
+    }
+
+    // Page transitions between admin pages (@view-transition in the shell's CSS). This file is the one script every
+    // shell page runs in its head, early enough for pagereveal. The admin's Reduced motion skips them (the system
+    // setting already turns them off in CSS), and an interrupted one is settled instead of reported as an error.
+    for (const type of ['pageswap', 'pagereveal']) {
+        addEventListener(type, ({ viewTransition: transition }) => {
+            if (!transition) return;
+            settle(transition, ['ready', 'finished', 'updateCallbackDone']);
+            if (reducedMotion()) transition.skipTransition();
+        });
+    }
+
     window.hyvaAdminUtils = Object.freeze({
         json, parse, formKey, post, get, announce, place, follow, debounce, throttle, element, styled, fill, formatNumber,
-        formatSize, webUrl, loadScript, importModule, setStatus,
+        formatSize, webUrl, loadScript, importModule, reducedMotion, setStatus, viewTransition,
     });
 })();

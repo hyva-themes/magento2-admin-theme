@@ -6,22 +6,13 @@
 
 (() => {
     'use strict';
-    const { get, importModule } = window.hyvaAdminUtils;
 
+    const { get, importModule, reducedMotion: motionReduced } = window.hyvaAdminUtils;
     const gallerySelector = '[data-media-gallery]';
     const folderSelector = '[data-gallery-folders]';
     const desktop = matchMedia('(min-width: 64rem)');
     const scriptUrl = document.currentScript.src;
 
-    function importOwnOrigin(value) {
-        const url = new URL(value, scriptUrl);
-        return url.origin === new URL(scriptUrl).origin
-            ? import(url.href)
-            : Promise.reject(new Error('Refusing a module from another origin.'));
-    }
-    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-    // Reduced motion as Appearance sets it (Reduced, Full or the system's), when the shell's motion helper is there.
-    const motionReduced = () => window.hyvaAdminMotion ? window.hyvaAdminMotion.reduced() : reducedMotion.matches;
     const folderTrees = new WeakMap();
 
     // Where each card sat when a refresh started, so the cards that stay can glide to their new place (FLIP) and

@@ -76,7 +76,6 @@
         }
     } catch { /* Storage is optional on restricted browsers. */ }
     const desktop = window.matchMedia('(min-width: 48rem)');
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const scope = document.querySelector('meta[name="hyva-admin-appearance-scope"]')?.content;
 
     const storageKey = name => (scope ? `hyva-admin:${name}:${scope}` : null);
@@ -134,8 +133,7 @@
 
     // The Appearance motion setting overrides the system preference.
     function motionAllowed() {
-        const motion = document.documentElement.dataset.motion;
-        return motion === 'full' || (motion !== 'reduced' && !reducedMotion.matches);
+        return !window.hyvaAdminUtils.reducedMotion();
     }
 
     // Groups you folded or unfolded yourself in a Flex panel, by menu item ID.

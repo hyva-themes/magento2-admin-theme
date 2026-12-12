@@ -33,7 +33,6 @@
 
     // The page's width, not the window's: a docked second menu level narrows the page (shell.js).
     const wide = (window.hyvaAdminPageQuery?.('47rem') ?? window.matchMedia('(min-width: 64rem)'));
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const sectionForHash = hash => sections.find(({ element }) => '#' + element.id === hash);
     let active;
     let followed;
@@ -135,7 +134,7 @@
             mobile.open = false;
             section.title.focus({ preventScroll: true });
         }
-        align(section.element, focus && !reduceMotion.matches ? 'smooth' : 'instant');
+        align(section.element, focus && !window.hyvaAdminUtils.reducedMotion() ? 'smooth' : 'instant');
         scheduleActive();
     }
 

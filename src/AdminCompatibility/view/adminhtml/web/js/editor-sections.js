@@ -87,7 +87,7 @@
             const top = entry.section.getBoundingClientRect().top - offset() + pane.scrollTop;
             followed = entry;
             setActive(entry);
-            pane.scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+            pane.scrollTo({ top, behavior: window.hyvaAdminUtils.reducedMotion() ? 'instant' : 'smooth' });
             entry.section.querySelector('h2, summary, legend')?.focus?.({ preventScroll: true });
             history.replaceState(null, '', link.hash);
         });

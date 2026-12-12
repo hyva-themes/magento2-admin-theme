@@ -64,7 +64,6 @@
         const uploadButton = toolbar.querySelector('[data-gallery-open="upload"]');
         const uploadDialog = dialogs.get('upload');
         const uploadInput = uploadDialog?.querySelector('input[type="file"][name="image"]');
-        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
         let uploadPanel;
         const deleteButton = toolbar.querySelector('[data-gallery-open="delete-assets"]');
         const selectionButtons = [...toolbar.querySelectorAll('[data-gallery-selection-action]')];
@@ -377,7 +376,7 @@
             if (result.uploaded && !result.failed && !result.canceled) {
                 // Let the ring resolve into its check and the count be read before the dialog goes and the new
                 // images arrive; without motion there is only the reading to wait for.
-                const reduced = window.hyvaAdminMotion ? window.hyvaAdminMotion.reduced() : reducedMotion.matches;
+                const reduced = window.hyvaAdminUtils.reducedMotion();
                 await new Promise(resolve => setTimeout(resolve, reduced ? 900 : 1100));
                 if (current !== state) return;
                 const message = labels.uploadComplete.replace('%1', result.uploaded);
@@ -541,7 +540,7 @@
 
         // Moved images step out of the view before it refreshes; the ones left glide into place (media-gallery.js).
         function leave(ids) {
-            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
+            if (window.hyvaAdminUtils.reducedMotion()) return Promise.resolve();
             const style = getComputedStyle(gallery);
             const options = {
                 duration: parseFloat(style.getPropertyValue('--duration-base')) || 180,
