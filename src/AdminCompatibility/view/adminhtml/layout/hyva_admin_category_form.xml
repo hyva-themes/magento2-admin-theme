@@ -30,6 +30,7 @@
         <script src="Hyva_AdminCompatibility::js/category-assignments.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-selector.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/category-merchandiser.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/category-permissions.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/category-tree-move.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/localized-date.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/category-design.js" defer="defer"/>
@@ -56,7 +57,7 @@
         <referenceBlock name="tailwindcss-custom-css" display="false"/>
         <referenceBlock name="tailwindcss-jit-iframe" remove="true"/>
         <!-- Scripts of the original Visual Merchandiser and Catalog Permissions fieldsets. The native page renders only
-             when its own merchandiser section replaced the first, and keeps an enabled permissions fieldset on Magento. -->
+             when its own merchandiser section replaced the first; its own permissions section reads Magento's block. -->
         <referenceBlock name="catalog.category.add.product.content" remove="true"/>
         <referenceBlock name="category.permissions.tab.data" remove="true"/>
         <referenceBlock name="script-alpine-js" remove="true"/>

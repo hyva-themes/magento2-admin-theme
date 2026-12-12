@@ -44,4 +44,16 @@ class RepeatingRows
         . ' gap-1.5 rounded-control-sm border border-transparent bg-transparent px-2 py-1 text-small font-[560]'
         . ' text-ink ha-accent-hover';
     public const EMPTY = 'ha-help text-small text-muted';
+
+    // Rows whose inputs take more than one line (category permissions): a hairline between rows, captions above the
+    // inputs (CELL), two to a line from 35rem, and the remove button level with the first inputs. LINE lists further
+    // inputs under them, one per line with its caption beside it from 35rem (LINE_CELL).
+    public const ROWS_STACKED = 'grid min-w-0 gap-4 empty:hidden [&>:not([hidden])~:not([hidden])]:border-t'
+        . ' [&>:not([hidden])~:not([hidden])]:border-line [&>:not([hidden])~:not([hidden])]:pt-4';
+    public const ROW_STACKED = 'grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 [&>:last-child]:mt-6';
+    public const CELLS_STACKED = 'grid min-w-0 grid-cols-1 gap-3 @min-[35rem]:grid-cols-2';
+    public const CELL = 'grid min-w-0 content-start gap-1.5';
+    public const LINE = 'col-span-full grid min-w-0 gap-3 @min-[35rem]:gap-2';
+    public const LINE_CELL = 'grid min-w-0 items-center gap-x-3 gap-y-1.5'
+        . ' @min-[35rem]:grid-cols-[minmax(9rem,12rem)_minmax(0,1fr)]';
 }

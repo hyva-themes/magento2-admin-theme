@@ -52,6 +52,9 @@
                 <!-- Adobe Commerce Visual Merchandiser's Products in Category. The Category editor asks only when the
                      fieldset is not the stock one, and the section checks the module and the fieldset itself. -->
                 <item name="category_form.assign_products" xsi:type="object">Hyva\AdminCompatibility\Model\Category\MerchandiserSection\Proxy</item>
+                <!-- Adobe Commerce Category Permissions (listed in FormFields legacyGroups, so it stays a link to
+                     Magento's page when the section declines). -->
+                <item name="category_form.category_permissions" xsi:type="object">Hyva\AdminCompatibility\Model\Category\PermissionsSection\Proxy</item>
             </argument>
         </arguments>
     </type>
@@ -4415,8 +4418,9 @@
     <type name="Magento\Backend\Block\Store\Switcher">
         <plugin name="hyva_admin_store_switcher_default_option" type="Hyva\AdminCompatibility\Plugin\StoreSwitcherDefaultOption"/>
     </type>
-    <!-- Adobe Commerce's Category Permissions (a grid of website, customer group and three grants run by its own
-         scripts, its rows outside the form's data) stays on Magento's page; the rest of the category page is native.
+    <!-- Adobe Commerce's Category Permissions is a native section (Model\Category\PermissionsSection, registered with
+         Model\Form\Compatibility). Listed here too, so that where the section declines (a grid another module changed)
+         it stays a link to Magento's page and the rest of the category page is still native.
          The fieldset only exists where Magento_CatalogPermissions is enabled and switched on. -->
     <type name="Hyva\AdminCompatibility\Model\Category\FormFields">
         <arguments>

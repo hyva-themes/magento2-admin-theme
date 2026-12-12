@@ -161,6 +161,21 @@ class Form
             $prepared['names'] += array_fill_keys($section->recordKeys, true);
             $prepared['assignments'] = null;
         }
+        // A fieldset listed as opening on Magento's page becomes a native section when a module registers one for it
+        // (Adobe Commerce's Category Permissions); when that section declines, the fieldset stays a link.
+        foreach ($prepared['legacySections'] as $key => $legacy) {
+            $id = (string) ($legacy['id'] ?? '');
+            if ($id === '' || isset($sections[$id]) || !$this->compatibility->section($namespace, $id)) {
+                continue;
+            }
+            $section = $this->section($form, $id, $record, $prepared['names']);
+            if ($section !== null) {
+                $sections[$id] = $section;
+                $prepared['names'] += array_fill_keys($section->recordKeys, true);
+                unset($prepared['legacySections'][$key]);
+            }
+        }
+        $prepared['legacySections'] = array_values($prepared['legacySections']);
         if ($prepared['assignments'] !== null && !$category->getProductsReadonly()
             && !$this->assignments->canRender()
         ) {

@@ -1,0 +1,214 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\Styles;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/**
+ * Adobe Commerce's Category Permissions (Model\Category\PermissionsSection) in the Repeating rows design: one row per
+ * rule with its website, customer group and the three grants as choice chips; remove beside each row, add under them.
+ *
+ * The visible controls have no names: category-permissions.js posts what Magento's grid posts, `permissions[n][…]`
+ * for new, changed and removed rows only, from the values each row started with.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ */
+$styles = $viewModels->require(Styles::class);
+$icons = $viewModels->require(Icons::class);
+$section = $block->getData('section');
+$columns = $section['columns'];
+$website = $columns['website'];
+$grants = $columns['grants'];
+$parents = $section['parents'];
+$limited = $section['limitedWebsites'];
+$readonly = $section['readonly'];
+$id = 'category-section-category_permissions';
+$encode = static fn (mixed $value): string => json_encode($value, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+$rowText = (string) __('%1, row %2');
+// A role limited to some websites picks only those, and keeps rows of other websites as they are (Magento_AdminGws).
+$websiteOptions = $limited
+    ? array_values(array_filter($website['options'], static fn (array $option): bool => $option['value'] === ''
+        || in_array($option['value'], $limited, true)))
+    : $website['options'];
+$parentLabel = static function (array $values, array $grant) use ($parents): string {
+    $key = ($values['website_id'] === '' ? '-1' : $values['website_id']) . '_'
+        . ($values['customer_group_id'] === '' ? '-1' : $values['customer_group_id']);
+    $parent = (string) ($parents[$key][$grant['key']] ?? '');
+    foreach ($grant['options'] as $option) {
+        if ($option['value'] === $parent) {
+            return $option['parent'];
+        }
+    }
+    return '';
+};
+$row = static function (array $row, ?int $index) use (
+    $styles, $icons, $escaper, $website, $websiteOptions, $grants, $limited, $readonly, $parentLabel, $rowText,
+    $encode, $columns
+): void {
+    $values = $row['values'];
+    $number = $index === null ? '' : (string) ($index + 1);
+    $controlId = static fn (string $key): string => $index === null ? '' : ' id="' . $escaper->escapeHtmlAttr('category-permission-' . $index . '-' . $key) . '"';
+    $labelFor = static fn (string $key): string => $index === null ? '' : ' for="' . $escaper->escapeHtmlAttr('category-permission-' . $index . '-' . $key) . '"';
+    $locked = $readonly || ($limited && $values['website_id'] !== '' && !in_array($values['website_id'], $limited, true));
+    $options = $locked ? $website['options'] : $websiteOptions;
+    $caption = static fn (string $key, string $text): string => '<label class="' . $escaper->escapeHtmlAttr($styles->get('control.label')) . '"' . $labelFor($key)
+        . ' data-permission-label="' . $escaper->escapeHtmlAttr($key) . '">'
+        . '<span>' . $escaper->escapeHtml($text) . '</span>'
+        . '<span class="sr-only" data-permission-row-text data-permission-row-label="' . $escaper->escapeHtmlAttr($text) . '">'
+        . $escaper->escapeHtml(str_replace(['%1', '%2'], ['', $number], $rowText)) . '</span></label>';
+    $off = static function (array $grant) use ($values, $locked): bool {
+        foreach ($grant['follows'] as $code) {
+            if (($values[$code] ?? '') === '-2') {
+                return true;
+            }
+        }
+        return $locked;
+    };
+    ?>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('repeating-rows.row-stacked')) ?>"
+         data-permission-row data-permission-initial="<?= $escaper->escapeHtmlAttr($encode($row['initial'] ?? $values)) ?>"
+         <?= $row['changed'] ? ' data-permission-changed' : '' ?><?= $row['deleted'] ? ' data-permission-deleted hidden' : '' ?>
+         <?= $locked ? ' data-permission-locked' : '' ?>>
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('repeating-rows.cells-stacked')) ?>">
+            <?php if (!$website['hidden']): ?>
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('repeating-rows.cell')) ?>">
+                    <?= /* @noEscape */ $caption('website_id', $website['label']) ?>
+                    <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" data-config-picker required
+                            data-permission-field="website_id"<?= /* @noEscape */ $controlId('website_id') ?><?= $locked ? ' disabled' : '' ?>>
+                        <?php foreach ($options as $option): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($option['value']) ?>"<?= $option['value'] === $values['website_id'] ? ' selected' : '' ?>>
+                                <?= $escaper->escapeHtml($option['label']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            <?php endif; ?>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('repeating-rows.cell')) ?>">
+                <?= /* @noEscape */ $caption('customer_group_id', $columns['group']['label']) ?>
+                <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" data-config-picker required
+                        data-permission-field="customer_group_id"<?= /* @noEscape */ $controlId('customer_group_id') ?><?= $locked ? ' disabled' : '' ?>>
+                    <?php foreach ($columns['group']['options'] as $option): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($option['value']) ?>"<?= $option['value'] === $values['customer_group_id'] ? ' selected' : '' ?>>
+                            <?= $escaper->escapeHtml($option['label']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('repeating-rows.line')) ?>">
+                <?php foreach ($grants as $grant): ?>
+                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('repeating-rows.line-cell')) ?>">
+                        <?= /* @noEscape */ $caption($grant['code'], $grant['label']) ?>
+                        <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" data-config-picker data-config-choices
+                                data-permission-field="<?= $escaper->escapeHtmlAttr($grant['code']) ?>"
+                                data-permission-grant="<?= $escaper->escapeHtmlAttr($grant['key']) ?>"
+                                data-permission-follows="<?= $escaper->escapeHtmlAttr(implode(' ', $grant['follows'])) ?>"
+                                <?= /* @noEscape */ $controlId($grant['code']) ?><?= $off($grant) ? ' disabled' : '' ?>>
+                            <?php foreach ($grant['options'] as $option): ?>
+                                <?php $text = $option['parent'] === '' && $option['value'] === '0'
+                                    ? trim($option['label'] . ' ' . $parentLabel($values, $grant)) : $option['label']; ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($option['value']) ?>"
+                                        data-permission-option="<?= $escaper->escapeHtmlAttr($option['label']) ?>"
+                                        data-permission-parent="<?= $escaper->escapeHtmlAttr($option['parent']) ?>"
+                                    <?= $option['value'] === $values[$grant['code']] ? ' selected' : '' ?>><?= $escaper->escapeHtml($text) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('repeating-rows.remove')) ?>"
+                aria-label="<?= $escaper->escapeHtmlAttr(__('Remove permission %1', $number)) ?>"
+                data-permission-remove data-permission-remove-text="<?= $escaper->escapeHtmlAttr(__('Remove permission %1')) ?>"
+                data-admin-tooltip<?= $locked ? ' disabled' : '' ?>>
+            <?= $icons->renderHtml('menu/trash-2', 'size-4', ['width' => 16, 'height' => 16]) ?>
+        </button>
+    </div>
+    <?php
+};
+$newValues = ['id' => '', 'website_id' => $website['hidden'] ? $website['default'] : '', 'customer_group_id' => '']
+    + array_column($grants, 'default', 'code');
+$visible = count(array_filter($section['rows'], static fn (array $row): bool => !$row['deleted']));
+$config = [
+    'parents' => (object) $parents,
+    'unique' => $section['unique'],
+    'duplicate' => __('You already have a permission with this scope.'),
+    'rowText' => $rowText,
+    'one' => __('1 permission'),
+    'many' => __('%1 permissions'),
+];
+?>
+<section id="<?= $escaper->escapeHtmlAttr($id) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
+         class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.frame')) ?> scroll-mt-[calc(var(--ha-category-toolbar-height,7rem)+1rem)]"
+         data-category-section>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.band')) ?>">
+        <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?>"
+            data-category-section-title tabindex="-1"><?= $escaper->escapeHtml($section['label']) ?></h2>
+        <p class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.desc')) ?>">
+            <?= $escaper->escapeHtml(__('Permissions do not depend on store views.')) ?>
+        </p>
+    </div>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.cards')) ?>">
+        <div id="<?= $escaper->escapeHtmlAttr($id . '-rules') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?>
+             scroll-mt-[calc(var(--ha-category-toolbar-height,7rem)+1rem)]" data-editor-find-section data-category-subsection>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-head')) ?>">
+                <div class="min-w-0">
+                    <h3 id="<?= $escaper->escapeHtmlAttr($id . '-rules-title') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-title')) ?>"
+                        data-category-subsection-title tabindex="-1">
+                        <?= $escaper->escapeHtml(__('Who can browse, see prices and buy')) ?>
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('product-list.count') . ' ms-2 align-[1px]') ?>" data-permission-count<?= $visible ? '' : ' hidden' ?>>
+                            <?= $escaper->escapeHtml($visible === 1 ? __('1 permission') : __('%1 permissions', $visible)) ?>
+                        </span>
+                    </h3>
+                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-desc')) ?>">
+                        <?= $escaper->escapeHtml(__('One rule per website and customer group. Use parent follows the parent category; its value is in brackets.')) ?>
+                    </p>
+                </div>
+            </div>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-body')) ?>">
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('repeating-rows.frame')) ?>" data-category-permissions
+                     data-permission-config="<?= $escaper->escapeHtmlAttr($encode($config)) ?>">
+                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('repeating-rows.rows-stacked')) ?>"
+                         role="group" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-rules-title') ?>" data-permission-rows><?php
+                        foreach ($section['rows'] as $index => $permission) {
+                            $row($permission, $index);
+                        }
+                        ?></div>
+                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('card-empty.root')) ?>" data-permission-empty<?= $visible ? ' hidden' : '' ?>>
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('card-empty.icon')) ?>" aria-hidden="true">
+                            <?= $icons->renderHtml('scope/lock', 'size-5') ?>
+                        </span>
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('card-empty.text')) ?>">
+                            <b class="<?= $escaper->escapeHtmlAttr($styles->get('card-empty.title')) ?>"><?= $escaper->escapeHtml(__('No permissions of its own')) ?></b>
+                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('card-empty.desc')) ?>">
+                                <?= $escaper->escapeHtml(__('Every customer group gets what the parent category or the configuration allows.')) ?>
+                            </span>
+                        </span>
+                    </div>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('repeating-rows.add')) ?>" data-permission-add
+                        <?= $readonly ? ' disabled' : '' ?>>
+                        <?= $icons->renderHtml('plus', 'size-4 text-muted') ?>
+                        <?= $escaper->escapeHtml(__('Add a permission')) ?>
+                    </button>
+                    <?php if ($readonly): ?>
+                        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?> m-0">
+                            <?= $escaper->escapeHtml(__('Your role cannot change the permissions of this category.')) ?>
+                        </p>
+                    <?php endif; ?>
+                    <template data-permission-template>
+                        <?php $row(['values' => $newValues, 'changed' => false, 'deleted' => false], null); ?>
+                    </template>
+                    <div hidden data-permission-post></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

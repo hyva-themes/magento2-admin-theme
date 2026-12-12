@@ -633,6 +633,8 @@
             }
             if (this.choices) {
                 for (const [index, { option, button }] of this.choices.entries()) {
+                    // A script may rename an option (category permissions' "Use parent (Allow)"); the chip follows.
+                    if (button.textContent !== option.label) button.textContent = option.label;
                     button.disabled = this.select.disabled || !isSelectable(option);
                     if (this.select.multiple) {
                         // Toggles: each is its own stop in the tab order and says whether it is on.
