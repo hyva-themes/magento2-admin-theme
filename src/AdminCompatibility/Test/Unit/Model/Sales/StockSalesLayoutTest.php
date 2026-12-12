@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Test\Unit\Model\Sales;
 
 use Hyva\AdminCompatibility\Model\Sales\StockSalesLayout;
+use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Backend\Block\Widget\Button;
 use Magento\Backend\Block\Widget\Button\Item as ButtonItem;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
@@ -191,6 +192,30 @@ class StockSalesLayoutTest extends TestCase
             'id' => 'order_invoice', 'button_key' => 'order_invoice', 'label' => 'Invoice',
             'onclick' => "setLocation('https://example.test/admin/vendor/invoice/')",
         ]), [], ['order_invoice' => ['https://example.test/admin/sales/order_invoice/start/']]));
+    }
+
+    public function testNamesTheBlockOrComponentThatKeepsTheOriginalPageForDevelopers(): void
+    {
+        $diagnostics = $this->createMock(FallbackDiagnostics::class);
+        $diagnostics->expects(self::exactly(2))->method('record')->willReturnCallback(
+            static function (string $code, array $context): void {
+                self::assertContains([$code, $context], [
+                    ['sales-block-unsupported', [
+                        'block' => 'vendor_info', 'class' => 'Vendor\\Info\\Block\\Info', 'template' => 'Vendor_Info::info.phtml',
+                    ]],
+                    ['sales-ui-component-unsupported', ['component' => 'vendor_listing']],
+                ]);
+            }
+        );
+        $layout = new StockSalesLayout($this->createStub(ConfigCondition::class), diagnostics: $diagnostics);
+
+        self::assertFalse($layout->supports(new \SimpleXMLElement(
+            '<layout><referenceContainer name="order_additional_info"><block class="Vendor\\Info\\Block\\Info"'
+            . ' name="vendor_info" template="Vendor_Info::info.phtml"/></referenceContainer></layout>'
+        ), []));
+        self::assertFalse($layout->supports(new \SimpleXMLElement(
+            '<layout><referenceContainer name="content"><uiComponent name="vendor_listing"/></referenceContainer></layout>'
+        ), []));
     }
 
     public function testAcceptsOtherModulesTabsInATabSlotButStillChecksTheTranslatedTabs(): void

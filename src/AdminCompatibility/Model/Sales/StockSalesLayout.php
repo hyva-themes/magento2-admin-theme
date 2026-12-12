@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Model\Sales;
 
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Backend\Block\Widget\Button;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
 use Magento\Backend\Block\Widget\Container;
@@ -54,7 +55,8 @@ class StockSalesLayout
         private readonly ConfigCondition $configCondition,
         private readonly array $additionalBlockClasses = [],
         private readonly array $nativeBlocks = [],
-        private readonly array $optionalBlocks = []
+        private readonly array $optionalBlocks = [],
+        private readonly ?FallbackDiagnostics $diagnostics = null
     ) {
     }
 
@@ -321,6 +323,9 @@ class StockSalesLayout
                     && $template !== (string) ($element->xpath('./arguments/argument[@name="hyva_admin_native_template"]')[0] ?? ''))
                 || ($element->getName() === 'block' && $class === '' && $template === '')
             ) {
+                $this->diagnostics?->record('sales-block-unsupported', array_filter([
+                    'block' => (string) $element['name'], 'class' => $class, 'template' => $template,
+                ]));
                 return false;
             }
         }
@@ -328,6 +333,7 @@ class StockSalesLayout
             if (!in_array((string) $component['name'], $uiComponents, true)
                 && !($tabSlots && $this->inTabSlot($component, $tabSlots))
             ) {
+                $this->diagnostics?->record('sales-ui-component-unsupported', ['component' => (string) $component['name']]);
                 return false;
             }
         }
