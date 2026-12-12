@@ -271,7 +271,7 @@ The Media Gallery page's root is `[data-media-gallery]`. It is also a grid root,
 
 A selection action button with `data-gallery-event="<name>"` dispatches that event on the gallery root, bubbling, with `{ ids, trigger }`. A button in the details dialog with `data-details-action-event="<name>"` dispatches that event instead of `hyva:media-gallery:delete`, with the same `detail`.
 
-The shared media picker dispatches `hyva:media-picker:open`, `close`, `folder`, `view`, `selection`, `preview`, `choose` and `render-item` on its dialog. They do not bubble, and `detail.picker` is the picker's extension API. See [Media picker extensions](../src/AdminCompatibility/README.md#media-picker-extensions) for each event's `detail`.
+The shared media picker dispatches `hyva:media-picker:open`, `close`, `folder`, `view`, `selection`, `preview`, `choose` and `render-item` on its dialog. They do not bubble, and `detail.picker` is the picker's extension API. See [Media picker extensions](media-picker.md#media-picker-extensions) for each event's `detail`.
 
 ### Shell and settings
 

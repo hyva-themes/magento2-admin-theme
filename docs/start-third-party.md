@@ -1,6 +1,6 @@
 # Start here: third-party developers
 
-This page is for agencies and extension vendors. You want your own module or admin theme to work in Hyvä Admin and to look your way, without plugins, preferences or class rewrites. Each section names the task and links to the guide that covers it.
+This page is for agencies and extension vendors. You want your own module or admin theme to work in Hyvä Admin and to look your way, without plugins, preferences or class rewrites. Each section names the task and links to the guide that covers it. The [documentation index](README.md) lists every guide. Upgrading from `v4`: [What changed in this release for extension developers](changes-for-extension-developers.md).
 
 ## What you install
 
@@ -45,7 +45,7 @@ A translated grid takes [presentation options](ui-components.md#grid-presentatio
 
 In developer mode, an unknown option name or a `row_menu` or `icon_columns` value in the wrong shape throws an error that names the nearest valid option. In production it is logged and the grid leaves the bad option out.
 
-To render one cell differently, see [Register the native cell](../src/AdminShell/docs/compatibility-modules.md#register-the-native-cell).
+To render one cell differently, see [Register the native cell](../src/AdminShell/docs/compatibility-modules.md#register-the-native-cell). Filters, columns, bulk actions, exports, pre-made views and report pages that discovery cannot read alone are in [Extend a Magento admin grid](grid-extensions.md).
 
 ## Extend forms
 

@@ -88,24 +88,7 @@ The `tests` folder is left out of package archives, so run the browser suite fro
 
 ## Developer guides
 
-| Task | Guide |
-| --- | --- |
-| Start here as an agency or extension vendor | [Start here: third-party developers](docs/start-third-party.md) |
-| Start here as a maintainer of this repository | [Start here: maintainers](docs/start-maintainers.md) |
-| Understand route selection, translation and fallback | [How the admin stack works](docs/architecture.md) |
-| Make an extension's admin pages render natively with the least code | [Compatibility playbook](docs/compatibility-playbook.md) |
-| Check coverage on a particular installation | [Supported workflows](docs/supported-workflows.md) |
-| Brand the admin and override its templates | [Create a child theme](docs/child-theme.md) |
-| Change the classes of buttons, inputs, cards and other shared parts with layout XML | [Change the admin's look with layout XML](docs/theme-styles.md) |
-| Reuse a shared component, or set grid presentation options | [Shared UI components](docs/ui-components.md) |
-| Package support for an existing Magento extension | [Build a compatibility module](src/AdminShell/docs/compatibility-modules.md) |
-| Add custom form controls, validation or panels | [Extend a native form](docs/form-extensions.md) |
-| Hook a module's scripts into the admin's shared helpers and events | [Scripts: shared helpers and events](docs/scripts.md) |
-| Extend the shell, Needs attention, Appearance, shortcuts and user settings | [Hyvä Admin Shell](src/AdminShell/README.md) |
-| Check what the translation layer covers and its registries | [Hyvä Admin Compatibility](src/AdminCompatibility/README.md) |
-| Add module styles and build the admin stylesheet | [Admin styles](src/AdminShell/view/adminhtml/tailwind/README.md) |
-| Extend Quick Search or the Media Gallery | [Admin Improvements](src/AdminImprovements/README.md) |
-| Add Quick Search providers and actions, or call its JSON endpoints | [Quick Search](docs/quick-search.md) |
+[The developer documentation index](docs/README.md) lists every guide, grouped as start here, building on the admin, reference and maintaining, with when to read each. Start with [Start here: third-party developers](docs/start-third-party.md) or [Start here: maintainers](docs/start-maintainers.md). Upgrading from `v4`: [What changed in this release for extension developers](docs/changes-for-extension-developers.md).
 
 ## Security
 

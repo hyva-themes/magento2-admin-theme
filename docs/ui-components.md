@@ -831,7 +831,7 @@ the Add field, so load the selector first (`api.productSelector()` in a
 archive, text, image, video, audio, 3D model, spreadsheet, code, font, licence key; `files/link` for a link,
 `files/file` otherwise).
 
-**Print it.** `FileTile::icon($fileName, $isLink)` picks the icon. `FileTile::types()` (ending => icon) and
+**Print it.** `FileTile::icon($fileName, $link = false)` picks the icon. `FileTile::types()` (ending => icon) and
 `FileTile::icons()` hand the map to a script.
 
 **Named styles.** `file-tile.*`: `tile` (32px, list rows) or `tile-lg` (40px) with `icon` / `icon-lg`.
@@ -1006,8 +1006,33 @@ the drop's parent picked and keeps the drop's place ("Into Living Room, after Ta
 stock fieldset gets a card named after the fieldset; a module's own fieldset gets its own section after the mapped
 ones. Posted names and values are unchanged.
 
-**Extend.** In `di.xml`, through its `sections`, `cards` and `fields` arguments (`section`, `card`, `label`,
-`sublabel`, `advanced`, `sortOrder`).
+**Extend.** In `di.xml`, through its `sections`, `cards`, `fields` and `groups` arguments, merged over the defaults.
+
+- `sections`: section ID => `label`, `sortOrder`. The default sections are `general`, `content`, `products`, `seo`
+  and `design`.
+- `cards`: card ID => `section`, `label`, `description`, `stack` (one field per row, as for a card of switches),
+  `sortOrder`.
+- `fields`: attribute code => `section`, `card`, `advanced` (shown under "Advanced"), `label`, `sublabel`, `notice`,
+  `placeholder`, `chips`, `sortOrder`, `options` (option value => new label) and `emptyChoice`.
+- `groups`: stock fieldset name => section ID. It says which section takes the fields of that fieldset that
+  `fields` does not map. They go on a card named after the fieldset, at the end of that section. A module's own
+  fieldset listed here joins that section the same way instead of becoming a section of its own. An entry replaces the
+  default for that fieldset. The defaults are `general` => `general`, `content` => `content`, `display_settings` =>
+  `products`, `search_engine_optimization` => `seo`, and `design` and `schedule_design_update` => `design`.
+
+A card, field or fieldset placed in a section that does not exist is reported as a
+[declaration mistake](start-maintainers.md#report-declaration-mistakes).
+
+```xml
+<type name="Hyva\AdminCompatibility\Model\Category\Placement">
+    <arguments>
+        <argument name="groups" xsi:type="array">
+            <!-- The module's own vendor_feed fieldset becomes a card named after it, at the end of SEO. -->
+            <item name="vendor_feed" xsi:type="string">seo</item>
+        </argument>
+    </arguments>
+</type>
+```
 
 ### Category page header
 

@@ -320,6 +320,8 @@ Write a section class, described next, only when a fieldset has behaviour no sto
 
 ## Open the product selector
 
+Related, Up-Sell, Cross-Sell, grouped and bundle products, linked product groups, and SKU conditions in catalog and cart price rules and Page Builder open one product selector: search by name or SKU, filter by type and status, sort, page, review the selection, and confirm.
+
 Every product picker in the admin opens the same selector: a large dialog with search across name and SKU, type and status filters, sorting, paging, multi- or single-select and a "Selected only" review. Products that are already added are shown as such and cannot be chosen twice.
 
 **For a form field**, declare nothing beyond stock Magento. A fieldset with a button, a modal holding one `insertListing` of a product listing, and a `dynamicRows` grid (described above) opens the selector over that listing and posts the chosen rows with the form. The listing's `imports`/`exports` pairs are still sent, read live from the form.
@@ -383,7 +385,7 @@ The product selector's sibling for categories: a dialog with search across the w
 <input type="text" name="item[category]" value="<?= (int) $id ?>" <?= $categories->fieldAttribute(['multiple' => false]) ?>>
 ```
 
-`fieldAttribute()` takes `multiple` (default `true`), `store` (whose names are shown), `selected` (IDs whose chips render without a request), `title`, `description`, `chooseLabel` and `chipLimit` (chips before "+n more", default 8). Controls added later are attached by dispatching `hyva:admin-category-selector:mount` on their container, or with `window.hyvaAdminCategorySelector.attach(control, { multiple, store })`. An attached control dispatches `input` and `change` when the selection changes, then `hyva:admin-category-selector:change` with `detail: { ids, categories }`; a script that changes the control itself only needs to dispatch `change`.
+`fieldAttribute()` takes `multiple` (default `true`), `store` (whose names are shown), `selected` (IDs whose chips render without a request), `title`, `description`, `chooseLabel` and `chipLimit` (chips before "+n more", default 8). Two more options change the look. `appearance` `tokens` draws a select-looking box with each category as a token keyed by its path, with `summary` (`['one' => '%1 category…', 'many' => '%1 categories…']`) as the line under it. `presentation` `inline` opens the list under the field instead of in a dialog, with `footerAction` (`['label' => …, 'target' => element ID]`), a button under the list that closes it and clicks that element. An unknown option, or an `appearance` or `presentation` value the selector does not have, is reported as a [declaration mistake](start-maintainers.md#report-declaration-mistakes). Controls added later are attached by dispatching `hyva:admin-category-selector:mount` on their container, or with `window.hyvaAdminCategorySelector.attach(control, { multiple, store })`. An attached control dispatches `input` and `change` when the selection changes, then `hyva:admin-category-selector:change` with `detail: { ids, categories }`; a script that changes the control itself only needs to dispatch `change`.
 
 **From your own script**:
 
@@ -422,7 +424,7 @@ $styles = $viewModels->require(\Hyva\AdminShell\Ui\Styles::class);
 
 Always pass `$styles` as the last argument. Calling `attribute()` or `current()` without it is deprecated: the field then prints the default classes, which a theme's `hyva_admin_styles.xml` cannot reach.
 
-Options: `image` shows a thumbnail of a chosen image and offers **Choose from Media Gallery** (when `accept` admits an image type, the admin user may open the Media Gallery and the store's media URL is on the admin's own origin; the page then renders the shared picker once): the chosen asset is fetched from its media URL and assigned to the input like a dropped file, so your controller still receives an upload, `hint` replaces the accepted-types line built from `accept`, `maxSize` refuses larger files, and `list: false` leaves the chosen file to your own markup (for AJAX uploads), and `layout` (`zone` or `row`) overrides the default (the zone for images, the row for other files). Files outside `accept` are refused with a message, and `multiple` controls whether several can be dropped. `file-field.js` loads on every native page. To show a stored file under the drop zone, print `FileField::current($escaper, $path, $url, $caption, $control, $styles)`, where `$control` is your delete control as HTML. The stored-file row, its named styles (`image-upload.*`, `image-row.*`) and a combined sample are in [Image upload and image row](ui-components.md#image-upload-and-image-row).
+Options: `image` shows a thumbnail of a chosen image and offers the Media Gallery as **From the gallery** (when `accept` admits an image type, the admin user may open the Media Gallery and the store's media URL is on the admin's own origin; the page then renders the shared picker once): the chosen asset is fetched from its media URL and assigned to the input like a dropped file, so your controller still receives an upload, `hint` replaces the accepted-types line built from `accept`, `maxSize` refuses larger files, and `list: false` leaves the chosen file to your own markup (for AJAX uploads), and `layout` (`zone` or `row`) overrides the default (the zone for images, the row for other files). Files outside `accept` are refused with a message, and `multiple` controls whether several can be dropped. `file-field.js` loads on every native page. To show a stored file under the drop zone, print `FileField::current($escaper, $path, $url, $caption, $control, $styles)`, where `$control` is your delete control as HTML. The stored-file row, its named styles (`image-upload.*`, `image-row.*`) and a combined sample are in [Image upload and image row](ui-components.md#image-upload-and-image-row).
 
 ## Show a stepped choice
 
@@ -585,7 +587,7 @@ Templates of other modules and every page rendered by Magento’s own admin them
 
 Custom options, related products / up-sells / cross-sells, grouped products, bundle items, downloadable files, tier
 prices and module link lists (Linked Products) all render through one pipeline: a section translator returns
-`CollectionTranslator::section()` (template `Hyva_AdminCompatibility::product/collection.phtml`, never rename it:
+the array from `section()` of an injected `CollectionTranslator` (an instance method) (template `Hyva_AdminCompatibility::product/collection.phtml`, never rename it:
 drafts and rejected-save recovery key on it), and `product-collections.js` draws the rows from the JSON spec and keeps
 the posted hidden inputs (`[data-collection-payload]`) in step. The section's **kind** picks its presentation:
 
@@ -636,8 +638,12 @@ The `api` holds what the generic rendering uses: `root`, `form`, `config` (the s
 `string(value)`, `array(value)`; `control(field, value, update, missing, inline)` (one field's input, returns
 `{ wrapper, input }`), `thumbnail(url)`, `sourceReadout(items, label)`; `changed()` (after you change `rows`: syncs
 the payload and tells the page), `sync()` (payload only), `announce(message)` (the section's alert);
+`refreshDependencies()` (re-checks the fields and lists that depend on another field);
 `orderRows(collection, rows)` (renumbers `orderKey` from `orderStart`), `deleteRow(collection, row, rows, index)`;
-`openPicker(collection, rows, afterAdd, opener)` (the collection's product picker); `reorderer({ cards, rows,
+`openPicker(collection, rows, afterAdd, opener)` (the collection's product picker); `productSelector()` (resolves
+with `window.hyvaAdminProductSelector`, loading `product-selector.js` first, or `null`); `pickerSource(collection)`
+(the collection's picker listing as a selector `source`); `rowFromItem(collection, item)` (a listing item as a row of
+the collection); `reorderer({ cards, rows,
 collection, status, help })` (drag and keyboard reordering of rows that are the direct children of `cards`, each
 `[data-collection-product]` in the order of `rows`; returns `handle(card, row, name)` for a row's grab handle and
 `reset()` before you redraw); `list(...)`/`genericList(...)`; `pickers(element, 'mounted' | 'unmounting')` (tell
@@ -659,3 +665,27 @@ Rules for a kind:
 - Link rows (`links[…]`) carry `url` (the product's edit page), `enabled`, `inStock` (null when unknown) and
   `priceValue` from `Model\Product\LinkedProductDetails`, for saved rows, rows a draft restores and rows the picker
   adds (`openPicker` reads them from the listing, which `SelectorFields` gives `is_in_stock`). None of them is posted.
+
+## Translate a product section
+
+Register a [section translator](../src/AdminCompatibility/Model/Product/SectionTranslatorInterface.php) on `FormFields` in adminhtml DI for controls with specialized metadata or save contracts. It receives the prepared component, provider data, and product. It can return normalized fields or a named PHTML template with its data, input count, and any preserved payload prefixes the template owns.
+
+## Add a product type to order creation
+
+Additional composite product types can register an [order configuration adapter](../src/AdminCompatibility/Model/Sales/OrderCompositeConfigurationInterface.php) in the order configuration DI registry and add a named child template to [the configuration layout](../src/AdminCompatibility/view/adminhtml/layout/hyva_admin_order_configuration.xml).
+
+## Extend Configuration
+
+What Configuration covers is in [What the translation layer covers](admin-compatibility.md#configuration).
+
+Add a section, group, or field through your module’s `system.xml`. Standard fields use the shared controls automatically, including fields that explicitly declare Magento’s default field renderer. Field arrays whose frontend model only adds columns to Magento’s `AbstractFieldArray` use the shared rows control, provided the columns are text inputs or standard selects with supported validation. A field array with its own template or output methods keeps the original form. Magento prepares source options, dependencies, saved values, and scope inheritance. If a required renderer or validator needs an adapter, the section is shown as Magento’s original form in a frame at the same scope. [Magento system.xml reference](https://experienceleague.adobe.com/en/docs/commerce-operations/configuration-guide/files/config-reference-systemxml)
+
+For a custom field, implement [`FieldRendererInterface`](../src/AdminCompatibility/Model/Config/Renderer/FieldRendererInterface.php) and register the adapter in adminhtml DI on [`RendererRegistry`](../src/AdminCompatibility/Model/Config/RendererRegistry.php). The registry accepts Magento frontend model classes, frontend model parent classes (`frontendModelParents`), frontend class declarations, configuration paths, and field types. The adapter receives the original prepared element, form, and normalized field data. Preserve the prepared name, value, inheritance, and disabled state for any editable control. Returning `null` tells the editor to use Magento’s standard form for the section.
+
+For a custom control, add a PHTML block under `hyva.admin.config.field` in `hyva_admin_configuration.xml` and return its alias as `controlBlock` from the adapter. Return `'wide' => true` as well when the control needs the whole row under its label, as the Hyvä Checkout address Form Fields table does. The child block receives `field` and the escaped shared `control_attributes`. See the [VAT action](../src/AdminCompatibility/view/adminhtml/templates/config/control/vat.phtml) for an example. A child theme can override these PHTML files through normal inheritance. Add module-owned CSS in a [module source stylesheet](../src/AdminShell/view/adminhtml/tailwind/README.md) and load JavaScript through the same layout handle.
+
+Use [PickerConfig](../src/AdminCompatibility/Ui/PickerConfig.php) for page-level picker labels and classes. Set `data-picker-labels` and `data-picker-classes` on the enclosing element, add `data-config-picker` to labelled selects, and include `Hyva_AdminCompatibility::js/picker.js` through layout XML. Opt in to inline choices with `data-config-choices` on ungrouped selects with two or three options. A stepped choice is described in [Show a stepped choice](#show-a-stepped-choice), and reordered rows in [Reorder rows](#reorder-rows). [ControlClasses](../src/AdminShell/Ui/ControlClasses.php) supplies button variants and sizes.
+
+Extensions can register [PreparedDisplayList](../src/AdminCompatibility/Model/Config/Renderer/PreparedDisplayList.php) for read-only note renderers that output a plain list.
+
+[JsonRows](../src/AdminCompatibility/Model/Config/Renderer/JsonRows.php) accepts prepared arrays stored as JSON and reuses the same field-array controls. For the Hyvä CMS configuration tables, daemon controls, and Media Optimisation, see the CMS, Tailwind Compiler, and Media Optimization modules in `hyva-themes/commerce-admin-theme-compat`.
