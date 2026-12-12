@@ -337,6 +337,7 @@ if ((empty($order['paymentStatus']) || !in_array($order['state'], ['new', 'proce
                             'paid' => (string) __('Paid'),
                             'refunded' => (string) __('Refunded'),
                             'due' => (string) __('Due'),
+                            'canceled' => (string) __('Canceled'),
                             default => $total['label'],
                         };
                         $total['strong'] = $code === 'grand_total' || ($code === '' && $total['strong']);

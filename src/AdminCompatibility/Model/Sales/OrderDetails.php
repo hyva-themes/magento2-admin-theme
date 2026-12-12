@@ -443,7 +443,7 @@ class OrderDetails
                 continue;
             }
             $rows[] = [
-                'code' => (string) $total->getCode(),
+                'code' => $this->totalCode($total, $block->getSource()),
                 'label' => (string) $total->getLabel(),
                 'value' => $this->price($order, $total->getValue(), $total->getBaseValue()),
                 'amount' => (float) $total->getValue(),
@@ -452,6 +452,21 @@ class OrderDetails
         }
 
         return $rows;
+    }
+
+    /**
+     * Magento's order totals replace Total Due with Total Canceled on a canceled order but keep the code "due".
+     */
+    private function totalCode(DataObject $total, mixed $source): string
+    {
+        $code = (string) $total->getCode();
+        if ($code === 'due' && $source instanceof Order
+            && (float) $source->getTotalCanceled() > 0 && (float) $source->getBaseTotalCanceled() > 0
+        ) {
+            return 'canceled';
+        }
+
+        return $code;
     }
 
     /**
