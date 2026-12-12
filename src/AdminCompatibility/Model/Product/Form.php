@@ -386,7 +386,7 @@ class Form
     }
 
     /**
-     * The "Use Default Value" boxes the editor's fields post themselves.
+     * The boxes the editor's fields post themselves: "Use Default Value" and "Use Config Settings".
      *
      * @param array $groups
      * @return array<string,true>
@@ -396,8 +396,10 @@ class Form
         $names = [];
         foreach ($groups as $group) {
             foreach ($group['fields'] ?? [] as $field) {
-                if (isset($field['inherit']['name'])) {
-                    $names[(string) $field['inherit']['name']] = true;
+                foreach (['inherit', 'useConfig', 'configFlag'] as $box) {
+                    if (isset($field[$box]['name'])) {
+                        $names[(string) $field[$box]['name']] = true;
+                    }
                 }
             }
         }
