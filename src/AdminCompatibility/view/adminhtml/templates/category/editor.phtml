@@ -371,11 +371,15 @@ foreach ($form['groups'] as $group) {
                         <?= $escaper->escapeHtml(__('More category tools')) ?>
                     </h2>
                     <p class="mt-1 text-sm text-muted">
-                        <?= $escaper->escapeHtml(__('Use the Original Magento page link below for these tools.')) ?>
+                        <?= $escaper->escapeHtml(__('These open on Magento\'s page, where they save as they always have.')) ?>
                     </p>
+                    <?php $legacyUrl = $viewModels->require(\Hyva\AdminFoundation\ViewModel\OriginalPage::class)->getCompatibilityUrl(); ?>
                     <ul class="mt-3 grid gap-x-6 gap-y-1 sm:grid-cols-2">
                         <?php foreach ($form['legacySections'] as $section): ?>
-                            <li class="text-sm text-muted"><?= $escaper->escapeHtml($section['label']) ?></li>
+                            <li class="text-sm">
+                                <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status-link')) ?>"
+                                   href="<?= $escaper->escapeUrl($legacyUrl) ?>" data-admin-original-page><?= $escaper->escapeHtml($section['label']) ?></a>
+                            </li>
                         <?php endforeach; ?>
                     </ul>
                 </section>

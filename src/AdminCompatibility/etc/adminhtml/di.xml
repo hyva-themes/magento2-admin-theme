@@ -4415,4 +4415,14 @@
     <type name="Magento\Backend\Block\Store\Switcher">
         <plugin name="hyva_admin_store_switcher_default_option" type="Hyva\AdminCompatibility\Plugin\StoreSwitcherDefaultOption"/>
     </type>
+    <!-- Adobe Commerce's Category Permissions (a grid of website, customer group and three grants run by its own
+         scripts, its rows outside the form's data) stays on Magento's page; the rest of the category page is native.
+         The fieldset only exists where Magento_CatalogPermissions is enabled and switched on. -->
+    <type name="Hyva\AdminCompatibility\Model\Category\FormFields">
+        <arguments>
+            <argument name="legacyGroups" xsi:type="array">
+                <item name="category_permissions" xsi:type="string">category_permissions</item>
+            </argument>
+        </arguments>
+    </type>
 </config>

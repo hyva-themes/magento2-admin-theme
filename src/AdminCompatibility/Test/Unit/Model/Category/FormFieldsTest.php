@@ -16,6 +16,10 @@ use Hyva\AdminCompatibility\Model\Category\InheritedSettings;
 use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Catalog\Model\Category;
+use Magento\Framework\View\Element\UiComponentInterface;
+use Magento\Ui\Component\Container;
+use Magento\Ui\Component\Form\Field;
+use Magento\Ui\Component\Form\Fieldset;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
@@ -58,6 +62,104 @@ class FormFieldsTest extends TestCase
 
         $this->assertSame('', $field['value']);
         $this->assertSame(['', 'PRODUCTS', 'PAGE'], array_column($field['options'], 'value'));
+    }
+
+    public function testAListedModuleSectionIsLinkedWhileTheRestOfThePageStaysNative(): void
+    {
+        $diagnostics = $this->createMock(FallbackDiagnostics::class);
+        $diagnostics->expects($this->never())->method('record');
+
+        $prepared = $this->formFields($diagnostics, ['category_permissions'])
+            ->prepare($this->categoryForm(), [], $this->category());
+
+        $this->assertSame(['general'], array_column($prepared['groups'], 'id'));
+        $this->assertSame(
+            [['id' => 'category_permissions', 'label' => 'Category Permissions']],
+            $prepared['legacySections']
+        );
+        $this->assertArrayNotHasKey('permissions', $prepared['names']);
+    }
+
+    public function testAnUnlistedModuleSectionWithItsOwnControlKeepsThePageFallback(): void
+    {
+        $diagnostics = $this->createMock(FallbackDiagnostics::class);
+        $diagnostics->expects($this->once())->method('record')->with('form-field-unsupported', $this->callback(
+            static fn (array $context): bool => $context['field'] === 'category_permissions_container'
+        ));
+
+        $this->assertNull($this->formFields($diagnostics)->prepare($this->categoryForm(), [], $this->category()));
+    }
+
+    /**
+     * Magento's category form with General (one text field) and Adobe Commerce's Category Permissions fieldset,
+     * whose rows are a dynamic-rows control inside a container.
+     */
+    private function categoryForm(): UiComponentInterface
+    {
+        $name = $this->component(Field::class, [
+            'formElement' => 'input', 'dataScope' => 'name', 'label' => 'Category Name', 'sortOrder' => 10,
+            'component' => 'Magento_Ui/js/form/element/abstract',
+        ]);
+        $general = $this->component(Fieldset::class, ['label' => '', 'sortOrder' => 5], ['name' => $name]);
+        $rows = $this->component(Container::class, ['component' => 'uiComponent']);
+        $permissions = $this->component(
+            Fieldset::class,
+            ['label' => 'Category Permissions', 'collapsible' => true, 'sortOrder' => 50],
+            ['category_permissions_container' => $rows]
+        );
+
+        return $this->component(UiComponentInterface::class, [], [
+            'general' => $general, 'category_permissions' => $permissions,
+        ]);
+    }
+
+    /**
+     * @param class-string $class
+     * @param array<string, mixed> $config
+     * @param array<string, UiComponentInterface> $children
+     */
+    private function component(string $class, array $config, array $children = []): UiComponentInterface
+    {
+        $component = $this->createMock($class);
+        $component->method('getData')->willReturnCallback(static fn (string $key = '') => match (true) {
+            $key === 'config' => $config,
+            str_starts_with($key, 'config/') => $config[substr($key, 7)] ?? null,
+            default => null,
+        });
+        $component->method('getChildComponents')->willReturn($children);
+
+        return $component;
+    }
+
+    /**
+     * @param string[] $legacyGroups
+     */
+    private function formFields(FallbackDiagnostics $diagnostics, array $legacyGroups = []): FormFields
+    {
+        $extensions = $this->createMock(FieldExtensions::class);
+        $extensions->method('configuration')->willReturnCallback(
+            static fn (UiComponentInterface $child): array => (array) $child->getData('config')
+        );
+        $extensions->method('prepareField')->willReturnArgument(0);
+        $extensions->method('validation')->willReturn([]);
+
+        return new FormFields(
+            $this->createMock(DesignFields::class),
+            $this->createMock(Description::class),
+            $diagnostics,
+            $extensions,
+            $this->createMock(InheritedSettings::class),
+            $legacyGroups
+        );
+    }
+
+    private function category(): Category
+    {
+        $category = $this->createMock(Category::class);
+        $category->method('isLockedAttribute')->willReturn(false);
+        $category->method('getStoreId')->willReturn(0);
+
+        return $category;
     }
 
     /**
