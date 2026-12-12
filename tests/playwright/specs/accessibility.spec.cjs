@@ -1,4 +1,4 @@
-const { test, expect, openFromMenu, expectNative, openProductOfType, accessibilityProblems } = require('../fixtures.cjs');
+const { test, expect, openFromMenu, expectNative, openProductOfType, accessibilityProblems, firstRecord } = require('../fixtures.cjs');
 
 // A smoke test of the pages this branch rebuilt: plain DOM checks (no duplicate ids, every form control and button
 // has an accessible name, every dialog a label), not a full audit. The configurable product page is checked in
@@ -27,7 +27,7 @@ test('the category page has unique ids and names every control', async ({ adminP
 test('Sales > Orders and an order page have unique ids and name every control', async ({ adminPage: page }) => {
     await openFromMenu(page, 'sales/order/');
     await expectNative(page);
-    const order = page.getByRole('table', { name: 'Orders' }).getByRole('rowheader').getByRole('link').first();
+    const order = firstRecord(page, 'Orders');
     await expect(order, 'Place at least one order').toBeVisible();
     expect(await accessibilityProblems(page), 'Orders grid').toEqual([]);
 

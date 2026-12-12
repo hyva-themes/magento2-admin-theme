@@ -41,8 +41,11 @@ const test = base.extend({
     }, { scope: 'worker' }],
     storageState: async ({ adminState }, use) => use(adminState),
 
-    // A page signed in to the admin, on the dashboard. It signs in again when the shared session has ended.
+    // A page signed in to the admin, on the dashboard. It signs in again when the shared session has ended. An
+    // uncaught script error on any page the test visits fails the test: native pages have none.
     adminPage: async ({ page }, use) => {
+        const errors = [];
+        page.on('pageerror', error => errors.push(`${page.url()}: ${error.message}`));
         const { url } = credentials();
         await page.goto(url, { waitUntil: 'domcontentloaded' });
         if (await page.locator('input[name="login[username]"]').isVisible()) {
@@ -50,6 +53,7 @@ const test = base.extend({
         }
         await expect(navigation(page)).toBeAttached({ timeout: 60_000 });
         await use(page);
+        expect(errors, 'Uncaught script errors').toEqual([]);
     },
 });
 
@@ -238,6 +242,28 @@ async function capturePost(page, pattern, action) {
     }
 }
 
+/** Aborts every request matching `pattern` from now on; returns the list their URLs are added to. */
+async function blockRequests(page, pattern) {
+    const sent = [];
+    await page.route(pattern, route => {
+        sent.push(route.request().url());
+        return route.abort();
+    });
+    return sent;
+}
+
+/** The link of the first record in the grid table named `table`. */
+function firstRecord(page, table) {
+    return page.getByRole('table', { name: table }).getByRole('rowheader').getByRole('link').first();
+}
+
+/** Clicks a save button and expects Magento's success message on a native page. */
+async function saveAndExpect(page, button, message) {
+    await button.click();
+    await expectMessage(page, message);
+    await expectNative(page);
+}
+
 /** The product editor's Save button. */
 function productSaveButton(page) {
     return page.getByRole('group', { name: 'Product editor controls' }).getByRole('button', { name: 'Save Product' });
@@ -371,6 +397,7 @@ async function accessibilityProblems(page, root = 'body') {
 
 module.exports = {
     test, expect, navigation, withAdminPage, openFromMenu, openFromMenuIfPresent, gotoLink, fallbackReport, expectNative, expectMessage,
-    uniqueValue, throwawayName, parseFormBody, capturePost, productSaveButton, captureProductSave,
+    uniqueValue, throwawayName, parseFormBody, capturePost, blockRequests, firstRecord, saveAndExpect, productSaveButton,
+    captureProductSave,
     openNewProduct, openProductOfType, deleteProducts, accessibilityProblems,
 };

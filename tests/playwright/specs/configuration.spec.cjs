@@ -1,4 +1,4 @@
-const { test, expect, openFromMenu, gotoLink, expectNative, expectMessage, uniqueValue } = require('../fixtures.cjs');
+const { test, expect, openFromMenu, gotoLink, expectNative, uniqueValue, saveAndExpect } = require('../fixtures.cjs');
 
 const scopeButton = (page) => page.getByRole('button', { name: /^Scope:/ });
 
@@ -12,11 +12,7 @@ async function openGeneral(page) {
     await expectNative(page);
 }
 
-async function save(page) {
-    await page.getByRole('button', { name: 'Save Config', exact: true }).click();
-    await expectMessage(page, 'You saved the configuration.');
-    await expectNative(page);
-}
+const save = page => saveAndExpect(page, page.getByRole('button', { name: 'Save Config', exact: true }), 'You saved the configuration.');
 
 test.describe.configure({ mode: 'serial' });
 

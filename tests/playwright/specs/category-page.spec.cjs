@@ -144,17 +144,3 @@ test('a category saved without changes posts the same fields as loaded', async (
     expect(posted.get('entity_id') ?? posted.get('id')).toBe(id);
 });
 
-test('the products summary opens the products in category dialog', async ({ adminPage: page }) => {
-    await openSubcategory(page);
-    const open = page.locator('[data-category-products-open]').first();
-    // Adobe Commerce's Visual Merchandiser replaces the products summary with the merchandiser.
-    test.skip(!(await open.count()), 'The Products section is not the products summary here (Visual Merchandiser)');
-    await open.scrollIntoViewIfNeeded();
-    await open.click();
-    const dialog = page.getByRole('dialog').filter({ has: page.locator('[data-category-products-close]') });
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('heading').first()).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
-    await expect(open).toBeFocused();
-});

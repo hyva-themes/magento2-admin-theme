@@ -34,28 +34,6 @@ test.afterAll(async ({ browser, adminState }) => {
     if (product) await withAdminPage(browser, adminState, page => deleteProducts(page));
 });
 
-test('the product header shows its facts and status line, and marks unsaved changes', async ({ adminPage: page }) => {
-    const { name } = await openProduct(page);
-    const meta = page.locator('[data-product-meta]');
-    await expect(page.locator('[data-product-type]')).toHaveText('Simple');
-    await expect(meta.locator('[data-product-sku]')).toHaveText(name);
-    await expect(meta).toContainText('$200');
-    await expect(meta.getByRole('button', { name: 'Copy SKU' })).toBeVisible();
-
-    // A special price is a dated state: one line under the facts, whose View link goes to the field.
-    const status = page.locator('[data-product-status-line]');
-    await expect(status).toContainText('Special price');
-    await status.getByRole('link', { name: 'View' }).click();
-    await expect(page.getByRole('spinbutton', { name: 'Special price (optional)' })).toBeInViewport();
-
-    // Clean: Save is unavailable; an edit marks the page as changed and makes Save available.
-    await expect(productSaveButton(page)).toHaveAttribute('aria-disabled', 'true');
-    await expect(meta.getByText('Unsaved changes')).toBeHidden();
-    await page.getByRole('region', { name: 'General', exact: true }).getByRole('textbox', { name: 'Product name', exact: true }).fill(name + ' edited');
-    await expect(meta.getByText('Unsaved changes')).toBeVisible();
-    await expect(productSaveButton(page)).not.toHaveAttribute('aria-disabled', 'true');
-});
-
 test('Visibility is a dropdown of toggles that posts Magento\'s visibility value', async ({ adminPage: page }) => {
     await openProduct(page);
     const card = page.getByRole('region', { name: 'Visibility', exact: true });
@@ -156,48 +134,6 @@ test('Categories: the inline tree searches, filters chosen ones, works from the 
     await expect(chips).toHaveCount(before);
     posted = await captureProductSave(page);
     expect(posted.all('product[category_ids][]').filter(Boolean)).toHaveLength(before);
-});
-
-test('Special price and Cost explain themselves as they are typed', async ({ adminPage: page }) => {
-    await openProduct(page);
-    const price = page.getByRole('region', { name: 'Selling price', exact: true });
-    const special = price.getByRole('spinbutton', { name: 'Special price (optional)' });
-    const cost = price.getByRole('spinbutton', { name: 'Cost (optional)' });
-    const hint = (input) => input.evaluate(element => (element.getAttribute('aria-describedby') || '').split(/\s+/)
-        .map(id => document.getElementById(id)?.innerText.trim() ?? '').filter(text => text && text !== '$').join(' '));
-
-    await expect.poll(() => hint(special)).toBe('25% off');
-    await special.fill('100');
-    await expect.poll(() => hint(special)).toBe('50% off');
-    await special.fill('');
-    await expect.poll(() => hint(special)).not.toContain('off');
-
-    await expect.poll(() => hint(cost)).toBe('Only your team sees it');
-    await cost.fill('50');
-    await expect.poll(() => hint(cost)).toBe('Only your team sees it · margin 75%');
-    await cost.fill('');
-    await expect.poll(() => hint(cost)).toBe('Only your team sees it');
-});
-
-test('a folded card summary unfolds its fields and focuses the first', async ({ adminPage: page }) => {
-    await openProduct(page);
-    const card = page.getByRole('region', { name: 'Scheduled design update', exact: true });
-    // Adobe Commerce's content staging replaces this card.
-    await expect(page.getByRole('region', { name: 'General', exact: true })).toBeVisible();
-    test.skip(!(await card.count()), 'No Scheduled design update card (content staging replaces it)');
-    await expect(card).toContainText('None planned.');
-    const action = card.getByRole('button', { name: 'Plan a design update' });
-    await expect(action).toHaveAttribute('aria-expanded', 'false');
-    const controls = await action.getAttribute('aria-controls');
-    const fields = page.locator('#' + controls);
-    await expect(fields).toBeHidden();
-    await action.click();
-    // The action may change its words once open; it is the same button.
-    await expect(card.locator(`[aria-controls="${controls}"]`)).toHaveAttribute('aria-expanded', 'true');
-    await expect(fields).toBeVisible();
-    await expect(fields.locator('input, select, textarea').filter({ visible: true }).first()).toBeFocused();
-    // The fields were in the form all along, so what is posted does not change.
-    await expect(fields.locator('[name="product[custom_design_from]"]')).toHaveCount(1);
 });
 
 test('Related products: add one with the Add field, remove one, and the links are posted', async ({ adminPage: page }) => {

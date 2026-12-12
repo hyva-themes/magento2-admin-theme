@@ -1,14 +1,10 @@
-const { test, expect, openFromMenu, expectNative, expectMessage, uniqueValue, capturePost, productSaveButton } = require('../fixtures.cjs');
+const { test, expect, openFromMenu, expectNative, uniqueValue, capturePost, productSaveButton, firstRecord, saveAndExpect } = require('../fixtures.cjs');
 
-async function save(page) {
-    await productSaveButton(page).click();
-    await expectMessage(page, 'You saved the product.');
-    await expectNative(page);
-}
+const save = page => saveAndExpect(page, productSaveButton(page), 'You saved the product.');
 
 test('a product saves a changed field natively and keeps it after a reload', async ({ adminPage: page }) => {
     await openFromMenu(page, 'catalog/product/');
-    const product = page.getByRole('table', { name: 'Products' }).getByRole('rowheader').getByRole('link').first();
+    const product = firstRecord(page, 'Products');
     const name = (await product.innerText()).trim();
     await product.click();
     await expect(page).toHaveURL(/\/catalog\/product\/edit\/id\/\d+\//);
@@ -41,6 +37,9 @@ test('a product saves a changed field natively and keeps it after a reload', asy
     const changed = uniqueValue('playwright-keywords');
     try {
         await field.fill(changed);
+        // An edit marks the page as changed and makes Save available.
+        await expect(page.locator('[data-product-meta]').getByText('Unsaved changes')).toBeVisible();
+        await expect(saveButton).not.toHaveAttribute('aria-disabled', 'true');
         await save(page);
         await page.reload({ waitUntil: 'domcontentloaded' });
         await expect(field).toHaveValue(changed);

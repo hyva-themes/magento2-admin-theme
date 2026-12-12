@@ -1,15 +1,11 @@
-const { test, expect, openFromMenu, expectNative, expectMessage, uniqueValue } = require('../fixtures.cjs');
+const { test, expect, openFromMenu, expectNative, uniqueValue, firstRecord, saveAndExpect } = require('../fixtures.cjs');
 
-async function save(page) {
-    await page.getByRole('region', { name: 'Customer editor controls' }).getByRole('button', { name: 'Save', exact: true }).click();
-    await expectMessage(page, 'You saved the customer.');
-    await expectNative(page);
-}
+const save = page => saveAndExpect(page, page.getByRole('region', { name: 'Customer editor controls' }).getByRole('button', { name: 'Save', exact: true }), 'You saved the customer.');
 
 test('a customer opened from the grid saves a changed field natively', async ({ adminPage: page }) => {
     await openFromMenu(page, 'customer/index/');
     await expectNative(page);
-    const customer = page.getByRole('table', { name: 'Customers' }).getByRole('rowheader').getByRole('link').first();
+    const customer = firstRecord(page, 'Customers');
     await expect(customer, 'Seed at least one customer').toBeVisible();
     const name = (await customer.innerText()).trim();
     await customer.click();

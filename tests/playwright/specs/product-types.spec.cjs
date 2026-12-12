@@ -1,7 +1,4 @@
-const {
-    test, expect, openFromMenu, gotoLink, expectNative, expectMessage, throwawayName, captureProductSave,
-    productSaveButton, openNewProduct, deleteProducts, withAdminPage, accessibilityProblems,
-} = require('../fixtures.cjs');
+const { test, expect, openFromMenu, gotoLink, expectNative, expectMessage, throwawayName, captureProductSave, productSaveButton, openNewProduct, deleteProducts, withAdminPage, accessibilityProblems, firstRecord, blockRequests } = require('../fixtures.cjs');
 
 // Bundle, grouped and downloadable products are built on new products that are never saved: the save is
 // intercepted and what the form posts is compared with the shape Magento's own form posts. The configurable tests
@@ -368,8 +365,7 @@ test('configurable: a SKU that repeats another is reported in Review and nothing
     test.skip(!(await openNewConfigurable(page)), 'No attribute set offers configurable options to the native generator');
     const name = throwawayName('configurable-clash');
     await nameNewProduct(page, name);
-    const saves = [];
-    await page.route(/\/catalog\/product\/save\//, route => { saves.push(route.request().url()); return route.abort(); });
+    const saves = await blockRequests(page, /\/catalog\/product\/save\//);
     await page.locator('[data-generation-open]').click();
     const dialog = wizard(page, 'Create configurations');
     await chooseOptions(page, dialog);
@@ -470,7 +466,7 @@ test('configurable: New option creates an option with values, and Add value adds
 async function deleteAttribute(page, id) {
     if (!/^\d+$/.test(String(id))) return;
     await openFromMenu(page, 'catalog/product_attribute/');
-    const any = await page.getByRole('table', { name: 'Product Attributes' }).getByRole('rowheader').getByRole('link').first().getAttribute('href');
+    const any = await firstRecord(page, 'Product Attributes').getAttribute('href');
     await gotoLink(page, any.replace(/attribute_id\/\d+/, `attribute_id/${id}`));
     await page.getByRole('region', { name: 'Editor controls' }).locator('summary[aria-label="More actions"]').click();
     await page.getByRole('menuitem', { name: 'Delete Attribute' }).click();

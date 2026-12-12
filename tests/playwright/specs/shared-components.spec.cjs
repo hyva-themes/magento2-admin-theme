@@ -1,6 +1,6 @@
 const {
     test, expect, openFromMenu, openFromMenuIfPresent, expectNative, capturePost, captureProductSave, openNewProduct,
-    throwawayName, parseFormBody,
+    throwawayName, parseFormBody, blockRequests,
 } = require('../fixtures.cjs');
 
 // The shared fields and lists of docs/ui-components.md, each on a page that hosts it. Nothing is saved: the pages are
@@ -120,8 +120,7 @@ test('date picker: a typed date is read in words and an impossible one is explai
 });
 
 test('file field: a chosen file becomes a row with its name, type and size, and Remove clears it', async ({ adminPage: page }) => {
-    const sent = [];
-    await page.route(/\/import\/(validate|start)\//, route => { sent.push(route.request().url()); return route.abort(); });
+    const sent = await blockRequests(page, /\/import\/(validate|start)\//);
     test.skip(!(await openFromMenuIfPresent(page, 'admin/import/')), 'System > Data Transfer > Import is not in the menu');
     await expectNative(page);
     await page.getByRole('button', { name: /^Entity Type/ }).click();

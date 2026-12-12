@@ -1,9 +1,9 @@
-const { test, expect, openFromMenu, expectNative } = require('../fixtures.cjs');
+const { test, expect, openFromMenu, expectNative, firstRecord } = require('../fixtures.cjs');
 
 test('an order opened from Sales > Orders shows its customer, items and totals natively', async ({ adminPage: page }) => {
     await openFromMenu(page, 'sales/order/');
     await expectNative(page);
-    const order = page.getByRole('table', { name: 'Orders' }).getByRole('rowheader').getByRole('link').first();
+    const order = firstRecord(page, 'Orders');
     await expect(order, 'Place at least one order').toBeVisible();
     const number = (await order.innerText()).trim();
     await order.click();
@@ -26,7 +26,7 @@ test('an order opened from Sales > Orders shows its customer, items and totals n
 // over, and then empties the admin quote again.
 test('Create Order for an existing customer reaches the native order screen with that customer', async ({ adminPage: page }) => {
     await openFromMenu(page, 'customer/index/');
-    await page.getByRole('table', { name: 'Customers' }).getByRole('rowheader').getByRole('link').first().click();
+    await firstRecord(page, 'Customers').click();
     await expect(page).toHaveURL(/\/customer\/index\/edit\/id\/\d+\//);
     await page.getByRole('tab', { name: 'Account', exact: true }).click();
     const account = page.getByRole('region', { name: 'Account Information' });
@@ -84,7 +84,7 @@ test('Create Order for an existing customer reaches the native order screen with
 test('an order shows a tab for each kind of document it has: one goes to its page, several to a list', async ({ adminPage: page }) => {
     await openFromMenu(page, 'sales/invoice/');
     await expectNative(page);
-    const invoice = page.getByRole('table', { name: 'Invoices' }).getByRole('rowheader').getByRole('link').first();
+    const invoice = firstRecord(page, 'Invoices');
     await expect(invoice, 'Invoice at least one order').toBeVisible();
     await invoice.click();
     await expectNative(page);

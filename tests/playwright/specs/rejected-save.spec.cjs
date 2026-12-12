@@ -1,4 +1,4 @@
-const { test, expect, openFromMenu, expectNative, expectMessage, uniqueValue, productSaveButton } = require('../fixtures.cjs');
+const { test, expect, openFromMenu, expectNative, expectMessage, uniqueValue, productSaveButton, firstRecord } = require('../fixtures.cjs');
 
 const URL_KEY_TAKEN = 'The value specified in the URL Key field would generate a URL that already exists.';
 
@@ -9,7 +9,7 @@ function urlKeyField(page) {
 test('a product save Magento rejects comes back with the unsaved edits, and saves them once fixed', async ({ adminPage: page }) => {
     // Another product's URL key makes Magento reject the save after the POST, without changing anything.
     await openFromMenu(page, 'catalog/product/');
-    await page.getByRole('table', { name: 'Products' }).getByRole('rowheader').getByRole('link').first().click();
+    await firstRecord(page, 'Products').click();
     await expect(page).toHaveURL(/\/catalog\/product\/edit\/id\/\d+\//);
     const takenUrlKey = await urlKeyField(page).inputValue();
     expect(takenUrlKey, 'The first product has no URL key to collide with').not.toBe('');

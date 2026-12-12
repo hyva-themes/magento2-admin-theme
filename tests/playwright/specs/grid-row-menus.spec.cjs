@@ -1,4 +1,4 @@
-const { test, expect, openFromMenu, expectNative } = require('../fixtures.cjs');
+const { test, expect, openFromMenu, expectNative, blockRequests } = require('../fixtures.cjs');
 
 // Read-only: menus are opened and closed, nothing is chosen from them except where a confirmation is cancelled.
 
@@ -52,6 +52,10 @@ test('Customers: the row "⋯" shows on hover and focus, opens from the keyboard
     await expect(menu.locator('hr')).toHaveCount(1);
     await page.keyboard.press('ArrowDown');
     await expect(items.nth(1)).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(items.last()).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(items.first()).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
     await expect(trigger).toBeFocused();
@@ -87,22 +91,21 @@ test('CMS pages and blocks keep every row action inside the "⋯" menu, Delete l
 });
 
 test('Customers: Delete in the row menu asks first; cancelling sends nothing and returns focus', async ({ adminPage: page }) => {
-    const sent = [];
-    await page.route(/\/customer\/index\/massDelete\//, route => {
-        sent.push(route.request().url());
-        return route.abort();
-    });
+    const sent = await blockRequests(page, /\/customer\/index\/massDelete\//);
     await openFromMenu(page, 'customer/index/');
     const { row, name, trigger, menu } = await openRowMenu(page, 'Customers');
-    await row.hover();
-    await trigger.click();
-    await menu.getByRole('menuitem', { name: 'Delete' }).click();
     const dialog = page.getByRole('alertdialog');
-    await expect(dialog).toBeVisible();
-    await expect(dialog).toContainText(name);
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
-    await expect(trigger).toBeFocused();
+    // Cancelled once with the dialog's Cancel button and once with Escape.
+    for (const dismiss of [() => dialog.locator('[data-grid-confirm-dismiss]').click(), () => page.keyboard.press('Escape')]) {
+        await row.hover();
+        await trigger.click();
+        await menu.getByRole('menuitem', { name: 'Delete' }).click();
+        await expect(dialog).toBeVisible();
+        await expect(dialog).toContainText(name);
+        await dismiss();
+        await expect(dialog).toBeHidden();
+        await expect(trigger).toBeFocused();
+    }
     expect(sent).toEqual([]);
 });
 
