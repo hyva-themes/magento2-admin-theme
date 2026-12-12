@@ -31,7 +31,7 @@ Inside `src/AdminCompatibility`:
 - **Named styles only in templates.** Print classes with `$styles->get('<name>')` or `$styles->button(...)`, never as class constants. Pass `$styles` to every static helper that accepts it. [Change the admin's look with layout XML](theme-styles.md)
 - **No inline styles or scripts.** Pages must work under a strict Content Security Policy. Put behaviour in a script file under `view/adminhtml/web/js` and pass data in `data-*` attributes.
 - **Licence header and strict types.** Every PHP file starts with the Hyvä licence docblock, and every PHP class declares `declare(strict_types=1);`. Templates carry the same docblock.
-- **Supported versions.** PHP 8.1 and newer, and Magento 2.4.6-p15 to 2.4.9. Do not use language features or Magento APIs that 2.4.6 on PHP 8.1 lacks.
+- **Supported versions.** Those in the [README requirements](../README.md#requirements). Do not use language features or Magento APIs that 2.4.6 on PHP 8.1 lacks.
 - **Tailwind semantic tokens.** Use `bg-surface`, `text-ink`, `border-line`, `text-accent` and the other tokens from `src/AdminShell/view/adminhtml/tailwind/theme.css`, not raw palette colours. Dark mode and themes follow the tokens.
 - **Nothing new in the old admin.** New features render only on Hyvä Admin pages. Magento's original admin theme stays as Magento ships it.
 - **Fail closed.** Anything the translation layer does not understand keeps the original page. [The rules of the compatibility playbook](compatibility-playbook.md#the-rules)

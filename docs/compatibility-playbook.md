@@ -15,15 +15,7 @@ Related guides: [architecture](architecture.md) explains how a request is routed
 
 ## How a page is chosen
 
-For every admin page, in this order:
-
-| Order | Condition | Result |
-| --- | --- | --- |
-| 1 | A compatibility module owns the route or the UI component | That module's page |
-| 2 | The translation layer can build the grid or form | Native page from Magento's configuration |
-| 3 | Neither | The original Magento page: its content inside the Hyvä shell (`compatibility-shell`), or the whole page on the original admin theme (`legacy-theme`) when it is not a full document with a supported layout |
-
-A Configuration section the translator cannot render is the exception: the native Configuration page shows Magento's original form for that section in a frame (`embedded`). A module can ask for step 3 explicitly with `useOriginal` (see below), or keep whole pages on the original theme with a theme request filter. [How a request is rendered](architecture.md#from-a-menu-click-to-a-page)
+A route a module registered wins, then a native page the translation layer builds from Magento's configuration, then Magento's original page (inside the Hyvä shell, or on the original admin theme), with an unsupported Configuration section shown in a frame. [From a menu click to a page](architecture.md#from-a-menu-click-to-a-page) has the full decision. A module can ask for the original explicitly with `useOriginal` (see below), or keep whole pages on the original theme with a theme request filter.
 
 ## The working loop
 
@@ -37,7 +29,7 @@ open the page ──> native? ──yes──> done
       └──── add the smallest declaration that describes that control
 ```
 
-Work in developer mode: the report of why a page was not rendered natively is only produced there. Open the page and filter the browser console for `[Hyvä Admin]`, or read the JSON in the `data-hyva-admin-fallback` attribute of the `fallback-diagnostics.js` script tag at the end of the page. It names the route, how the page was rendered, and each reason with its code and, where it applies, the field, control and JavaScript component. After changing `di.xml`, clean the `config` cache (and remove stale generated code if you added a plugin or constructor argument) before reloading.
+Work in developer mode: the fallback report is only produced there ([Diagnose a page that falls back](architecture.md#diagnose-a-page-that-falls-back)). It names the route, how the page was rendered, and each reason with its code and, where it applies, the field, control and JavaScript component. After changing `di.xml`, clean the `config` cache (and remove stale generated code if you added a plugin or constructor argument) before reloading.
 
 Before adding a declaration, test the opposite: **delete the existing one and reload**. Registrations written for the older "build it manually" approach are often unnecessary now. The Linked Products grid lost all of its DI this way and renders the same.
 

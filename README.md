@@ -75,7 +75,7 @@ In `app/etc/env.php`, `hyva_admin/styles/deploy_themes` lists the admin themes s
 - **Static URLs break after you edit `pub/static/deployed_version.txt` by hand.** Magento uses the file's content as the version in every static URL without trimming it, so it must not end in a newline.
 - **A new module, plugin or constructor argument has no effect.** In production mode run `bin/magento setup:di:compile`. In developer mode remove the stale files in `generated/code` and `generated/metadata`. Then clean the `config` cache.
 - **A layout or template change does not show.** Clean the `layout`, `block_html` and `full_page` caches. Native layout files must be named `hyva_<handle>.xml`.
-- **A page or Configuration section shows Magento's original screen.** In developer mode, open the browser console and filter for `[Hyvä Admin]`, or read the `data-hyva-admin-fallback` attribute on the `fallback-diagnostics.js` script tag. The report names the route, the presentation (`compatibility-shell`, `embedded`, `legacy-theme` or `original-page`) and the reasons. [Diagnose a page that falls back](docs/architecture.md#diagnose-a-page-that-falls-back)
+- **A page or Configuration section shows Magento's original screen.** In developer mode the fallback report names the route, the presentation and the reasons. [Diagnose a page that falls back](docs/architecture.md#diagnose-a-page-that-falls-back)
 
 ## Testing
 

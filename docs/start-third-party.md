@@ -4,15 +4,7 @@ This page is for agencies and extension vendors. You want your own module or adm
 
 ## What you install
 
-The `hyva-themes/magento2-admin-theme` package has five modules:
-
-- `Hyva_AdminFoundation` picks the admin theme per request, holds the route registry and builds the admin stylesheet.
-- `Hyva_AdminShell` is the `Hyva/admin` theme: navigation, header, sign-in pages, Appearance and the named styles.
-- `Hyva_AdminCompatibility` translates Magento's grids, forms and Configuration sections into native pages.
-- `Hyva_AdminImprovements` adds Quick Search, Configuration search and the Media Gallery.
-- `Hyva_AdminHyvaGrid` styles grids built with the optional upstream Hyvä Admin grid module.
-
-Hyvä Commerce features need the separate `hyva-themes/commerce-admin-theme-compat` package. Installation and settings are in the [README](../README.md#installation).
+The `hyva-themes/magento2-admin-theme` package has five modules; the [README](../README.md) lists what each does, the requirements, installation and settings. Hyvä Commerce features need the separate `hyva-themes/commerce-admin-theme-compat` package.
 
 ## Make your module's admin pages work
 

@@ -15,7 +15,7 @@ Support depends on the active modules, role, store scope and prepared controls o
 
 ## Editions and deployment
 
-The package requires PHP 8.1 or newer and supports Magento Open Source and Adobe Commerce 2.4.6-p15 or newer, and Mage-OS. Development and most testing happen on the 2.4.8 line and Mage-OS; 2.4.6 on PHP 8.1 is less exercised. [Requirements](../README.md#requirements)
+Supported versions and editions are in the [README requirements](../README.md#requirements).
 
 Adobe Commerce features such as Returns, gift wrapping, store credit and reward points are translated only where Magento's own modules are installed. Individual Commerce, Mage-OS and third-party modules can change a page's prepared UI and permissions. Hyvä Commerce features need the separate `hyva-themes/commerce-admin-theme-compat` package, which also supports Hyvä Checkout 3.
 
