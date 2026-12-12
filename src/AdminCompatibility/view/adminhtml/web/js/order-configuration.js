@@ -8,7 +8,7 @@
     const initialized = new WeakSet();
 
     function bindVariantChoices(group, restoredByHistory) {
-        const variants = Object.entries(JSON.parse(group.dataset.orderVariantChoices));
+        const variants = Object.entries(window.hyvaAdminUtils.json(group, 'orderVariantChoices', {}));
         const input = group.querySelector('[name="variation_id"]');
         const sku = group.querySelector('[data-order-variant-sku]');
         const fields = [...group.querySelectorAll('[data-order-variant-attribute]')].map(select => ({

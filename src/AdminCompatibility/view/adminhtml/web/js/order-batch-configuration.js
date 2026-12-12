@@ -38,7 +38,7 @@
             }
         }
         const group = form.querySelector('[data-order-variant-choices]');
-        const variant = group && JSON.parse(group.dataset.orderVariantChoices)[fields?.get('variation_id')];
+        const variant = group && window.hyvaAdminUtils.json(group, 'orderVariantChoices', {})[fields?.get('variation_id')];
         if (variant) {
             for (const select of group.querySelectorAll('[data-order-variant-attribute]')) {
                 select.value = variant.attributes[select.dataset.orderVariantAttribute] ?? '';

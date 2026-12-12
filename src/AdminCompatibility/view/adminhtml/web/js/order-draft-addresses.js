@@ -32,7 +32,7 @@
         saved.addEventListener('change', () => {
             const option = saved.selectedOptions[0];
             if (!option?.dataset.address) return;
-            const values = JSON.parse(option.dataset.address);
+            const values = window.hyvaAdminUtils.json(option, 'address', {});
             applying = true;
             country.value = values.country_id ?? country.value;
             country.dispatchEvent(new Event('change'));
@@ -115,9 +115,10 @@
     setBusy(false);
 
     if (!form.dataset.orderVat) return;
-    const settings = JSON.parse(form.dataset.orderVat);
+    const settings = window.hyvaAdminUtils.json(form, 'orderVat');
+    if (!settings) return;
     const resetVat = new EventTarget();
-    const formKey = form.elements.form_key.value;
+    const formKey = window.hyvaAdminUtils.formKey(form);
     const token = form.querySelector('[data-order-draft-token]');
 
     for (const control of form.querySelectorAll('[data-order-vat-control]')) {

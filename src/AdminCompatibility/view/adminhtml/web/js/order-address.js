@@ -6,8 +6,9 @@
 
 (() => {
     for (const section of document.querySelectorAll('[data-order-address-region]')) {
-        const { countryId, regions, required, placeholder, postcodeId, optionalPostcodes, hiddenCountries } =
-            JSON.parse(section.dataset.orderAddressRegion);
+        const settings = window.hyvaAdminUtils.json(section, 'orderAddressRegion');
+        if (!settings) continue;
+        const { countryId, regions, required, placeholder, postcodeId, optionalPostcodes, hiddenCountries } = settings;
         const country = document.getElementById(countryId);
         const postcode = postcodeId ? document.getElementById(postcodeId) : null;
         const textField = section.querySelector('[data-order-region-text]');

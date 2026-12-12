@@ -117,7 +117,7 @@
             const response = await fetch(url, {
                 method: 'POST', mode: 'same-origin', redirect: 'error', cache: 'no-store',
                 headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                body: new URLSearchParams({ form_key: window.FORM_KEY ?? '' }),
+                body: new URLSearchParams({ form_key: window.hyvaAdminUtils.formKey() }),
                 signal: AbortSignal.timeout(20000),
             });
             if (!response.ok) throw new Error();
