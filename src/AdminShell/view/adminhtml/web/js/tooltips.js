@@ -138,7 +138,20 @@
         tooltip.toggleAttribute('data-focus', trigger === focused && trigger !== hovered);
         tooltip.textContent = text;
         tooltip.hidden = false;
-        if (popoverSupported && !tooltip.matches(':popover-open')) tooltip.showPopover();
+        if (popoverSupported && !tooltip.matches(':popover-open')) {
+            try {
+                tooltip.showPopover();
+            } catch (error) {
+                // A closing menu gives the focus back to its trigger while the browser is still hiding it, and no
+                // popover may open until that ends: show the tooltip on the next frame instead.
+                if (error?.name !== 'InvalidStateError') throw error;
+                active = null;
+                tooltip.hidden = true;
+                cancelAnimationFrame(frame);
+                frame = requestAnimationFrame(refresh);
+                return;
+            }
+        }
         updateDescription(trigger, !overflow && text !== label);
         position();
         observer.observe(trigger, { attributes: true, attributeFilter: ['aria-label', 'data-admin-tooltip', 'title'] });
