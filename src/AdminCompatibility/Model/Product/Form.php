@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Product;
 
 use Hyva\AdminCompatibility\Model\Form\ProviderRemainder;
+use Hyva\AdminCompatibility\Model\Form\UiFormSubmission;
 use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
 use Hyva\AdminCompatibility\Model\Product\Translator\MediaGallery;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
@@ -32,15 +33,15 @@ class Form
      * posts through its own fields and markers. A module's values outside these are posted as Magento's form posts them.
      */
     private const MAGENTO_DATA = [
-        'product', 'links', 'sources', 'salable_quantity', 'use_default', 'downloadable', 'is_downloadable',
+        'product', 'links', 'sources', 'use_default', 'downloadable', 'is_downloadable',
         'bundle_options', 'affect_bundle_product_selections', 'configurable-matrix', 'configurable-matrix-serialized',
         'attributes', 'attribute_codes', 'affect_configurable_product_attributes', 'associated_product_ids',
         'associated_product_ids_serialized', 'new-variations-attribute-set-id',
     ];
 
     private const MAGENTO_PRODUCT_DATA = [
-        ...PreservedData::FIELDS, 'current_product_id', 'current_store_id', 'affect_product_custom_options', 'options',
-        'configurable_attributes_data', 'url_key_create_redirect', 'use_default',
+        ...PreservedData::FIELDS, 'affect_product_custom_options', 'options', 'configurable_attributes_data',
+        'use_default',
     ];
 
     /**
@@ -68,6 +69,7 @@ class Form
      * @param FallbackDiagnostics $diagnostics
      * @param StructuralEditRevision $structuralRevision
      * @param ProviderRemainder $providerRemainder
+     * @param UiFormSubmission $submission
      */
     public function __construct(
         private readonly LayoutFactory $layouts,
@@ -91,7 +93,8 @@ class Form
         private readonly ScopedCustomOptions $customOptions,
         private readonly FallbackDiagnostics $diagnostics,
         private readonly StructuralEditRevision $structuralRevision,
-        private readonly ProviderRemainder $providerRemainder
+        private readonly ProviderRemainder $providerRemainder,
+        private readonly UiFormSubmission $submission
     ) {
     }
 
@@ -156,34 +159,18 @@ class Form
         }
         $optionTitles = $scoped && $product->getOptions()
             ? $this->customOptions->prepare($form, $record, $product) : null;
-        $rendered = [];
-        foreach ($groups as $group) {
-            foreach ($group['fields'] ?? [] as $field) {
-                if (preg_match(
-                    '/\Ause_default\[([a-z0-9_]+)\]\z/',
-                    (string) ($field['inherit']['name'] ?? ''),
-                    $match
-                )) {
-                    $rendered[] = $match[1];
-                }
-                // A store-view field without "Use Default Value", such as a gift card information pair, posts its
-                // own value and flag.
-                foreach (isset($field['inherit']) || $field['disabled'] ? [] : [
-                    $field['name'], $field['useConfig']['name'] ?? '', $field['configFlag']['name'] ?? '',
-                ] as $name) {
-                    if (preg_match('/\Aproduct\[([a-z0-9_]+)\]\z/', (string) $name, $match)) {
-                        $rendered[] = $match[1];
-                    }
-                }
-            }
+        // What Magento's form posts: the provider data with each field's starting value (the stock settings as their
+        // "Use Config Settings" boxes set them).
+        $submission = $this->submission->record($form, $source);
+        $submitted = $source;
+        foreach (['stock_data', 'quantity_and_stock_status'] as $key) {
+            $submitted['product'][$key] = $submission['record']['product'][$key] ?? $record[$key];
         }
-        // Store-view fields the form renders submit their own inheritance, so they are not preserved.
         $hidden = $this->preservedData->get(
             $product,
-            $source,
+            $submitted,
             $inventory['multiSource'] ?? false,
-            $optionTitles !== null,
-            $rendered
+            $optionTitles !== null
         );
         if ($hidden === null) {
             $this->diagnostics->record('form-payload-unsupported', ['component' => $namespace]);
@@ -327,7 +314,8 @@ class Form
         if ($scoped && $hasFixedTax) {
             $hidden[FixedProductTax::MARKER] = $this->fixedTax->token($product);
         }
-        $remainder = $this->providerValues($product, $source, $hidden + $names, $groups);
+        $posted = $hidden + $names + $this->inheritNames($groups);
+        $remainder = $this->providerValues($product, $submission, $posted, $groups);
         if ($remainder === null) {
             $this->diagnostics->record('form-provider-data-unsupported', ['component' => $namespace]);
             return null;
@@ -353,31 +341,32 @@ class Form
     }
 
     /**
-     * The values a module adds to the product's form data without a field the editor shows.
+     * The product form data the editor shows no field for, posted as Magento's form posts it.
      *
-     * Magento's form posts its whole data source, so these come back with every save there. The product's attributes
-     * are left out: the editor posts the ones it shows and leaves the rest as stored, and on a store view an
-     * attribute it does not show keeps inheriting (see PreservedData), as it does on Magento's page.
+     * Magento's form posts its whole data source with every save: the product's attributes (each field with its
+     * starting value), on a store view each field's "Use Default Value" flag, and the values a module adds. The editor
+     * posts the fields it shows; the rest goes as it is, so an attribute the editor does not show keeps its value and
+     * its inheritance, exactly as on Magento's page.
      *
      * @param Product $product
-     * @param array $source The product's form data.
+     * @param array $submission The form data as Magento's form posts it: UiFormSubmission::record().
      * @param array<string,mixed> $posted Names the editor posts.
      * @param array $groups The editor's sections.
      * @return array<string,string>|null
      */
-    private function providerValues(Product $product, array $source, array $posted, array $groups): ?array
+    private function providerValues(Product $product, array $submission, array $posted, array $groups): ?array
     {
-        $record = array_diff_key(
-            (array) ($source['product'] ?? []),
-            $product->getAttributes(),
-            array_flip(self::MAGENTO_PRODUCT_DATA)
-        );
-        foreach (array_keys($record) as $key) {
-            // Magento's "Use Config Settings" flags travel with the attribute they belong to.
-            if (str_starts_with((string) $key, 'use_config_')) {
-                unset($record[$key]);
-            }
+        $source = $submission['record'];
+        $record = array_diff_key((array) ($source['product'] ?? []), array_flip(self::MAGENTO_PRODUCT_DATA));
+        // Without custom options Magento's flag only tells the save there are none; with them the options editor (or
+        // the store-view titles) posts it with the options.
+        if (!$product->getOptions() && isset($source['product']['affect_product_custom_options'])) {
+            $record['affect_product_custom_options'] = $source['product']['affect_product_custom_options'];
         }
+        // Every field with Magento's "Use Default Value" box posts its flag: on a store view, and wherever a module
+        // gives a field the box on the default store too (Gift Options).
+        $data = ['product' => $record] + array_diff_key($source, array_flip(self::MAGENTO_DATA))
+            + ['use_default' => $submission['useDefault']];
         foreach ($groups as $group) {
             foreach ($group['replaces'] ?? [] as $prefix) {
                 $posted[$prefix] = true;
@@ -393,11 +382,26 @@ class Form
             }
         }
 
-        return $this->providerRemainder->inputs(
-            ['product' => $record] + array_diff_key($source, array_flip(self::MAGENTO_DATA)),
-            $posted,
-            ['product']
-        );
+        return $this->providerRemainder->inputs($data, $posted, ['product', 'use_default']);
+    }
+
+    /**
+     * The "Use Default Value" boxes the editor's fields post themselves.
+     *
+     * @param array $groups
+     * @return array<string,true>
+     */
+    private function inheritNames(array $groups): array
+    {
+        $names = [];
+        foreach ($groups as $group) {
+            foreach ($group['fields'] ?? [] as $field) {
+                if (isset($field['inherit']['name'])) {
+                    $names[(string) $field['inherit']['name']] = true;
+                }
+            }
+        }
+        return $names;
     }
 
     /**

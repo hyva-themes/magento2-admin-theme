@@ -51,7 +51,8 @@ $url = isset($rules['validate-url']);
 $inherit = $field['inherit'] ?? null;
 $inventory = !empty($field['inventory']);
 $disabled = $field['disabled'] ? ' disabled' : '';
-$omission = $field['omitUntouched'] ? ' data-product-unset' : '';
+$omission = $field['omitUntouched'] ? ' data-product-unset' . (isset($field['untouchedValue'])
+    ? ' data-product-unset-value="' . $escaper->escapeHtmlAttr($field['untouchedValue']) . '"' : '') : '';
 $attrs = ' id="' . $escaper->escapeHtmlAttr($id) . '"' . $disabled . $omission;
 $attrs .= $field['required'] ? ' required' : '';
 // A date another module reads as Magento's date element posts it (product-form.js writes it in this format).

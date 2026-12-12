@@ -32,10 +32,8 @@ class CreationDefaults
     public function apply(UiComponentInterface $form, array $record): array
     {
         $stock = $form->getComponent('advanced_inventory_modal')?->getComponent('stock_data');
+        // A plain configured minimum stays: Magento's form posts it as rows (UiFormSubmission).
         $record['stock_data'] = ($record['stock_data'] ?? []) + ($stock ? $this->stockDefaults($stock) : []);
-        if (!is_array($record['stock_data']['min_qty_allowed_in_shopping_cart'] ?? null)) {
-            unset($record['stock_data']['min_qty_allowed_in_shopping_cart']);
-        }
         $record['quantity_and_stock_status'] ??= [];
 
         return $record;

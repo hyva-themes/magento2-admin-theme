@@ -1181,6 +1181,8 @@ class FormFields
             ) {
                 return null;
             }
+            // Inventory's Quantity posts a quantity only when it differs from the starting one.
+            $config['changedOnly'] = $component === 'Magento_InventoryCatalogAdminUi/js/product/form/qty';
             $config['validation']['less-than-equals-to'] = $decimal ? 99999999.9999 : 99999999;
             if (!$decimal) {
                 $config['validation']['validate-integer'] = true;
@@ -1505,10 +1507,15 @@ class FormFields
             'value' => $value,
             // Magento's single checkbox posts its default or its unchecked value for a missing value (Adobe Commerce's
             // "Set Product as New" posts is_new=0), so a checkbox is never left out.
-            'omitUntouched' => $element === 'date'
+            'omitUntouched' => $element === 'date' || !empty($config['changedOnly'])
                 || (!$firstOption && $current === null && $element !== 'checkbox'
                     && ((!$root && !in_array($element, ['input', 'textarea'], true))
                     || !isset($config['value']) && !isset($config['default']))),
+            // What Magento's form posts for the field left untouched: its stored value as the data source holds it
+            // (a date in Magento's own format), else its default or empty. An empty multiselect posts nothing.
+            'untouchedValue' => $element === 'multiselect' || !empty($config['changedOnly']) ? null
+                : (is_scalar($current) ? (string) $current
+                    : (is_scalar($config['default'] ?? null) ? (string) $config['default'] : '')),
             'options' => $options,
             'valueMap' => (array) ($config['valueMap'] ?? []),
             'mask' => $component === 'Magento_Catalog/js/components/import-handler' && !empty($config['allowImport'])
