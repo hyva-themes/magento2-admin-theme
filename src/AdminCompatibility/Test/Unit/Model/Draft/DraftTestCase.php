@@ -15,6 +15,7 @@ use Magento\Backend\Model\Auth\Session as AuthSession;
 use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\Controller\Result\Redirect;
 use Magento\Framework\Data\Form\FormKey;
 use Magento\Framework\Data\Form\FormKey\Validator;
 use Magento\Framework\DataObject;
@@ -244,5 +245,32 @@ abstract class DraftTestCase extends TestCase
     protected function route(string $url): string
     {
         return strstr($url, '?', true) ?: $url;
+    }
+
+    /**
+     * A redirect result aimed at $url whose setUrl() moves it, readable through RedirectTarget on Mage-OS (which has
+     * Redirect::getUrl()) and on Magento Open Source / Adobe Commerce (protected url property only).
+     */
+    protected function redirectTo(string $url): Redirect
+    {
+        $redirect = $this->createStub(Redirect::class);
+        $target = \Closure::bind(static function (Redirect $result, ?string $value = null): string {
+            if ($value !== null) {
+                $result->url = $value;
+            }
+
+            return (string) $result->url;
+        }, null, Redirect::class);
+        $target($redirect, $url);
+        if (method_exists(Redirect::class, 'getUrl')) {
+            $redirect->method('getUrl')->willReturnCallback(static fn (): string => $target($redirect));
+        }
+        $redirect->method('setUrl')->willReturnCallback(static function (string $value) use ($target, $redirect) {
+            $target($redirect, $value);
+
+            return $redirect;
+        });
+
+        return $redirect;
     }
 }

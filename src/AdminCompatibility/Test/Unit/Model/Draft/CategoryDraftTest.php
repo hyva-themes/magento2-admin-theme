@@ -81,8 +81,7 @@ class CategoryDraftTest extends DraftTestCase
         $plugin = $this->build(CategoryDraftRecovery::class, ['request' => $request, 'session' => $session]);
         $action = $this->createStub(Save::class);
         $redirected = [null, []];
-        $redirect = $this->createStub(Redirect::class);
-        $redirect->method('getUrl')->willReturn('https://example.test/admin/catalog/category/edit/id/4/');
+        $redirect = $this->redirectTo('https://example.test/admin/catalog/category/edit/id/4/');
         $redirect->method('setPath')->willReturnCallback(function (string $path, array $params) use (&$redirected, $redirect) {
             $redirected = [$path, $params];
 

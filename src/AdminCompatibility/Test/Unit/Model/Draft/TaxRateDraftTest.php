@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Test\Unit\Model\Draft;
 
 use Hyva\AdminCompatibility\Model\Form\TaxRateDraft;
+use Hyva\AdminCompatibility\Model\RedirectTarget;
 use Hyva\AdminCompatibility\Plugin\TaxRateSaveDraft;
 use Magento\Backend\Model\Session;
 use Magento\Directory\Model\Config\Source\Country;
@@ -158,16 +159,7 @@ class TaxRateDraftTest extends DraftTestCase
         $plugin = $this->build(TaxRateSaveDraft::class, ['draft' => $draft, 'session' => $session]);
         $action = $this->createStub(Save::class);
         $action->method('getRequest')->willReturn($this->request($query, self::POST));
-        $url = '/admin/tax/rate/edit/rate/7/';
-        $redirect = $this->createStub(Redirect::class);
-        $redirect->method('getUrl')->willReturnCallback(function () use (&$url): string {
-            return $url;
-        });
-        $redirect->method('setUrl')->willReturnCallback(function (string $value) use (&$url, $redirect): Redirect {
-            $url = $value;
-
-            return $redirect;
-        });
+        $redirect = $this->redirectTo('/admin/tax/rate/edit/rate/7/');
 
         $plugin->aroundExecute($action, function () use ($magento, $redirect): Redirect {
             $magento();
@@ -175,6 +167,6 @@ class TaxRateDraftTest extends DraftTestCase
             return $redirect;
         });
 
-        return $url;
+        return RedirectTarget::url($redirect);
     }
 }
