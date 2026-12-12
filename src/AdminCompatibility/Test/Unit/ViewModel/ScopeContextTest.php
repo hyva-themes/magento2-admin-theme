@@ -21,15 +21,6 @@ use PHPUnit\Framework\TestCase;
 
 class ScopeContextTest extends TestCase
 {
-    public function testTheDefaultLevelLinksForAnUnlimitedRole(): void
-    {
-        $chain = $this->scene(restricted: false)['chain'];
-
-        $this->assertSame('/default', $chain[0]['url']);
-        $this->assertFalse($chain[0]['current']);
-        $this->assertTrue($chain[1]['current']);
-    }
-
     public function testTheDefaultLevelIsNoLinkForARoleLimitedToWebsites(): void
     {
         $chain = $this->scene(restricted: true)['chain'];
@@ -37,6 +28,12 @@ class ScopeContextTest extends TestCase
         $this->assertNull($chain[0]['url']);
         $this->assertFalse($chain[0]['current']);
         $this->assertSame(['default', 'view'], array_column($chain, 'level'));
+
+        $chain = $this->scene(restricted: false)['chain'];
+
+        $this->assertSame('/default', $chain[0]['url']);
+        $this->assertFalse($chain[0]['current']);
+        $this->assertTrue($chain[1]['current']);
     }
 
     /** A product page at store view 3 (no website level). */

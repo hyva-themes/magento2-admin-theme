@@ -24,10 +24,7 @@ class SelectorFieldsTest extends TestCase
 
         $this->assertSame(['oak-lp-arc', 'OAK-SF-DUN'], $query['skus']);
         $this->assertSame('', $query['search']);
-    }
 
-    public function testNoSkusByDefault(): void
-    {
         $this->assertSame([], $this->fields()->query($this->request([]))['skus']);
     }
 

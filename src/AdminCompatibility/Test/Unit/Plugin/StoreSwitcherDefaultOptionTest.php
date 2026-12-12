@@ -30,10 +30,7 @@ class StoreSwitcherDefaultOptionTest extends TestCase
     public function testMagentosOwnPagesAreLeftToMagento(): void
     {
         $this->assertTrue($this->plugin(hyva: false, restricted: true)->afterHasDefaultOption($this->switcher(), true));
-    }
 
-    public function testSettingTheOptionIsLeftAlone(): void
-    {
         $plugin = $this->plugin(hyva: true, restricted: true);
 
         $this->assertTrue($plugin->afterHasDefaultOption($this->switcher(), true, true));

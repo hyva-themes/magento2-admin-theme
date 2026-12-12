@@ -21,10 +21,7 @@ class OrderOverviewPaymentTest extends TestCase
 
         self::assertSame('Not paid', $status['label']);
         self::assertFalse($status['header']);
-    }
 
-    public function testOtherOrdersKeepThePaymentPillInTheHeader(): void
-    {
         self::assertTrue($this->payment(Order::STATE_NEW, 0.0, 0.0, 480.0)['header']);
         self::assertTrue($this->payment(Order::STATE_CANCELED, 100.0, 0.0, 380.0)['header']);
         self::assertSame('Partially paid', $this->payment(Order::STATE_CANCELED, 100.0, 0.0, 380.0)['label']);

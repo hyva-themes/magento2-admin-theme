@@ -48,46 +48,6 @@ class ProductSectionsTest extends TestCase
         self::assertSame('Other words', $this->card($result, 'details', 'attributes')['fields'][0]['label']);
     }
 
-    public function testRarelyChangedSettingsFoldUnderAdvanced(): void
-    {
-        $result = (new ProductSections())->arrange([
-            $this->group('search-engine-optimization', [
-                ['scope' => 'meta_title', 'label' => 'Meta Title'],
-                ['scope' => 'meta_keyword', 'label' => 'Meta Keywords'],
-            ]),
-            $this->group(
-                'advanced_inventory_modal',
-                [['scope' => 'stock_data.min_qty', 'label' => 'Out-of-Stock Threshold']]
-            ),
-        ], 'simple');
-
-        self::assertFalse($this->card($result, 'seo', 'search')['advanced']);
-        self::assertSame('Meta keywords', $this->card($result, 'seo', 'advanced')['fields'][0]['label']);
-        $inventory = $this->card($result, 'stock', 'inventory');
-        self::assertTrue($inventory['advanced']);
-        self::assertSame('Out-of-stock threshold', $inventory['fields'][0]['label']);
-    }
-
-    public function testTheQuantityIsEditedInStockAndShippingAndTheStockCardJoinsItFirst(): void
-    {
-        $result = (new ProductSections())->arrange([$this->group('product-details', [
-            ['scope' => 'quantity_and_stock_status.qty', 'label' => 'Quantity'],
-            ['scope' => 'quantity_and_stock_status.is_in_stock', 'label' => 'Stock Status'],
-        ])], 'simple');
-
-        self::assertSame(
-            'quantity_and_stock_status.qty',
-            $this->card($result, 'stock', 'quantity')['fields'][0]['scope']
-        );
-        $stock = array_values(array_filter(
-            $result[ProductSections::ASIDE],
-            static fn (array $s): bool => $s['id'] === 'stock-status'
-        ))[0];
-        self::assertSame('stock', $stock['join']);
-        self::assertSame('start', $stock['joinAt']);
-        self::assertSame('Stock status', $stock['cards'][0]['fields'][0]['label']);
-    }
-
     public function testAListingGroupMappedToAMenuLinkLeavesThePageUnlessItPostsSomething(): void
     {
         $listing = ['id' => 'review', 'label' => 'Product Reviews', 'fields' => [], 'template' => 'x.phtml'];

@@ -29,6 +29,11 @@ class AdminGwsRoleTest extends TestCase
         $objects->expects($this->never())->method('get');
 
         $this->initializer(false, $objects, $this->createMock(SystemStore::class))->beforeRoutePreparation();
+
+        $objects = $this->createMock(ObjectManagerInterface::class);
+        $objects->expects($this->never())->method('get');
+
+        $this->assertFalse($this->initializer(false, $objects, $this->createMock(SystemStore::class))->isRestricted());
     }
 
     public function testAppliesALimitedRoleAsMagentosPredispatchDoes(): void
@@ -56,14 +61,6 @@ class AdminGwsRoleTest extends TestCase
         $this->initializer(true, $objects, $systemStore)->beforeRoutePreparation();
 
         $this->assertInstanceOf(Role::class, $gws->role);
-    }
-
-    public function testIsNotRestrictedWithoutTheModule(): void
-    {
-        $objects = $this->createMock(ObjectManagerInterface::class);
-        $objects->expects($this->never())->method('get');
-
-        $this->assertFalse($this->initializer(false, $objects, $this->createMock(SystemStore::class))->isRestricted());
     }
 
     public function testIsRestrictedForARoleLimitedToWebsites(): void

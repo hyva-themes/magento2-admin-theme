@@ -20,16 +20,10 @@ class OrderDetailsTotalCodeTest extends TestCase
     public function testCanceledOrderReportsItsCanceledTotalInsteadOfDue(): void
     {
         self::assertSame('canceled', $this->code('due', $this->order(485.0)));
-    }
 
-    public function testOpenOrderKeepsDue(): void
-    {
         self::assertSame('due', $this->code('due', $this->order(0.0)));
         self::assertSame('paid', $this->code('paid', $this->order(485.0)));
-    }
 
-    public function testDocumentsKeepTheirCodes(): void
-    {
         self::assertSame('due', $this->code('due', $this->createStub(Invoice::class)));
     }
 

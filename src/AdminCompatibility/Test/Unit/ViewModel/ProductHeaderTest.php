@@ -40,10 +40,7 @@ class ProductHeaderTest extends TestCase
         );
 
         $this->assertSame(['Nederlands'], $header->getStoreViewNames(2));
-    }
 
-    public function testAnUnknownWebsiteHasNoStoreViews(): void
-    {
         $stores = $this->createStub(StoreManagerInterface::class);
         $stores->method('getWebsite')->willThrowException(new \RuntimeException('no website'));
         $header = new ProductHeader(

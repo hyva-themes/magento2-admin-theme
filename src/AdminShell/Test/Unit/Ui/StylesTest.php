@@ -9,17 +9,16 @@ declare(strict_types=1);
 
 namespace Hyva\AdminShell\Test\Unit\Ui;
 
-use Hyva\AdminFoundation\ViewModel\Styles as Stylesheet;
 use Hyva\AdminShell\Model\Styles\Catalog;
 use Hyva\AdminShell\Model\Styles\ConstantRecipes;
 use Hyva\AdminShell\Model\Styles\LayoutStyles;
 use Hyva\AdminShell\Test\Unit\Ui\Fixture\SampleClasses;
+use Hyva\AdminShell\Test\Unit\Ui\Fixture\StylesFixture;
 use Hyva\AdminShell\Ui\ControlClasses;
 use Hyva\AdminShell\Ui\Styles;
 use InvalidArgumentException;
 use Magento\Framework\App\CacheInterface;
 use Magento\Framework\App\State;
-use Magento\Framework\View\Design\Theme\ThemeProviderInterface;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\File\CollectorInterface;
 use Magento\Framework\View\Layout\ProcessorFactory;
@@ -27,15 +26,13 @@ use Magento\Framework\View\Model\Layout\Merge;
 use Magento\Framework\App\Cache\Type\Layout as LayoutCache;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
-use Psr\Log\LoggerInterface;
 use ReflectionClass;
 use SimpleXMLElement;
 
 #[AllowMockObjectsWithoutExpectations]
 class StylesTest extends TestCase
 {
-    /** @var list<string> */
-    private array $warnings = [];
+    use StylesFixture;
 
     public function testNamesEveryStringConstantOfEachHolder(): void
     {
@@ -116,10 +113,7 @@ class StylesTest extends TestCase
         $this->assertStringContainsString(' bg-black text-white', $styles->button('small', 'primary'));
         $this->assertSame(ControlClasses::button('small'), $styles->button('small'), 'Other variants keep theirs.');
         $this->assertSame(ControlClasses::BUTTON, $styles->get('control.button'));
-    }
 
-    public function testButtonSizeAndPaddingAreParts(): void
-    {
         $styles = $this->styles([
             ['name' => 'button.size.small', 'set' => 'h-8 text-small'],
             ['name' => 'control.button-padding', 'set' => 'px-6'],
@@ -233,53 +227,12 @@ class StylesTest extends TestCase
         $this->assertSame([], $layoutStyles->operations($theme));
     }
 
-    private function styles(array $operations, string $mode = State::MODE_DEVELOPER): Styles
-    {
-        $theme = $this->createStub(ThemeInterface::class);
-        $theme->method('getId')->willReturn('8');
-        $themes = $this->createStub(ThemeProviderInterface::class);
-        $themes->method('getThemeByFullPath')->willReturn($theme);
-        $stylesheet = $this->createStub(Stylesheet::class);
-        $stylesheet->method('getThemeCode')->willReturn('Hyva/admin');
-        $layoutStyles = $this->createStub(LayoutStyles::class);
-        $layoutStyles->method('operations')->willReturn($operations);
-
-        return new Styles($this->catalog(), $layoutStyles, $themes, $stylesheet, $this->state($mode), $this->logger());
-    }
-
     private function catalog(): Catalog
     {
-        $cache = $this->createStub(CacheInterface::class);
-        $cache->method('load')->willReturn(false);
-
-        return new Catalog(
-            $cache,
-            $this->state(State::MODE_PRODUCTION),
-            new ConstantRecipes(),
-            ['control' => ControlClasses::class, 'sample' => SampleClasses::class],
-            [
-                'panel' => 'control.panel',
-                'button.primary' => 'control.primary',
-                'button.size.small' => 'control.button-size-small'
-            ]
-        );
-    }
-
-    private function state(string $mode): State
-    {
-        $state = $this->createStub(State::class);
-        $state->method('getMode')->willReturn($mode);
-
-        return $state;
-    }
-
-    private function logger(): LoggerInterface
-    {
-        $logger = $this->createStub(LoggerInterface::class);
-        $logger->method('warning')->willReturnCallback(function ($message): void {
-            $this->warnings[] = (string) $message;
-        });
-
-        return $logger;
+        return $this->newCatalog(['control' => ControlClasses::class, 'sample' => SampleClasses::class], [
+            'panel' => 'control.panel',
+            'button.primary' => 'control.primary',
+            'button.size.small' => 'control.button-size-small',
+        ]);
     }
 }

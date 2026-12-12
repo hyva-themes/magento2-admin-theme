@@ -37,26 +37,17 @@ class FormFieldsTest extends TestCase
 
         $this->assertSame('PRODUCTS', $field['value']);
         $this->assertSame(['PRODUCTS', 'PAGE'], array_column($field['options'], 'value'));
-    }
 
-    public function testSelectKeepsAStoredValue(): void
-    {
         $field = $this->field(['formElement' => 'select', 'options' => self::MODES], ['display_mode' => 'PAGE']);
 
         $this->assertSame('PAGE', $field['value']);
-    }
 
-    public function testSelectWithACaptionStaysEmpty(): void
-    {
         $field = $this->field(['formElement' => 'select', 'options' => self::MODES, 'caption' => 'Choose'], []);
 
         $this->assertSame('', $field['value']);
         $this->assertSame(['', 'PRODUCTS', 'PAGE'], array_column($field['options'], 'value'));
         $this->assertSame('Choose', $field['options'][0]['label']);
-    }
 
-    public function testSelectWithAnEmptyOptionStaysEmpty(): void
-    {
         $options = [['value' => '', 'label' => 'None'], ...self::MODES];
         $field = $this->field(['formElement' => 'select', 'options' => $options], []);
 
