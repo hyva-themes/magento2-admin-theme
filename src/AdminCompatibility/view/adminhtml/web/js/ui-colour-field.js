@@ -17,15 +17,12 @@
 
     const holder = document.querySelector('[data-colour-field-config]');
     if (!holder || !window.HTMLElement.prototype.hasOwnProperty('popover')) return;
-    const { classes, texts, icons } = JSON.parse(holder.dataset.colourFieldConfig);
+    const utils = window.hyvaAdminUtils;
+    const config = utils.json(holder, 'colourFieldConfig');
+    if (!config) return;
+    const { classes, texts, icons } = config;
 
-    const fill = (text, ...values) => values.reduce((result, value, index) => result.replaceAll('%' + (index + 1), value), text);
-    const element = (tag, className, text) => {
-        const node = document.createElement(tag);
-        if (className) node.className = className;
-        if (text !== undefined) node.textContent = text;
-        return node;
-    };
+    const { fill, element } = utils;
     const button = (className, label) => {
         const node = element('button', className);
         node.type = 'button';
@@ -85,13 +82,7 @@
         const id = native.id || 'ha-colour-' + (++sequence);
         const isColourInput = native.type === 'color';
         const format = native.dataset.colourFieldFormat === 'bare' ? 'bare' : 'hash';
-        const image = (() => {
-            try {
-                return native.dataset.colourFieldImage ? JSON.parse(native.dataset.colourFieldImage) : null;
-            } catch {
-                return null;
-            }
-        })();
+        const image = utils.json(native, 'colourFieldImage');
         const name = labelOf(native);
         const state = { hsv: { h: 0, s: 0, v: 0 }, mode: 'colour', opener: null, start: '', upload: null };
 
@@ -592,8 +583,7 @@
             const upload = new AbortController();
             state.upload = upload;
             const data = new FormData();
-            const formKey = native.form?.elements.namedItem('form_key')?.value || window.FORM_KEY || '';
-            data.set('form_key', formKey);
+            data.set('form_key', utils.formKey(native));
             data.set(image.param || 'datafile', file);
             native.setAttribute('data-colour-field-uploading', '');
             field?.setAttribute('aria-busy', 'true');
@@ -702,15 +692,7 @@
             }
             const rect = field.getBoundingClientRect();
             panel.style.width = clamp(rect.width, 264, 320) + 'px';
-            const width = panel.offsetWidth;
-            const height = panel.offsetHeight;
-            const rtl = getComputedStyle(field).direction === 'rtl';
-            const left = rtl ? rect.right - width : rect.left;
-            panel.style.left = Math.max(8, Math.min(left, innerWidth - width - 8)) + 'px';
-            const below = rect.bottom + 6;
-            panel.style.top = (below + height <= innerHeight - 8 || rect.top - height - 6 < 8
-                ? Math.max(8, Math.min(below, innerHeight - height - 8))
-                : rect.top - height - 6) + 'px';
+            utils.place(panel, field);
         };
         if (!inline) {
             for (const opener of [swatch, toggle]) {

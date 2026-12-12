@@ -15,7 +15,10 @@
 
     const holder = document.querySelector('[data-date-picker-config]');
     if (!holder || !window.HTMLElement.prototype.hasOwnProperty('popover')) return;
-    const { classes, texts, icons } = JSON.parse(holder.dataset.datePickerConfig);
+    const utils = window.hyvaAdminUtils;
+    const config = utils.json(holder, 'datePickerConfig');
+    if (!config) return;
+    const { classes, texts, icons } = config;
 
     const locale = (() => {
         const lang = document.documentElement.lang || navigator.language || 'en';
@@ -25,13 +28,7 @@
             return 'en';
         }
     })();
-    const fill = (text, ...values) => values.reduce((result, value, index) => result.replaceAll('%' + (index + 1), value), text);
-    const element = (tag, className, text) => {
-        const node = document.createElement(tag);
-        if (className) node.className = className;
-        if (text !== undefined) node.textContent = text;
-        return node;
-    };
+    const { fill, element } = utils;
     const button = (className, label) => {
         const node = element('button', className, label);
         node.type = 'button';
@@ -879,16 +876,7 @@
                 panel.style.top = '';
                 return;
             }
-            const rect = field.getBoundingClientRect();
-            const width = panel.offsetWidth;
-            const height = panel.offsetHeight;
-            const rtl = getComputedStyle(field).direction === 'rtl';
-            const left = rtl ? rect.right - width : rect.left;
-            panel.style.left = Math.max(8, Math.min(left, innerWidth - width - 8)) + 'px';
-            const below = rect.bottom + 6;
-            panel.style.top = (below + height <= innerHeight - 8 || rect.top - height - 6 < 8
-                ? Math.max(8, Math.min(below, innerHeight - height - 8))
-                : rect.top - height - 6) + 'px';
+            utils.place(panel, field);
         }
 
         panel.addEventListener('beforetoggle', event => {

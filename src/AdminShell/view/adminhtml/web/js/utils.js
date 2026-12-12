@@ -51,11 +51,11 @@
     }
 
     /**
-     * The form key: the given form's (or the form around the given element), else the page's (window.FORM_KEY), else
+     * The form key: the given form's (or the form of the given control, or the form around the given element), else the page's (window.FORM_KEY), else
      * the first form_key input on the page.
      */
     function formKey(context = null) {
-        const form = context instanceof HTMLFormElement ? context : context?.closest?.('form') ?? context?.form;
+        const form = context instanceof HTMLFormElement ? context : context?.form ?? context?.closest?.('form');
         const own = form?.elements?.namedItem?.('form_key');
         return own?.value || window.FORM_KEY || document.querySelector('input[name="form_key"]')?.value || '';
     }
