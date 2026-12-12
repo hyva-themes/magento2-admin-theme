@@ -61,6 +61,8 @@ Run one spec with `npm test -- grid` (any part of the file name: `npm test -- pr
 
 A test never saves sample records or orders. It either intercepts the save (`capturePost()` and `captureProductSave()` in `fixtures.cjs` capture the request with `page.route` and abort it, then compare named fields: other fields may be added by modules) or works on records it creates itself. Those are throwaway records whose name, SKU or code starts with `claude-tmp-` (`throwawayName()`), created by the spec and deleted in its `afterAll` (`deleteProducts()`, and the product attribute the configurable "New option" test creates). A run that is interrupted can leave some behind: search Catalog > Products for `claude-tmp-` and delete them.
 
+A write guard in `fixtures.cjs` enforces this. Every test's browser context aborts each request to the installation that could change stored data (any method but GET, HEAD and OPTIONS), except sign-in and read-only admin requests such as grid data, grid views, validation and order-creation blocks. A test lets writes through only for records it created, with `allowWrites(page, matcher)`, for example `throwawayPost()` for a save whose SKU or email starts with `claude-tmp-`. A blocked write fails the test. After an intercepted save the browser is left on the aborted request, so open the page again with a new navigation: `page.reload()` would send the save again.
+
 Magento removes a deleted product's source items (`inventory_source_item`) asynchronously, through the `inventory.source.items.cleanup` queue. Where no consumer runs, run it once after the suite: `bin/magento queue:consumers:start inventory.source.items.cleanup --max-messages=1000`.
 
 ## Editions and optional modules

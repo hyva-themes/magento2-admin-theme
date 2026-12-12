@@ -22,7 +22,93 @@ async function signIn(page) {
     await expect(navigation(page)).toBeAttached({ timeout: 60_000 });
 }
 
+/**
+ * Requests that change nothing stored, or only the signed-in administrator's own view state, which every page sends
+ * as it works: grid data, grid views, validation, order-creation blocks, previews, suggestions and sign-in.
+ */
+const READ_ONLY_REQUESTS = [
+    /\/mui\/index\/render(_handle)?\//,
+    /\/mui\/bookmark\/(save|delete)\//,
+    /\/(validate|validateUnique)\//,
+    /\/sales\/order_create\/loadBlock\//,
+    /\/system_config\/state\//,
+    /\/pagebuilder\/(stage\/render|contenttype\/preview)\//,
+    /\/cms\/wysiwyg\/directive\//,
+    // A page of Visual Merchandiser's product order for the native category editor (read back from its cache).
+    /\/hyva_admin_config\/category\/merchandiser\//,
+];
+
+/** The write guard of each browser context: the matchers a test allowed and the writes it blocked. */
+const writeGuards = new WeakMap();
+
+function isSignIn(request) {
+    return (request.postData() || '').includes('login%5Busername%5D') || (request.postData() || '').includes('name="login[username]"');
+}
+
+/**
+ * Aborts every request to the installation that could change stored data (any method but GET, HEAD and OPTIONS),
+ * unless it is read-only (READ_ONLY_REQUESTS, sign-in) or the test allowed it with allowWrites() for a record it
+ * created itself. Blocked requests are recorded; the test fails on them when it ends. Page routes (capturePost(),
+ * blockRequests()) run first, so a save they intercept never gets here; a save that slips past them, such as a
+ * reload re-sending an aborted form post, does, and is stopped.
+ */
+async function guardWrites(context) {
+    const guard = { allowed: [], blocked: [] };
+    writeGuards.set(context, guard);
+    const origin = new URL(credentials().url).origin;
+    await context.route(url => url.origin === origin, async route => {
+        const request = route.request();
+        if (['GET', 'HEAD', 'OPTIONS'].includes(request.method())
+            || READ_ONLY_REQUESTS.some(pattern => pattern.test(request.url()))
+            || isSignIn(request)
+            || guard.allowed.some(matcher => (matcher instanceof RegExp ? matcher.test(request.url()) : matcher(request)))) {
+            return route.fallback();
+        }
+        guard.blocked.push(`${request.method()} ${request.url().replace(/\/key\/[^/]+/, '/key/…')}`);
+        if (process.env.HYVA_WRITE_GUARD_LOG) fs.appendFileSync(process.env.HYVA_WRITE_GUARD_LOG, `${guard.blocked.at(-1)}\n`);
+        return route.abort();
+    });
+    return guard;
+}
+
+/**
+ * Lets writes through for the rest of the test (or the withAdminPage() call): `matcher` is a RegExp tested against
+ * the URL, or a function given the Playwright request. Allow only requests for records the test created itself,
+ * for example with throwawayPost(). Returns a function that withdraws the permission again.
+ */
+function allowWrites(page, matcher) {
+    const guard = writeGuards.get(page.context());
+    if (!guard) throw new Error('This page has no write guard');
+    guard.allowed.push(matcher);
+    return () => guard.allowed.splice(guard.allowed.indexOf(matcher), 1);
+}
+
+/**
+ * A matcher for allowWrites(): posts to a URL matching `pattern` whose field `name` starts with the throwaway
+ * prefix (a product's SKU, a customer's email), so the request can only create or change a throwaway record.
+ */
+function throwawayPost(pattern, name) {
+    return request => pattern.test(request.url())
+        && (parseFormBody(request).find(([key]) => key === name)?.[1] ?? '').startsWith(THROWAWAY_PREFIX);
+}
+
+/** The writes the guard has blocked so far in this page's context, removed from the list (so they do not fail it). */
+function takeBlockedWrites(page) {
+    return writeGuards.get(page.context()).blocked.splice(0);
+}
+
+function expectNoBlockedWrites(guard) {
+    expect(guard.blocked, 'Writes blocked by the write guard (allow writes to records the test created with allowWrites())').toEqual([]);
+}
+
 const test = base.extend({
+    // Every test's browser context gets the write guard (see guardWrites()).
+    context: async ({ context }, use) => {
+        const guard = await guardWrites(context);
+        await use(context);
+        expectNoBlockedWrites(guard);
+    },
+
     // One sign-in per worker: its cookies are kept in a file under test-artifacts (ignored by git) and every
     // test's browser context starts from them, so tests do not each sign in again.
     adminState: [async ({ browser }, use, workerInfo) => {
@@ -66,6 +152,7 @@ async function withAdminPage(browser, adminState, work) {
         storageState: adminState,
         ignoreHTTPSErrors: process.env.PLAYWRIGHT_IGNORE_HTTPS_ERRORS === '1',
     });
+    const guard = await guardWrites(context);
     try {
         const page = await context.newPage();
         await page.goto(credentials().url, { waitUntil: 'domcontentloaded' });
@@ -74,6 +161,7 @@ async function withAdminPage(browser, adminState, work) {
         }
         await expect(navigation(page)).toBeAttached({ timeout: 60_000 });
         await work(page);
+        expectNoBlockedWrites(guard);
     } finally {
         await context.close();
     }
@@ -225,6 +313,15 @@ async function capturePost(page, pattern, action) {
             captured,
             new Promise((_, reject) => setTimeout(() => reject(new Error(`Nothing was posted to ${pattern}`)), 20_000)),
         ]);
+        // An aborted form post still navigates, to the browser's error page: wait for it, so the test's next
+        // navigation is not interrupted by it. Open the page again with a new navigation, never a reload, which
+        // would send the post again.
+        if (request.isNavigationRequest()) {
+            const frame = request.frame();
+            for (let waited = 0; waited < 5_000 && !frame.url().startsWith('chrome-error:'); waited += 100) {
+                await page.waitForTimeout(100);
+            }
+        }
         const fields = parseFormBody(request);
         return {
             url: request.url(),
@@ -275,6 +372,44 @@ async function captureProductSave(page) {
 }
 
 /**
+ * Creates a throwaway simple product through Catalog > Products' Add Product and leaves its editor open. Allows the
+ * writes for it: saves posting a throwaway SKU. Returns `{ id, sku }`; remove it with deleteOpenProduct().
+ */
+async function createThrowawayProduct(page, kind) {
+    allowWrites(page, throwawayPost(/\/catalog\/product\/save\//, 'product[sku]'));
+    await openFromMenu(page, 'catalog/product/');
+    await page.getByRole('link', { name: 'Add Product', exact: true }).click();
+    await expect(page).toHaveURL(/\/catalog\/product\/new\//);
+    await expectNative(page);
+    const sku = throwawayName(kind);
+    const general = page.getByRole('region', { name: 'General', exact: true });
+    await general.getByRole('textbox', { name: 'Product name', exact: true }).fill(sku);
+    await general.getByRole('textbox', { name: 'SKU', exact: true }).fill(sku);
+    await page.getByRole('region', { name: 'Price', exact: true }).getByRole('spinbutton', { name: 'Price', exact: true }).fill('10');
+    await productSaveButton(page).click();
+    await expectMessage(page, 'You saved the product.');
+    await expect(page).toHaveURL(/\/catalog\/product\/edit\/id\/\d+\//);
+    return { id: /\/id\/(\d+)\//.exec(page.url())[1], sku };
+}
+
+/**
+ * Deletes the throwaway product `id`, open in the editor, with its Delete product action. Magento's mass delete is
+ * allowed for that one product only.
+ */
+async function deleteOpenProduct(page, id) {
+    const revoke = allowWrites(page, request => /\/catalog\/product\/massDelete\//.test(request.url())
+        && JSON.stringify(parseFormBody(request).filter(([key]) => key === 'selected[]').map(([, value]) => value)) === JSON.stringify([String(id)]));
+    try {
+        await page.getByRole('button', { name: 'More product actions' }).click();
+        await page.getByRole('menuitem', { name: 'Delete product' }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: 'Delete product' }).click();
+        await expectMessage(page, 'A total of 1 record(s) have been deleted.');
+    } finally {
+        revoke();
+    }
+}
+
+/**
  * Opens a new, unsaved product of a type through Catalog > Products' "Add product of type" list
  * (`label` as Magento lists it, for example 'Bundle Product'). Returns false when the type is not offered.
  */
@@ -321,11 +456,19 @@ async function deleteProducts(page, term = THROWAWAY_PREFIX) {
             const rows = region.getByRole('table', { name: 'Products' }).getByRole('rowheader')
                 .filter({ hasText: term });
             if (!(await rows.count())) return;
+            // Only throwaway products may be deleted: every row on the page must be one before Delete is allowed.
+            expect(term.startsWith(THROWAWAY_PREFIX), 'deleteProducts() deletes throwaway products only').toBe(true);
+            await expect(region.getByRole('table', { name: 'Products' }).getByRole('rowheader')).toHaveCount(await rows.count());
             await region.getByRole('checkbox', { name: 'Select all on this page' }).check();
-            await region.getByRole('group', { name: 'Actions for the selected records' }).getByRole('button', { name: 'Delete' }).click();
-            const dialog = page.getByRole('alertdialog');
-            await dialog.getByRole('button', { name: /^(Delete|OK)/ }).click();
-            await expectMessage(page, /have been deleted/);
+            const revoke = allowWrites(page, /\/catalog\/product\/massDelete\//);
+            try {
+                await region.getByRole('group', { name: 'Actions for the selected records' }).getByRole('button', { name: 'Delete' }).click();
+                const dialog = page.getByRole('alertdialog');
+                await dialog.getByRole('button', { name: /^(Delete|OK)/ }).click();
+                await expectMessage(page, /have been deleted/);
+            } finally {
+                revoke();
+            }
         }
     } finally {
         await openFromMenu(page, 'catalog/product/');
@@ -398,6 +541,6 @@ async function accessibilityProblems(page, root = 'body') {
 module.exports = {
     test, expect, navigation, withAdminPage, openFromMenu, openFromMenuIfPresent, gotoLink, fallbackReport, expectNative, expectMessage,
     uniqueValue, throwawayName, parseFormBody, capturePost, blockRequests, firstRecord, saveAndExpect, productSaveButton,
-    captureProductSave,
+    captureProductSave, allowWrites, throwawayPost, THROWAWAY_PREFIX, createThrowawayProduct, deleteOpenProduct, takeBlockedWrites,
     openNewProduct, openProductOfType, deleteProducts, accessibilityProblems,
 };
