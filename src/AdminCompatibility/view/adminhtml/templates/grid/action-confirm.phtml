@@ -43,8 +43,12 @@ $id = $block->getData('grid_id') . '-confirm-action';
             </div>
         </div>
         <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+            <?php /* grid-actions.js says "Go back" instead when the action itself starts with "Cancel" (Cancel order). */ ?>
             <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" type="button"
-                    data-grid-confirm-cancel autofocus><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+                    data-grid-confirm-cancel data-grid-confirm-dismiss
+                    data-default-label="<?= $escaper->escapeHtmlAttr(__('Cancel')) ?>"
+                    data-alternate-label="<?= $escaper->escapeHtmlAttr(__('Go back')) ?>"
+                    autofocus><?= $escaper->escapeHtml(__('Cancel')) ?></button>
             <?php /* grid-actions.js picks the primary style for neutral actions (exports, status changes). */ ?>
             <button class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'destructive')) ?>" type="submit"
                     data-grid-confirm-submit

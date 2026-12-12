@@ -385,6 +385,13 @@
         // "Cancel order…" opens this dialog; its own button just says what it does.
         submit.textContent = button.textContent.trim().replace(/…$/, '');
         submit.disabled = false;
+        // Two buttons reading "Cancel" and "Cancel order" leave it unclear which one keeps the record.
+        const dismiss = dialog.querySelector('[data-grid-confirm-dismiss]');
+        if (dismiss?.dataset.defaultLabel) {
+            const fallback = dismiss.dataset.defaultLabel;
+            dismiss.textContent = submit.textContent.toLocaleLowerCase().startsWith(fallback.toLocaleLowerCase())
+                ? dismiss.dataset.alternateLabel || fallback : fallback;
+        }
         const download = button.hasAttribute('data-grid-action-download');
         submit.toggleAttribute('data-download', download);
         const neutral = download || button.hasAttribute('data-grid-action-neutral');
