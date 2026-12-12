@@ -12,7 +12,9 @@ This page is for people who change this repository. It says where things live, w
 | `src/AdminImprovements` | Quick Search, Configuration search, the Media Gallery. |
 | `src/AdminHyvaGrid` | Styling for grids of the upstream Hyvä Admin grid module. |
 | `src/TwPhp` | The bundled PHP Tailwind compiler. Refreshed from upstream, not edited by hand. [Bundled tw-php](../src/TwPhp/README.md) |
-| `docs/` | Developer guides. `tests/` holds the Playwright suite. `dev/` holds `styles-codemod.php`. |
+| `docs/` | Developer guides. |
+| `tests/playwright` | The browser suite (not in package archives). [Tests](#tests) |
+| `dev/` | `styles-codemod.php` (ships), the manual third-party smoke fixture `fixtures/third-party-extension` and the historical `architecture-prototype` (neither ships). |
 
 Inside `src/AdminCompatibility`:
 
@@ -77,9 +79,9 @@ Add a case to `src/AdminCompatibility/Test/Unit/Model/DeclarationChecksTest.php`
 
 ## Tests
 
-Keep both suites small. [tests/README.md](../tests/README.md) explains what belongs in them.
+There are two suites. Keep them small: add a test only when it guards a core workflow or a regression that has happened, not to cover every class.
 
-Unit tests, from the Magento root:
+**Unit tests** live in `src/<Module>/Test/Unit` and cover the core decisions: grid, form and configuration translation, the native-or-fallback route decision, the style build, the shell's menu and user settings. They use Magento's unit test framework and must run on the PHPUnit versions Magento 2.4.6 to 2.4.8 ship (9.6 to 12) on PHP 8.1 and later: declare data providers with both the `@dataProvider` annotation and the `#[DataProvider]` attribute, and avoid PHPUnit 10+ only helpers such as `createConfiguredStub()`. From the Magento root (inside the PHP container in a Docker setup; use the checkout's path when the package is installed from one):
 
 ```sh
 php vendor/bin/phpunit --no-configuration \
@@ -87,20 +89,9 @@ php vendor/bin/phpunit --no-configuration \
     vendor/hyva-themes/magento2-admin-theme/src/*/Test/Unit
 ```
 
-`GridPresentationTest` also loads the shipped `src/AdminCompatibility/etc/adminhtml/di.xml` and checks every grid presentation entry in it, so a typo in a shipped option fails the suite.
+`GridPresentationTest` also loads the shipped `src/AdminCompatibility/etc/adminhtml/di.xml` and checks every grid presentation entry in it, so a typo in a shipped option fails the suite. Compatibility modules in `hyva-themes/commerce-admin-theme-compat` keep their unit tests in `src/module-*/Test/Unit` and run the same way.
 
-Browser tests, from a checkout, against a developer-mode installation with sample data:
-
-```sh
-cd tests/playwright
-npm ci
-npx playwright install chromium
-HYVA_ADMIN_URL=https://example.test/admin HYVA_ADMIN_USER=playwright HYVA_ADMIN_PASSWORD=... npm test
-```
-
-[tests/playwright/README.md](../tests/playwright/README.md) lists what each spec checks, how to run one spec, the throwaway `claude-tmp-` records some specs create and delete, and how tests skip per edition.
-
-[playwright/README.md](../tests/playwright/README.md) lists the variables and what each spec checks.
+**Browser tests** live in `tests/playwright`, which is left out of package archives, so they run from a checkout against a developer-mode installation with sample data. [tests/playwright/README.md](../tests/playwright/README.md) has the prerequisites, the commands and variables, what each spec checks, and which throwaway records they create.
 
 ## Before a release
 

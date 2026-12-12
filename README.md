@@ -79,12 +79,7 @@ In `app/etc/env.php`, `hyva_admin/styles/deploy_themes` lists the admin themes s
 
 ## Testing
 
-The package has two small suites, described in [tests/README.md](tests/README.md):
-
-- PHP unit tests in `src/<Module>/Test/Unit` for the translation, route, grid option, style build and shell decisions. They run with Magento's unit test bootstrap on PHP 8.1 or newer.
-- A Playwright suite in `tests/playwright` for the Products and Orders grids and their row menus, the product and customer editors, a rejected product save, orders and Create Order, Configuration with its scope switcher, and two deliberate fallbacks. It needs a developer-mode installation with sample data, because it reads the fallback report.
-
-The `tests` folder is left out of package archives, so run the browser suite from a checkout of the repository.
+Unit tests run with Magento's unit test bootstrap; the Playwright suite runs from a checkout against a developer-mode installation. [Tests](docs/start-maintainers.md#tests) has the commands and the rule for what belongs in each suite, and [tests/playwright/README.md](tests/playwright/README.md) what each spec checks.
 
 ## Developer guides
 

@@ -45,5 +45,5 @@ Every guide for building on Hyvä Admin and for maintaining it. Installation, se
 | [Add a component](start-maintainers.md#add-a-component) | you add a shared component: holder class, partial, script and its documentation. |
 | [Report declaration mistakes](start-maintainers.md#report-declaration-mistakes) | you add a declared argument and need it to report mistakes. |
 | [Before a release](start-maintainers.md#before-a-release) | you prepare a release and need the checks to run. |
-| [Tests](../tests/README.md) | you add or run a unit or Playwright test. |
+| [Tests](start-maintainers.md#tests) | you add or run a unit or Playwright test. |
 | [Bundled tw-php](../src/TwPhp/README.md) | you refresh the bundled PHP Tailwind compiler. |

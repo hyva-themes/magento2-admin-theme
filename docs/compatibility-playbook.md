@@ -232,7 +232,7 @@ The four `controls` entries were found one at a time: each reload named the next
 1. Open every route the module touches (list, edit, new) in developer mode and check that no `[Hyvä Admin]` report remains.
 2. Use each control once, save, reopen. Compare with the original Magento page (the **Original Magento page** link in the footer) for fields, order and actions.
 3. Repeat with a role that can view but not save the record, and with a role that has no access.
-4. Run the theme's tests: the PHP unit tests with Magento's unit test bootstrap, and the Playwright suite against a developer-mode installation. Compatibility modules in `hyva-themes/commerce-admin-theme-compat` keep their unit tests in `src/module-*/Test/Unit` and run the same way. [Tests](../tests/README.md)
+4. Run the theme's tests: the PHP unit tests with Magento's unit test bootstrap, and the Playwright suite against a developer-mode installation. Compatibility modules in `hyva-themes/commerce-admin-theme-compat` keep their unit tests in `src/module-*/Test/Unit` and run the same way. [Tests](start-maintainers.md#tests)
 
 A change is done when the page is native, nothing the original page offered is missing, a save round-trips, a user without save permission still gets a working page, and the tests pass.
 
