@@ -54,6 +54,22 @@ class DiscoveredBulkActionsTest extends TestCase
         self::assertSame(['vendor_mark'], array_keys($bulk['actions']));
     }
 
+    public function testKeepsAnActionThatGivesItsSortOrder(): void
+    {
+        // Adobe Commerce's sales archive adds Move to Archive with a sortOrder in the action's settings.
+        $sales = 'Magento_Sales/js/grid/columns/multiselect';
+        [$massAction, $columns, $controls] = $this->listing(MassAction::class, $sales, [$sales => true]);
+        $archive = [
+            'component' => 'uiComponent', 'label' => 'Move to Archive', 'type' => 'add_order_to_archive',
+            'url' => '/admin/sales/archive/massAdd/', 'sortOrder' => '1',
+        ];
+
+        $bulk = $controls->bulkActions($massAction, $columns, 'sales_order_grid', [], false, [$archive], []);
+
+        self::assertSame(['add_order_to_archive'], array_keys($bulk['actions']));
+        self::assertSame('/admin/sales/archive/massAdd/', $bulk['actions']['add_order_to_archive']['url']);
+    }
+
     private function listing(string $massActionClass, string $selector, array $selectionComponents = []): array
     {
         $context = $this->createStub(ContextInterface::class);

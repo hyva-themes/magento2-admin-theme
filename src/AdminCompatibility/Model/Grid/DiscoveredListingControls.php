@@ -269,8 +269,10 @@ class DiscoveredListingControls
                 || (array_key_exists('confirm', $action) && (!is_array($confirm)
                     || !$this->isText($confirm['message'] ?? null)
                     || array_diff(array_keys($confirm), ['title', 'message'])))
+                // sortOrder only places the action in Magento's list (Adobe Commerce's Move to Archive sets it).
                 || array_diff(array_keys($action), [
                     'type', 'url', 'label', 'confirm', 'actionDisable', 'component', 'isAjax', 'visible', 'aclResource',
+                    'sortOrder',
                 ])
             ) {
                 $this->rejectControl('grid.controls.mass_action', $namespace, $component, [
