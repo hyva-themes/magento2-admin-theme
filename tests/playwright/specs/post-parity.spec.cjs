@@ -18,6 +18,9 @@ test('a store-view product posts a field on "Use Default Value" with its value a
     const code = /^use_default\[([a-z0-9_]+)\]$/.exec(await inherit.getAttribute('name'))[1];
     const control = form.locator(`[name="product[${code}]"], [name="product[${code}][]"]`).first();
     await expect(control).toBeDisabled();
+    // Read before the save: the page may move on once the intercepted save ends.
+    const flags = await form.locator('input[type="checkbox"][name^="use_default["]').evaluateAll(boxes =>
+        boxes.map(box => [box.name, box.checked ? '1' : '0']));
 
     // The save is intercepted, so nothing is stored.
     const posted = await capturePost(page, /\/catalog\/product\/save\//,
@@ -28,8 +31,6 @@ test('a store-view product posts a field on "Use Default Value" with its value a
     // Each name once, as Magento's form posts it (lists ending in [] may repeat).
     expect(posted.repeated()).toEqual([]);
     // Every other field on "Use Default Value" posts its flag too.
-    const flags = await form.locator('input[type="checkbox"][name^="use_default["]').evaluateAll(boxes =>
-        boxes.map(box => [box.name, box.checked ? '1' : '0']));
     for (const [name, value] of flags) {
         expect(posted.all(name), name).toEqual([value]);
     }
