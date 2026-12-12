@@ -153,13 +153,16 @@
         media.open(undefined, utils.json(dialog, 'mediaConfig', {}).filesystem ? { forceStaticPath: true } : undefined);
     }
 
-    // A small menu (Replace: Upload, From the gallery) under its button; the arrow keys move, Escape closes it.
+    // A small menu (Replace: Upload, From the gallery) under its button; menus.js opens and places it and gives it
+    // the menu keys.
     let menuId = 0;
     function menu(classes, button, items) {
         const panel = element('div', classes.menu);
         panel.id = 'ha-file-menu-' + ++menuId;
         panel.popover = 'auto';
         panel.setAttribute('role', 'menu');
+        panel.dataset.menu = '';
+        button.dataset.menuTrigger = '';
         button.setAttribute('popovertarget', panel.id);
         button.setAttribute('aria-haspopup', 'menu');
         button.setAttribute('aria-expanded', 'false');
@@ -177,20 +180,6 @@
             });
             panel.append(item);
         }
-        panel.addEventListener('toggle', event => {
-            button.setAttribute('aria-expanded', String(event.newState === 'open'));
-            if (event.newState !== 'open') return;
-            utils.place(panel, button, { gap: 4, align: 'end', rtl: document.dir === 'rtl', fallback: 'top' });
-            panel.querySelector('button')?.focus({ preventScroll: true });
-        });
-        panel.addEventListener('keydown', event => {
-            const entries = [...panel.querySelectorAll('button')];
-            const index = entries.indexOf(document.activeElement);
-            const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: entries.length - 1 }[event.key];
-            if (next === undefined) return;
-            event.preventDefault();
-            entries.at(next % entries.length)?.focus();
-        });
         return panel;
     }
 

@@ -15,7 +15,6 @@
     <update handle="hyva_admin_record_editor"/>
     <head>
         <script src="Hyva_AdminCompatibility::js/edit-recovery.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/grid-actions.js" defer="defer"/>
         <remove src="Magento_Backend::js/bootstrap/editor.js"/>
         <remove src="prototype/windows/themes/default.css"/>
         <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>

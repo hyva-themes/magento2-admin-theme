@@ -8,41 +8,23 @@
    right-click on any tab, Shift+F10 or the Menu key on a focused tab, and from the "…" button (which adds New view
    and the hidden views). Changes post to the views endpoint; the grid then reloads its fragment so the row, the
    tiles and the list are drawn again by the server.
-   Like the media gallery menus, the menus are manual popovers this script dismisses itself (outside press, Escape,
-   Tab, scroll, resize), kept [hidden] while closed. */
+   The menus are context menus of menus.js (window.hyvaAdminMenus.openAt), closed by a press outside, Escape, Tab, a
+   scroll or a resize. */
 (() => {
     'use strict';
 
-    let openMenu;
+    // menus.js is deferred too; read it when a menu is used.
+    const menus = () => window.hyvaAdminMenus;
+    const opened = () => menus().current();
 
     const rootOf = element => element instanceof Element ? element.closest('[data-grid-views]') : null;
     const gridOf = root => root.closest('[data-admin-grid]');
     const { json } = window.hyvaAdminUtils;
     const activeOf = root => json(root, 'active', {});
-    const items = menu => [...menu.querySelectorAll('[role="menuitem"]')].filter(item => !item.hidden);
-
-    function hide(restoreFocus = false) {
-        if (!openMenu) return;
-        const { menu, trigger, button } = openMenu;
-        openMenu = undefined;
-        if (menu.matches(':popover-open')) menu.hidePopover();
-        menu.hidden = true;
-        button?.setAttribute('aria-expanded', 'false');
-        if (restoreFocus && trigger?.isConnected) trigger.focus({ preventScroll: true });
-    }
 
     function show(menu, { root, view = null, trigger, button = null, x, y }) {
         if (!menu?.showPopover) return false;
-        hide();
-        openMenu = { menu, root, view, trigger, button };
-        button?.setAttribute('aria-expanded', 'true');
-        menu.popover = 'manual';
-        menu.hidden = false;
-        menu.showPopover();
-        const { width, height } = menu.getBoundingClientRect();
-        menu.style.left = `${Math.max(8, Math.min(x, innerWidth - width - 8))}px`;
-        menu.style.top = `${Math.max(8, Math.min(y, innerHeight - height - 8))}px`;
-        items(menu).find(item => item.getAttribute('aria-disabled') !== 'true')?.focus({ preventScroll: true });
+        menus().openAt(menu, x, y, { root, view, trigger, button, closeOnScroll: true });
         return true;
     }
 
@@ -176,12 +158,12 @@
 
     function run(entry) {
         if (entry.getAttribute('aria-disabled') === 'true') return;
-        const { root, trigger } = openMenu;
+        const { root, trigger, view: menuView } = opened();
         const action = entry.dataset.gridViewAction;
         const view = entry.dataset.gridViewRef
             ? { ref: entry.dataset.gridViewRef, label: entry.dataset.gridViewLabel }
-            : openMenu.view ?? activeOf(root);
-        hide(true);
+            : menuView ?? activeOf(root);
+        menus().close(true);
         if (action === 'new') nameDialog(root, 'new', activeOf(root), trigger);
         else if (action === 'rename') nameDialog(root, 'rename', view, trigger);
         else if (action === 'delete') confirmDelete(root, view, trigger);
@@ -204,15 +186,15 @@
         const root = rootOf(target);
         const button = target?.closest('button');
         if (!root || !button) return;
-        if (openMenu?.menu.contains(button) && button.matches('[data-grid-view-action]')) {
+        if (opened()?.menu.contains(button) && button.matches('[data-grid-view-action]')) {
             run(button);
             return;
         }
         const toggle = button.matches('[data-grid-view-menu-trigger], [data-grid-view-more], [data-grid-view-save-trigger]');
         if (toggle) {
             event.preventDefault();
-            if (openMenu?.button === button) {
-                hide(true);
+            if (opened()?.button === button) {
+                menus().close(true);
                 return;
             }
             const { left, bottom } = button.getBoundingClientRect();
@@ -274,38 +256,12 @@
         }
     }, true);
 
-    document.addEventListener('pointerdown', event => {
-        if (!openMenu || openMenu.menu.contains(event.target) || openMenu.button?.contains(event.target)) return;
-        hide();
-    }, true);
-    addEventListener('resize', () => hide());
-    document.addEventListener('scroll', event => {
-        if (openMenu && !openMenu.menu.contains(event.target)) hide();
-    }, true);
-
     document.addEventListener('keydown', event => {
         if ((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu') {
             const link = event.target instanceof Element ? event.target.closest('[data-grid-views] a[data-grid-view]') : null;
             if (!link) return;
             const anchor = link.getBoundingClientRect();
             if (tabMenu(link, anchor.left + 8, anchor.bottom + 4)) event.preventDefault();
-            return;
-        }
-        if (!openMenu?.menu.contains(event.target)) return;
-        const options = items(openMenu.menu);
-        const current = options.indexOf(document.activeElement);
-        const position = {
-            ArrowDown: (current + 1) % options.length,
-            ArrowUp: (current + options.length - 1) % options.length,
-            Home: 0,
-            End: options.length - 1,
-        }[event.key];
-        if (event.key === 'Escape' || event.key === 'Tab') {
-            event.preventDefault();
-            hide(true);
-        } else if (position !== undefined) {
-            event.preventDefault();
-            options[position]?.focus();
         }
     });
 
@@ -332,7 +288,7 @@
 
     document.querySelectorAll('[data-admin-grid]').forEach(init);
     document.addEventListener('hyva:admin-grid:updated', event => {
-        if (openMenu && !openMenu.menu.isConnected) openMenu = undefined;
+        if (opened() && !opened().menu.isConnected) menus().close();
         init(event.target);
     });
 })();

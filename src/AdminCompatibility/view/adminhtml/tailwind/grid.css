@@ -5,7 +5,8 @@
  */
 
 @layer components {
-    [data-grid-actions-menu]:popover-open:not([data-positioned]) {
+    [data-grid-actions-menu]:popover-open:not([data-positioned]),
+    [data-menu]:popover-open:not([data-positioned]) {
         visibility: hidden;
     }
 

@@ -16,6 +16,8 @@
         <script src="Hyva_AdminShell::js/utils.js"/>
         <script src="Hyva_AdminShell::js/notifications.js" defer="defer"/>
         <script src="Hyva_AdminShell::js/style-classes.js" defer="defer"/>
+        <!-- Popover menus and their keys (window.hyvaAdminMenus, docs/scripts.md#menus). -->
+        <script src="Hyva_AdminShell::js/menus.js" defer="defer"/>
     </head>
     <body>
         <referenceBlock name="theme-optimization.view-transitions" remove="true"/>

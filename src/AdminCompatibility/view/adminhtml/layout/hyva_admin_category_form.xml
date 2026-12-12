@@ -16,7 +16,6 @@
     <update handle="tailwind_jit"/>
     <update handle="hyva_admin_record_editor"/>
     <head>
-        <script src="Hyva_AdminCompatibility::js/grid-actions.js" defer="defer"/>
         <remove src="jquery/uppy/dist/uppy.fileupload-ui.css"/>
         <remove src="Magento_Catalog::js/edit-tree.js"/>
         <remove src="Magento_Backend::js/bootstrap/editor.js"/>

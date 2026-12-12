@@ -9,8 +9,6 @@
 
     const { json } = window.hyvaAdminUtils;
     const menuSelector = '[data-grid-actions-menu]';
-    let openMenu;
-    let positionFrame;
     let confirmationTrigger;
     const massSelections = new WeakMap();
     const imagePreviewTriggers = new WeakMap();
@@ -180,101 +178,7 @@
         }));
     }
 
-    function position(menu, anchor) {
-        const rect = anchor.getBoundingClientRect();
-        const width = menu.offsetWidth;
-        const height = menu.offsetHeight;
-        // Menus open towards the page by default (end-aligned); a menu under a heading opens from its trigger's start.
-        // A row's "⋯" on the left half of its row (grid rows shown as cards) opens to the right, over its own row.
-        // Only the part of the row in view counts: a wide table scrolls sideways under its sticky actions column.
-        const row = menu.dataset.menuAlign ? null : anchor.closest('tr');
-        const rowRect = row?.getBoundingClientRect();
-        const view = row?.closest('table')?.parentElement?.getBoundingClientRect();
-        const rowLeft = rowRect && view ? Math.max(rowRect.left, view.left) : rowRect?.left;
-        const rowRight = rowRect && view ? Math.min(rowRect.right, view.right) : rowRect?.right;
-        const fromLeft = rowRect
-            ? rect.left + rect.width / 2 < (rowLeft + rowRight) / 2
-            : menu.dataset.menuAlign === 'start' && document.dir !== 'rtl';
-        const start = fromLeft ? rect.left : rect.right - width;
-        const left = Math.max(8, Math.min(start, innerWidth - width - 8));
-        const below = rect.bottom + 4;
-        const top = below + height <= innerHeight - 8 ? below : Math.max(8, rect.top - height - 4);
-        menu.style.left = left + 'px';
-        menu.style.top = top + 'px';
-    }
-
-    function clearPosition(menu) {
-        if (openMenu?.menu === menu) {
-            openMenu.observer.disconnect();
-            openMenu = null;
-        }
-        menu.removeAttribute('data-positioned');
-    }
-
-    document.addEventListener('toggle', event => {
-        const menu = event.target;
-        if (!menu.matches?.(menuSelector)) return;
-        const anchor = menu.previousElementSibling;
-        const trigger = anchor?.matches('[data-grid-actions-trigger]') ? anchor : null;
-        if (trigger?.hasAttribute('aria-expanded')) trigger.setAttribute('aria-expanded', String(event.newState === 'open'));
-        if (event.newState === 'closed') {
-            clearPosition(menu);
-            return;
-        }
-        if (!trigger) return;
-        openMenu?.observer.disconnect();
-        const observer = new IntersectionObserver(([entry]) => {
-            if (openMenu?.observer !== observer || entry.isIntersecting) return;
-            if (menu.isConnected && menu.matches(':popover-open')) menu.hidePopover();
-            clearPosition(menu);
-        });
-        openMenu = { menu, anchor, observer };
-        observer.observe(anchor);
-        position(menu, anchor);
-        menu.dataset.positioned = '';
-        const items = menuItems(menu);
-        (menu.dataset.focusLast !== undefined ? items.at(-1) : items[0])?.focus({ preventScroll: true });
-        delete menu.dataset.focusLast;
-    }, true);
-
-    // Menus with role="menu" (the row "⋯" menu): arrow keys move and wrap, Home and End jump, a letter jumps to the
-    // next item starting with it, Tab closes the menu; Escape closes it (popover) and focus returns to the trigger.
-    function menuItems(menu) {
-        return [...menu.querySelectorAll('a,button')].filter(item => !item.hidden && item.getClientRects().length);
-    }
-
-    document.addEventListener('keydown', event => {
-        if (event.altKey || event.ctrlKey || event.metaKey) return;
-        const trigger = event.target.closest?.('[data-grid-actions-trigger][aria-haspopup="menu"]');
-        const triggered = trigger?.nextElementSibling;
-        if (trigger && triggered?.matches(menuSelector) && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
-            event.preventDefault();
-            if (event.key === 'ArrowUp') triggered.dataset.focusLast = '';
-            if (!triggered.matches(':popover-open')) triggered.showPopover();
-            return;
-        }
-        const menu = event.target.closest?.(menuSelector + '[role="menu"]');
-        if (!menu) return;
-        const items = menuItems(menu);
-        const index = items.indexOf(event.target.closest('a,button'));
-        let next = null;
-        if (event.key === 'ArrowDown') next = items[(index + 1) % items.length];
-        else if (event.key === 'ArrowUp') next = items[(index - 1 + items.length) % items.length];
-        else if (event.key === 'Home') next = items[0];
-        else if (event.key === 'End') next = items.at(-1);
-        else if (event.key === 'Tab') {
-            event.preventDefault();
-            menu.hidePopover();
-            menu.previousElementSibling?.focus({ preventScroll: true });
-            return;
-        } else if (event.key.length === 1 && event.key.trim()) {
-            const letter = event.key.toLocaleLowerCase();
-            const order = [...items.slice(index + 1), ...items.slice(0, index + 1)];
-            next = order.find(item => item.textContent.trim().toLocaleLowerCase().startsWith(letter)) ?? null;
-        } else return;
-        event.preventDefault();
-        next?.focus({ preventScroll: true });
-    });
+    // Opening, placing and keyboard use of the row and header menus are menus.js's (window.hyvaAdminMenus).
 
     // The row "⋯" buttons stay visible while the grid is used from the keyboard (ControlClasses::ROW_MORE).
     document.addEventListener('keydown', event => {
@@ -284,20 +188,7 @@
         event.target.closest?.('[data-admin-grid][data-grid-keys]')?.removeAttribute('data-grid-keys');
     }, true);
 
-    function queuePosition(event) {
-        if (!openMenu || positionFrame || event.target instanceof Node && openMenu.menu.contains(event.target)) return;
-        positionFrame = requestAnimationFrame(() => {
-            positionFrame = null;
-            if (openMenu?.menu.matches(':popover-open') && openMenu.anchor.isConnected) {
-                position(openMenu.menu, openMenu.anchor);
-            }
-        });
-    }
-
-    window.addEventListener('resize', queuePosition);
-    document.addEventListener('scroll', queuePosition, true);
     document.addEventListener('hyva:admin-grid:updated', event => {
-        if (openMenu && !openMenu.menu.isConnected) clearPosition(openMenu.menu);
         bindMassActions(event.target, event.detail?.previous);
     });
     document.querySelectorAll('[data-admin-grid]').forEach(grid => bindMassActions(grid));

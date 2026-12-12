@@ -324,14 +324,7 @@
                 if (event.key === 'Escape') backToRow();
                 return;
             }
-            const items = [...menu.querySelectorAll('[role="menuitem"]')].filter(item => !item.hidden);
-            const index = items.indexOf(document.activeElement);
-            const step = {ArrowDown: 1, ArrowUp: -1}[event.key];
-            if (step) items[(index + step + items.length) % items.length]?.focus();
-            else if (event.key === 'Home') items[0]?.focus();
-            else if (event.key === 'End') items.at(-1)?.focus();
-            else return;
-            event.preventDefault();
+            window.hyvaAdminMenus.navigate(event, menu);
         });
         window.addEventListener('resize', () => menu.matches(':popover-open') && menu.hidePopover());
         panel.addEventListener('scroll', () => menu.matches(':popover-open') && placeMenu(), {passive: true});
