@@ -9,13 +9,11 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Inventory;
 
-use Magento\Backend\Model\Auth\Session;
+use Hyva\AdminCompatibility\Model\Draft\DraftSlot;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\Api\SearchCriteriaBuilderFactory;
-use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\Request\Http;
-use Magento\Framework\Data\Form\FormKey;
-use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\InventoryApi\Api\SourceRepositoryInterface;
 use Magento\InventoryCatalogApi\Api\DefaultSourceProviderInterface;
 
@@ -26,10 +24,7 @@ class StockDraft
     public const DISCARD = 'hyva_admin_stock_discard';
 
     public function __construct(
-        private readonly DataPersistorInterface $data,
-        private readonly Session $session,
-        private readonly FormKey $formKey,
-        private readonly EncryptorInterface $encryptor,
+        private readonly DraftStore $drafts,
         private readonly UrlInterface $urls,
         private readonly SourceRepositoryInterface $sources,
         private readonly SearchCriteriaBuilderFactory $criteria,
@@ -39,31 +34,27 @@ class StockDraft
 
     public function flow(Http $request): ?string
     {
-        $flow = $request->getQueryValue(self::FLOW);
-
-        return is_string($flow) && preg_match('/\A[0-9a-f]{32}\z/', $flow) ? $flow : null;
+        return $this->drafts->flow($request, self::FLOW);
     }
 
     public function matches(Http $request, int|string $owner): bool
     {
-        $candidate = $request->getQueryValue(self::PROOF);
-
-        return is_string($candidate) && hash_equals($this->sign($owner, self::PROOF), $candidate);
+        return $this->slot($owner)->verifies(self::PROOF, $request->getQueryValue(self::PROOF));
     }
 
     public function clear(int|string $owner): void
     {
-        $this->data->clear($this->key($owner));
+        $this->slot($owner)->clear();
     }
 
     public function bindCreatedStock(string $flow, int $id): void
     {
-        $this->data->set($this->key($flow) . '_created', $id);
+        $this->slot($flow . '_created')->write($id);
     }
 
     public function createdStock(string $flow): ?int
     {
-        $id = $this->data->get($this->key($flow) . '_created');
+        $id = $this->slot($flow . '_created')->read();
 
         return is_int($id) && $id > 0 ? $id : null;
     }
@@ -83,8 +74,7 @@ class StockDraft
                 $rows[$code] = (int) $priority;
             }
         }
-        $this->data->set($this->key($owner), [
-            'revision' => bin2hex(random_bytes(16)),
+        $this->slot($owner)->save([
             'name' => is_string($name) ? mb_substr($name, 0, 1024) : null,
             'websites' => is_array($websites) ? array_filter($websites, 'is_string') : [],
             'sources' => $rows,
@@ -93,24 +83,18 @@ class StockDraft
 
     public function apply(Http $request, int $id, array $editor): array
     {
-        $owner = $id ?: ($this->flow($request) ?? bin2hex(random_bytes(16)));
+        $owner = $id ?: ($this->flow($request) ?? $this->drafts->newFlow());
         $params = $this->ownerParams($owner);
         $query = $params['_query'] ?? [];
-        $draft = $this->data->get($this->key($owner));
+        $slot = $this->slot($owner);
+        $draft = $slot->discardIfRequested($request, self::DISCARD) ? null : $slot->values();
         $editor['action'] = $this->saveUrl($owner, ['back' => 1]);
         $editor['saveOptions'] = [
             ['url' => $this->saveUrl($owner), 'label' => __('Save & Close')],
             ['url' => $this->saveUrl($owner, ['redirect_to_new' => 1]), 'label' => __('Save & New')],
         ];
-        if (is_array($draft)) {
-            $discard = $request->getQueryValue(self::DISCARD);
-            $proof = $this->sign($owner, self::DISCARD . ':' . $draft['revision']);
-            if (is_string($discard) && hash_equals($proof, $discard)) {
-                $this->clear($owner);
-                $draft = null;
-            } else {
-                $query[self::DISCARD] = $proof;
-            }
+        if ($draft) {
+            $query[self::DISCARD] = $slot->discardProof(self::DISCARD);
         }
         $params['_query'] = $query;
         $editor['reset'] = $this->urls->getUrl($id ? 'inventory/stock/edit' : 'inventory/stock/new', $params);
@@ -181,17 +165,12 @@ class StockDraft
         $query = $this->ownerParams($owner)['_query'] ?? [];
 
         return $this->urls->getUrl('inventory/stock/save', $params + [
-            '_query' => $query + [self::PROOF => $this->sign($owner, self::PROOF)],
+            '_query' => $query + [self::PROOF => $this->slot($owner)->sign(self::PROOF)],
         ]);
     }
 
-    private function key(int|string $owner): string
+    private function slot(int|string $owner): DraftSlot
     {
-        return self::PROOF . '_' . (int) $this->session->getUser()?->getId() . '_' . $owner;
-    }
-
-    private function sign(int|string $owner, string $intent): string
-    {
-        return $this->encryptor->hash($this->key($owner) . ':' . $intent . ':' . $this->formKey->getFormKey());
+        return $this->drafts->slot(self::PROOF, $owner);
     }
 }

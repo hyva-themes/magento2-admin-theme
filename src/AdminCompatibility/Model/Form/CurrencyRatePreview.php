@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminCompatibility\Model\Draft\DraftSlot;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
+use Hyva\AdminCompatibility\Model\Draft\SaveGuard;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Backend\Model\Session;
 use Magento\Backend\Model\UrlInterface;
@@ -17,15 +20,9 @@ use Magento\CurrencySymbol\Controller\Adminhtml\System\Currency\SaveRates;
 use Magento\Directory\Model\Currency\Import\Config as ImportConfig;
 use Magento\Directory\Model\CurrencyFactory;
 use Magento\Framework\App\Config\ScopeConfigInterface;
-use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\Redirect;
-use Magento\Framework\Data\Form\FormKey;
-use Magento\Framework\Data\Form\FormKey\Validator;
-use Magento\Framework\Encryption\EncryptorInterface;
-use Magento\Framework\Message\ManagerInterface;
-use Magento\Framework\Message\MessageInterface;
 
 class CurrencyRatePreview
 {
@@ -35,14 +32,11 @@ class CurrencyRatePreview
     private const DISCARD = 'hyva_admin_rate_discard';
 
     public function __construct(
-        private readonly DataPersistorInterface $data,
+        private readonly DraftStore $drafts,
+        private readonly SaveGuard $guard,
         private readonly Session $session,
-        private readonly FormKey $formKey,
-        private readonly Validator $validator,
-        private readonly EncryptorInterface $encryptor,
         private readonly UrlInterface $urls,
         private readonly AuthorizationInterface $authorization,
-        private readonly ManagerInterface $messages,
         private readonly ScopeConfigInterface $config,
         private readonly CurrencyFactory $currencies,
         private readonly ImportConfig $services
@@ -51,29 +45,26 @@ class CurrencyRatePreview
 
     public function open(Http $request): ?array
     {
-        $flow = $this->flow($request);
-        if (!$flow || !$this->validProof($request, $flow, 'show') || !$this->isAvailable()
-            || !is_array($preview = $this->data->get($this->key($flow)))
+        $flow = $this->drafts->flow($request, self::FLOW);
+        $slot = $flow === null ? null : $this->slot($flow);
+        if ($slot === null || !$slot->verifies('show', $request->getQueryValue(self::PROOF)) || !$this->isAvailable()
+            || $slot->discardIfRequested($request, self::DISCARD) || ($preview = $slot->entry()) === null
         ) {
             return null;
         }
-        $discard = $request->getQueryValue(self::DISCARD);
-        if (is_string($discard) && hash_equals($this->sign($flow, 'reset:' . $preview['revision']), $discard)) {
-            $this->data->clear($this->key($flow));
-            return null;
-        }
 
-        return $preview['scope'] === $this->scope() ? $preview + ['flow' => $flow] : null;
+        return ($preview['values']['scope'] ?? null) === $this->scope()
+            ? $preview['values'] + ['revision' => $preview['revision'], 'flow' => $flow] : null;
     }
 
     public function prepare(array $data, ?array $preview): array
     {
-        $data['importAction'] = $this->url('fetchRates', bin2hex(random_bytes(16)), 'import');
+        $data['importAction'] = $this->url('fetchRates', $this->drafts->newFlow(), 'import');
         if ($preview) {
             $flow = $preview['flow'];
             $revision = $preview['revision'];
             $data['action'] = $this->url('saveRates', $flow, 'save:' . $revision);
-            $data['reset'] = $this->url('index', $flow, 'show', [self::DISCARD => $this->sign($flow, 'reset:' . $revision)]);
+            $data['reset'] = $this->url('index', $flow, 'show', [self::DISCARD => $this->slot($flow)->discardProof(self::DISCARD)]);
         }
 
         return $data;
@@ -82,23 +73,23 @@ class CurrencyRatePreview
     public function aroundExecute(FetchRates|SaveRates $action, callable $proceed): mixed
     {
         $request = $action->getRequest();
-        if (!$request instanceof Http || !$request->isPost() || $request->isAjax() || !$this->isAvailable()
-            || !$this->validator->validate($request) || $request->getPostValue('form_key') !== $request->getParam('form_key')
+        if (!$this->guard->accepts($request, FetchRates::ADMIN_RESOURCE) || $request->isAjax() || !$this->isAvailable()
             || in_array($request->getParam(SelectTheme::LEGACY_PARAM), ['1', 1], true)
-            || !($flow = $this->flow($request))
+            || !($flow = $this->drafts->flow($request, self::FLOW))
         ) {
             return $proceed();
         }
-        if ($action instanceof FetchRates && $this->validProof($request, $flow, 'import')) {
+        $slot = $this->slot($flow);
+        if ($action instanceof FetchRates && $slot->verifies('import', $request->getQueryValue(self::PROOF))) {
             return $this->import($request, $proceed, $flow);
         }
-        if ($action instanceof SaveRates && is_array($preview = $this->data->get($this->key($flow)))
-            && $this->validProof($request, $flow, 'save:' . $preview['revision'])
+        if ($action instanceof SaveRates && ($preview = $slot->entry()) !== null
+            && $slot->verifies('save:' . $preview['revision'], $request->getQueryValue(self::PROOF))
         ) {
-            $before = $this->messages->getMessages()->getCountByType(MessageInterface::TYPE_SUCCESS);
+            $before = $this->guard->snapshot();
             $result = $proceed();
-            if ($this->messages->getMessages()->getCountByType(MessageInterface::TYPE_SUCCESS) > $before) {
-                $this->data->clear($this->key($flow));
+            if ($this->guard->succeeded($before)) {
+                $slot->clear();
             }
 
             return $result;
@@ -133,12 +124,7 @@ class CurrencyRatePreview
             $this->session->setRates($rates)->setCurrencyRateService($selected);
             return $result;
         }
-        $this->data->set($this->key($flow), [
-            'rates' => $rates,
-            'service' => $service,
-            'scope' => $this->scope(),
-            'revision' => bin2hex(random_bytes(16)),
-        ]);
+        $this->slot($flow)->save(['rates' => $rates, 'service' => $service, 'scope' => $this->scope()]);
         $result->setUrl($this->url('index', $flow, 'show'));
 
         return $result;
@@ -183,34 +169,15 @@ class CurrencyRatePreview
             && $this->authorization->isAllowed(FetchRates::ADMIN_RESOURCE);
     }
 
-    private function flow(Http $request): ?string
+    private function slot(string $flow): DraftSlot
     {
-        $flow = $request->getQueryValue(self::FLOW);
-
-        return is_string($flow) && preg_match('/\A[a-f0-9]{32}\z/', $flow) ? $flow : null;
-    }
-
-    private function validProof(Http $request, string $flow, string $intent): bool
-    {
-        $proof = $request->getQueryValue(self::PROOF);
-
-        return is_string($proof) && hash_equals($this->sign($flow, $intent), $proof);
-    }
-
-    private function key(string $flow): string
-    {
-        return self::FLOW . '_' . $flow;
-    }
-
-    private function sign(string $flow, string $intent): string
-    {
-        return $this->encryptor->hash($this->key($flow) . ':' . $intent . ':' . $this->formKey->getFormKey());
+        return $this->drafts->slot(self::FLOW, $flow);
     }
 
     private function url(string $action, string $flow, string $intent, array $query = []): string
     {
         return $this->urls->getUrl(self::ROUTE . $action, [
-            '_query' => [self::FLOW => $flow, self::PROOF => $this->sign($flow, $intent)] + $query,
+            '_query' => [self::FLOW => $flow, self::PROOF => $this->slot($flow)->sign($intent)] + $query,
         ]);
     }
 }

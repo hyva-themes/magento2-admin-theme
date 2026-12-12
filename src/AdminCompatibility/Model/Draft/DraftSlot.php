@@ -79,6 +79,20 @@ class DraftSlot
     }
 
     /**
+     * A plain value kept under this key (for a marker a page keeps beside its draft, such as the id of a record the
+     * form already created).
+     */
+    public function read(): mixed
+    {
+        return $this->data->get($this->key);
+    }
+
+    public function write(mixed $value): void
+    {
+        $this->data->set($this->key, $value);
+    }
+
+    /**
      * Keeps a payload behind a new random retry token (for pages whose redirect carries the token instead of a signed
      * flow) and returns the token.
      */

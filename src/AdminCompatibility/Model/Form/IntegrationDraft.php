@@ -9,12 +9,10 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
-use Magento\Backend\Model\Auth\Session;
+use Hyva\AdminCompatibility\Model\Draft\DraftSlot;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
 use Magento\Backend\Model\UrlInterface;
-use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\Request\Http;
-use Magento\Framework\Data\Form\FormKey;
-use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Integration\Block\Adminhtml\Integration\Edit\Tab\Info;
 
 class IntegrationDraft
@@ -25,10 +23,7 @@ class IntegrationDraft
     private const FIELDS = [Info::DATA_NAME, Info::DATA_EMAIL, Info::DATA_ENDPOINT, Info::DATA_IDENTITY_LINK_URL];
 
     public function __construct(
-        private readonly DataPersistorInterface $data,
-        private readonly Session $auth,
-        private readonly FormKey $formKey,
-        private readonly EncryptorInterface $encryptor,
+        private readonly DraftStore $drafts,
         private readonly UrlInterface $urls,
         private readonly PermissionScope $permissionScope,
         private readonly array $accessModeFields = []
@@ -43,16 +38,12 @@ class IntegrationDraft
 
     public function flow(Http $request): ?string
     {
-        $value = $request->getQueryValue(self::FLOW);
-
-        return is_string($value) && preg_match('/\A[0-9a-f]{32}\z/', $value) ? $value : null;
+        return $this->drafts->flow($request, self::FLOW);
     }
 
     public function matches(Http $request, int|string $owner): bool
     {
-        $proof = $request->getQueryValue(self::PROOF);
-
-        return is_string($proof) && hash_equals($this->sign($owner, self::PROOF), $proof);
+        return $this->slot($owner)->verifies(self::PROOF, $request->getQueryValue(self::PROOF));
     }
 
     public function apply(Http $request, int $id, array $editor): array
@@ -61,22 +52,16 @@ class IntegrationDraft
             return $editor;
         }
 
-        $owner = $id ?: ($this->flow($request) ?? bin2hex(random_bytes(16)));
+        $owner = $id ?: ($this->flow($request) ?? $this->drafts->newFlow());
+        $slot = $this->slot($owner);
         $query = is_int($owner) ? [] : [self::FLOW => $owner];
         $editor['action'] = $this->urls->getUrl('adminhtml/integration/save', ['_query' => $query + [
-            self::PROOF => $this->sign($owner, self::PROOF),
+            self::PROOF => $slot->sign(self::PROOF),
         ]]);
 
-        $draft = $this->data->get($this->key($owner));
-        if (is_array($draft)) {
-            $discard = $request->getQueryValue(self::DISCARD);
-            $proof = $this->sign($owner, self::DISCARD . ':' . $draft['revision']);
-            if (is_string($discard) && hash_equals($proof, $discard)) {
-                $this->clear($owner);
-                $draft = null;
-            } else {
-                $query[self::DISCARD] = $proof;
-            }
+        $draft = $slot->discardIfRequested($request, self::DISCARD) ? [] : $slot->values();
+        if ($draft) {
+            $query[self::DISCARD] = $slot->discardProof(self::DISCARD);
         }
         $editor['reset'] = $this->editUrl($owner, $query);
 
@@ -95,8 +80,7 @@ class IntegrationDraft
         $resources = $post['resource'] ?? null;
         $roles = $post[$this->accessModeFields['roles'] ?? ''] ?? null;
         $mode = $post[$this->accessModeFields['mode'] ?? ''] ?? null;
-        $this->data->set($this->key($owner), [
-            'revision' => bin2hex(random_bytes(16)),
+        $this->slot($owner)->save([
             'fields' => $fields,
             'all' => ($post['all_resources'] ?? null) === '1',
             'resources' => is_array($resources) ? array_fill_keys(array_filter($resources, 'is_string'), true) : [],
@@ -108,34 +92,34 @@ class IntegrationDraft
 
     public function clear(int|string $owner): void
     {
-        $this->data->clear($this->key($owner));
+        $this->slot($owner)->clear();
     }
 
     public function bindCreated(string $flow, array $identity, bool $needsPermissionSave = false): void
     {
-        $this->data->set($this->key($flow) . '_created', $identity);
+        $this->slot($flow . '_created')->write($identity);
         if ($needsPermissionSave) {
-            $this->data->set($this->key($identity['id']) . '_pending', $identity['consumer']);
+            $this->slot($identity['id'] . '_pending')->write($identity['consumer']);
         }
     }
 
     public function created(string $flow): ?array
     {
-        $identity = $this->data->get($this->key($flow) . '_created');
+        $identity = $this->slot($flow . '_created')->read();
 
         return is_array($identity) ? $identity : null;
     }
 
     public function needsPermissionSave(int $id, int $consumer): bool
     {
-        return $consumer > 0 && $this->data->get($this->key($id) . '_pending') === $consumer;
+        return $consumer > 0 && $this->slot($id . '_pending')->read() === $consumer;
     }
 
     public function complete(int|string $owner): void
     {
         $this->clear($owner);
         if (is_int($owner)) {
-            $this->data->clear($this->key($owner) . '_pending');
+            $this->slot($owner . '_pending')->clear();
         }
     }
 
@@ -195,13 +179,8 @@ class IntegrationDraft
         );
     }
 
-    private function key(int|string $owner): string
+    private function slot(int|string $owner): DraftSlot
     {
-        return self::PROOF . '_' . (int) $this->auth->getUser()?->getId() . '_' . $owner;
-    }
-
-    private function sign(int|string $owner, string $intent): string
-    {
-        return $this->encryptor->hash($this->key($owner) . ':' . $intent . ':' . $this->formKey->getFormKey());
+        return $this->drafts->slot(self::PROOF, $owner);
     }
 }

@@ -9,19 +9,16 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminCompatibility\Model\Draft\DraftSlot;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
+use Hyva\AdminCompatibility\Model\Draft\SaveGuard;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Backend\Model\Session;
 use Magento\Backend\Model\UrlInterface;
-use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\Redirect;
-use Magento\Framework\Data\Form\FormKey;
-use Magento\Framework\Data\Form\FormKey\Validator;
-use Magento\Framework\Encryption\EncryptorInterface;
-use Magento\Framework\Message\ManagerInterface;
-use Magento\Framework\Message\MessageInterface;
 use Magento\Search\Controller\Adminhtml\Term\Edit;
 use Magento\Search\Controller\Adminhtml\Term\Save;
 
@@ -34,41 +31,32 @@ class SearchTermDraft
     private const FIELDS = ['query_text', 'store_id', 'num_results', 'popularity', 'redirect', 'display_in_terms'];
 
     public function __construct(
-        private readonly DataPersistorInterface $data,
+        private readonly DraftStore $drafts,
+        private readonly SaveGuard $guard,
         private readonly Session $session,
-        private readonly FormKey $formKey,
-        private readonly Validator $validator,
-        private readonly EncryptorInterface $encryptor,
         private readonly UrlInterface $urls,
-        private readonly AuthorizationInterface $authorization,
-        private readonly ManagerInterface $messages
+        private readonly AuthorizationInterface $authorization
     ) {
     }
 
     public function prepare(Http $request, int $id, array $editor): array
     {
-        $flow = $this->flow($request, $id, 'edit') ?? bin2hex(random_bytes(16));
-        $key = $this->key($id, $flow);
+        $flow = $this->flow($request, $id, 'edit') ?? $this->drafts->newFlow();
+        $slot = $this->slot($id, $flow);
         $editor['action'] = $this->urls->getUrl(self::ROUTE . 'save', $this->parameters($id, $flow, 'save'));
-        if (!is_array($draft = $this->data->get($key))) {
-            return $editor;
-        }
-
-        $proof = $this->sign($id, $flow, self::DISCARD . ':' . $draft['revision']);
-        $discard = $request->getQueryValue(self::DISCARD);
-        if (is_string($discard) && hash_equals($proof, $discard)) {
-            $this->data->clear($key);
+        $values = $slot->discardIfRequested($request, self::DISCARD) ? [] : $slot->values();
+        if (!$values) {
             return $editor;
         }
 
         if ($editor['reset']) {
             $reset = $this->parameters($id, $flow, 'edit');
-            $reset['_query'][self::DISCARD] = $proof;
+            $reset['_query'][self::DISCARD] = $slot->discardProof(self::DISCARD);
             $editor['reset'] = $this->urls->getUrl(self::ROUTE . 'edit', $reset);
         }
         foreach ($editor['groups'] as &$group) {
             foreach ($group['fields'] as &$field) {
-                $this->restore($field, $draft['values']);
+                $this->restore($field, $values);
             }
             unset($field);
         }
@@ -91,14 +79,12 @@ class SearchTermDraft
         if ($id === false || ($flow = $this->flow($request, $id, $editing ? 'edit' : 'save')) === null) {
             return $proceed();
         }
-        if (!$editing && (!$request->isPost() || !$this->validator->validate($request) || ($post = $this->submitted($request)) === null)) {
+        if (!$editing && (!$this->guard->accepts($request, 'Magento_Search::search') || ($post = $this->submitted($request)) === null)) {
             return $proceed();
         }
 
         $previous = $this->session->getPageData();
-        $messages = $this->messages->getMessages();
-        $errors = $messages->getCountByType(MessageInterface::TYPE_ERROR);
-        $successes = $messages->getCountByType(MessageInterface::TYPE_SUCCESS);
+        $before = $this->guard->snapshot();
         $this->session->unsPageData();
         try {
             $result = $proceed();
@@ -110,14 +96,11 @@ class SearchTermDraft
             return $result;
         }
 
-        $key = $this->key($id, $flow);
-        if ($messages->getCountByType(MessageInterface::TYPE_SUCCESS) > $successes) {
-            $this->data->clear($key);
-        } elseif ($result instanceof Redirect && $failed === $post && $messages->getCountByType(MessageInterface::TYPE_ERROR) > $errors) {
-            $this->data->set($key, [
-                'revision' => bin2hex(random_bytes(16)),
-                'values' => array_intersect_key($post, array_fill_keys(self::FIELDS, true)),
-            ]);
+        $slot = $this->slot($id, $flow);
+        if ($this->guard->succeeded($before)) {
+            $slot->clear();
+        } elseif ($result instanceof Redirect && $failed === $post && $this->guard->failed($before)) {
+            $slot->save(array_intersect_key($post, array_fill_keys(self::FIELDS, true)));
             $result->setUrl($this->urls->getUrl(self::ROUTE . 'edit', $this->parameters($id, $flow, 'edit')));
         } elseif ($failed) {
             $this->session->setPageData($failed);
@@ -167,26 +150,17 @@ class SearchTermDraft
 
     private function flow(Http $request, int $id, string $intent): ?string
     {
-        $flow = $request->getQueryValue(self::FLOW);
-        $proof = $request->getQueryValue(self::PROOF);
-
-        return is_string($flow) && preg_match('/\A[a-f0-9]{32}\z/', $flow)
-            && is_string($proof) && hash_equals($this->sign($id, $flow, $intent), $proof) ? $flow : null;
+        return $this->drafts->signedFlow($request, self::FLOW, self::PROOF, $intent, self::PROOF, $id);
     }
 
     private function parameters(int $id, string $flow, string $intent): array
     {
-        return ['_query' => [self::FLOW => $flow, self::PROOF => $this->sign($id, $flow, $intent)]]
+        return ['_query' => [self::FLOW => $flow, self::PROOF => $this->slot($id, $flow)->sign($intent)]]
             + ($id && $intent === 'edit' ? ['id' => $id] : []);
     }
 
-    private function key(int $id, string $flow): string
+    private function slot(int $id, string $flow): DraftSlot
     {
-        return self::PROOF . '_' . $id . '_' . $flow;
-    }
-
-    private function sign(int $id, string $flow, string $intent): string
-    {
-        return $this->encryptor->hash($this->key($id, $flow) . ':' . $intent . ':' . $this->formKey->getFormKey());
+        return $this->drafts->slot(self::PROOF, $id, $flow);
     }
 }

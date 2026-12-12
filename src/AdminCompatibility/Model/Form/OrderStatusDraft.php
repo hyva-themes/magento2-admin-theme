@@ -9,18 +9,15 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminCompatibility\Model\Draft\DraftSlot;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
+use Hyva\AdminCompatibility\Model\Draft\SaveGuard;
 use Hyva\AdminCompatibility\Model\RedirectTarget;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Magento\Backend\Model\Auth\Session as AuthSession;
 use Magento\Backend\Model\Session;
 use Magento\Backend\Model\UrlInterface;
-use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\Request\Http;
-use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\Redirect;
-use Magento\Framework\Data\Form\FormKey;
-use Magento\Framework\Data\Form\FormKey\Validator;
-use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Sales\Controller\Adminhtml\Order\Status as StatusAction;
 use Magento\Sales\Controller\Adminhtml\Order\Status\AssignPost;
 use Magento\Sales\Controller\Adminhtml\Order\Status\Save;
@@ -33,13 +30,9 @@ class OrderStatusDraft
     private const ROUTE = 'sales/order_status/';
 
     public function __construct(
-        private readonly DataPersistorInterface $data,
-        private readonly AuthSession $auth,
+        private readonly DraftStore $drafts,
+        private readonly SaveGuard $guard,
         private readonly Session $session,
-        private readonly FormKey $formKey,
-        private readonly Validator $validator,
-        private readonly EncryptorInterface $encryptor,
-        private readonly AuthorizationInterface $authorization,
         private readonly UrlInterface $urls
     ) {
     }
@@ -47,7 +40,7 @@ class OrderStatusDraft
     public function afterExecute(Save|AssignPost $subject, mixed $result): mixed
     {
         $request = $subject->getRequest();
-        if (!$result instanceof Redirect || !$request instanceof Http || !$request->isPost()) {
+        if (!$result instanceof Redirect || !$this->guard->accepts($request, StatusAction::ADMIN_RESOURCE)) {
             return $result;
         }
         $post = $request->getPostValue();
@@ -55,24 +48,20 @@ class OrderStatusDraft
             return $result;
         }
         $kind = $subject instanceof AssignPost ? 'assign' : ($request->getParam('is_new') ? 'new' : 'edit');
-        $target = $kind === 'edit' ? $request->getUserParam('status') : $this->flow($request);
-        if (!is_string($target) || $target === '' || ($kind === 'edit' && $target !== $request->getParam('status'))
-            || !is_string($post['form_key'] ?? null) || $post['form_key'] !== $request->getParam('form_key')
-            || !$this->authorization->isAllowed(StatusAction::ADMIN_RESOURCE) || !$this->validator->validate($request)
-        ) {
+        $target = $kind === 'edit' ? $request->getUserParam('status') : $this->drafts->flow($request, self::FLOW);
+        if (!is_string($target) || $target === '' || ($kind === 'edit' && $target !== $request->getParam('status'))) {
             return $result;
         }
 
         // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep PHP path and origin parsing for Magento URLs.
         $path = (string) parse_url(RedirectTarget::url($result), PHP_URL_PATH);
-        $key = $this->key($kind, $target);
+        $slot = $this->slot($kind, $target);
         if (preg_match('~/sales/order_status/index(?:/|$)~i', $path)) {
-            $this->data->clear($key);
+            $slot->clear();
             return $result;
         }
-        $proof = $request->getQueryValue(self::PROOF);
         if (!preg_match('~/sales/order_status/' . $kind . '(?:/|$)~i', $path)
-            || !is_string($proof) || !hash_equals($this->sign($kind, $target, self::PROOF), $proof)
+            || !$slot->verifies(self::PROOF, $request->getQueryValue(self::PROOF))
         ) {
             return $result;
         }
@@ -80,7 +69,7 @@ class OrderStatusDraft
         if ($values === null) {
             return $result;
         }
-        $this->data->set($key, ['revision' => bin2hex(random_bytes(16)), 'fields' => $values]);
+        $slot->save($values);
         if ($kind !== 'assign') {
             $this->session->unsFormData();
         }
@@ -93,22 +82,15 @@ class OrderStatusDraft
 
     public function restore(Http $request, string $kind, string $save, array $params, array $editor): array
     {
-        $target = $params['status'] ?? $this->flow($request) ?? bin2hex(random_bytes(16));
+        $target = $params['status'] ?? $this->drafts->flow($request, self::FLOW) ?? $this->drafts->newFlow();
         $query = $kind === 'edit' ? [] : [self::FLOW => $target];
-        $key = $this->key($kind, $target);
-        $draft = $this->data->get($key);
+        $slot = $this->slot($kind, $target);
         $editor['action'] = $this->urls->getUrl(self::ROUTE . $save, $params + [
-            '_query' => $query + [self::PROOF => $this->sign($kind, $target, self::PROOF)],
+            '_query' => $query + [self::PROOF => $slot->sign(self::PROOF)],
         ]);
-        if (is_array($draft)) {
-            $discard = $request->getQueryValue(self::DISCARD);
-            $proof = $this->sign($kind, $target, self::DISCARD . ':' . $draft['revision']);
-            if (is_string($discard) && hash_equals($proof, $discard)) {
-                $this->data->clear($key);
-                $draft = null;
-            } else {
-                $query[self::DISCARD] = $proof;
-            }
+        $draft = $slot->discardIfRequested($request, self::DISCARD) ? [] : $slot->values();
+        if ($draft) {
+            $query[self::DISCARD] = $slot->discardProof(self::DISCARD);
         }
         $editor['reset'] = $this->urls->getUrl(self::ROUTE . $kind, $params + ['_query' => $query]);
         if (!$draft) {
@@ -116,7 +98,7 @@ class OrderStatusDraft
         }
         foreach ($editor['groups'] as &$group) {
             foreach ($group['fields'] as &$field) {
-                $value = $draft['fields'][$field['name'] ?? ''] ?? null;
+                $value = $draft[$field['name'] ?? ''] ?? null;
                 if ($value === null || $field['disabled']) {
                     continue;
                 }
@@ -177,20 +159,8 @@ class OrderStatusDraft
         return false;
     }
 
-    private function flow(Http $request): ?string
+    private function slot(string $kind, string $target): DraftSlot
     {
-        $flow = $request->getQueryValue(self::FLOW);
-
-        return is_string($flow) && preg_match('/\A[0-9a-f]{32}\z/', $flow) ? $flow : null;
-    }
-
-    private function key(string $kind, string $target): string
-    {
-        return self::PROOF . '_' . (int) $this->auth->getUser()?->getId() . '_' . $kind . '_' . hash('sha256', $target);
-    }
-
-    private function sign(string $kind, string $target, string $intent): string
-    {
-        return $this->encryptor->hash($this->key($kind, $target) . ':' . $intent . ':' . $this->formKey->getFormKey());
+        return $this->drafts->slot(self::PROOF, $kind, hash('sha256', $target));
     }
 }

@@ -9,13 +9,11 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminCompatibility\Model\Draft\DraftSlot;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Magento\Backend\Model\Auth\Session;
 use Magento\Backend\Model\UrlInterface;
-use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\Request\Http;
-use Magento\Framework\Data\Form\FormKey;
-use Magento\Framework\Encryption\EncryptorInterface;
 
 class AgreementDraft
 {
@@ -25,42 +23,31 @@ class AgreementDraft
     private const FIELDS = ['name', 'content', 'checkbox_text', 'content_height', 'is_active', 'is_html', 'mode'];
 
     public function __construct(
-        private readonly DataPersistorInterface $data,
-        private readonly Session $session,
-        private readonly FormKey $formKey,
-        private readonly EncryptorInterface $encryptor,
+        private readonly DraftStore $drafts,
         private readonly UrlInterface $urls
     ) {
     }
 
     public function signedFlow(Http $request, int $id): ?string
     {
-        $flow = $this->flow($request);
-        $proof = $request->getQueryValue(self::PROOF);
-
-        return $flow !== null && is_string($proof) && hash_equals($this->sign($id, $flow, self::PROOF), $proof)
-            ? $flow : null;
+        return $this->drafts->signedFlow($request, self::FLOW, self::PROOF, self::PROOF, self::PROOF, $id);
     }
 
     public function apply(Http $request, int $id, array $editor): array
     {
-        $flow = $this->flow($request) ?? bin2hex(random_bytes(16));
-        $draft = $this->data->get($this->key($id, $flow));
+        $flow = $this->drafts->flow($request, self::FLOW) ?? $this->drafts->newFlow();
+        $slot = $this->slot($id, $flow);
+        $draft = $slot->entry();
         $reset = $this->parameters($id, $flow);
-        if (is_array($draft)) {
-            $discard = $request->getQueryValue(self::DISCARD);
-            $proof = $this->sign($id, $flow, self::DISCARD . ':' . $draft['revision']);
-            if (is_string($discard) && hash_equals($proof, $discard)) {
-                $this->clear($id, $flow);
-                $draft = null;
-            } else {
-                $reset['_query'][self::DISCARD] = $proof;
-            }
+        if ($slot->discardIfRequested($request, self::DISCARD)) {
+            $draft = null;
+        } elseif ($draft !== null) {
+            $reset['_query'][self::DISCARD] = $slot->discardProof(self::DISCARD);
         }
 
         $editor['action'] = $this->urls->getUrl('checkout/agreement/save', ['_query' => [
             self::FLOW => $flow,
-            self::PROOF => $this->sign($id, $flow, self::PROOF),
+            self::PROOF => $slot->sign(self::PROOF),
         ]]);
         $editor['reset'] = $this->urls->getUrl('checkout/agreement/edit', $reset);
         if ($draft) {
@@ -91,15 +78,12 @@ class AgreementDraft
             static fn ($store): bool => (is_string($store) || is_int($store)) && ctype_digit((string) $store)
         ));
 
-        $this->data->set($this->key($id, $flow), [
-            'revision' => bin2hex(random_bytes(16)),
-            'values' => $values,
-        ]);
+        $this->slot($id, $flow)->save($values);
     }
 
     public function clear(int $id, string $flow): void
     {
-        $this->data->clear($this->key($id, $flow));
+        $this->slot($id, $flow)->clear();
     }
 
     public function editUrl(int $id, string $flow): string
@@ -129,25 +113,13 @@ class AgreementDraft
         }
     }
 
-    private function flow(Http $request): ?string
-    {
-        $flow = $request->getQueryValue(self::FLOW);
-
-        return is_string($flow) && preg_match('/\A[0-9a-f]{32}\z/', $flow) ? $flow : null;
-    }
-
     private function parameters(int $id, string $flow): array
     {
         return ['_query' => [self::FLOW => $flow]] + ($id ? ['id' => $id] : []);
     }
 
-    private function key(int $id, string $flow): string
+    private function slot(int $id, string $flow): DraftSlot
     {
-        return self::PROOF . '_' . (int) $this->session->getUser()?->getId() . '_' . $id . '_' . $flow;
-    }
-
-    private function sign(int $id, string $flow, string $intent): string
-    {
-        return $this->encryptor->hash($this->key($id, $flow) . ':' . $intent . ':' . $this->formKey->getFormKey());
+        return $this->drafts->slot(self::PROOF, $id, $flow);
     }
 }

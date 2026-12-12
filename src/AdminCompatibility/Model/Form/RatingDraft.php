@@ -9,20 +9,16 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminCompatibility\Model\Draft\DraftSlot;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
+use Hyva\AdminCompatibility\Model\Draft\SaveGuard;
 use Hyva\AdminCompatibility\Model\RedirectTarget;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Backend\Model\Session;
 use Magento\Backend\Model\UrlInterface;
-use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\Request\Http;
-use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\Redirect;
-use Magento\Framework\Data\Form\FormKey;
-use Magento\Framework\Data\Form\FormKey\Validator;
-use Magento\Framework\Encryption\EncryptorInterface;
-use Magento\Framework\Message\ManagerInterface;
-use Magento\Framework\Message\MessageInterface;
 use Magento\Review\Controller\Adminhtml\Rating\Save;
 use Magento\Review\Model\ResourceModel\Rating;
 use Magento\Framework\Serialize\Serializer\Serialize;
@@ -39,14 +35,10 @@ class RatingDraft
 
     public function __construct(
         private readonly Serialize $serializer,
-        private readonly DataPersistorInterface $data,
+        private readonly DraftStore $drafts,
+        private readonly SaveGuard $guard,
         private readonly Session $session,
-        private readonly FormKey $formKey,
-        private readonly Validator $validator,
-        private readonly EncryptorInterface $encryptor,
-        private readonly UrlInterface $urls,
-        private readonly AuthorizationInterface $authorization,
-        private readonly ManagerInterface $messages
+        private readonly UrlInterface $urls
     ) {
     }
 
@@ -57,24 +49,18 @@ class RatingDraft
 
     public function prepare(Http $request, int $id, ?string $flow, array $editor): array
     {
-        $flow ??= bin2hex(random_bytes(16));
-        $key = $this->key($id, $flow);
+        $flow ??= $this->drafts->newFlow();
+        $slot = $this->slot($id, $flow);
         $editor['action'] = $this->url($id, $flow, 'save');
-        if (!is_array($draft = $this->data->get($key))) {
+        $values = $slot->discardIfRequested($request, self::DISCARD) ? [] : $slot->values();
+        if (!$values) {
             return $editor;
         }
 
-        $proof = $this->sign($id, $flow, self::DISCARD . ':' . $draft['revision']);
-        $discard = $request->getQueryValue(self::DISCARD);
-        if (is_string($discard) && hash_equals($proof, $discard)) {
-            $this->data->clear($key);
-            return $editor;
-        }
-
-        $editor['reset'] = $this->url($id, $flow, 'edit', [self::DISCARD => $proof]);
+        $editor['reset'] = $this->url($id, $flow, 'edit', [self::DISCARD => $slot->discardProof(self::DISCARD)]);
         foreach ($editor['groups'] as &$group) {
             foreach ($group['fields'] as &$field) {
-                $this->restore($field, $draft['values']);
+                $this->restore($field, $values);
             }
             unset($field);
         }
@@ -86,8 +72,7 @@ class RatingDraft
     public function aroundExecute(Save $action, callable $proceed): mixed
     {
         $request = $action->getRequest();
-        if (!$request instanceof Http || !$request->isPost() || $request->isAjax()
-            || !$this->authorization->isAllowed(Save::ADMIN_RESOURCE) || !$this->validator->validate($request)
+        if (!$this->guard->accepts($request, Save::ADMIN_RESOURCE) || $request->isAjax()
             || in_array($request->getParam(SelectTheme::LEGACY_PARAM), ['1', 1], true)
         ) {
             return $proceed();
@@ -99,7 +84,7 @@ class RatingDraft
             return $proceed();
         }
 
-        $before = $this->messages->getMessages()->getCountByType(MessageInterface::TYPE_ERROR);
+        $before = $this->guard->snapshot();
         $previous = $this->session->getRatingData();
         $this->tracking = true;
         try {
@@ -110,14 +95,14 @@ class RatingDraft
             $this->saved = false;
         }
 
-        $key = $this->key($id, $flow);
+        $slot = $this->slot($id, $flow);
         if ($saved) {
-            $this->data->clear($key);
+            $slot->clear();
         } elseif ($result instanceof Redirect && $this->isEditRedirect($result, $id)
             && $this->session->getRatingData() === $request->getPostValue()
-            && $this->messages->getMessages()->getCountByType(MessageInterface::TYPE_ERROR) > $before
+            && $this->guard->failed($before)
         ) {
-            $this->data->set($key, ['revision' => bin2hex(random_bytes(16)), 'values' => $values]);
+            $slot->save($values);
             $this->session->setRatingData($previous);
             $result->setUrl($this->url($id, $flow, 'edit'));
         }
@@ -225,27 +210,18 @@ class RatingDraft
 
     private function flow(Http $request, int $id, string $action): ?string
     {
-        $flow = $request->getQueryValue(self::FLOW);
-        $proof = $request->getQueryValue(self::PROOF);
-
-        return is_string($flow) && preg_match('/\A[a-f0-9]{32}\z/', $flow)
-            && is_string($proof) && hash_equals($this->sign($id, $flow, $action), $proof) ? $flow : null;
+        return $this->drafts->signedFlow($request, self::FLOW, self::PROOF, $action, self::PROOF, $id);
     }
 
     private function url(int $id, string $flow, string $action, array $query = []): string
     {
         return $this->urls->getUrl(self::ROUTE . $action, ($id ? ['id' => $id] : []) + [
-            '_query' => [self::FLOW => $flow, self::PROOF => $this->sign($id, $flow, $action)] + $query,
+            '_query' => [self::FLOW => $flow, self::PROOF => $this->slot($id, $flow)->sign($action)] + $query,
         ]);
     }
 
-    private function key(int $id, string $flow): string
+    private function slot(int $id, string $flow): DraftSlot
     {
-        return self::PROOF . '_' . $id . '_' . $flow;
-    }
-
-    private function sign(int $id, string $flow, string $action): string
-    {
-        return $this->encryptor->hash($this->key($id, $flow) . ':' . $action . ':' . $this->formKey->getFormKey());
+        return $this->drafts->slot(self::PROOF, $id, $flow);
     }
 }

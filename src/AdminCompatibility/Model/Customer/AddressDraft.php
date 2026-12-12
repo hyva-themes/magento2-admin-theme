@@ -9,63 +9,53 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Customer;
 
-use Magento\Backend\Model\Auth\Session;
+use Hyva\AdminCompatibility\Model\Draft\DraftSlot;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Customer\Model\Metadata\FormFactory;
-use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\Request\Http;
-use Magento\Framework\Data\Form\FormKey;
-use Magento\Framework\Encryption\EncryptorInterface;
 
 class AddressDraft
 {
     private const FLOW = 'hyva_address_flow';
     private const PROOF = 'hyva_address_proof';
     private const RESET = 'hyva_address_reset';
+    private const DRAFT = 'hyva_address_draft';
 
     public function __construct(
-        private readonly DataPersistorInterface $data,
-        private readonly Session $session,
+        private readonly DraftStore $drafts,
         private readonly FormFactory $forms,
-        private readonly FormKey $formKey,
-        private readonly EncryptorInterface $encryptor,
         private readonly UrlInterface $urls
     ) {
     }
 
     public function prepare(Http $request, int $customer, int $address): array
     {
-        $flow = $this->flow($request) ?? bin2hex(random_bytes(16));
-        $key = $this->key($customer, $address, $flow);
-        $draft = $this->data->get($key) ?: [];
-        $reset = $request->getQueryValue(self::RESET);
-        if ($request->isGet() && isset($draft['revision']) && is_string($reset)
-            && hash_equals($this->sign($key, $draft['revision']), $reset)
-        ) {
-            $this->data->clear($key);
-            $draft = [];
+        $flow = $this->drafts->flow($request, self::FLOW) ?? $this->drafts->newFlow();
+        $slot = $this->slot($customer, $address, $flow);
+        if ($request->isGet()) {
+            $slot->discardIfRequested($request, self::RESET);
         }
+        $draft = $slot->entry() ?? [];
 
         return [
-            'query' => ['_query' => [self::FLOW => $flow, self::PROOF => $this->sign($key, self::PROOF)]],
+            'query' => ['_query' => [self::FLOW => $flow, self::PROOF => $slot->sign(self::PROOF)]],
             'values' => $draft['values'] ?? [],
             'attachments' => $draft['attachments'] ?? [],
             'error' => $draft['error'] ?? '',
-            'reset' => $this->links($customer, $address, $flow, $draft['revision'] ?? '')['reset'],
+            'reset' => $this->links($customer, $address, $flow, $slot->discardProof(self::RESET))['reset'],
         ];
     }
 
     public function record(Http $request, int $customer, int $address, array $response, bool $save): array
     {
-        $flow = $this->flow($request);
-        $proof = $request->getQueryValue(self::PROOF);
-        if ($flow === null || !is_string($proof)
-            || !hash_equals($this->sign($key = $this->key($customer, $address, $flow), self::PROOF), $proof)
-        ) {
+        $flow = $this->drafts->signedFlow($request, self::FLOW, self::PROOF, self::PROOF, self::DRAFT, $customer, $address);
+        if ($flow === null) {
             return [];
         }
+        $slot = $this->slot($customer, $address, $flow);
         if ($save && ($response['error'] ?? null) === false && (int) ($response['data']['entity_id'] ?? 0) > 0) {
-            $this->data->clear($key);
+            $slot->clear();
             return [];
         }
         if (($response['error'] ?? null) !== true || ($save && !$request->getPostValue(AddressAttachments::PROOF))) {
@@ -92,25 +82,22 @@ class AddressDraft
         }
 
         $error = implode(' ', array_filter((array) ($response['messages'] ?? []), 'is_string'));
-        $revision = bin2hex(random_bytes(16));
-        $this->data->set($key, ['revision' => $revision, 'error' => $error, 'values' => $values, 'attachments' => $attachments]);
+        $slot->save($values, ['error' => $error, 'attachments' => $attachments]);
 
-        return $this->links($customer, $address, $flow, $revision);
+        return $this->links($customer, $address, $flow, $slot->discardProof(self::RESET));
     }
 
     public function attachmentProof(int $customer, int $address, array $paths): string
     {
         ksort($paths);
-        return $this->sign('address_attachments_' . $customer . '_' . $address, json_encode($paths, JSON_THROW_ON_ERROR));
+        return $this->drafts->slot('address_attachments', $customer, $address)->sign(json_encode($paths, JSON_THROW_ON_ERROR));
     }
 
-    private function links(int $customer, int $address, string $flow, string $revision): array
+    private function links(int $customer, int $address, string $flow, ?string $discard): array
     {
         $params = Addresses::params($customer) + [Addresses::ID => $address];
         $query = [self::FLOW => $flow];
-        $reset = $revision === '' ? [] : $query + [
-            self::RESET => $this->sign($this->key($customer, $address, $flow), $revision),
-        ];
+        $reset = $discard === null ? [] : $query + [self::RESET => $discard];
 
         return [
             'resume' => $this->urls->getUrl(Addresses::ROUTE, $params + ['_query' => $query]),
@@ -118,20 +105,8 @@ class AddressDraft
         ];
     }
 
-    private function flow(Http $request): ?string
+    private function slot(int $customer, int $address, string $flow): DraftSlot
     {
-        $flow = $request->getQueryValue(self::FLOW);
-
-        return is_string($flow) && preg_match('/\A[0-9a-f]{32}\z/', $flow) ? $flow : null;
-    }
-
-    private function key(int $customer, int $address, string $flow): string
-    {
-        return 'hyva_address_draft_' . (int) $this->session->getUser()?->getId() . '_' . $customer . '_' . $address . '_' . $flow;
-    }
-
-    private function sign(string $key, string $intent): string
-    {
-        return $this->encryptor->hash($key . ':' . $intent . ':' . $this->formKey->getFormKey());
+        return $this->drafts->slot(self::DRAFT, $customer, $address, $flow);
     }
 }

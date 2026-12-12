@@ -9,10 +9,8 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
-use Magento\Backend\Model\Auth\Session;
-use Magento\Framework\App\Request\DataPersistorInterface;
-use Magento\Framework\Data\Form\FormKey;
-use Magento\Framework\Encryption\EncryptorInterface;
+use Hyva\AdminCompatibility\Model\Draft\DraftSlot;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
 
 class AdminUserDraft
 {
@@ -23,27 +21,24 @@ class AdminUserDraft
     private const DETAILS = ['username', 'firstname', 'lastname', 'email', 'interface_locale', 'is_active', 'expires_at'];
 
     public function __construct(
-        private readonly DataPersistorInterface $data,
-        private readonly Session $session,
-        private readonly FormKey $formKey,
-        private readonly EncryptorInterface $encryptor,
+        private readonly DraftStore $drafts,
         private readonly PermissionScope $permissionScope
     ) {
     }
 
     public function flow(mixed $value): ?string
     {
-        return is_string($value) && preg_match('/\A[0-9a-f]{32}\z/', $value) ? $value : null;
+        return $this->drafts->token($value);
     }
 
     public function proof(int|string $owner): string
     {
-        return $this->sign($owner, self::PROOF);
+        return $this->slot($owner)->sign(self::PROOF);
     }
 
     public function matches(int|string $owner, mixed $value): bool
     {
-        return $owner !== 0 && is_string($value) && hash_equals($this->proof($owner), $value);
+        return $owner !== 0 && $this->slot($owner)->verifies(self::PROOF, $value);
     }
 
     public function remember(int|string $owner, array $post): void
@@ -52,8 +47,7 @@ class AdminUserDraft
         $expiries = is_array($post['role_expiry'] ?? null) ? $post['role_expiry'] : [];
         $roles = $this->ids($post['roles'] ?? []);
 
-        $this->data->set($this->key($owner), [
-            'revision' => bin2hex(random_bytes(16)),
+        $this->slot($owner)->save([
             'details' => $details,
             'roles' => $roles,
             'rolesSubmitted' => ($post['hyva_roles_submitted'] ?? null) === '1',
@@ -65,14 +59,12 @@ class AdminUserDraft
 
     public function clear(int|string $owner): void
     {
-        $this->data->clear($this->key($owner));
+        $this->slot($owner)->clear();
     }
 
     public function discardProof(int|string $owner): ?string
     {
-        $draft = $this->data->get($this->key($owner));
-
-        return isset($draft['revision']) ? $this->sign($owner, self::DISCARD . ':' . $draft['revision']) : null;
+        return $this->slot($owner)->discardProof(self::DISCARD);
     }
 
     public function discard(int|string $owner, mixed $candidate): void
@@ -84,8 +76,8 @@ class AdminUserDraft
 
     public function restore(int|string $owner, array $editor, string $locale): array
     {
-        $draft = $this->data->get($this->key($owner));
-        if (!is_array($draft)) {
+        $draft = $this->slot($owner)->entry()['values'] ?? null;
+        if ($draft === null) {
             return $editor;
         }
 
@@ -166,15 +158,8 @@ class AdminUserDraft
         return false;
     }
 
-    private function key(int|string $owner): string
+    private function slot(int|string $owner): DraftSlot
     {
-        $record = is_int($owner) ? $owner : 'new_' . $owner;
-
-        return self::PROOF . '_' . (int) $this->session->getUser()?->getId() . '_' . $record;
-    }
-
-    private function sign(int|string $owner, string $intent): string
-    {
-        return $this->encryptor->hash($this->key($owner) . ':' . $intent . ':' . $this->formKey->getFormKey());
+        return $this->drafts->slot(self::PROOF, is_int($owner) ? $owner : 'new_' . $owner);
     }
 }

@@ -9,10 +9,10 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Widget;
 
-use Magento\Framework\App\Request\DataPersistorInterface;
+use Hyva\AdminCompatibility\Model\Draft\DraftSlot;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Data\Form\FormKey;
-use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\Serialize\Serializer\Serialize;
 
 class FormDraft
@@ -22,9 +22,8 @@ class FormDraft
     public const DISCARD = 'hyva_admin_widget_discard';
 
     public function __construct(
-        private readonly DataPersistorInterface $data,
+        private readonly DraftStore $drafts,
         private readonly FormKey $formKey,
-        private readonly EncryptorInterface $encryptor,
         private readonly Serialize $serializer
     ) {
     }
@@ -45,7 +44,7 @@ class FormDraft
 
     public function proof(array $entry): string
     {
-        return $this->encryptor->hash($this->key($entry) . ':' . $this->formKey->getFormKey());
+        return $this->slot($entry)->sign(self::PROOF);
     }
 
     public function submitted(Http $request, array $entry): ?array
@@ -53,7 +52,7 @@ class FormDraft
         $post = $request->getPostValue();
         if (!$request->isPost() || $request->isAjax() || !is_array($post)
             || !is_string($post['form_key'] ?? null) || !hash_equals($this->formKey->getFormKey(), $post['form_key'])
-            || !is_string($post[self::PROOF] ?? null) || !hash_equals($this->proof($entry), $post[self::PROOF])
+            || !$this->slot($entry)->verifies(self::PROOF, $post[self::PROOF] ?? null)
         ) {
             return null;
         }
@@ -81,25 +80,22 @@ class FormDraft
 
     public function get(array $entry): ?array
     {
-        $draft = $this->data->get($this->key($entry));
-
-        return is_array($draft) && is_string($draft['proof'] ?? null) && is_array($draft['fields'] ?? null)
-            && hash_equals($this->proof($entry), $draft['proof']) ? $draft['fields'] : null;
+        return $this->slot($entry)->entry()['values'] ?? null;
     }
 
     public function save(array $entry, array $fields): void
     {
-        $this->data->set($this->key($entry), ['proof' => $this->proof($entry), 'fields' => $fields]);
+        $this->slot($entry)->save($fields);
     }
 
     public function clear(array $entry): void
     {
-        $this->data->clear($this->key($entry));
+        $this->slot($entry)->clear();
     }
 
-    private function key(array $entry): string
+    private function slot(array $entry): DraftSlot
     {
-        return self::PROOF . '_' . hash('sha256', implode(':', $entry));
+        return $this->drafts->slot(self::PROOF, hash('sha256', implode(':', $entry)));
     }
 
     private function isId(mixed $value): bool

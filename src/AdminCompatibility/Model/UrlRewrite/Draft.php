@@ -9,16 +9,13 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\UrlRewrite;
 
+use Hyva\AdminCompatibility\Model\Draft\DraftSlot;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
+use Hyva\AdminCompatibility\Model\Draft\SaveGuard;
 use Magento\Backend\Model\Session;
 use Magento\Backend\Model\UrlInterface;
-use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\AuthorizationInterface;
-use Magento\Framework\Data\Form\FormKey;
-use Magento\Framework\Data\Form\FormKey\Validator;
-use Magento\Framework\Encryption\EncryptorInterface;
-use Magento\Framework\Message\ManagerInterface;
-use Magento\Framework\Message\MessageInterface;
 use Magento\UrlRewrite\Controller\Adminhtml\Url\Rewrite;
 use Magento\UrlRewrite\Controller\Adminhtml\Url\Rewrite\Edit;
 use Magento\UrlRewrite\Controller\Adminhtml\Url\Rewrite\Save;
@@ -33,14 +30,11 @@ class Draft
     private const FIELDS = ['request_path', 'target_path', 'redirect_type', 'store_id', 'description'];
 
     public function __construct(
-        private readonly DataPersistorInterface $data,
+        private readonly DraftStore $drafts,
+        private readonly SaveGuard $guard,
         private readonly Session $session,
-        private readonly FormKey $formKey,
-        private readonly Validator $validator,
-        private readonly EncryptorInterface $encryptor,
         private readonly UrlInterface $urls,
-        private readonly AuthorizationInterface $authorization,
-        private readonly ManagerInterface $messages
+        private readonly AuthorizationInterface $authorization
     ) {
     }
 
@@ -54,18 +48,18 @@ class Draft
         }
 
         // Theme selection can prepare this form before the Edit controller executes.
-        $this->withRewriteData($prepare, $this->values($request, $this->key($scope, $flow)));
+        $this->withRewriteData($prepare, $this->values($request, $this->slot($scope, $flow)));
     }
 
     public function prepare(Http $request, array $saveParams, array $form): array
     {
         $scope = array_filter(array_map('intval', $saveParams));
-        $flow = $this->flow($request, $scope, 'edit') ?? bin2hex(random_bytes(16));
+        $flow = $this->flow($request, $scope, 'edit') ?? $this->drafts->newFlow();
         $form['action'] = $this->urls->getUrl(self::ROUTE . 'save', $saveParams + $this->proof($scope, $flow, 'save'));
-        $draft = $this->data->get($this->key($scope, $flow));
-        if (is_array($draft)) {
+        $discard = $this->slot($scope, $flow)->discardProof(self::DISCARD);
+        if ($discard !== null) {
             $reset = $scope + $this->proof($scope, $flow, 'edit');
-            $reset['_query'][self::DISCARD] = $draft['revision'];
+            $reset['_query'][self::DISCARD] = $discard;
             $form['reset'] = $this->urls->getUrl(self::ROUTE . 'edit', $reset);
         }
 
@@ -85,30 +79,23 @@ class Draft
         if ($flow === null) {
             return $proceed();
         }
-        $key = $this->key($scope, $flow);
+        $slot = $this->slot($scope, $flow);
         if ($editing && $request->isGet()) {
-            [$result] = $this->withRewriteData($proceed, $this->values($request, $key));
+            [$result] = $this->withRewriteData($proceed, $this->values($request, $slot));
             return $result;
         }
-        if (!$action instanceof Save || !$request->isPost() || !$this->validator->validate($request)
+        if (!$action instanceof Save || !$this->guard->accepts($request, Rewrite::ADMIN_RESOURCE)
             || ($post = $this->submitted($request)) === null
         ) {
             return $proceed();
         }
 
-        $messages = $this->messages->getMessages();
-        $errors = $messages->getCountByType(MessageInterface::TYPE_ERROR);
-        $successes = $messages->getCountByType(MessageInterface::TYPE_SUCCESS);
+        $before = $this->guard->snapshot();
         [$result, $failed] = $this->withRewriteData($proceed);
-        if ($messages->getCountByType(MessageInterface::TYPE_SUCCESS) > $successes) {
-            $this->data->clear($key);
-        } elseif ($action->getResponse()->isRedirect() && $failed === $post
-            && $messages->getCountByType(MessageInterface::TYPE_ERROR) > $errors
-        ) {
-            $this->data->set($key, [
-                'revision' => bin2hex(random_bytes(16)),
-                'values' => array_intersect_key($post, array_fill_keys(self::FIELDS, true)),
-            ]);
+        if ($this->guard->succeeded($before)) {
+            $slot->clear();
+        } elseif ($action->getResponse()->isRedirect() && $failed === $post && $this->guard->failed($before)) {
+            $slot->save(array_intersect_key($post, array_fill_keys(self::FIELDS, true)));
             $url = $this->urls->getUrl(self::ROUTE . 'edit', $scope + $this->proof($scope, $flow, 'edit'));
             $action->getResponse()->setRedirect($url, 303);
         } elseif ($failed) {
@@ -118,16 +105,9 @@ class Draft
         return $result;
     }
 
-    private function values(Http $request, string $key): ?array
+    private function values(Http $request, DraftSlot $slot): ?array
     {
-        $draft = $this->data->get($key);
-        $discard = $request->getQueryValue(self::DISCARD);
-        if (is_array($draft) && is_string($discard) && hash_equals($draft['revision'], $discard)) {
-            $this->data->clear($key);
-            return null;
-        }
-
-        return $draft['values'] ?? null;
+        return $slot->discardIfRequested($request, self::DISCARD) ? null : $slot->entry()['values'] ?? null;
     }
 
     private function withRewriteData(callable $proceed, ?array $values = null): array
@@ -179,27 +159,23 @@ class Draft
 
     private function flow(Http $request, array $scope, string $intent): ?string
     {
-        $flow = $request->getQueryValue(self::FLOW);
-        $proof = $request->getQueryValue(self::PROOF);
-
-        return is_string($flow) && preg_match('/\A[a-f0-9]{32}\z/', $flow)
-            && is_string($proof) && hash_equals($this->sign($scope, $flow, $intent), $proof) ? $flow : null;
+        return $this->drafts->signedFlow($request, self::FLOW, self::PROOF, $intent, self::PROOF, $this->scopeHash($scope));
     }
 
     private function proof(array $scope, string $flow, string $intent): array
     {
-        return ['_query' => [self::FLOW => $flow, self::PROOF => $this->sign($scope, $flow, $intent)]];
+        return ['_query' => [self::FLOW => $flow, self::PROOF => $this->slot($scope, $flow)->sign($intent)]];
     }
 
-    private function key(array $scope, string $flow): string
+    private function slot(array $scope, string $flow): DraftSlot
+    {
+        return $this->drafts->slot(self::PROOF, $this->scopeHash($scope), $flow);
+    }
+
+    private function scopeHash(array $scope): string
     {
         ksort($scope);
 
-        return self::PROOF . '_' . hash('sha256', http_build_query($scope)) . '_' . $flow;
-    }
-
-    private function sign(array $scope, string $flow, string $intent): string
-    {
-        return $this->encryptor->hash($this->key($scope, $flow) . ':' . $intent . ':' . $this->formKey->getFormKey());
+        return hash('sha256', http_build_query($scope));
     }
 }

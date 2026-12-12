@@ -9,18 +9,12 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminCompatibility\Model\Draft\DraftSlot;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
+use Hyva\AdminCompatibility\Model\Draft\SaveGuard;
 use Hyva\AdminCompatibility\Model\RedirectTarget;
-use Magento\Backend\Model\Auth\Session as AuthSession;
 use Magento\Backend\Model\Session;
-use Magento\Framework\App\Request\DataPersistorInterface;
-use Magento\Framework\App\Request\Http;
-use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\Redirect;
-use Magento\Framework\Data\Form\FormKey;
-use Magento\Framework\Data\Form\FormKey\Validator;
-use Magento\Framework\Encryption\EncryptorInterface;
-use Magento\Framework\Message\ManagerInterface;
-use Magento\Framework\Message\MessageInterface;
 use Magento\User\Controller\Adminhtml\User\Role\SaveRole;
 
 class UserRoleDraft
@@ -30,14 +24,9 @@ class UserRoleDraft
     public const DISCARD = 'hyva_admin_role_discard';
 
     public function __construct(
-        private readonly DataPersistorInterface $data,
-        private readonly AuthSession $auth,
+        private readonly DraftStore $drafts,
+        private readonly SaveGuard $guard,
         private readonly Session $session,
-        private readonly FormKey $formKey,
-        private readonly Validator $validator,
-        private readonly EncryptorInterface $encryptor,
-        private readonly AuthorizationInterface $authorization,
-        private readonly ManagerInterface $messages,
         private readonly PermissionScope $permissionScope,
         private readonly RoleGwsScope $gwsScope
     ) {
@@ -45,23 +34,20 @@ class UserRoleDraft
 
     public function flow(mixed $value): ?string
     {
-        return is_string($value) && preg_match('/\A[0-9a-f]{32}\z/', $value) ? $value : null;
+        return $this->drafts->token($value);
     }
 
     public function proof(int|string $owner): string
     {
-        return $this->sign($owner, self::PROOF);
+        return $this->slot($owner)->sign(self::PROOF);
     }
 
     public function discardProof(int|string $owner, mixed $candidate): ?string
     {
-        $draft = $this->data->get($this->key($owner));
-        if (!isset($draft['revision'])) {
-            return null;
-        }
-        $proof = $this->sign($owner, self::DISCARD . ':' . $draft['revision']);
-        if (is_string($candidate) && hash_equals($proof, $candidate)) {
-            $this->data->clear($this->key($owner));
+        $slot = $this->slot($owner);
+        $proof = $slot->discardProof(self::DISCARD);
+        if ($proof !== null && is_string($candidate) && hash_equals($proof, $candidate)) {
+            $slot->clear();
             return null;
         }
 
@@ -71,23 +57,19 @@ class UserRoleDraft
     public function aroundExecute(SaveRole $subject, callable $proceed): mixed
     {
         $request = $subject->getRequest();
-        $post = $request instanceof Http && $request->isPost() ? $request->getPostValue() : null;
+        $post = $this->guard->accepts($request, SaveRole::ADMIN_RESOURCE) ? $request->getPostValue() : null;
         $id = is_array($post) ? ($post['role_id'] ?? null) : null;
         $owner = $id === '' ? $this->flow($request->getQueryValue(self::FLOW))
             : (is_string($id) && ctype_digit($id) && (int) $id > 0 ? (int) $id : null);
-        if ($owner === null || $id !== $request->getParam('role_id')
-            || !is_string($post['form_key'] ?? null) || $post['form_key'] !== $request->getParam('form_key')
-            || !$this->authorization->isAllowed(SaveRole::ADMIN_RESOURCE) || !$this->validator->validate($request)
-        ) {
+        if ($owner === null || $id !== $request->getParam('role_id')) {
             return $proceed();
         }
-        $proof = $request->getQueryValue(self::PROOF);
-        $native = is_string($proof) && hash_equals($this->proof($owner), $proof);
+        $native = $this->slot($owner)->verifies(self::PROOF, $request->getQueryValue(self::PROOF));
         if (!$native && !is_int($owner)) {
             return $proceed();
         }
 
-        $successes = $this->messages->getMessages()->getCountByType(MessageInterface::TYPE_SUCCESS);
+        $before = $this->guard->snapshot();
         $result = $proceed();
         if (!$result instanceof Redirect) {
             return $result;
@@ -112,9 +94,9 @@ class UserRoleDraft
                 $result->setPath('adminhtml/user_role/editrole', ['_query' => [self::FLOW => $owner]]);
             }
         } elseif (preg_match('~/user_role/index(?:/|$)~i', $path)
-            && $this->messages->getMessages()->getCountByType(MessageInterface::TYPE_SUCCESS) > $successes
+            && $this->guard->succeeded($before)
         ) {
-            $this->data->clear($this->key($owner));
+            $this->slot($owner)->clear();
         }
 
         return $result;
@@ -122,8 +104,8 @@ class UserRoleDraft
 
     public function restore(int|string $owner, array $editor): array
     {
-        $draft = $this->data->get($this->key($owner));
-        if (!is_array($draft)) {
+        $draft = $this->slot($owner)->entry()['values'] ?? null;
+        if ($draft === null) {
             return $editor;
         }
 
@@ -168,8 +150,7 @@ class UserRoleDraft
         $old = $this->members($post['in_role_user_old'] ?? null);
         $selected = $this->members($post['in_role_user'] ?? null);
         $resources = $post['resource'] ?? [];
-        $this->data->set($this->key($owner), [
-            'revision' => bin2hex(random_bytes(16)),
+        $this->slot($owner)->save([
             'name' => $name,
             'resources' => is_array($resources) ? array_fill_keys(array_filter($resources, 'is_string'), true) : [],
             'all' => ($post['all'] ?? null) === '1',
@@ -205,15 +186,8 @@ class UserRoleDraft
         return $nodes;
     }
 
-    private function key(int|string $owner): string
+    private function slot(int|string $owner): DraftSlot
     {
-        $role = is_int($owner) ? $owner : 'new_' . $owner;
-
-        return self::PROOF . '_' . (int) $this->auth->getUser()?->getId() . '_' . $role;
-    }
-
-    private function sign(int|string $owner, string $intent): string
-    {
-        return $this->encryptor->hash($this->key($owner) . ':' . $intent . ':' . $this->formKey->getFormKey());
+        return $this->drafts->slot(self::PROOF, is_int($owner) ? $owner : 'new_' . $owner);
     }
 }

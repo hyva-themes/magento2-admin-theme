@@ -9,13 +9,12 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminCompatibility\Model\Draft\DraftSlot;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
 use Magento\Backend\Model\Auth\Session;
 use Magento\Backend\Model\UrlInterface;
-use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Data\Form;
-use Magento\Framework\Data\Form\FormKey;
-use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\Serialize\Serializer\Serialize;
 
 class AccountDraft
@@ -27,9 +26,7 @@ class AccountDraft
     public function __construct(
         private readonly Serialize $serializer,
         private readonly Session $session,
-        private readonly DataPersistorInterface $data,
-        private readonly FormKey $formKey,
-        private readonly EncryptorInterface $encryptor,
+        private readonly DraftStore $drafts,
         private readonly UrlInterface $urls
     ) {
     }
@@ -41,15 +38,13 @@ class AccountDraft
 
     public function proof(int $id): string
     {
-        return $this->sign($id, self::PROOF);
+        return $this->slot($id)->sign(self::PROOF);
     }
 
     public function matches(Http $request, int $id): bool
     {
         $proof = $request->getPostValue(self::PROOF);
-        if (!$id || $request->getPostValue('user_id') !== (string) $id || !is_string($proof)
-            || !hash_equals($this->proof($id), $proof)
-        ) {
+        if (!$id || $request->getPostValue('user_id') !== (string) $id || !$this->slot($id)->verifies(self::PROOF, $proof)) {
             return false;
         }
         foreach (self::FIELDS as $name) {
@@ -71,24 +66,21 @@ class AccountDraft
             return;
         }
 
-        $this->data->set($this->key($id), [
-            'values' => $values,
-            'original' => $version,
-            'revision' => bin2hex(random_bytes(16)),
-        ]);
+        $this->slot($id)->save($values, ['original' => $version]);
     }
 
     public function restore(Http $request, int $id, Form $form): ?string
     {
-        $draft = $this->data->get($this->key($id));
-        if (!is_array($draft)) {
+        $slot = $this->slot($id);
+        $draft = $slot->entry();
+        if ($draft === null || !is_string($draft['original'] ?? null)) {
             return null;
         }
         $original = [];
         foreach (self::FIELDS as $name) {
             $original[$name] = $form->getElement($name)->getValue();
         }
-        $reset = $this->sign($id, self::RESET . ':' . $draft['revision']);
+        $reset = $slot->discardProof(self::RESET);
         $provided = $request->getQueryValue(self::RESET);
         if (!hash_equals($draft['original'], $this->version($original))
             || (is_string($provided) && hash_equals($reset, $provided))
@@ -110,7 +102,7 @@ class AccountDraft
 
     public function clear(int $id): void
     {
-        $this->data->clear($this->key($id));
+        $this->slot($id)->clear();
     }
 
     private function version(array $data): string
@@ -120,13 +112,8 @@ class AccountDraft
         return hash('sha256', $this->serializer->serialize($values));
     }
 
-    private function sign(int $id, string $intent): string
+    private function slot(int $id): DraftSlot
     {
-        return $this->encryptor->hash($this->key($id) . ':' . $intent . ':' . $this->formKey->getFormKey());
-    }
-
-    private function key(int $id): string
-    {
-        return self::PROOF . '_' . $id;
+        return $this->drafts->slot(self::PROOF, $id);
     }
 }

@@ -9,11 +9,10 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Customer;
 
+use Hyva\AdminCompatibility\Model\Draft\DraftSlot;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
 use Magento\Backend\Model\UrlInterface;
-use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\Request\Http;
-use Magento\Framework\Data\Form\FormKey;
-use Magento\Framework\Encryption\EncryptorInterface;
 
 class GroupDraft
 {
@@ -22,40 +21,34 @@ class GroupDraft
     private const DISCARD = 'hyva_admin_group_discard';
 
     public function __construct(
-        private readonly DataPersistorInterface $data,
-        private readonly FormKey $formKey,
-        private readonly EncryptorInterface $encryptor,
+        private readonly DraftStore $drafts,
         private readonly UrlInterface $urls
     ) {
     }
 
     public function owner(Http $request, ?int $id): int|string|null
     {
-        $flow = $request->getQueryValue(self::FLOW);
-
-        return $id ?? (is_string($flow) && preg_match('/\A[a-f0-9]{32}\z/', $flow) ? $flow : null);
+        return $id ?? $this->drafts->flow($request, self::FLOW);
     }
 
     public function matches(Http $request, int|string $owner): bool
     {
-        $proof = $request->getQueryValue(self::PROOF);
-
-        return is_string($proof) && hash_equals($this->sign($owner, self::PROOF), $proof);
+        return $this->slot($owner)->verifies(self::PROOF, $request->getQueryValue(self::PROOF));
     }
 
     public function has(int|string $owner): bool
     {
-        return is_array($this->data->get($this->key($owner)));
+        return $this->slot($owner)->entry() !== null;
     }
 
     public function remember(int|string $owner, array $fields): void
     {
-        $this->data->set($this->key($owner), ['revision' => bin2hex(random_bytes(16)), 'fields' => $fields]);
+        $this->slot($owner)->save($fields);
     }
 
     public function clear(int|string $owner): void
     {
-        $this->data->clear($this->key($owner));
+        $this->slot($owner)->clear();
     }
 
     public function editUrl(int|string $owner): string
@@ -65,21 +58,15 @@ class GroupDraft
 
     public function apply(Http $request, ?int $id, array $form): array
     {
-        $owner = $this->owner($request, $id) ?? bin2hex(random_bytes(16));
+        $owner = $this->owner($request, $id) ?? $this->drafts->newFlow();
+        $slot = $this->slot($owner);
         $params = $this->parameters($owner);
-        $draft = $this->data->get($this->key($owner));
-        if (is_array($draft)) {
-            $proof = $this->sign($owner, self::DISCARD . ':' . $draft['revision']);
-            $discard = $request->getQueryValue(self::DISCARD);
-            if (is_string($discard) && hash_equals($proof, $discard)) {
-                $this->clear($owner);
-                $draft = null;
-            } else {
-                $params['_query'][self::DISCARD] = $proof;
-            }
+        $draft = $slot->discardIfRequested($request, self::DISCARD) ? [] : $slot->values();
+        if ($draft) {
+            $params['_query'][self::DISCARD] = $slot->discardProof(self::DISCARD);
         }
         $saveQuery = $this->parameters($owner)['_query'] ?? [];
-        $saveQuery[self::PROOF] = $this->sign($owner, self::PROOF);
+        $saveQuery[self::PROOF] = $slot->sign(self::PROOF);
         $form['action'] = $this->urls->getUrl('customer/group/save', ['_query' => $saveQuery]);
         $form['reset'] = $this->urls->getUrl($this->route($owner), $params);
 
@@ -88,7 +75,7 @@ class GroupDraft
         }
         foreach ($form['groups'] as &$group) {
             foreach ($group['fields'] as &$field) {
-                $this->restore($field, $draft['fields']);
+                $this->restore($field, $draft);
             }
             unset($field);
         }
@@ -144,13 +131,8 @@ class GroupDraft
         return is_int($owner) ? ['id' => $owner] : ['_query' => [self::FLOW => $owner]];
     }
 
-    private function key(int|string $owner): string
+    private function slot(int|string $owner): DraftSlot
     {
-        return self::PROOF . '_' . (is_int($owner) ? 'edit_' : 'new_') . $owner;
-    }
-
-    private function sign(int|string $owner, string $intent): string
-    {
-        return $this->encryptor->hash($this->key($owner) . ':' . $intent . ':' . $this->formKey->getFormKey());
+        return $this->drafts->slot(self::PROOF, is_int($owner) ? 'edit' : 'new', $owner);
     }
 }
