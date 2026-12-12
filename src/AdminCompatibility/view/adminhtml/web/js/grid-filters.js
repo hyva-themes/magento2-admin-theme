@@ -176,17 +176,7 @@
         .find(control => control.type !== 'hidden' && control.tabIndex !== -1 && !control.disabled && control.checkVisibility());
 
     // Below the anchor, or above it when there's no room; kept inside the viewport.
-    function place(panel, anchor) {
-        const rect = anchor.getBoundingClientRect();
-        const width = panel.offsetWidth;
-        const height = panel.offsetHeight;
-        const rtl = getComputedStyle(anchor).direction === 'rtl';
-        const left = Math.max(8, Math.min(rtl ? rect.right - width : rect.left, innerWidth - width - 8));
-        const below = rect.bottom + 6;
-        const top = below + height <= innerHeight - 8 || rect.top - height - 6 < 8 ? below : rect.top - height - 6;
-        panel.style.left = left + 'px';
-        panel.style.top = Math.max(8, Math.min(top, innerHeight - height - 8)) + 'px';
-    }
+    const place = (panel, anchor) => window.hyvaAdminUtils.place(panel, anchor);
 
     function initAddFilter(grid) {
         const editor = grid.querySelector('[data-grid-filter-editor]');

@@ -17,7 +17,8 @@
 
     const rootOf = element => element instanceof Element ? element.closest('[data-grid-views]') : null;
     const gridOf = root => root.closest('[data-admin-grid]');
-    const activeOf = root => JSON.parse(root.dataset.active);
+    const { json } = window.hyvaAdminUtils;
+    const activeOf = root => json(root, 'active', {});
     const items = menu => [...menu.querySelectorAll('[role="menuitem"]')].filter(item => !item.hidden);
 
     function hide(restoreFocus = false) {
@@ -90,7 +91,8 @@
 
     function tabMenu(link, x, y) {
         const root = rootOf(link);
-        return root ? showViewMenu(root, JSON.parse(link.dataset.gridView), { trigger: link, x, y }) : false;
+        const view = json(link, 'gridView');
+        return root && view ? showViewMenu(root, view, { trigger: link, x, y }) : false;
     }
 
     function status(root, message) {

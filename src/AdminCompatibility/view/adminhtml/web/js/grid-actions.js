@@ -7,6 +7,7 @@
 (() => {
     'use strict';
 
+    const { json } = window.hyvaAdminUtils;
     const menuSelector = '[data-grid-actions-menu]';
     let openMenu;
     let positionFrame;
@@ -147,7 +148,7 @@
     }
 
     function addActionFields(form, grid, button) {
-        const fields = button.dataset.gridActionData ? Object.entries(JSON.parse(button.dataset.gridActionData)) : [];
+        const fields = Object.entries(json(button, 'gridActionData', {}));
         if (button.hasAttribute('data-grid-action-mass')) {
             if (!massSelections.get(grid)?.count) return false;
             fields.push(...selectionFields(grid));
@@ -163,7 +164,7 @@
         const control = previous.cloneNode(false);
         control.classList.remove('ha-picker-source');
         for (const attribute of ['tabindex', 'aria-hidden', 'aria-invalid', 'name']) control.removeAttribute(attribute);
-        const option = button.dataset.gridActionOption ? JSON.parse(button.dataset.gridActionOption) : null;
+        const option = json(button, 'gridActionOption');
         field.hidden = !option;
         control.disabled = !option;
         if (option) {

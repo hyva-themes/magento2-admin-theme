@@ -132,7 +132,7 @@
 
         const rows = buttons.map((button, index) => {
             const { gridInlineId: id, gridInlineLabel: label } = button.dataset;
-            const row = makeRow(index, label, JSON.parse(button.dataset.gridInlineValues));
+            const row = makeRow(index, label, window.hyvaAdminUtils.json(button, 'gridInlineValues', {}));
             fields.append(row.element);
             return { id, ...row };
         });
