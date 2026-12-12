@@ -12,13 +12,10 @@
     <update handle="hyva_admin_original_page"/>
     <update handle="hyva_admin_media_picker"/>
     <update handle="hyva_admin_inline_widget"/>
-    <update handle="hyva_admin_full_width"/>
+    <update handle="hyva_admin_record_editor"/>
     <head>
         <script src="Hyva_AdminCompatibility::js/edit-recovery.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/grid-actions.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/editor-savebar.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/editor-sections.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/editor-find.js" defer="defer"/>
         <remove src="Magento_Backend::js/bootstrap/editor.js"/>
         <remove src="prototype/windows/themes/default.css"/>
         <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>

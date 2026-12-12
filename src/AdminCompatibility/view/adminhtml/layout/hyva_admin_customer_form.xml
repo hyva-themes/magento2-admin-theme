@@ -11,12 +11,9 @@
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <update handle="hyva_admin_native_grid"/>
     <update handle="hyva_admin_product_configuration_fields"/>
-    <update handle="hyva_admin_full_width"/>
+    <update handle="hyva_admin_record_editor"/>
     <head>
         <script src="Hyva_AdminCompatibility::js/grid-actions.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/editor-savebar.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/editor-sections.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/editor-find.js" defer="defer"/>
         <remove src="Magento_Customer::js/bootstrap/customer-post-action.js"/>
         <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/customer-attachments.js" defer="defer"/>

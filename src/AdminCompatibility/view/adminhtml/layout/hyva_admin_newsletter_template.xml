@@ -12,13 +12,10 @@
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <update handle="hyva_admin_original_page"/>
     <update handle="hyva_admin_newsletter_source"/>
-    <update handle="hyva_admin_full_width"/>
+    <update handle="hyva_admin_record_editor"/>
     <head>
         <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/legacy-form.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/editor-savebar.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/editor-sections.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/editor-find.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/newsletter-template.js" defer="defer"/>
         <remove src="jquery/uppy/dist/uppy.fileupload-ui.css"/>
         <remove src="Magento_Backend::js/bootstrap/editor.js"/>
