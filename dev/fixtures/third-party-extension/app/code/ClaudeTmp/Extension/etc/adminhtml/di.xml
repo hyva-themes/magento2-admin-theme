@@ -11,4 +11,6 @@
     <type name="Magento\Sales\Block\Adminhtml\Order\Invoice\View"><plugin name="claude_tmp_button" type="ClaudeTmp\Extension\Plugin\ToolbarButton"/></type>
     <type name="Magento\Catalog\Model\Category\DataProvider"><plugin name="claude_tmp_values" type="ClaudeTmp\Extension\Plugin\FormValues"/></type>
     <type name="Magento\Cms\Model\Page\DataProvider"><plugin name="claude_tmp_values" type="ClaudeTmp\Extension\Plugin\FormValues"/></type>
+    <type name="Magento\Cms\Model\Block\DataProvider"><plugin name="claude_tmp_values" type="ClaudeTmp\Extension\Plugin\FormValues"/></type>
+    <type name="Magento\Customer\Model\Customer\DataProviderWithDefaultAddresses"><plugin name="claude_tmp_values" type="ClaudeTmp\Extension\Plugin\FormValues"/></type>
 </config>

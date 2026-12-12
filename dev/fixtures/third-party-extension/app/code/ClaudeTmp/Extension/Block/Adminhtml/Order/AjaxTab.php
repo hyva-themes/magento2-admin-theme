@@ -11,6 +11,7 @@ class AjaxTab extends \Magento\Backend\Block\Template implements TabInterface
     public function canShowTab() { return true; }
     public function isHidden() { return false; }
     public function getTabClass() { return 'ajax only'; }
+    public function getClass() { return $this->getTabClass(); }
 
     public function getTabUrl()
     {

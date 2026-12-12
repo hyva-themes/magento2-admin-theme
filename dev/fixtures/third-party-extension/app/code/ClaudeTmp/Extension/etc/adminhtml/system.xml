@@ -25,6 +25,20 @@
                 <field id="unknown_component" type="select" sortOrder="50" showInDefault="1"><label>Break: unknown_component</label><source_model>Magento\Config\Model\Config\Source\Yesno</source_model></field>
                 <field id="ajax_tab" type="select" sortOrder="60" showInDefault="1"><label>Break: ajax_tab</label><source_model>Magento\Config\Model\Config\Source\Yesno</source_model></field>
             </group>
+            <group id="parts" translate="label" sortOrder="30" showInDefault="1">
+                <label>Optional parts</label>
+                <field id="provider_only" type="select" sortOrder="0" showInDefault="1"><label>Provider values without a field</label><source_model>Magento\Config\Model\Config\Source\Yesno</source_model></field>
+            </group>
+        </section>
+        <section id="claude_tmp_native" translate="label" sortOrder="11" showInDefault="1" showInWebsite="1" showInStore="1">
+            <label>Claude Tmp Plain</label>
+            <tab>general</tab>
+            <resource>ClaudeTmp_Extension::config</resource>
+            <group id="general" translate="label" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Plain settings</label>
+                <field id="visible_text" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1"><label>Visible text</label></field>
+                <field id="hidden_value" type="hidden" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1"><label>Hidden value</label><backend_model>ClaudeTmp\Extension\Model\Config\Upper</backend_model></field>
+            </group>
         </section>
     </system>
 </config>

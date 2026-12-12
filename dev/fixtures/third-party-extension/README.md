@@ -16,7 +16,7 @@ The module adds:
 - fields to the product form (one with a custom JS component), the category form, the CMS page form, the customer
   form (a customer attribute), and a config section with a frontend model and a backend model;
 - a product grid column, filter, mass action and row actions;
-- an order grid column, an order view tab, an AJAX order tab, an `order_additional_info` block, and a view toolbar
+- an order grid column, an order view tab, an AJAX order tab (its `getClass()` returns `ajax only`), an `order_additional_info` block, and a view toolbar
   button that only opens a page;
 - its own listing and form (a menu item under Content > Elements, ACL `ClaudeTmp_Extension::items`, delete with confirm, mass delete);
 - plugins and observers on product save and order save.
@@ -48,6 +48,18 @@ For each file in `parts/broken/`, replace the file of the same name in the modul
 | `hyva_admin_order_view.xml` | a `move` of a block that does not exist |
 | `hyva_admin_styles.unknown.xml` | a style override for a name that does not exist |
 
+## Provider values without a field
+
+`bin/magento config:set claude_tmp/parts/provider_only 1` makes the module add values to the form data of the product,
+category, customer, CMS page and CMS block forms without a visible field: a hidden field, an invisible
+(`visible=false`) product field, a scalar, a nested array, a list, `true`, `false`, a number, a decimal, an empty string,
+an empty array and `null`, under the record's own scope (`product[...]`, `customer[...]`) and at the top level. Magento's
+form posts all of them except `null` and the empty array. Compare the save POST with Hyvä Admin off and on.
+
+The `claude_tmp_native` config section has a visible text field and a `type="hidden"` field with a backend model
+(it stores the value in upper case). Set `claude_tmp_native/general/hidden_value` with `config:set`, save the section
+from the admin, and check that the value is kept.
+
 ## Remove
 
     bin/magento module:disable ClaudeTmp_Extension
@@ -56,7 +68,7 @@ For each file in `parts/broken/`, replace the file of the same name in the modul
 Then delete these:
 
 - the `claude_tmp_extension_*` tables;
-- the `claude_tmp/*` rows in `core_config_data`;
+- the `claude_tmp/*` and `claude_tmp_native/*` rows in `core_config_data`;
 - the `claude_tmp_note` customer attribute;
 - the `ClaudeTmp/admin` row in `theme`;
 - the `ClaudeTmp_Extension` row in `setup_module`, if there is one.
