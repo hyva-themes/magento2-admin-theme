@@ -74,7 +74,9 @@ foreach ($form['groups'] as $group) {
               data-content-draft="<?= $form['contentDraft'] ? '1' : '0' ?>"
               data-duplicate-fields="<?= $escaper->escapeHtmlAttr(json_encode($form['duplicateFields'], JSON_THROW_ON_ERROR)) ?>"
               <?php if (isset($form['originalContent'])): ?>
-                  data-original-content="<?= $escaper->escapeHtmlAttr(json_encode($form['originalContent'], JSON_THROW_ON_ERROR)) ?>"
+                  data-original-content="<?= $escaper->escapeHtmlAttr(
+                      json_encode($form['originalContent'], JSON_THROW_ON_ERROR)
+                  ) ?>"
               <?php endif; ?>
               data-page-builder="<?= $form['pageBuilder'] ? '1' : '0' ?>"
               data-date-locale="<?= $escaper->escapeHtmlAttr($form['locale']) ?>"
