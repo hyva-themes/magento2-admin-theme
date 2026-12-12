@@ -65,6 +65,9 @@ test('colour field: a typed hex code is written out, the picker opens and closes
 test('date picker: a range is chosen from the calendar by keyboard and posts both dates', async ({ adminPage: page }) => {
     expect(await openNewProduct(page, 'Simple Product')).toBe(true);
     const field = page.getByRole('textbox', { name: 'Show as new (optional)' });
+    await expect(page.getByRole('region', { name: 'General', exact: true })).toBeVisible();
+    // Adobe Commerce's content staging moves the product's date pairs into scheduled updates.
+    test.skip(!(await field.count()), 'No Show as new dates on the product page (content staging schedules them)');
     const choose = field.locator('xpath=ancestor::*[.//button][1]').getByRole('button', { name: 'Choose dates' });
     await choose.click();
     const dialog = page.getByRole('dialog', { name: 'Choose dates' });
@@ -98,7 +101,15 @@ test('date picker: a range is chosen from the calendar by keyboard and posts bot
 
 test('date picker: a typed date is read in words and an impossible one is explained', async ({ adminPage: page }) => {
     expect(await openNewProduct(page, 'Simple Product')).toBe(true);
-    const field = page.getByRole('textbox', { name: 'Special price, from and to (optional)' });
+    let field = page.getByRole('textbox', { name: 'Special price, from and to (optional)' });
+    await expect(page.getByRole('region', { name: 'General', exact: true })).toBeVisible();
+    if (!(await field.count())) {
+        // Adobe Commerce's content staging schedules the special price dates: take a new customer's date of birth.
+        await openFromMenu(page, 'customer/index/');
+        await page.getByRole('link', { name: 'Add New Customer' }).click();
+        await expectNative(page);
+        field = page.getByRole('textbox', { name: /^Date of Birth/ });
+    }
     await field.fill('2031-11-31');
     await field.press('Tab');
     await expect(page.getByText('There’s no November 31.')).toBeVisible();

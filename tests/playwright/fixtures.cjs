@@ -81,9 +81,10 @@ function navigation(page) {
 
 /**
  * Opens an admin page through its menu link, so the backend prefix and the session's secret key stay valid.
- * `path` is the start of the URL path after the admin prefix, for example 'catalog/product/'. Where the menu files
- * the page elsewhere (Adobe Commerce puts Content > Pages under its hierarchy), any link on the page to it is taken,
- * and failing that its URL is opened directly (which works when the admin does not add secret keys to URLs).
+ * `path` is the start of the URL path after the admin prefix, for example 'catalog/product/'. The link may also
+ * address the same controller through Magento's admin route (`admin/cms_page/` for `cms/page/`: Adobe Commerce's
+ * Content > Pages link does). Where the menu files the page elsewhere, any link on the page to it is taken, and
+ * failing that its URL is opened directly (which works only when the admin does not add secret keys to URLs).
  */
 async function openFromMenu(page, path) {
     expect(await openAdminPath(page, path), `No link to ${path} in the admin, and its URL did not open`).toBe(true);
@@ -95,10 +96,21 @@ async function openAdminPath(page, path, timeout = 20_000) {
         await gotoLink(page, href);
         return true;
     }
-    const start = '/' + path.replace(/^\/+|\/+$/g, '') + '/';
+    const start = pathStarts(path)[0];
     const admin = new URL(process.env.HYVA_ADMIN_URL);
     const response = await page.goto(new URL(admin.pathname.replace(/\/+$/, '') + start, admin).href, { waitUntil: 'domcontentloaded' });
     return !!response?.ok() && new URL(page.url()).pathname.includes(start);
+}
+
+/**
+ * The URL path starts that reach `path`: '/cms/page/' and, for a module route, the same controller under Magento's
+ * admin route ('/admin/cms_page/'), which is how a module that takes over another's page files its menu link.
+ */
+function pathStarts(path) {
+    const segments = path.replace(/^\/+|\/+$/g, '').split('/');
+    const starts = ['/' + segments.join('/') + '/'];
+    if (segments.length === 2 && segments[0] !== 'admin') starts.push(`/admin/${segments[0]}_${segments[1]}/`);
+    return starts;
 }
 
 /**
@@ -120,12 +132,15 @@ function pageHref(page, path) {
     return findHref(page.locator('body'), path);
 }
 
-function findHref(scope, path) {
-    const start = '/' + path.replace(/^\/+|\/+$/g, '') + '/';
-    return scope.locator(`a[href*="${start}"]`).evaluateAll((list, prefix) => list.map(link => link.getAttribute('href')).find(href => {
-        const rest = new URL(href, location.href).pathname.split(prefix)[1] ?? '';
-        return /^(index\/(index\/)?)?(key\/[^/]+\/?)?$/.test(rest);
-    }) ?? null, start);
+async function findHref(scope, path) {
+    for (const start of pathStarts(path)) {
+        const href = await scope.locator(`a[href*="${start}"]`).evaluateAll((list, prefix) => list.map(link => link.getAttribute('href')).find(href => {
+            const rest = new URL(href, location.href).pathname.split(prefix)[1] ?? '';
+            return /^(index\/(index\/)?)?(key\/[^/]+\/?)?$/.test(rest);
+        }) ?? null, start);
+        if (href) return href;
+    }
+    return null;
 }
 
 /** Like openFromMenu(), but returns false when the page cannot be reached (an optional module is missing). */
