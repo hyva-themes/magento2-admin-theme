@@ -54,6 +54,9 @@ $disabled = $field['disabled'] ? ' disabled' : '';
 $omission = $field['omitUntouched'] ? ' data-product-unset' : '';
 $attrs = ' id="' . $escaper->escapeHtmlAttr($id) . '"' . $disabled . $omission;
 $attrs .= $field['required'] ? ' required' : '';
+// A date another module reads as Magento's date element posts it (product-form.js writes it in this format).
+$attrs .= isset($field['postDateFormat'])
+    ? ' data-product-date-format="' . $escaper->escapeHtmlAttr($field['postDateFormat']) . '"' : '';
 if (!empty($field['rejectBlankText'])) {
     $attrs .= ' data-ui-required-text="' . $escaper->escapeHtmlAttr(__('This is a required field.')) . '"';
 }

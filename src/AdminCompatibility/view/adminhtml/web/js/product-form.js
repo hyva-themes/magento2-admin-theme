@@ -233,6 +233,15 @@
                 }
             }
         }
+        // A date another module keeps outside the product's attributes: Magento's date element posts it in its own
+        // format (Hyva\AdminCompatibility\Model\Form\UiDateFormat), which that module's code reads.
+        for (const control of form.querySelectorAll('input[data-product-date-format]')) {
+            const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(control.value);
+            if (date && control.name && formData.has(control.name)) {
+                formData.set(control.name, control.dataset.productDateFormat.replace(/YYYY|DD|MM|M/g, token =>
+                    ({ YYYY: date[1], DD: date[3], MM: date[2], M: String(Number(date[2])) })[token]));
+            }
+        }
         for (const { flag, control } of configFlags) {
             if (flag.checked && !flag.disabled) formData.set(control.name, control.value);
         }

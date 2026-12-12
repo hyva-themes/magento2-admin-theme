@@ -125,6 +125,7 @@ class Form
             $rendered
         );
         if ($hidden === null) {
+            $this->diagnostics->record('form-payload-unsupported', ['component' => $namespace]);
             return null;
         }
         $fixedTaxAttributes = $this->fixedTax->attributes($product);
@@ -224,6 +225,9 @@ class Form
                     $this->removePreserved($hidden, $field['replacesPreserved']);
                 }
                 if (isset($names[$name]) || isset($hidden[$name])) {
+                    $this->diagnostics->record('form-field-unsupported', [
+                        'component' => $namespace, 'field' => (string) ($field['scope'] ?? ''), 'detail' => 'duplicate-name',
+                    ]);
                     return null;
                 }
                 $names[$name] = true;

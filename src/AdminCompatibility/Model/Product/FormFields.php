@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Product;
 
 use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
+use Hyva\AdminCompatibility\Model\Form\UiDateFormat;
 use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Bundle\Model\Product\Type as BundleType;
@@ -532,6 +533,16 @@ class FormFields
             }
             if ($stock !== null || $weightSwitch || ($website && !$field['disabled']) || $field['type'] === 'date') {
                 $field['replacesPreserved'] = $field['name'];
+            }
+            if ($field['type'] === 'date' && !$root && !$this->isAttribute($product, $field['scope'])) {
+                // A date another module keeps outside the product's attributes reaches its code only as posted:
+                // Magento's element always posts it, in its own format.
+                $posted = UiDateFormat::posted($config);
+                if ($posted === null) {
+                    return $this->rejectField($child, (string) ($config['component'] ?? ''), 'date', 'date-format');
+                }
+                $field['postDateFormat'] = $posted;
+                $field['omitUntouched'] = false;
             }
             if ($weightSwitch) {
                 $field['omitUntouched'] = false;
@@ -1059,10 +1070,11 @@ class FormFields
         bool $configuredValue,
         bool $creating = false
     ): ?array {
-        $config = $this->extensions->prepareField($config);
-        if ($config === null) {
-            return null;
+        $prepared = $this->extensions->prepareField($config);
+        if ($prepared === null) {
+            return $this->rejectField($field, (string) ($config['component'] ?? ''), (string) ($config['formElement'] ?? ''), 'presentation');
         }
+        $config = $prepared;
         $scope = $this->nestedScope($prefix, (string) ($config['dataScope'] ?? $field->getName()));
         $element = (string) ($config['formElement'] ?? '');
         $component = (string) ($config['component'] ?? ($root ? $field->getData('js_config/component') : ''));
@@ -1115,17 +1127,26 @@ class FormFields
             $current = $config['value'] ?? null;
         }
         $value = $current ?? $config['value'] ?? $config['default'] ?? '';
+        $rejected = fn (string $detail): ?array => $this->rejectField($field, $component, $element, $detail);
         if ($element === 'date' && (string) $value !== '') {
-            if (!preg_match('/\A(\d{4}-\d{2}-\d{2})(?:[ T].*)?\z/', (string) $value, $date)) {
-                return null;
+            // Magento's date element reads its own posted format, or `y-MM-dd` with anything after the date.
+            $posted = UiDateFormat::posted($config);
+            $iso = is_scalar($value) && $posted !== null ? UiDateFormat::toIso((string) $value, $posted) : null;
+            if ($iso === null && (!is_scalar($value)
+                || !preg_match('/\A(\d{4}-\d{2}-\d{2})(?:[ T].*)?\z/', (string) $value, $date))
+            ) {
+                return $rejected('date-value');
             }
-            $value = $date[1];
+            $value = $iso ?? $date[1];
         }
-        if ((!is_scalar($value) && $element !== 'multiselect') || !$editable) {
-            return null;
+        if (!is_scalar($value) && $element !== 'multiselect') {
+            return $rejected('value');
+        }
+        if (!$editable) {
+            return $rejected('hidden');
         }
         if ($element === 'checkbox' && !isset($config['valueMap']['true'], $config['valueMap']['false'])) {
-            return null;
+            return $rejected('value-map');
         }
         $options = (array) ($config['options'] ?? []);
         if ($element === 'multiselect') {
@@ -1138,8 +1159,11 @@ class FormFields
             $selected = $element === 'multiselect' && !is_array($value)
                 ? explode(',', (string) $value)
                 : (array) $value;
-            if ($optionValues === null || array_diff(array_filter(array_map('strval', $selected), 'strlen'), $optionValues)) {
-                return null;
+            if ($optionValues === null) {
+                return $rejected('options');
+            }
+            if (array_diff(array_filter(array_map('strval', $selected), 'strlen'), $optionValues)) {
+                return $rejected('value-not-an-option');
             }
             if ($creating && $element === 'select' && $current === null && $value === ''
                 && empty($config['caption']) && !in_array('', $optionValues, true)
@@ -1186,6 +1210,23 @@ class FormFields
                 : '',
             'allowUtf8mb4' => !$noUtf8mb4 && ($config['validationParams']['allowUtf8mb4'] ?? false) === true,
         ] + ($config['nativePresentation'] ?? []) + $extensionValidation + ($nativeTemplate !== null ? ['nativeTemplate' => $nativeTemplate] : []);
+    }
+
+    private function isAttribute(Product $product, string $scope): bool
+    {
+        return !str_contains($scope, '.') && (bool) $product->getResource()->getAttribute($scope);
+    }
+
+    /**
+     * Names the field and why the editor cannot show its value, for the developer fallback report.
+     */
+    private function rejectField(UiComponentInterface $field, string $component, string $element, string $detail): ?array
+    {
+        $this->diagnostics->record('form-field-unsupported', [
+            'component' => 'product_form', 'field' => (string) $field->getName(),
+            'control' => $component, 'fieldType' => $element, 'detail' => $detail,
+        ]);
+        return null;
     }
 
     private function usesPageBuilder(array $config): bool

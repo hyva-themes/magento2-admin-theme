@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Product;
 
+use Hyva\AdminCompatibility\Model\Form\UiDateFormat;
 use Hyva\AdminCompatibility\Model\Product\Translator\AdvancedPricing;
 use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
@@ -646,6 +647,10 @@ class RejectedSave
             return (bool) $field['omitUntouched'];
         }
         $value = $posted[$name];
+        if (is_string($value) && $value !== '' && isset($field['postDateFormat'])) {
+            // Posted as Magento's date element writes it; the field shows it as a date.
+            $value = UiDateFormat::toIso($value, (string) $field['postDateFormat']);
+        }
         if (!is_string($value) || !$this->canDisplay($field, $value)) {
             return false;
         }
