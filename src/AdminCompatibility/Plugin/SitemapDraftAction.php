@@ -9,15 +9,13 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
+use Hyva\AdminCompatibility\Model\Draft\SaveGuard;
 use Hyva\AdminCompatibility\Model\Form\SitemapDraft;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Backend\Model\Session;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\Redirect;
-use Magento\Framework\Data\Form\FormKey\Validator;
-use Magento\Framework\Message\ManagerInterface;
-use Magento\Framework\Message\MessageInterface;
 use Magento\Sitemap\Controller\Adminhtml\Sitemap\Edit;
 use Magento\Sitemap\Controller\Adminhtml\Sitemap\Save;
 
@@ -27,8 +25,7 @@ class SitemapDraftAction
         private readonly SitemapDraft $draft,
         private readonly Session $session,
         private readonly AuthorizationInterface $authorization,
-        private readonly Validator $formKey,
-        private readonly ManagerInterface $messages
+        private readonly SaveGuard $guard
     ) {
     }
 
@@ -52,7 +49,7 @@ class SitemapDraftAction
         }
 
         $generate = $request->getParam('generate');
-        if (!$request->isPost() || !$this->formKey->validate($request)
+        if (!$this->guard->accepts($request, $action::ADMIN_RESOURCE)
             || !in_array($generate, [null, '1'], true) || $generate !== $request->getUserParam('generate')
             || $request->getParam('back') !== null
             || ($flow = $this->draft->signedFlow($request, $id, $generate ? 'generate' : 'save')) === null
@@ -78,7 +75,7 @@ class SitemapDraftAction
     private function save(callable $proceed, int $id, string $flow, array $post): mixed
     {
         $previous = $this->session->getFormData();
-        $before = $this->messages->getMessages()->getItems();
+        $before = $this->guard->snapshot();
         $this->session->unsFormData();
         try {
             $result = $proceed();
@@ -87,9 +84,9 @@ class SitemapDraftAction
             $this->session->setFormData($previous);
         }
 
-        if ($this->hasNewMessage(MessageInterface::TYPE_SUCCESS, $before)) {
+        if ($this->guard->succeeded($before)) {
             $this->draft->clear($id, $flow);
-        } elseif ($result instanceof Redirect && $failed === $post && $this->hasNewMessage(MessageInterface::TYPE_ERROR, $before)) {
+        } elseif ($result instanceof Redirect && $failed === $post && $this->guard->failed($before)) {
             $this->draft->remember($id, $flow, $post);
             $result->setUrl($this->draft->editUrl($id, $flow));
         } elseif ($failed) {
@@ -118,16 +115,5 @@ class SitemapDraftAction
         }
 
         return $post;
-    }
-
-    private function hasNewMessage(string $type, array $before): bool
-    {
-        foreach ($this->messages->getMessages()->getItemsByType($type) as $message) {
-            if (!in_array($message, $before, true)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

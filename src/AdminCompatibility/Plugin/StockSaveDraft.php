@@ -9,18 +9,16 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
+use Hyva\AdminCompatibility\Model\Draft\SaveGuard;
 use Hyva\AdminCompatibility\Model\Inventory\StockDraft;
 use Hyva\AdminCompatibility\Model\RedirectTarget;
 use Magento\Framework\App\Request\Http;
-use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\Redirect;
 use Magento\Framework\Controller\Result\RedirectFactory;
-use Magento\Framework\Data\Form\FormKey\Validator;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Message\ManagerInterface;
-use Magento\Framework\Message\MessageInterface;
 use Magento\Framework\Model\AbstractModel;
 use Magento\Inventory\Model\ResourceModel\Stock as StockResource;
 use Magento\InventoryAdminUi\Controller\Adminhtml\Stock\Save;
@@ -36,25 +34,21 @@ class StockSaveDraft implements ObserverInterface
     public function __construct(
         private readonly StockDraft $draft,
         private readonly StockRepositoryInterface $stocks,
-        private readonly AuthorizationInterface $authorization,
-        private readonly Validator $formKey,
         private readonly ManagerInterface $messages,
-        private readonly RedirectFactory $redirects
+        private readonly RedirectFactory $redirects,
+        private readonly SaveGuard $guard
     ) {
     }
 
     public function aroundExecute(Save $action, callable $proceed): mixed
     {
         $request = $action->getRequest();
-        if (!$request instanceof Http || !$request->isPost() || !$this->authorization->isAllowed(Save::ADMIN_RESOURCE)
-            || !$this->formKey->validate($request)
-        ) {
+        if (!$this->guard->accepts($request, Save::ADMIN_RESOURCE)) {
             return $proceed();
         }
         $post = $request->getPostValue();
         $general = $post['general'] ?? null;
-        if (!is_array($general) || ($post['form_key'] ?? null) !== $request->getParam('form_key')
-            || $general !== $request->getParam('general')
+        if (!is_array($general) || $general !== $request->getParam('general')
             || ($post['sales_channels'] ?? null) !== $request->getParam('sales_channels')
             || ($post['sources'] ?? null) !== $request->getParam('sources')
         ) {
@@ -71,7 +65,7 @@ class StockSaveDraft implements ObserverInterface
             return $this->redirects->create()->setPath('inventory/stock/edit', ['stock_id' => $created]);
         }
 
-        $before = $this->messages->getMessages()->getItems();
+        $before = $this->guard->snapshot();
         $this->creating = is_string($owner) ? $request : null;
         try {
             $result = $proceed();
@@ -90,12 +84,12 @@ class StockSaveDraft implements ObserverInterface
         if (!preg_match('~/inventory/stock/(?:index|edit|new)(?:/|$)~i', $path)) {
             return $result;
         }
-        if ($this->hasNewMessage(MessageInterface::TYPE_SUCCESS, $before)) {
+        if ($this->guard->succeeded($before)) {
             if (is_string($owner) && $createdId) {
                 $this->draft->bindCreatedStock($owner, $createdId);
             }
             $this->draft->clear($owner);
-        } elseif ($this->hasNewMessage(MessageInterface::TYPE_ERROR, $before)) {
+        } elseif ($this->guard->failed($before)) {
             $this->recover($result, $owner, $createdId, $post);
         }
 
@@ -142,16 +136,5 @@ class StockSaveDraft implements ObserverInterface
 
         $this->draft->remember($owner, $post);
         $result->setPath(is_int($owner) ? 'inventory/stock/edit' : 'inventory/stock/new', $this->draft->ownerParams($owner));
-    }
-
-    private function hasNewMessage(string $type, array $before): bool
-    {
-        foreach ($this->messages->getMessages()->getItemsByType($type) as $message) {
-            if (!in_array($message, $before, true)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

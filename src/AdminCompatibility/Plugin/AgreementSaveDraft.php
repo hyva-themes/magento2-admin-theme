@@ -9,16 +9,12 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
+use Hyva\AdminCompatibility\Model\Draft\SaveGuard;
 use Hyva\AdminCompatibility\Model\Form\AgreementDraft;
 use Magento\Backend\Model\Session;
 use Magento\CheckoutAgreements\Controller\Adminhtml\Agreement\Save;
 use Magento\CheckoutAgreements\Model\AgreementFactory;
-use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\Response\HttpInterface;
-use Magento\Framework\AuthorizationInterface;
-use Magento\Framework\Data\Form\FormKey\Validator;
-use Magento\Framework\Message\ManagerInterface;
-use Magento\Framework\Message\MessageInterface;
 
 class AgreementSaveDraft
 {
@@ -26,9 +22,7 @@ class AgreementSaveDraft
         private readonly AgreementDraft $draft,
         private readonly Session $session,
         private readonly AgreementFactory $agreements,
-        private readonly AuthorizationInterface $authorization,
-        private readonly Validator $formKey,
-        private readonly ManagerInterface $messages
+        private readonly SaveGuard $guard
     ) {
     }
 
@@ -36,9 +30,7 @@ class AgreementSaveDraft
     {
         $request = $action->getRequest();
         $response = $action->getResponse();
-        if (!$request instanceof Http || !$request->isPost() || !$response instanceof HttpInterface
-            || !$this->authorization->isAllowed(Save::ADMIN_RESOURCE) || !$this->formKey->validate($request)
-            || $request->getPostValue('form_key') !== $request->getParam('form_key')
+        if (!$this->guard->accepts($request, Save::ADMIN_RESOURCE) || !$response instanceof HttpInterface
         ) {
             return $proceed();
         }
@@ -52,7 +44,7 @@ class AgreementSaveDraft
         }
 
         $previous = $this->session->getAgreementData();
-        $before = $this->messages->getMessages()->getItems();
+        $before = $this->guard->snapshot();
         $result = $proceed();
         $location = $response->getHeader('Location');
         // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep the original encoded URI components for the redirect check.
@@ -63,9 +55,9 @@ class AgreementSaveDraft
             return $result;
         }
 
-        if ($this->hasNewMessage(MessageInterface::TYPE_SUCCESS, $before)) {
+        if ($this->guard->succeeded($before)) {
             $this->draft->clear($id, $flow);
-        } elseif ($this->session->getAgreementData() === $post && $this->hasNewMessage(MessageInterface::TYPE_ERROR, $before)
+        } elseif ($this->session->getAgreementData() === $post && $this->guard->failed($before)
             && (!$id || (int) $this->agreements->create()->load($id)->getId() === $id)
         ) {
             $this->draft->remember($id, $flow, $post);
@@ -74,16 +66,5 @@ class AgreementSaveDraft
         }
 
         return $result;
-    }
-
-    private function hasNewMessage(string $type, array $before): bool
-    {
-        foreach ($this->messages->getMessages()->getItemsByType($type) as $message) {
-            if (!in_array($message, $before, true)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

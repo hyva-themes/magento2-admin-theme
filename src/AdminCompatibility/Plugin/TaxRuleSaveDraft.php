@@ -9,16 +9,12 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
+use Hyva\AdminCompatibility\Model\Draft\SaveGuard;
 use Hyva\AdminCompatibility\Model\Form\TaxRuleDraft;
 use Hyva\AdminCompatibility\Model\RedirectTarget;
 use Magento\Backend\Model\Session;
-use Magento\Framework\App\Request\Http;
-use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\Redirect;
-use Magento\Framework\Data\Form\FormKey\Validator;
 use Magento\Framework\Exception\NoSuchEntityException;
-use Magento\Framework\Message\ManagerInterface;
-use Magento\Framework\Message\MessageInterface;
 use Magento\Tax\Api\TaxRuleRepositoryInterface;
 use Magento\Tax\Controller\Adminhtml\Rule\Save;
 
@@ -28,18 +24,14 @@ class TaxRuleSaveDraft
         private readonly TaxRuleDraft $draft,
         private readonly Session $session,
         private readonly TaxRuleRepositoryInterface $rules,
-        private readonly AuthorizationInterface $authorization,
-        private readonly Validator $formKey,
-        private readonly ManagerInterface $messages
+        private readonly SaveGuard $guard
     ) {
     }
 
     public function aroundExecute(Save $action, callable $proceed): mixed
     {
         $request = $action->getRequest();
-        if (!$request instanceof Http || !$request->isPost() || !$this->authorization->isAllowed(Save::ADMIN_RESOURCE)
-            || !$this->formKey->validate($request) || $request->getPostValue('form_key') !== $request->getParam('form_key')
-        ) {
+        if (!$this->guard->accepts($request, Save::ADMIN_RESOURCE)) {
             return $proceed();
         }
 
@@ -53,7 +45,7 @@ class TaxRuleSaveDraft
         }
 
         $previous = $this->session->getRuleData();
-        $before = $this->messages->getMessages()->getItems();
+        $before = $this->guard->snapshot();
         $result = $proceed();
         if (!$result instanceof Redirect) {
             return $result;
@@ -64,13 +56,13 @@ class TaxRuleSaveDraft
             return $result;
         }
 
-        if ($this->hasNewMessage(MessageInterface::TYPE_SUCCESS, $before)) {
+        if ($this->guard->succeeded($before)) {
             $this->draft->clear($id, $flow);
             return $result;
         }
 
         $post['calculate_subtotal'] = $request->getParam('calculate_subtotal', 0);
-        if ($this->session->getRuleData() !== $post || !$this->hasNewMessage(MessageInterface::TYPE_ERROR, $before)) {
+        if ($this->session->getRuleData() !== $post || !$this->guard->failed($before)) {
             return $result;
         }
 
@@ -88,16 +80,5 @@ class TaxRuleSaveDraft
         $result->setUrl($this->draft->editUrl($id, $flow));
 
         return $result;
-    }
-
-    private function hasNewMessage(string $type, array $before): bool
-    {
-        foreach ($this->messages->getMessages()->getItemsByType($type) as $message) {
-            if (!in_array($message, $before, true)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

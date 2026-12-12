@@ -9,14 +9,10 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
+use Hyva\AdminCompatibility\Model\Draft\SaveGuard;
 use Hyva\AdminCompatibility\Model\Form\VariableDraft;
 use Hyva\AdminCompatibility\Model\RedirectTarget;
-use Magento\Framework\App\Request\Http;
-use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\Redirect;
-use Magento\Framework\Data\Form\FormKey\Validator;
-use Magento\Framework\Message\ManagerInterface;
-use Magento\Framework\Message\MessageInterface;
 use Magento\Framework\Registry;
 use Magento\Variable\Controller\Adminhtml\System\Variable\Save;
 use Magento\Variable\Model\Variable;
@@ -26,18 +22,14 @@ class VariableSaveDraft
     public function __construct(
         private readonly VariableDraft $draft,
         private readonly Registry $registry,
-        private readonly AuthorizationInterface $authorization,
-        private readonly Validator $formKey,
-        private readonly ManagerInterface $messages
+        private readonly SaveGuard $guard
     ) {
     }
 
     public function aroundExecute(Save $action, callable $proceed): mixed
     {
         $request = $action->getRequest();
-        if (!$request instanceof Http || !$request->isPost() || !$this->authorization->isAllowed(Save::ADMIN_RESOURCE)
-            || !$this->formKey->validate($request) || $request->getPostValue('form_key') !== $request->getParam('form_key')
-        ) {
+        if (!$this->guard->accepts($request, Save::ADMIN_RESOURCE)) {
             return $proceed();
         }
         $input = $request->getPostValue('variable');
@@ -48,17 +40,17 @@ class VariableSaveDraft
             return $proceed();
         }
 
-        $before = $this->messages->getMessages()->getItems();
+        $before = $this->guard->snapshot();
         $result = $proceed();
         if (!$result instanceof Redirect) {
             return $result;
         }
         // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep the original encoded URI components for the redirect check.
         $path = (string) parse_url(RedirectTarget::url($result), PHP_URL_PATH);
-        if ($this->hasNewMessage(MessageInterface::TYPE_SUCCESS, $before)) {
+        if ($this->guard->succeeded($before)) {
             $this->draft->clear($id, $store, $flow);
         } elseif (preg_match('~/system_variable/edit(?:/|$)~i', $path)
-            && $this->hasNewMessage(MessageInterface::TYPE_ERROR, $before)
+            && $this->guard->failed($before)
             && $this->matchesVariable($id, $store)
         ) {
             $this->draft->remember($id, $store, $flow, $input);
@@ -74,16 +66,5 @@ class VariableSaveDraft
 
         return $variable instanceof Variable && (int) $variable->getOrigData('variable_id') === $id
             && (int) $variable->getStoreId() === $store;
-    }
-
-    private function hasNewMessage(string $type, array $before): bool
-    {
-        foreach ($this->messages->getMessages()->getItemsByType($type) as $message) {
-            if (!in_array($message, $before, true)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }
