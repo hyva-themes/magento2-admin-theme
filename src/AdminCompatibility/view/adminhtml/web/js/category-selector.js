@@ -15,6 +15,10 @@
  *   // comma-separated IDs); it is hidden and the selection shows as chips with a "Choose categories" button.
  *   window.hyvaAdminCategorySelector.attach(control, { multiple: true, store: 0 });
  *
+ *   // presentation "inline" (Record inputs I-19, the product page): the list opens under the field instead of a
+ *   // dialog, with search, All / Chosen and Clear; a tick applies at once, Escape or a click outside closes it. A
+ *   // footerAction {label, target} adds a button under the list that closes it and clicks the element #target.
+ *
  * Controls marked data-category-selector-field='{"multiple":true,"store":0}' are attached when the script loads and
  * when a container dispatches hyva:admin-category-selector:mount. An attached control dispatches input and change
  * when the selection changes, then hyva:admin-category-selector:change with detail {ids, categories}.
@@ -49,6 +53,7 @@
             more: find('category-field-more'),
             tokens: find('category-field-tokens'),
             token: find('category-field-token'),
+            inline: find('category-selector-inline'),
         };
     }
 
@@ -117,8 +122,11 @@
     }
 
     function open(options = {}) {
+        // An inline list closes when another selector opens; a dialog is modal, so nothing else opens over it.
+        if (active?.inline) active.close();
         if (active) return Promise.resolve(null);
         const parts = templates();
+        const inline = options.inline === true && parts.inline && options.anchor instanceof Element;
         const text = { ...JSON.parse(parts.dialog.dataset.labels), ...(options.labels ?? {}) };
         const multiple = options.multiple !== false;
         const store = string(Number.parseInt(options.store, 10) || 0);
@@ -132,7 +140,7 @@
         // Chips may only have guessed names and no ancestors; the "selected inside" hints need the real ones.
         const unresolved = [...selected.keys()].filter(id => !known.has(keyOf(store, id)));
 
-        const dialog = clone(parts.dialog);
+        const dialog = clone(inline ? parts.inline : parts.dialog);
         const uid = 'hyva-category-selector-' + Math.random().toString(36).slice(2);
         const find = selector => dialog.querySelector('[data-cs-' + selector + ']');
         const title = find('title');
@@ -151,8 +159,14 @@
         const error = find('error');
         const confirm = find('confirm');
         const keys = find('keys');
+        const allButton = find('all-view');
+        const footer = find('footer');
         const opener = options.opener ?? document.activeElement;
+        // Inline, a store's single root ("Default Category") is left out: its children are the first level.
+        let skipRoot = '';
+        const changed = () => options.onChange?.([...selected.values()]);
 
+        dialog.id = uid;
         title.id = uid + '-title';
         title.textContent = options.title || (multiple ? text.title : text.titleSingle);
         dialog.setAttribute('aria-labelledby', title.id);
@@ -168,6 +182,24 @@
         tree.setAttribute('aria-multiselectable', String(multiple));
         confirm.textContent = options.confirmLabel || (multiple ? text.confirm : text.confirmSingle);
         if (!multiple) reviewButton.hidden = true;
+        if (allButton && !multiple) allButton.hidden = true;
+        if (footer && options.footerAction?.label && options.footerAction.target) {
+            const action = document.createElement('button');
+            action.type = 'button';
+            action.className = clearAll.className;
+            action.textContent = options.footerAction.label;
+            action.addEventListener('click', () => {
+                closeDialog();
+                document.getElementById(options.footerAction.target)?.click();
+            });
+            footer.append(action);
+        }
+        // On a dialog the review is a pressed button; inline it is the second of All / Chosen.
+        const reviewing = () => reviewButton.getAttribute('aria-pressed') === 'true';
+        const setReviewing = on => {
+            reviewButton.setAttribute('aria-pressed', String(on));
+            allButton?.setAttribute('aria-pressed', String(!on));
+        };
 
         const nodes = new Map();
         let view = 'tree';
@@ -229,6 +261,7 @@
             else selected.delete(node.id);
             error.hidden = true;
             update();
+            changed();
         }
 
         function showState(kind, message = '') {
@@ -378,6 +411,7 @@
                     if (entry.parents.includes(node.id)) selected.delete(id);
                 }
                 update();
+                changed();
                 return;
             }
             const controller = track();
@@ -390,6 +424,7 @@
                 }
                 for (const child of data.items) selected.set(child.id, child);
                 error.hidden = true;
+                changed();
             } catch {
                 if (controller.signal.aborted) return;
                 error.textContent = format(text.branchFailed, node.name);
@@ -400,7 +435,7 @@
             }
         }
 
-        const visibleItems = () => [...(view === 'search' ? list : tree).querySelectorAll('[role="treeitem"]')]
+        const visibleItems = () => [...(view === 'tree' ? tree : list).querySelectorAll('[role="treeitem"]')]
             .filter(item => !item.parentElement.closest('[hidden]'));
 
         function focusItem(item, scrollIntoView = true) {
@@ -479,7 +514,11 @@
             showState('loading');
             tree.setAttribute('aria-busy', 'true');
             try {
-                const data = await request({ mode: 'children', parent: 1, store }, controller.signal);
+                let data = await request({ mode: 'children', parent: 1, store }, controller.signal);
+                if (inline && data.items.length === 1 && data.items[0].children > 0) {
+                    skipRoot = data.items[0].id;
+                    data = await request({ mode: 'children', parent: skipRoot, store }, controller.signal);
+                }
                 tree.replaceChildren(...data.items.map(node => renderNode(node, 1)));
                 showState(data.items.length ? null : 'tree');
                 // A store with one root (usually "Default Category") opens it: there is nothing else to choose between.
@@ -504,7 +543,7 @@
             clearTimeout(searchTimer);
             searchRequest?.abort();
             if (!term) {
-                setView(reviewButton.getAttribute('aria-pressed') === 'true' ? 'review' : 'tree');
+                setView(reviewing() ? 'review' : 'tree');
                 return;
             }
             setView('search');
@@ -516,7 +555,7 @@
             try {
                 const data = await request({ mode: 'search', q: term, store }, controller.signal);
                 lastTerm = term;
-                list.replaceChildren(...data.items.map(node => renderNode(node, 1, true, term)));
+                list.replaceChildren(...(inline ? pathTree(data.items, term) : data.items.map(node => renderNode(node, 1, true, term))));
                 const first = list.querySelector('[role="treeitem"]');
                 if (first) first.tabIndex = 0;
                 const total = Number(data.total) || data.items.length;
@@ -538,11 +577,57 @@
             }
         }
 
+        // Inline, search results and Chosen show as the tree around them: each with its parents, opened.
+        function pathTree(entries, term = '') {
+            const top = [];
+            const items = new Map();
+            for (const entry of entries) {
+                const chain = entry.parents.map((id, index) => known.get(keyOf(store, id)) ?? {
+                    id, name: entry.path[index] ?? '#' + id, path: entry.path.slice(0, index),
+                    parents: entry.parents.slice(0, index), active: true, children: 1,
+                });
+                chain.push(entry);
+                if (skipRoot && chain[0]?.id === skipRoot) chain.shift();
+                let parent = null;
+                chain.forEach((node, index) => {
+                    let item = items.get(node.id);
+                    if (!item) {
+                        const ancestor = index < chain.length - 1;
+                        item = renderNode(ancestor ? { ...node, children: Math.max(node.children, 1) } : node, index + 1, false, term);
+                        if (ancestor) item.querySelector(':scope > [data-cs-children]').dataset.loaded = 'true';
+                        items.set(node.id, item);
+                        (parent ? parent.querySelector(':scope > [data-cs-children]') : null)?.append(item) ?? top.push(item);
+                    }
+                    if (index < chain.length - 1) {
+                        const group = item.querySelector(':scope > [data-cs-children]');
+                        if (group) {
+                            group.dataset.loaded = 'true';
+                            item.setAttribute('aria-expanded', 'true');
+                            item.querySelector(':scope > [data-cs-row] [data-cs-toggle]').dataset.expanded = 'true';
+                            group.hidden = false;
+                        }
+                    }
+                    parent = item;
+                });
+            }
+            return top;
+        }
+
         function renderReview() {
             const term = searchInput.value.trim().toLocaleLowerCase();
             const entries = [...selected.values()]
                 .filter(node => !term || fullPath(node, text.separator).toLocaleLowerCase().includes(term))
                 .sort((a, b) => fullPath(a, text.separator).localeCompare(fullPath(b, text.separator)));
+            if (inline) {
+                const focusedId = list.contains(document.activeElement) ? document.activeElement.closest('[role="treeitem"]')?.dataset.csId : null;
+                list.replaceChildren(...pathTree(entries));
+                const first = (focusedId && list.querySelector(`[data-cs-id="${CSS.escape(focusedId)}"]`)) || list.querySelector('[role="treeitem"]');
+                if (first) first.tabIndex = 0;
+                if (focusedId && first) first.focus({ preventScroll: true });
+                summary.hidden = true;
+                showState(entries.length ? null : 'review');
+                return;
+            }
             const focused = list.contains(document.activeElement) ? [...list.children].indexOf(document.activeElement.closest('li')) : -1;
             list.replaceChildren(...entries.map(node => {
                 const item = clone(parts.review);
@@ -571,8 +656,9 @@
             view = next;
             tree.hidden = next !== 'tree';
             list.hidden = next === 'tree';
-            list.setAttribute('role', next === 'search' ? 'tree' : 'list');
-            if (next === 'search') {
+            const treeView = next === 'search' || (inline && next === 'review');
+            list.setAttribute('role', treeView ? 'tree' : 'list');
+            if (treeView) {
                 list.setAttribute('aria-labelledby', title.id);
                 list.setAttribute('aria-describedby', keys.id);
                 list.setAttribute('aria-multiselectable', String(multiple));
@@ -591,7 +677,7 @@
         }
 
         searchInput.addEventListener('input', () => {
-            if (reviewButton.getAttribute('aria-pressed') === 'true') {
+            if (reviewing()) {
                 renderReview();
                 return;
             }
@@ -601,7 +687,7 @@
         searchInput.addEventListener('keydown', event => {
             if (event.key === 'Enter') {
                 event.preventDefault();
-                if (reviewButton.getAttribute('aria-pressed') !== 'true') search();
+                if (!reviewing()) search();
             } else if (event.key === 'ArrowDown') {
                 const first = visibleItems()[0];
                 if (first) {
@@ -616,7 +702,7 @@
         });
         tree.addEventListener('keydown', onTreeKey);
         list.addEventListener('keydown', event => {
-            if (view === 'search') onTreeKey(event);
+            if (view === 'search' || (inline && view === 'review')) onTreeKey(event);
         });
         // Roving focus: the tree is one stop; the focused item is remembered.
         for (const container of [tree, list]) {
@@ -626,40 +712,97 @@
             });
         }
         reviewButton.addEventListener('click', () => {
-            const on = reviewButton.getAttribute('aria-pressed') !== 'true';
-            reviewButton.setAttribute('aria-pressed', String(on));
+            const on = inline || !reviewing();
+            setReviewing(on);
             if (on) setView('review');
             else search();
+        });
+        allButton?.addEventListener('click', () => {
+            setReviewing(false);
+            search();
         });
         clearAll.addEventListener('click', () => {
             selected.clear();
             update();
+            changed();
             searchInput.focus();
         });
         stateAction.addEventListener('click', () => stateAction.onclick?.());
-        for (const cancel of dialog.querySelectorAll('[data-cs-cancel]')) cancel.addEventListener('click', () => dialog.close());
+        for (const cancel of dialog.querySelectorAll('[data-cs-cancel]')) cancel.addEventListener('click', () => closeDialog());
         confirm.addEventListener('click', () => {
             if (confirm.disabled) return;
             result = 'confirm';
-            dialog.close();
+            closeDialog();
         });
 
+        // Inline, the list closes with Escape (focus back on the field), a click outside, or focus leaving it.
+        let closeInline = null;
+        function closeDialog(refocus = true) {
+            if (!inline) {
+                dialog.close();
+                return;
+            }
+            closeInline?.(refocus);
+        }
+
         return new Promise(resolve => {
-            dialog.addEventListener('close', () => {
+            const finish = (refocus = true) => {
                 clearTimeout(searchTimer);
                 controllers.forEach(controller => controller.abort());
                 dialog.remove();
                 active = null;
-                if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
-                const chosen = result === 'confirm' ? [...selected.values()] : null;
-                options.onClose?.(result, chosen);
-                resolve(chosen);
-            }, { once: true });
-            active = dialog;
-            (options.container ?? document.body).append(dialog);
-            update();
-            dialog.showModal();
-            searchInput.focus();
+                if (refocus && opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
+                // Inline, every tick already applied; closing confirms nothing more.
+                const chosen = result === 'confirm' || inline ? [...selected.values()] : null;
+                options.onClose?.(inline ? 'close' : result, chosen);
+                resolve(inline ? null : chosen);
+            };
+            if (inline) {
+                const anchor = options.anchor;
+                const outside = event => {
+                    if (!dialog.contains(event.target) && !anchor.contains(event.target)) closeInline(false);
+                };
+                const leave = event => {
+                    const next = event.relatedTarget;
+                    if (next instanceof Node && !dialog.contains(next) && !anchor.contains(next)) closeInline(false);
+                };
+                const escape = event => {
+                    if (event.key === 'Escape' && !event.defaultPrevented) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        closeInline(true);
+                    }
+                };
+                closeInline = refocus => {
+                    if (!dialog.isConnected) return;
+                    document.removeEventListener('pointerdown', outside, true);
+                    dialog.removeEventListener('focusout', leave);
+                    dialog.removeEventListener('keydown', escape);
+                    finish(refocus);
+                };
+                document.addEventListener('pointerdown', outside, true);
+                dialog.addEventListener('focusout', leave);
+                dialog.addEventListener('keydown', escape);
+                dialog.inline = true;
+                dialog.close = () => closeInline(false);
+                // A chip removed while the list is open: the list follows.
+                dialog.sync = categories => {
+                    selected.clear();
+                    for (const category of categories) selected.set(category.id, category);
+                    update();
+                };
+                active = dialog;
+                anchor.append(dialog);
+                update();
+                searchInput.focus();
+            } else {
+                dialog.addEventListener('close', () => finish(), { once: true });
+                active = dialog;
+                (options.container ?? document.body).append(dialog);
+                update();
+                dialog.showModal();
+                searchInput.focus();
+            }
             loadRoots();
             if (unresolved.length) {
                 lookup(unresolved, store).then(found => {
@@ -779,6 +922,7 @@
                 else remove.addEventListener('click', () => {
                     const next = read(control).filter(id => id !== category.id).map(categoryFor);
                     set(next);
+                    inlineOpen?.sync?.(next);
                 });
                 return chip;
             }));
@@ -835,8 +979,41 @@
             }));
         }
 
+        const inlineList = config.presentation === 'inline' && Boolean(parts.inline);
+        // Inline, the list opens right under the box (over the summary line), as a select's list does.
+        const box = field.querySelector('[data-category-field-box]') ?? field;
+        if (inlineList) {
+            box.classList.add('relative');
+            choose.setAttribute('aria-expanded', 'false');
+        }
+        let inlineOpen = null;
         choose.addEventListener('click', async () => {
             if (disabled()) return;
+            if (inlineList) {
+                if (inlineOpen) {
+                    inlineOpen.close();
+                    choose.focus();
+                    return;
+                }
+                const pending = open({
+                    multiple, store, inline: true, anchor: box,
+                    selected: read(control).map(categoryFor),
+                    title: config.title, labels: config.labels, allowEmpty: true, opener: choose,
+                    footerAction: config.footerAction,
+                    onChange: categories => set(categories),
+                    onClose: () => {
+                        inlineOpen = null;
+                        choose.setAttribute('aria-expanded', 'false');
+                    },
+                });
+                inlineOpen = active;
+                if (inlineOpen) {
+                    choose.setAttribute('aria-expanded', 'true');
+                    choose.setAttribute('aria-controls', inlineOpen.id);
+                }
+                await pending;
+                return;
+            }
             const chosen = await open({
                 multiple,
                 store,

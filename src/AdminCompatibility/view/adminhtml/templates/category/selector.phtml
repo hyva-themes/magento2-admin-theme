@@ -15,7 +15,7 @@ use Magento\Framework\View\Element\Template;
 /**
  * The shared category selector: window.hyvaAdminCategorySelector.open() clones these templates into a dialog, and
  * controls marked data-category-selector-field become chip fields that open it. Rendered once per page, by the layout
- * handle hyva_admin_category_selector.
+ * handle hyva_admin_category_selector. A field with presentation "inline" opens the list under itself instead.
  */
 
 /** @var Template $block */
@@ -135,6 +135,61 @@ $indent = 'ps-[calc(var(--node-level,0)*1.25rem+.5rem)]';
         </footer>
     </dialog>
 </template>
+<?php /* The inline presentation (Record inputs I-10/I-19, appearance "tokens" with presentation "inline"): the list
+opens under the field instead of a dialog, with search, All / Chosen and Clear on top; each tick applies at once.
+Same hooks as the dialog, so category-selector.js drives both. Nothing in it has a name: it posts nothing. */ ?>
+<template data-category-selector-inline>
+    <div class="absolute inset-x-0 top-[calc(100%+.375rem)] z-30 flex max-h-90 min-h-0 flex-col overflow-hidden rounded-panel
+                bg-surface text-ink shadow-(--shadow-float) ring-1 ring-line max-sm:max-h-[min(22.5rem,70dvh)]"
+         role="dialog" data-category-selector-dialog>
+        <h2 class="sr-only" data-cs-title></h2>
+        <p class="sr-only" data-cs-description hidden></p>
+        <div class="grid flex-none gap-1.5 border-b border-line p-1.5">
+            <label class="relative min-w-0" role="search">
+                <span class="sr-only"><?= $escaper->escapeHtml(__('Search categories by name or ID')) ?></span>
+                <span class="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted">
+                    <?= $icons->renderHtml('search/search', 'size-4', ['width' => 16, 'height' => 16]) ?>
+                </span>
+                <input type="search" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> ps-9" maxlength="255"
+                       autocomplete="off" placeholder="<?= $escaper->escapeHtmlAttr(__('Search categories')) ?>"
+                       data-cs-search>
+            </label>
+            <div class="flex min-w-0 items-center justify-between gap-2">
+                <div class="ha-segmented [&>button]:h-6.5 [&>button]:gap-1.5 [&>button]:px-2" role="group"
+                     aria-label="<?= $escaper->escapeHtmlAttr(__('Show')) ?>">
+                    <button type="button" aria-pressed="true" data-cs-all-view><?= $escaper->escapeHtml(__('All')) ?></button>
+                    <button type="button" aria-pressed="false" data-cs-review>
+                        <?= $escaper->escapeHtml(__('Chosen')) ?>
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.tab-count')) ?> tabular-nums" data-cs-review-count>0</span>
+                    </button>
+                </div>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'menu')) ?>" data-cs-clear hidden>
+                    <?= $escaper->escapeHtml(__('Clear')) ?>
+                </button>
+            </div>
+        </div>
+        <div class="relative min-h-0 flex-1 overflow-auto overscroll-contain" data-cs-scroll>
+            <p class="sr-only" data-cs-keys>
+                <?= $escaper->escapeHtml(__(
+                    'Arrow keys move through the tree and open or close branches. Space or Enter selects a category; Shift with Space selects or clears everything inside it. Type to search.'
+                )) ?>
+            </p>
+            <p class="m-0 px-3 pt-2 text-small text-muted" role="status" data-cs-summary hidden></p>
+            <ul class="m-0 list-none p-1.5" role="tree" data-cs-tree></ul>
+            <ul class="m-0 list-none p-1.5" data-cs-list hidden></ul>
+            <div class="grid min-h-32 place-content-center justify-items-center gap-1 p-4 text-center" data-cs-state hidden>
+                <p class="m-0 text-body font-semibold text-ink" data-cs-state-title></p>
+                <p class="m-0 max-w-sm text-small text-muted" data-cs-state-hint></p>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small')) ?> mt-2"
+                        data-cs-state-action hidden></button>
+            </div>
+        </div>
+        <div class="flex flex-none items-center gap-2 border-t border-line px-1.5 py-1 empty:hidden" data-cs-footer></div>
+        <p class="sr-only" role="status" data-cs-count></p>
+        <p class="m-0 flex-none border-t border-line px-3 py-2 text-small text-danger" role="alert" data-cs-error hidden></p>
+        <button type="button" hidden data-cs-confirm></button>
+    </div>
+</template>
 <?php /* One category in the tree or the search results. The treeitem takes focus; its row shows it. */ ?>
 <template data-category-selector-node>
     <li class="min-w-0 outline-none focus-visible:[&>[data-cs-row]]:outline-2 focus-visible:[&>[data-cs-row]]:-outline-offset-2
@@ -220,7 +275,7 @@ category a token with its path as a quiet key ("Living › Seating"), and a summ
         <div class="relative flex min-h-(--size-field) w-full min-w-0 flex-wrap items-center gap-1.5 rounded-control border border-line-strong
                     bg-surface py-1 ps-1.5 pe-10 shadow-(--shadow-control) hover:border-line-hover
                     has-[[data-category-field-choose]:disabled]:border-line has-[[data-category-field-choose]:disabled]:bg-muted-surface
-                    has-[[data-category-field-choose]:disabled]:shadow-none">
+                    has-[[data-category-field-choose]:disabled]:shadow-none" data-category-field-box>
             <ul class="m-0 flex max-w-full min-w-0 list-none flex-wrap items-center gap-1.5 p-0" data-category-field-chips hidden></ul>
             <p class="m-0 px-1.5 text-body text-hint max-md:text-large" data-category-field-empty></p>
             <button type="button" class="absolute inset-0 flex cursor-pointer items-center justify-end rounded-control border-0 bg-transparent

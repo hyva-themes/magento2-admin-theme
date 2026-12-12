@@ -275,7 +275,9 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
             <span class="<?= $escaper->escapeHtmlAttr('ms-auto flex shrink-0 items-center gap-2 ' . $asideIcon
                 . ($asideBeside ? ' @max-[20rem]/field:absolute @max-[20rem]/field:top-0 @max-[20rem]/field:end-0' : '')) ?>">
                 <?php if (!empty($field['categoryCreation'])): ?>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?>"
+                    <?php // The design has no New Category beside the label: the category list's footer clicks this. ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?>" hidden
+                            id="hyva-admin-product-category-open"
                             aria-haspopup="dialog" aria-controls="hyva-admin-product-category" data-product-category-open>
                         <?= $escaper->escapeHtml(__('New Category')) ?>
                     </button>
@@ -340,11 +342,13 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
                 <?php if ($categories): ?>
                     <?= /* @noEscape */ $categories->fieldAttribute([
                         'store' => (int) $block->getRequest()->getParam('store', 0), 'selected' => $selected,
-                        'appearance' => 'tokens', 'summary' => [
+                        'appearance' => 'tokens', 'presentation' => 'inline', 'summary' => [
                             'one' => __('1 category. Shoppers find the product in it.'),
                             'many' => __('%1 categories. Shoppers find the product in each.'),
                         ],
-                    ]) ?>
+                    ] + (empty($field['categoryCreation']) ? [] : [
+                        'footerAction' => ['label' => __('New category'), 'target' => 'hyva-admin-product-category-open'],
+                    ])) ?>
                 <?php elseif (!empty($field['choiceCards'])): ?>
                     <?php // The choice cards below drive this select (picker.js); other scripts keep reading it. ?>
                     hidden
