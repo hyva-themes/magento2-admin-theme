@@ -31,7 +31,8 @@ class CategoryDraftTest extends DraftTestCase
         self::assertNull(DraftContext::fromPost(['parent' => '3', 'entity_id' => '4'] + self::POST));
         self::assertSame(['parent' => 3, 'store' => 0], DraftContext::fromPost(['parent' => '3', 'store_id' => '0']));
         self::assertNull(DraftContext::fromPost(['parent' => '3', 'store_id' => '1']), 'new categories start in all stores');
-        self::assertNull(DraftContext::token($this->request([DraftContext::RETRY => 'not-a-token']), DraftContext::RETRY));
+        self::assertSame(['id', 4, 0], DraftContext::owner(['id' => 4, 'store' => 0]));
+        self::assertSame(['parent', 3, 0], DraftContext::owner(['parent' => 3, 'store' => 0]));
     }
 
     public function testARejectedSaveIsKeptUnderARetryToken(): void
@@ -40,7 +41,7 @@ class CategoryDraftTest extends DraftTestCase
 
         self::assertSame('catalog/category/edit', $path);
         $token = $params['_query'][DraftContext::RETRY];
-        self::assertNotNull(DraftContext::token($this->request([DraftContext::RETRY => $token]), DraftContext::RETRY));
+        self::assertMatchesRegularExpression('/\A[0-9a-f]{32}\z/', $token);
         $stored = $this->sessionEntry();
         self::assertSame($token, $stored['token']);
         self::assertSame('taken', $stored['data']['url_key']);
@@ -58,13 +59,7 @@ class CategoryDraftTest extends DraftTestCase
 
     private function sessionEntry(): ?array
     {
-        foreach ($this->session as $key => $value) {
-            if (str_starts_with($key, 'hyva_admin_category_draft_')) {
-                return $value;
-            }
-        }
-
-        return null;
+        return $this->read(DraftContext::DRAFT . '_' . $this->user . '_id_4_0');
     }
 
     private function save(bool $rejected): array

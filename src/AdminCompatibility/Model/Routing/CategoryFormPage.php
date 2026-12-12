@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 
 use Hyva\AdminCompatibility\Model\Category\DraftContext;
 use Hyva\AdminCompatibility\Model\Category\Form;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
 use Magento\Backend\Model\Session;
@@ -46,6 +47,7 @@ class CategoryFormPage implements RouteCapabilityInterface
         private readonly Registry $registry,
         private readonly AuthorizationInterface $authorization,
         private readonly Session $session,
+        private readonly DraftStore $drafts,
         private readonly Form $form,
         private readonly CategoryRepositoryInterface $categories,
         private readonly LoggerInterface $logger,
@@ -89,20 +91,20 @@ class CategoryFormPage implements RouteCapabilityInterface
     private function restoreDraft(Add|Edit $action): void
     {
         $target = DraftContext::fromRequest($this->request);
-        $reset = DraftContext::token($this->request, DraftContext::RESET);
-        $token = $reset ?? DraftContext::token($this->request, DraftContext::RETRY);
+        $reset = $this->drafts->token($this->request->getQuery(DraftContext::RESET));
+        $token = $reset ?? $this->drafts->token($this->request->getQuery(DraftContext::RETRY));
         if ($target === null || $token === null || ($action instanceof Edit) !== isset($target['id'])
             || !$this->authorization->isAllowed(Edit::ADMIN_RESOURCE)
         ) {
             return;
         }
-        $key = DraftContext::key($target);
-        $stored = $this->session->getData($key);
-        if (!is_array($stored) || !is_string($stored['token'] ?? null) || !hash_equals($stored['token'], $token)) {
+        $slot = $this->drafts->slot(DraftContext::DRAFT, ...DraftContext::owner($target));
+        $stored = $slot->claim($token);
+        if ($stored === null) {
             return;
         }
         if ($reset !== null) {
-            $this->session->unsetData($key);
+            $slot->clear();
             return;
         }
         if (is_array($stored['data'] ?? null) && DraftContext::fromPost($stored['data']) === $target) {
