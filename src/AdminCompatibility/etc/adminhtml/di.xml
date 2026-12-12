@@ -3196,15 +3196,23 @@
         <plugin name="hyva_admin_sitemap_render" type="Hyva\AdminCompatibility\Model\Routing\SitemapPage" sortOrder="-10"/>
         <plugin name="hyva_admin_agreement_render" type="Hyva\AdminCompatibility\Model\Routing\AgreementPage" sortOrder="-10"/>
         <plugin name="hyva_admin_discovered_legacy_form_render" type="Hyva\AdminCompatibility\Plugin\RenderDiscoveredLegacyForm" sortOrder="-10"/>
-        <plugin name="hyva_admin_grid_fragment" type="Hyva\AdminCompatibility\Plugin\RenderGridFragment"/>
-        <plugin name="hyva_admin_customer_section" type="Hyva\AdminCompatibility\Plugin\RenderCustomerSection"/>
-        <plugin name="hyva_admin_bulk_notifications_fragment" type="Hyva\AdminCompatibility\Plugin\RenderBulkNotifications"/>
+        <plugin name="hyva_admin_grid_fragment" type="Hyva\AdminCompatibility\Plugin\RenderFragment"/>
         <plugin name="hyva_admin_sales_report_render" type="Hyva\AdminCompatibility\Plugin\RenderSalesReport"/>
         <plugin name="hyva_admin_dashboard_summary" type="Hyva\AdminCompatibility\Plugin\RenderDashboardSummary"/>
         <plugin name="hyva_admin_product_report_grid" type="Hyva\AdminCompatibility\Model\Report\GridPage"/>
         <plugin name="hyva_admin_currency_render" type="Hyva\AdminCompatibility\Plugin\RenderCurrency"/>
         <plugin name="hyva_admin_url_rewrite_editor" type="Hyva\AdminCompatibility\Model\Routing\UrlRewritePage" sortOrder="-10"/>
         <plugin name="hyva_admin_store_delete_render" type="Hyva\AdminCompatibility\Model\Routing\StoreDeletePage" sortOrder="-10"/>
+    </type>
+    <!-- Fragment requests: a script asks for one block of the page by sending the header with the value "fragment". -->
+    <type name="Hyva\AdminCompatibility\Plugin\RenderFragment">
+        <arguments>
+            <argument name="fragmentBlocks" xsi:type="array">
+                <item name="X-Hyva-Admin-Grid" xsi:type="string">hyva.admin.grid</item>
+                <item name="X-Hyva-Admin-Customer-Section" xsi:type="string">hyva.admin.customer.section</item>
+                <item name="X-Hyva-Admin-Bulk-Notifications" xsi:type="string">hyva.admin.bulk.notifications</item>
+            </argument>
+        </arguments>
     </type>
     <type name="Magento\CurrencySymbol\Block\Adminhtml\System\Currency">
         <plugin name="hyva_admin_currency_import_state" type="Hyva\AdminCompatibility\Plugin\RenderCurrency"/>
