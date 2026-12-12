@@ -235,6 +235,8 @@ $hasMenu = $links || $canDelete || !empty($form['recoveryToken']) || $canMove ||
                         'select_id' => $storeId,
                         'variant' => 'quiet',
                         'label' => __('Scope'),
+                        // Printed with one store view too (a limited role), as Magento's switcher is.
+                        'always' => true,
                     ])->toHtml() ?>
                     <select id="<?= $escaper->escapeHtmlAttr($storeId) ?>" hidden aria-hidden="true" tabindex="-1" data-category-store>
                         <?php foreach ($stores as $group): ?>

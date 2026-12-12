@@ -4410,4 +4410,9 @@
             <argument name="systemStore" xsi:type="object">Magento\Store\Model\System\Store\Proxy</argument>
         </arguments>
     </type>
+    <!-- A limited role's store switchers offer no default scope on native pages either, as Magento_AdminGws does when it
+         prints the switcher (no-op without the module). -->
+    <type name="Magento\Backend\Block\Store\Switcher">
+        <plugin name="hyva_admin_store_switcher_default_option" type="Hyva\AdminCompatibility\Plugin\StoreSwitcherDefaultOption"/>
+    </type>
 </config>

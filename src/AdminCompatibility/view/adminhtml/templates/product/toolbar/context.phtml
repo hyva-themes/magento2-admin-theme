@@ -37,6 +37,7 @@ foreach ($stores as $options) {
             'label' => (string) $store['label'],
             'value' => (string) $store['url'],
             'current' => (int) $store['id'] === (int) $form['store'],
+            'offered' => $store['offered'] ?? true,
         ];
     }
 }
@@ -59,6 +60,8 @@ $scope = 'relative inline-flex h-(--size-control) min-w-0 max-w-full items-cente
         'label' => __('Scope'),
         'options' => $storeOptions,
         'select_id' => 'hyva-admin-product-store',
+        // The control is printed either way: a role limited to one store view still sees where it is, as in Magento.
+        'always' => true,
     ])->toHtml() ?>
     <select id="hyva-admin-product-store" hidden aria-hidden="true" tabindex="-1" data-product-store data-product-context>
         <?php foreach ($stores as $options): ?>

@@ -28,7 +28,7 @@ use Magento\Backend\Block\Template\Context;
  * handle the pick themselves.
  *
  * Options: [['level' => 'all'|'default'|'website'|'group'|'view', 'id' => …, 'value' => URL or form value,
- * 'current' => bool, 'label' => optional title], …]. Other data: route, param and levels (when there are no
+ * 'current' => bool, 'label' => optional title, 'offered' => false to only name the current scope], …]. Other data: route, param and levels (when there are no
  * options), label (the menu's accessible name), variant (inline or quiet), placeholder, search (true, false or
  * null for automatic) and id.
  */
@@ -154,7 +154,10 @@ class Switcher extends Template
         }
 
         $options = [];
-        if (in_array(ScopeContext::ALL, $levels, true) || in_array(ScopeContext::DEFAULT, $levels, true)) {
+        // Magento's switcher leaves out the default scope for a role limited to websites (hasDefaultOption()).
+        if ((in_array(ScopeContext::ALL, $levels, true) || in_array(ScopeContext::DEFAULT, $levels, true))
+            && $switcher->hasDefaultOption()
+        ) {
             $options[] = [
                 'level' => in_array(ScopeContext::ALL, $levels, true) ? ScopeContext::ALL : ScopeContext::DEFAULT,
                 'value' => $url([$param => null, $websiteParam => null]),

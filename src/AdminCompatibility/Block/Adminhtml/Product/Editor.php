@@ -142,6 +142,8 @@ class Editor extends Template
             // The design's name for Magento's admin scope (store 0): the values every store view starts from.
             'label' => __('Default configuration'),
             'url' => $this->getUrl('catalog/product/edit', ['id' => $form['id'], 'store' => 0]),
+            // Kept to name the page's scope when Magento's switcher does not offer it (a role limited to websites).
+            'offered' => (bool) $switcher->hasDefaultOption(),
         ]]];
         foreach ($switcher->getWebsites() as $website) {
             foreach ($switcher->getStoreGroups($website) as $group) {

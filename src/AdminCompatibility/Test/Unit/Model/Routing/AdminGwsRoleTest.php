@@ -58,6 +58,24 @@ class AdminGwsRoleTest extends TestCase
         $this->assertInstanceOf(Role::class, $gws->role);
     }
 
+    public function testIsNotRestrictedWithoutTheModule(): void
+    {
+        $objects = $this->createMock(ObjectManagerInterface::class);
+        $objects->expects($this->never())->method('get');
+
+        $this->assertFalse($this->initializer(false, $objects, $this->createMock(SystemStore::class))->isRestricted());
+    }
+
+    public function testIsRestrictedForARoleLimitedToWebsites(): void
+    {
+        $objects = $this->createMock(ObjectManagerInterface::class);
+        $objects->method('get')->willReturnOnConsecutiveCalls($this->gws(false), $this->gws(true));
+        $initializer = $this->initializer(true, $objects, $this->createMock(SystemStore::class));
+
+        $this->assertTrue($initializer->isRestricted());
+        $this->assertFalse($initializer->isRestricted());
+    }
+
     private function initializer(bool $enabled, ObjectManagerInterface $objects, SystemStore $systemStore): AdminGwsRole
     {
         $modules = $this->createMock(Manager::class);

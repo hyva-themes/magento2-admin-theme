@@ -114,6 +114,14 @@ $context = [
                        aria-label="<?= $escaper->escapeHtmlAttr(__('Go to %1', $node['name'])) ?>">
                         <?= $icons->renderHtml($iconFor($node['level']), 'size-4') ?>
                     </a>
+                <?php elseif (isset($node['current']) && !$node['current']): ?>
+                    <?php /* A level above this one that the admin's role cannot open (Adobe Commerce website permissions). */ ?>
+                    <span class="grid size-8 shrink-0 place-items-center rounded-full pointer-coarse:size-11 bg-surface text-muted
+                                 shadow-[inset_0_0_0_1px_var(--color-accent-line)]" data-scene-node
+                          title="<?= $escaper->escapeHtmlAttr($node['kind'] . ' · ' . $node['name']) ?>">
+                        <?= $icons->renderHtml($iconFor($node['level']), 'size-4') ?>
+                        <span class="sr-only"><?= $escaper->escapeHtml($node['kind'] . ' · ' . $node['name']) ?></span>
+                    </span>
                 <?php else: ?>
                     <span class="grid size-8 shrink-0 place-items-center rounded-full no-underline transition-[background-color] duration-120 ease-admin
                                  pointer-coarse:size-11 bg-action text-accent-ink

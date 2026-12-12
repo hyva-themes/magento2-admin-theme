@@ -58,4 +58,14 @@ class AdminGwsRole implements RoutePreparationInitializerInterface
             $this->systemStore->reload();
         }
     }
+
+    /**
+     * Whether the admin's role is limited to some websites or stores. Magento's store switchers then list only those
+     * and no default scope (Magento_AdminGws narrows its switcher block just before printing it).
+     */
+    public function isRestricted(): bool
+    {
+        return $this->modules->isEnabled(self::MODULE) && $this->session->isLoggedIn()
+            && !$this->objects->get(self::ROLE)->getIsAll();
+    }
 }

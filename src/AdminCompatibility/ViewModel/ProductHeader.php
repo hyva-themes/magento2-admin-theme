@@ -70,20 +70,21 @@ class ProductHeader implements ArgumentInterface
     }
 
     /**
-     * The names of the active store views a website sells in.
+     * The names of the active store views a website sells in, of those the admin may see (the store manager's list,
+     * which Adobe Commerce's website permissions narrow for a limited role).
      *
      * @return string[]
      */
     public function getStoreViewNames(int $websiteId): array
     {
         try {
-            $website = $this->stores->getWebsite($websiteId);
+            $this->stores->getWebsite($websiteId);
         } catch (\Throwable) {
             return [];
         }
         $names = [];
-        foreach ($website->getStores() as $store) {
-            if ($store->isActive()) {
+        foreach ($this->stores->getStores() as $store) {
+            if ((int) $store->getWebsiteId() === $websiteId && $store->isActive()) {
                 $names[] = (string) $store->getName();
             }
         }

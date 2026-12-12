@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\ViewModel;
 
+use Hyva\AdminCompatibility\Model\Routing\AdminGwsRole;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\UrlInterface;
@@ -34,7 +35,8 @@ class ScopeContext implements ArgumentInterface
     public function __construct(
         private readonly StoreManagerInterface $storeManager,
         private readonly RequestInterface $request,
-        private readonly UrlInterface $url
+        private readonly UrlInterface $url,
+        private readonly AdminGwsRole $gwsRole
     ) {
     }
 
@@ -61,7 +63,9 @@ class ScopeContext implements ArgumentInterface
             'level' => self::DEFAULT,
             'kind' => (string) __('Default'),
             'name' => (string) __('Default configuration'),
-            'url' => $level === self::DEFAULT ? null : $defaultUrl,
+            'current' => $level === self::DEFAULT,
+            // A role limited to websites cannot open the default scope: Magento's switcher does not offer it.
+            'url' => $level === self::DEFAULT || $this->gwsRole->isRestricted() ? null : $defaultUrl,
         ]];
 
         $websiteModel = $website ?? ($store ? $this->storeManager->getWebsite($store->getWebsiteId()) : null);
@@ -70,6 +74,7 @@ class ScopeContext implements ArgumentInterface
                 'level' => self::WEBSITE,
                 'kind' => (string) __('Website'),
                 'name' => (string) $websiteModel->getName(),
+                'current' => $level === self::WEBSITE,
                 'url' => $level === self::WEBSITE ? null
                     : $this->url->getUrl($route, $params + ['website' => $websiteModel->getId()]),
             ];
@@ -83,6 +88,7 @@ class ScopeContext implements ArgumentInterface
                 'level' => self::VIEW,
                 'kind' => (string) __('Store view'),
                 'name' => (string) $store->getName(),
+                'current' => true,
                 'url' => null,
             ];
         }
@@ -107,10 +113,11 @@ class ScopeContext implements ArgumentInterface
      *
      * Each option has a level (all, default, website, group or view), the website, store or store view id for the
      * last three, the value the switcher hands to the page (a URL, or a form value), and whether it is current. A
-     * label replaces the level's own title; a fallback is the title when the store no longer exists.
+     * label replaces the level's own title; a fallback is the title when the store no longer exists. An option with
+     * offered false is left out of the rows and only names the current scope (Magento's switcher does not offer it).
      *
      * @param array<int, array{level: string, id?: int|string|null, label?: string, fallback?: string, value?: string,
-     *     url?: string, current?: bool}> $options
+     *     url?: string, current?: bool, offered?: bool}> $options
      * @return array{rows: array<int, array<string, mixed>>, current: array<string, mixed>|null, views: int}
      */
     public function rows(array $options): array
@@ -192,6 +199,10 @@ class ScopeContext implements ArgumentInterface
             $row['search'] = mb_strtolower($row['search'] !== '' ? $row['search'] : $row['title']);
             if ($row['current'] && $current === null) {
                 $current = $row;
+            }
+            // An option the page's own switcher does not offer only names the current scope.
+            if (($option['offered'] ?? true) === false) {
+                continue;
             }
             $rows[] = $row;
         }
