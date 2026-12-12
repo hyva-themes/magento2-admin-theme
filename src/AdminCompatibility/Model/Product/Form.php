@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Product;
 
+use Hyva\AdminCompatibility\Model\Form\ProviderRemainder;
 use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
 use Hyva\AdminCompatibility\Model\Product\Translator\MediaGallery;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
@@ -25,6 +26,22 @@ use Magento\Ui\Config\DataFactory;
 class Form
 {
     private const NAMESPACE = 'product_form';
+
+    /**
+     * Provider data Magento's own product form components post in another shape, or not at all, and data the editor
+     * posts through its own fields and markers. A module's values outside these are posted as Magento's form posts them.
+     */
+    private const MAGENTO_DATA = [
+        'product', 'links', 'sources', 'salable_quantity', 'use_default', 'downloadable', 'is_downloadable',
+        'bundle_options', 'affect_bundle_product_selections', 'configurable-matrix', 'configurable-matrix-serialized',
+        'attributes', 'attribute_codes', 'affect_configurable_product_attributes', 'associated_product_ids',
+        'associated_product_ids_serialized', 'new-variations-attribute-set-id',
+    ];
+
+    private const MAGENTO_PRODUCT_DATA = [
+        ...PreservedData::FIELDS, 'current_product_id', 'current_store_id', 'affect_product_custom_options', 'options',
+        'configurable_attributes_data', 'url_key_create_redirect', 'use_default',
+    ];
 
     /**
      * Wire the product_form UI component, its field translators and the store-view editors.
@@ -50,6 +67,7 @@ class Form
      * @param ScopedCustomOptions $customOptions
      * @param FallbackDiagnostics $diagnostics
      * @param StructuralEditRevision $structuralRevision
+     * @param ProviderRemainder $providerRemainder
      */
     public function __construct(
         private readonly LayoutFactory $layouts,
@@ -72,7 +90,8 @@ class Form
         private readonly FixedProductTax $fixedTax,
         private readonly ScopedCustomOptions $customOptions,
         private readonly FallbackDiagnostics $diagnostics,
-        private readonly StructuralEditRevision $structuralRevision
+        private readonly StructuralEditRevision $structuralRevision,
+        private readonly ProviderRemainder $providerRemainder = new ProviderRemainder()
     ) {
     }
 
@@ -308,6 +327,12 @@ class Form
         if ($scoped && $hasFixedTax) {
             $hidden[FixedProductTax::MARKER] = $this->fixedTax->token($product);
         }
+        $remainder = $this->providerValues($product, $source, $hidden + $names, $groups);
+        if ($remainder === null) {
+            $this->diagnostics->record('form-provider-data-unsupported', ['component' => $namespace]);
+            return null;
+        }
+        $hidden += $remainder;
         $inputLimit = (int) ini_get('max_input_vars');
         if ($inputLimit > 0 && $controlCount + count($hidden) + 7 > $inputLimit) {
             $this->diagnostics->record('form-input-limit-exceeded', ['component' => $namespace]);
@@ -325,6 +350,50 @@ class Form
             'categoryCreation' => $categoryCreation,
             'saveOptions' => $saveOptions,
         ];
+    }
+
+    /**
+     * The values a module adds to the product's form data without a field the editor shows.
+     *
+     * Magento's form posts its whole data source, so these come back with every save there. The product's attributes
+     * are left out: the editor posts the ones it shows and leaves the rest as stored, and on a store view an
+     * attribute it does not show keeps inheriting (see PreservedData), as it does on Magento's page.
+     *
+     * @param Product $product
+     * @param array $source The product's form data.
+     * @param array<string,mixed> $posted Names the editor posts.
+     * @param array $groups The editor's sections.
+     * @return array<string,string>|null
+     */
+    private function providerValues(Product $product, array $source, array $posted, array $groups): ?array
+    {
+        $record = array_diff_key(
+            (array) ($source['product'] ?? []),
+            $product->getAttributes(),
+            array_flip(self::MAGENTO_PRODUCT_DATA)
+        );
+        foreach (array_keys($record) as $key) {
+            // Magento's "Use Config Settings" flags travel with the attribute they belong to.
+            if (str_starts_with((string) $key, 'use_config_')) {
+                unset($record[$key]);
+            }
+        }
+        foreach ($groups as $group) {
+            foreach ($group['replaces'] ?? [] as $prefix) {
+                $posted[$prefix] = true;
+            }
+            foreach ($group['fields'] ?? [] as $field) {
+                if (!empty($field['replacesPreserved'])) {
+                    $posted[$field['replacesPreserved']] = true;
+                }
+            }
+        }
+
+        return $this->providerRemainder->inputs(
+            ['product' => $record] + array_diff_key($source, array_flip(self::MAGENTO_DATA)),
+            $posted,
+            ['product']
+        );
     }
 
     /**

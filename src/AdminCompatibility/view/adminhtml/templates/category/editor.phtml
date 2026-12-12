@@ -205,7 +205,7 @@ foreach ($form['groups'] as $group) {
             <div role="alert" class="rounded-control border border-danger bg-danger-subtle px-3 py-2 text-sm text-danger"
                  data-category-save-error tabindex="-1" hidden></div>
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-            <?php foreach ($form['hidden'] as $name => $value): ?>
+            <?php foreach ([...$form['hidden'], ...$form['providerValues'] ?? []] as $name => $value): ?>
                 <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>">
             <?php endforeach; ?>
             <?php if ($hasDeferred): ?>

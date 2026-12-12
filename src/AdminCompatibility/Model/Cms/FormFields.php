@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Model\Cms;
 
 use Hyva\AdminCompatibility\Model\Form\BlockFieldInterface;
 use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
+use Hyva\AdminCompatibility\Model\Form\ProviderRemainder;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Framework\App\Config\ScopeConfigInterface;
@@ -26,6 +27,14 @@ use Magento\Ui\Config\DataFactory;
 class FormFields
 {
     private const PAGE_BUILDER = 'Magento_PageBuilder/js/form/element/wysiwyg';
+
+    /**
+     * Page and block data that Magento's form does not post as such, or that the editor posts in its own way.
+     */
+    private const MAGENTO_DATA = [
+        'page_id', 'block_id', 'store_id', 'stores', '_first_store_id', 'store_code', 'creation_time', 'update_time',
+        'row_id', 'created_in', 'updated_in',
+    ];
     private const ELEMENTS = [
         'input' => 'abstract',
         'select' => 'select',
@@ -48,7 +57,8 @@ class FormFields
         private readonly DataFactory $uiConfig,
         private readonly array $externalEditor = [],
         private readonly array $legacyGroups = [],
-        private readonly array $blockFields = []
+        private readonly array $blockFields = [],
+        private readonly ProviderRemainder $providerRemainder = new ProviderRemainder()
     ) {
     }
 
@@ -255,6 +265,15 @@ class FormFields
                 return null;
             }
         }
+        // What a module adds to the page or block data without a field: Magento's form posts it with every save.
+        $providerValues = $this->providerRemainder->inputs(
+            array_diff_key($record, array_flip(self::MAGENTO_DATA)),
+            $hidden + $duplicateFields + $seen + $this->declaredFields($form)
+        );
+        if ($providerValues === null) {
+            $this->diagnostics->record('form-provider-data-unsupported', ['component' => $namespace]);
+            return null;
+        }
 
         return [
             'groups' => $groups,
@@ -269,7 +288,30 @@ class FormFields
             'liveview' => $liveview,
             'savedLiveview' => $savedLiveview,
             'pageBuilder' => $pageBuilder,
+            'providerValues' => $providerValues,
         ];
+    }
+
+    /**
+     * The data names of every field the form declares: the editor shows, keeps or deliberately leaves out each one.
+     *
+     * @param UiComponentInterface $component
+     * @return array<string,true>
+     */
+    private function declaredFields(UiComponentInterface $component): array
+    {
+        $names = [];
+        foreach ($component->getChildComponents() as $child) {
+            if ($child instanceof Field) {
+                $name = $child->getData('config/dataScope') ?? $child->getName();
+                if (is_string($name) && $name !== '') {
+                    $names[$name] = true;
+                }
+            }
+            $names += $this->declaredFields($child);
+        }
+
+        return $names;
     }
 
     /**

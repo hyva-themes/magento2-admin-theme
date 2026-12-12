@@ -37,8 +37,14 @@ class FormDraft
         return true;
     }
 
-    public function restore(Category $category, array $draft, array $groups, array $image, array $hidden): ?array
-    {
+    public function restore(
+        Category $category,
+        array $draft,
+        array $groups,
+        array $image,
+        array $hidden,
+        array $providerValues = []
+    ): ?array {
         $payload = $this->styleFields['payload'] ?? null;
         $clear = $this->styleFields['clear'] ?? null;
         $toggle = $this->styleFields['toggle'] ?? null;
@@ -67,6 +73,17 @@ class FormDraft
             return null;
         }
         foreach ($values as $name => $value) {
+            // A module's form data the editor posts unchanged.
+            if (array_key_exists($name, $providerValues) || array_key_exists($name . '[0]', $providerValues)) {
+                $items = is_array($value) ? $value : ['' => $value];
+                foreach ($items as $index => $item) {
+                    $key = $index === '' ? $name : $name . '[' . $index . ']';
+                    if (!is_scalar($item) || (string) $item !== ($providerValues[$key] ?? null)) {
+                        return null;
+                    }
+                }
+                continue;
+            }
             $expected = str_starts_with($name, 'use_default[') ? ($hidden[$name] ?? null) : $category->getOrigData($name);
             if (!array_key_exists($name, $hidden) || !is_scalar($value) || (string) $value !== (string) $expected) {
                 return null;

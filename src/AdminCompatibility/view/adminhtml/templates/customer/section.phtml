@@ -105,7 +105,7 @@ $listing = $activityTitle !== null && $form['view'] !== Form::OVERVIEW && !$item
               data-validation-error="<?= $escaper->escapeHtmlAttr(__('Magento could not validate the customer. Try saving again.')) ?>"
               data-changes-error="<?= $escaper->escapeHtmlAttr(__('The form changed during validation. Review your changes and save again.')) ?>">
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-            <?php foreach ($form['hidden'] as $name => $value): ?>
+            <?php foreach ([...$form['hidden'], ...$form['providerValues'] ?? []] as $name => $value): ?>
                 <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>">
             <?php endforeach; ?>
             <input type="hidden" name="back" value="1" data-customer-continue-value disabled>

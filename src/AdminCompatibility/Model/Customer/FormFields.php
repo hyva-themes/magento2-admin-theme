@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Customer;
 
 use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
+use Hyva\AdminCompatibility\Model\Form\ProviderRemainder;
 use Hyva\AdminCompatibility\Model\Form\SingleCheckboxValue;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Magento\Customer\Api\CustomerMetadataInterface;
@@ -38,14 +39,56 @@ class FormFields
     ];
     private const ASSISTANCE = 'extension_attributes.assistance_allowed';
 
+    /** Customer form data Magento posts in its own way, or the editor posts through its fields. */
+    private const MAGENTO_DATA = [
+        'customer', 'customer_id', 'address', 'default_billing_address', 'default_shipping_address',
+    ];
+
+    private const MAGENTO_CUSTOMER_DATA = [
+        'entity_id', 'id', 'extension_attributes', 'custom_attributes', 'sendemail_store_id', 'addresses',
+        'default_billing', 'default_shipping', 'confirmation', 'rp_token', 'rp_token_created_at', 'failures_num',
+        'first_failure', 'lock_expires', 'created_at', 'updated_at', 'created_in', 'disable_auto_group_change',
+        'website_id', 'store_id', 'group_id',
+    ];
+
     public function __construct(
         private readonly AuthorizationInterface $authorization,
         private readonly TimezoneInterface $timezone,
         private readonly CreateScope $createScope,
         private readonly FormDraft $drafts,
         private readonly CustomerMetadataInterface $metadata,
-        private readonly FieldExtensions $extensions
+        private readonly FieldExtensions $extensions,
+        private readonly ProviderRemainder $providerRemainder = new ProviderRemainder()
     ) {
+    }
+
+    /**
+     * What a module adds to the customer form data without a field: Magento's form posts it with every save.
+     *
+     * The customer's attributes and Magento's own entries are left out: the account form posts the attributes it shows
+     * and Magento keeps the others, and addresses have their own editor.
+     *
+     * @param array $source The customer form data: customer, addresses and a module's own entries.
+     * @param array $form The prepared account form.
+     * @return array<string,string>|null Request name => value, or null when a value cannot be posted.
+     */
+    public function providerValues(array $source, array $form): ?array
+    {
+        $customer = (array) ($source['customer'] ?? []);
+        foreach ($this->metadata->getAllAttributesMetadata() as $attribute) {
+            unset($customer[$attribute->getAttributeCode()]);
+        }
+        $posted = $form['hidden'] ?? [];
+        foreach (array_keys($form['fields'] ?? []) as $code) {
+            $posted['customer[' . strtok((string) $code, '.') . ']'] = true;
+        }
+
+        return $this->providerRemainder->inputs(
+            ['customer' => array_diff_key($customer, array_flip(self::MAGENTO_CUSTOMER_DATA))]
+                + array_diff_key($source, array_flip(self::MAGENTO_DATA)),
+            $posted,
+            ['customer']
+        );
     }
 
     public function prepare(

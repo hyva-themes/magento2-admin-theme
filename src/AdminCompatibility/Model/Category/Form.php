@@ -14,6 +14,7 @@ use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
 use Hyva\AdminCompatibility\Model\Form\FormSectionDraftInterface;
 use Hyva\AdminCompatibility\Model\Form\NativeSection;
 use Hyva\AdminCompatibility\Model\Form\OriginalToolbarActions;
+use Hyva\AdminCompatibility\Model\Form\ProviderRemainder;
 use Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Catalog\Api\Data\CategoryInterface;
@@ -36,6 +37,16 @@ class Form
     private const NAMESPACE = 'category_form';
 
     /**
+     * Category form data that is not an attribute and that the editor posts in its own way (or Magento's page does
+     * not post). A module's other values are posted as Magento's form posts them.
+     */
+    private const MAGENTO_DATA = [
+        'entity_id', 'id', 'store_id', 'parent', 'parent_id', 'path', 'path_ids', 'level', 'position', 'children_count',
+        'attribute_set_id', 'created_at', 'updated_at', 'url_path', 'use_config', 'use_default', 'url_key_create_redirect',
+        'category_products', 'row_id', 'created_in', 'updated_in',
+    ];
+
+    /**
      * Wire the category_form UI component, its field translators and the draft restorer.
      *
      * @param LayoutFactory $layouts
@@ -55,6 +66,7 @@ class Form
      * @param Compatibility $compatibility
      * @param FieldExtensions $extensions
      * @param PreparedAdminAction $actions
+     * @param ProviderRemainder $providerRemainder
      */
     public function __construct(
         private readonly LayoutFactory $layouts,
@@ -73,7 +85,8 @@ class Form
         private readonly FallbackDiagnostics $diagnostics,
         private readonly Compatibility $compatibility,
         private readonly FieldExtensions $extensions,
-        private readonly PreparedAdminAction $actions
+        private readonly PreparedAdminAction $actions,
+        private readonly ProviderRemainder $providerRemainder = new ProviderRemainder()
     ) {
     }
 
@@ -167,8 +180,21 @@ class Form
         $hidden += ['store_id' => $record['store_id']];
         $hidden += $parent ? ['parent' => (int) $parent->getId()] : ['entity_id' => $record['entity_id']];
 
+        // What a module adds to the form data without a field: Magento's form posts it with every save. The
+        // category's attributes are left out, so an attribute the editor does not show keeps inheriting on a store view.
+        $providerValues = $this->providerRemainder->inputs(
+            array_diff_key($record, $category->getAttributes(), array_flip(self::MAGENTO_DATA)),
+            $hidden + $prepared['names'] + ($image ? [$image['name'] => true] : [])
+        );
+        if ($providerValues === null) {
+            $this->diagnostics->record('form-provider-data-unsupported', ['component' => $namespace]);
+            return null;
+        }
+
         $inputLimit = (int) ini_get('max_input_vars');
-        if ($inputLimit > 0 && count($hidden) + $prepared['inputCount'] + ($image ? 5 : 0) + 5 > $inputLimit) {
+        if ($inputLimit > 0
+            && count($hidden) + count($providerValues) + $prepared['inputCount'] + ($image ? 5 : 0) + 5 > $inputLimit
+        ) {
             $this->diagnostics->record('form-input-limit-exceeded', ['component' => $namespace]);
             return null;
         }
@@ -214,6 +240,7 @@ class Form
             'groups' => $prepared['groups'],
             'imageField' => $image,
             'hidden' => $hidden,
+            'providerValues' => $providerValues,
             'legacySections' => [
                 ...$prepared['legacySections'],
                 ...array_map(static fn (string $label): array => ['label' => $label], array_values($originalActions)),
@@ -246,7 +273,7 @@ class Form
             $result['assignmentsDraft'] = $assignmentsDraft;
             unset($draft['category_products']);
         }
-        $restored = $this->drafts->restore($category, $draft, $result['groups'], $image, $hidden);
+        $restored = $this->drafts->restore($category, $draft, $result['groups'], $image, $hidden, $providerValues);
         return $restored === null ? null : $restored + $result;
     }
 

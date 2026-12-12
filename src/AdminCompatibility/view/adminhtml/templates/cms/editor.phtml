@@ -80,7 +80,7 @@ foreach ($form['groups'] as $group) {
               data-invalid-content="<?= $escaper->escapeHtmlAttr(__('Use the original Magento page linked below to edit Page Builder content.')) ?>">
             <?= $block->getChildHtml('editRecovery') ?>
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-            <?php foreach ($form['hidden'] as $name => $value): ?>
+            <?php foreach ([...$form['hidden'], ...$form['providerValues'] ?? []] as $name => $value): ?>
                 <?php $inputName = is_array($value) ? $name . '[]' : $name; ?>
                 <?php foreach ((array) $value as $inputValue): ?>
                     <input type="hidden" name="<?= $escaper->escapeHtmlAttr($inputName) ?>"

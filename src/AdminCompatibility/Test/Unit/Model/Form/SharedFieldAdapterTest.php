@@ -9,6 +9,7 @@ use Hyva\AdminCompatibility\Model\Customer\FormFields as CustomerFields;
 use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
 use Hyva\AdminCompatibility\Model\Form\FieldTemplate;
 use Hyva\AdminCompatibility\Model\Form\PatternValidation;
+use Hyva\AdminCompatibility\Model\Form\ProviderRemainder;
 use Hyva\AdminCompatibility\Model\Form\TextFieldPresentation;
 use Hyva\AdminCompatibility\Model\Form\UiFields;
 use Hyva\AdminCompatibility\Model\Product\FormFields as ProductFields;
@@ -267,7 +268,7 @@ class SharedFieldAdapterTest extends TestCase
 
     private function prepareForms(array $custom, array $record = ['reference' => 'ABC']): iterable
     {
-        $arguments = ['extensions' => $this->extensions];
+        $arguments = ['extensions' => $this->extensions, 'providerRemainder' => new ProviderRemainder()];
         $group = $this->group(['reference' => $custom]);
         $form = new Fieldset($this->context, ['general' => $group]);
         yield 'discovered' => $this->objects->getObject(UiFields::class, $arguments)->translate($form, $record, 'example');

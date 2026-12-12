@@ -215,6 +215,14 @@ class Form
         }
         // Magento's form posts the untouched fields of every tab with each save; some modules read them on every save.
         $translated['hidden'] += $carried;
+        $translated['providerValues'] = [];
+        if ($view === 'account') {
+            $providerValues = $this->fields->providerValues($source, $translated);
+            if ($providerValues === null) {
+                return null;
+            }
+            $translated['providerValues'] = $providerValues;
+        }
 
         return [
             'id' => $id,
