@@ -1539,9 +1539,10 @@
             const result = await response.json();
             const id = Number(result?.id);
             if (!response.ok || result?.error || !Number.isInteger(id) || id < 1) {
-                const text = document.createElement('div');
+                // An inert template: a detached element would still load the markup's images and run their handlers.
+                const text = document.createElement('template');
                 text.innerHTML = String(result?.messages ?? '');
-                throw new Error(text.textContent.trim() || dialog.dataset.applyError);
+                throw new Error(text.content.textContent.trim() || dialog.dataset.applyError);
             }
             createdSet = { name, id };
             return id;
