@@ -69,12 +69,12 @@ class FormFieldsTest extends TestCase
         $diagnostics = $this->createMock(FallbackDiagnostics::class);
         $diagnostics->expects($this->never())->method('record');
 
-        $prepared = $this->formFields($diagnostics, ['category_permissions'])
+        $prepared = $this->formFields($diagnostics, ['category_permissions'], ['category_permissions' => 'Who can browse'])
             ->prepare($this->categoryForm(), [], $this->category());
 
         $this->assertSame(['general'], array_column($prepared['groups'], 'id'));
         $this->assertSame(
-            [['id' => 'category_permissions', 'label' => 'Category Permissions']],
+            [['id' => 'category_permissions', 'label' => 'Category Permissions', 'note' => 'Who can browse']],
             $prepared['legacySections']
         );
         $this->assertArrayNotHasKey('permissions', $prepared['names']);
@@ -133,8 +133,13 @@ class FormFieldsTest extends TestCase
 
     /**
      * @param string[] $legacyGroups
+     * @param array<string, string> $legacyNotes
      */
-    private function formFields(FallbackDiagnostics $diagnostics, array $legacyGroups = []): FormFields
+    private function formFields(
+        FallbackDiagnostics $diagnostics,
+        array $legacyGroups = [],
+        array $legacyNotes = []
+    ): FormFields
     {
         $extensions = $this->createMock(FieldExtensions::class);
         $extensions->method('configuration')->willReturnCallback(
@@ -149,7 +154,9 @@ class FormFieldsTest extends TestCase
             $diagnostics,
             $extensions,
             $this->createMock(InheritedSettings::class),
-            $legacyGroups
+            $legacyGroups,
+            [],
+            $legacyNotes
         );
     }
 

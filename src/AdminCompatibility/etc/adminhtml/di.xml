@@ -4423,6 +4423,9 @@
             <argument name="legacyGroups" xsi:type="array">
                 <item name="category_permissions" xsi:type="string">category_permissions</item>
             </argument>
+            <argument name="legacyNotes" xsi:type="array">
+                <item name="category_permissions" xsi:type="string" translate="true">Who can browse this category, see prices and add to cart</item>
+            </argument>
         </arguments>
     </type>
 </config>

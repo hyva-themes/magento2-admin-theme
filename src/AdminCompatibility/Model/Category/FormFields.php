@@ -47,6 +47,7 @@ class FormFields
      * @param InheritedSettings $inherited
      * @param string[] $legacyGroups Fieldsets listed as sections that open on the original page.
      * @param array<string,string> $legacyContent Content controls by name, shown as a link to the original page.
+     * @param array<string,string> $legacyNotes One line on what a listed fieldset is for, by fieldset name.
      */
     public function __construct(
         private readonly DesignFields $designFields,
@@ -55,7 +56,8 @@ class FormFields
         private readonly FieldExtensions $extensions,
         private readonly InheritedSettings $inherited,
         private readonly array $legacyGroups = [],
-        private readonly array $legacyContent = []
+        private readonly array $legacyContent = [],
+        private readonly array $legacyNotes = []
     ) {
     }
 
@@ -91,7 +93,7 @@ class FormFields
             }
             $label = (string) $group->getData('config/label');
             if (in_array($name, $this->legacyGroups, true)) {
-                $legacy[] = ['id' => $name, 'label' => $label];
+                $legacy[] = ['id' => $name, 'label' => $label, 'note' => (string) ($this->legacyNotes[$name] ?? '')];
                 continue;
             }
             if ($this->hasBehavior($config)) {

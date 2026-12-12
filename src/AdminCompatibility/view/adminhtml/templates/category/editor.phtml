@@ -365,23 +365,44 @@ foreach ($form['groups'] as $group) {
             <?php endif; ?>
             <?= $block->getChildHtml('styles') ?>
             <?php if (!empty($form['legacySections'])): ?>
-                <section id="category-section-more" aria-labelledby="hyva-admin-category-more" data-category-section data-editor-find-section
-                         class="min-w-0 rounded-panel bg-subtle px-4.5 py-4">
-                    <h2 id="hyva-admin-category-more" class="text-base font-semibold" data-category-section-title tabindex="-1">
-                        <?= $escaper->escapeHtml(__('More category tools')) ?>
-                    </h2>
-                    <p class="mt-1 text-sm text-muted">
-                        <?= $escaper->escapeHtml(__('These open on Magento\'s page, where they save as they always have.')) ?>
-                    </p>
-                    <?php $legacyUrl = $viewModels->require(\Hyva\AdminFoundation\ViewModel\OriginalPage::class)->getCompatibilityUrl(); ?>
-                    <ul class="mt-3 grid gap-x-6 gap-y-1 sm:grid-cols-2">
-                        <?php foreach ($form['legacySections'] as $section): ?>
-                            <li class="text-sm">
-                                <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status-link')) ?>"
-                                   href="<?= $escaper->escapeUrl($legacyUrl) ?>" data-admin-original-page><?= $escaper->escapeHtml($section['label']) ?></a>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
+                <?php // Fieldsets that stay on Magento's page (FormFields legacyGroups), as rows like Schedule's updates. ?>
+                <?php $legacyUrl = $viewModels->require(\Hyva\AdminFoundation\ViewModel\OriginalPage::class)->getCompatibilityUrl(); ?>
+                <section id="category-section-more" aria-labelledby="hyva-admin-category-more"
+                         class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.frame')) ?> scroll-mt-[calc(var(--ha-category-toolbar-height,7rem)+1rem)]"
+                         data-category-section data-editor-find-section>
+                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.band')) ?>">
+                        <h2 id="hyva-admin-category-more" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?>"
+                            data-category-section-title tabindex="-1"><?= $escaper->escapeHtml(__('More category tools')) ?></h2>
+                        <p class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.desc')) ?>">
+                            <?= $escaper->escapeHtml(__('These open on Magento\'s page, where they save as they always have.')) ?>
+                        </p>
+                    </div>
+                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.cards')) ?>">
+                        <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?>">
+                            <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-body')) ?>">
+                                <ul class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.rows')) ?>">
+                                    <?php foreach ($form['legacySections'] as $section): ?>
+                                        <li class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.row')) ?>">
+                                            <?= $icons->renderHtml('content/external-link', $styles->get('section-frame.row-icon')) ?>
+                                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.row-text')) ?>">
+                                                <b class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.row-name')) ?>"><?= $escaper->escapeHtml($section['label']) ?></b>
+                                                <?php if (($section['note'] ?? '') !== ''): ?>
+                                                    <small class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.row-desc')) ?>"><?= $escaper->escapeHtml($section['note']) ?></small>
+                                                <?php endif; ?>
+                                            </span>
+                                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.row-actions')) ?>">
+                                                <a class="<?= $escaper->escapeHtmlAttr($styles->button('small')) ?>"
+                                                   href="<?= $escaper->escapeUrl($legacyUrl) ?>" data-admin-original-page
+                                                   aria-label="<?= $escaper->escapeHtmlAttr(__('Open %1 on Magento\'s page', $section['label'])) ?>">
+                                                    <?= $escaper->escapeHtml(__('Open')) ?>
+                                                </a>
+                                            </span>
+                                        </li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
                 </section>
             <?php endif; ?>
             <p class="<?= $escaper->escapeHtmlAttr($styles->get('card-empty.inline')) ?>" data-editor-find-empty hidden>

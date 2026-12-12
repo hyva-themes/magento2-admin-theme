@@ -54,6 +54,22 @@ class SectionFrame
 
     public const CARD_BODY = 'grid min-w-0 gap-4 px-5 pt-3 pb-6 first:pt-5';
 
+    /** A list of rows in a card body, like the Schedule section's updates. */
+    public const ROWS = 'm-0 grid list-none gap-2 p-0';
+
+    /** One row: an icon, a name with one line under it, and buttons on the right that drop under the text when narrow. */
+    public const ROW = 'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-control border border-line px-3 py-2.5';
+
+    public const ROW_ICON = 'size-4 flex-none text-accent-strong';
+
+    public const ROW_TEXT = 'grid min-w-0 flex-1 gap-0.5';
+
+    public const ROW_NAME = 'font-semibold wrap-anywhere text-ink';
+
+    public const ROW_DESC = 'text-small wrap-anywhere text-secondary';
+
+    public const ROW_ACTIONS = 'flex shrink-0 items-center gap-2';
+
     /** Two columns of fields, one under 560px. Give a field `col-span-full` to span both. */
     public const FIELD_GRID = 'grid min-w-0 grid-cols-1 gap-x-5 gap-y-4 @min-[35rem]/card:grid-cols-2';
 
