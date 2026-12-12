@@ -389,47 +389,24 @@
         });
     }
 
-    /**
-     * Run `update` (a DOM change) as a view transition where the browser has them and motion is not reduced, else
-     * straight away. The change runs exactly once either way. A transition the browser skips or aborts (another
-     * transition or a navigation interrupted it) is not an error; anything else still surfaces. Resolves once the
-     * change is made; rejects only when `update` itself throws.
-     */
-    function viewTransition(update) {
-        if (!document.startViewTransition || reducedMotion()) {
-            try {
-                return Promise.resolve(update());
-            } catch (error) {
-                return Promise.reject(error);
-            }
-        }
-        const transition = document.startViewTransition(update);
-        settle(transition, ['ready', 'finished']);
-        return transition.updateCallbackDone;
-    }
-
-    // Skipped (AbortError) and aborted (InvalidStateError) transitions are normal; other rejections stay unhandled.
-    function settle(transition, promises) {
-        for (const name of promises) {
-            transition[name]?.catch(error => {
-                if (error?.name !== 'AbortError' && error?.name !== 'InvalidStateError') throw error;
-            });
-        }
-    }
-
     // Page transitions between admin pages (@view-transition in the shell's CSS). This file is the one script every
     // shell page runs in its head, early enough for pagereveal. The admin's Reduced motion skips them (the system
-    // setting already turns them off in CSS), and an interrupted one is settled instead of reported as an error.
+    // setting already turns them off in CSS), and an interrupted one is settled instead of reported as an error:
+    // skipped (AbortError) and aborted (InvalidStateError) transitions are normal; other rejections stay unhandled.
     for (const type of ['pageswap', 'pagereveal']) {
         addEventListener(type, ({ viewTransition: transition }) => {
             if (!transition) return;
-            settle(transition, ['ready', 'finished', 'updateCallbackDone']);
+            for (const name of ['ready', 'finished', 'updateCallbackDone']) {
+                transition[name]?.catch(error => {
+                    if (error?.name !== 'AbortError' && error?.name !== 'InvalidStateError') throw error;
+                });
+            }
             if (reducedMotion()) transition.skipTransition();
         });
     }
 
     window.hyvaAdminUtils = Object.freeze({
         json, parse, formKey, post, get, announce, place, follow, debounce, throttle, element, styled, fill, formatNumber,
-        formatSize, webUrl, loadScript, importModule, reducedMotion, setStatus, treeKey, viewTransition,
+        formatSize, webUrl, loadScript, importModule, reducedMotion, setStatus, treeKey,
     });
 })();

@@ -226,14 +226,6 @@ Returns `true` when motion should be reduced: the admin's Appearance setting whe
 element.scrollIntoView({ behavior: reducedMotion() ? 'instant' : 'smooth' });
 ```
 
-### viewTransition(update)
-
-Runs `update` (a DOM change) as a view transition where the browser has them and motion is not reduced, else at once. The change runs exactly once either way. A transition the browser skips or aborts (a navigation or another transition interrupted it) is not an error; other failures still reach the console. Returns a promise that resolves once the change is made. Page transitions between admin pages settle the same way.
-
-```js
-await viewTransition(() => list.replaceChildren(...rows));
-```
-
 ### setStatus(element, message, error = false)
 
 Shows `message` in a status line: the text in red for an error, muted otherwise.
@@ -444,7 +436,7 @@ These globals are part of what you can rely on. Each lists the keys of the objec
 
 | Global | Keys | More |
 | --- | --- | --- |
-| `hyvaAdminUtils` | `json`, `parse`, `formKey`, `post`, `get`, `announce`, `place`, `follow`, `debounce`, `throttle`, `element`, `styled`, `fill`, `formatNumber`, `formatSize`, `webUrl`, `loadScript`, `importModule`, `reducedMotion`, `setStatus`, `treeKey`, `viewTransition` | [Shared helpers](#shared-helpers) |
+| `hyvaAdminUtils` | `json`, `parse`, `formKey`, `post`, `get`, `announce`, `place`, `follow`, `debounce`, `throttle`, `element`, `styled`, `fill`, `formatNumber`, `formatSize`, `webUrl`, `loadScript`, `importModule`, `reducedMotion`, `setStatus`, `treeKey` | [Shared helpers](#shared-helpers) |
 | `hyvaAdminMenus` | `items`, `navigate`, `place`, `openAt`, `close`, `current` | [Menus](#menus) |
 | `hyvaAdminStyles` | `get`, `has`, `button`, `from` | [In scripts](theme-styles.md#in-scripts) |
 | `hyvaAdminToasts` | `show(text)` for a success toast, `change(options)` for a reversible change with Undo | |
