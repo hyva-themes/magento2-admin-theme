@@ -92,8 +92,11 @@ class OrderOverview
     /**
      * The payment status pill: label and tone, from what was paid, refunded and is still due.
      *
+     * A canceled order with nothing paid is "Not paid" on the Payment card; the page header leaves that pill out
+     * (`header` false), because its "Canceled" pill already says so.
+     *
      * @param Order $order
-     * @return array{label:string,tone:string}
+     * @return array{label:string,tone:string,header:bool}
      */
     private function payment(Order $order): array
     {
@@ -110,7 +113,11 @@ class OrderOverview
             default => [__('Awaiting payment'), 'warning'],
         };
 
-        return ['label' => (string) $label, 'tone' => $tone];
+        return [
+            'label' => (string) $label,
+            'tone' => $tone,
+            'header' => $paid > 0 || $order->getState() !== Order::STATE_CANCELED,
+        ];
     }
 
     /**

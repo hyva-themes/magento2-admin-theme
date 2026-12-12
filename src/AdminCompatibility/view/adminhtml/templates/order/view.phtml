@@ -51,7 +51,7 @@ $tabs = $order['tabs'] ?? [];
 $hasTab = static fn (string $kind): bool => in_array($kind, array_column($tabs, 'kind'), true);
 // Payment and fulfilment; the order status adds to these only when it is out of the ordinary (on hold, canceled…).
 $pills = '';
-if (!empty($order['paymentStatus'])) {
+if (!empty($order['paymentStatus']) && ($order['paymentStatus']['header'] ?? true)) {
     $pills .= StatusPill::render($block, $order['paymentStatus']['label'], $order['paymentStatus']['tone']);
 }
 if (!empty($order['fulfilment'])) {
