@@ -22,7 +22,7 @@
 
     const ROOT = '[data-scope-switcher]';
     const ITEM = '[data-sv-item]';
-    const format = (text, ...values) => values.reduce((out, value, index) => out.replace('%' + (index + 1), value), text);
+    const format = window.hyvaAdminUtils.fill;
     const state = new WeakMap();
     // Open menus, from their toggle events: the page follows scrolling and resizing only while one is open.
     const openMenus = new Set();

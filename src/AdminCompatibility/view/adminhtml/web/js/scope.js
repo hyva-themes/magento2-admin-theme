@@ -18,7 +18,7 @@
     let context = null;
     const asides = [];
 
-    const format = (text, ...values) => values.reduce((out, value, index) => out.replace('%' + (index + 1), value), text);
+    const format = window.hyvaAdminUtils.fill;
     const sameOrigin = url => { try { return new URL(url, location.href).origin === location.origin; } catch { return false; } };
 
     /* ---------- Floating panels ---------- */
