@@ -1,6 +1,6 @@
 const {
     test, expect, gotoLink, expectNative, expectMessage, throwawayName, captureProductSave, productSaveButton,
-    openNewProduct, deleteProducts, withAdminPage,
+    openNewProduct, deleteProducts, withAdminPage, allowWrites, throwawayPost,
 } = require('../fixtures.cjs');
 
 // Every test works on one throwaway simple product, created on first use (price 200, special price 150) and deleted
@@ -21,14 +21,21 @@ async function openProduct(page) {
         await productSaveButton(page).click();
         await expectMessage(page, 'You saved the product.');
         await expect(page).toHaveURL(/\/catalog\/product\/edit\/id\/\d+\//);
-        product = { name, url: page.url() };
+        product = { name, url: page.url(), id: /\/id\/(\d+)\//.exec(page.url())[1] };
     } else {
         await gotoLink(page, product.url);
     }
+    // Its Hyvä CMS settings are saved by their own action, for this product only.
+    allowWrites(page, new RegExp(`/product_cms/save/id/${product.id}/`));
     await expectNative(page);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(product.name);
     return product;
 }
+
+// Saves of the spec's own throwaway products (their SKU starts with claude-tmp-) are let through the write guard.
+test.beforeEach(async ({ page }) => {
+    allowWrites(page, throwawayPost(/\/catalog\/product\/save\//, 'product[sku]'));
+});
 
 test.afterAll(async ({ browser, adminState }) => {
     if (product) await withAdminPage(browser, adminState, page => deleteProducts(page));

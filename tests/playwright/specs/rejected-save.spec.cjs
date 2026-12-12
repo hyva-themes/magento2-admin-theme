@@ -1,4 +1,4 @@
-const { test, expect, openFromMenu, expectNative, expectMessage, uniqueValue, productSaveButton, firstRecord } = require('../fixtures.cjs');
+const { test, expect, openFromMenu, expectNative, expectMessage, productSaveButton, firstRecord, createThrowawayProduct, deleteOpenProduct } = require('../fixtures.cjs');
 
 const URL_KEY_TAKEN = 'The value specified in the URL Key field would generate a URL that already exists.';
 
@@ -15,20 +15,10 @@ test('a product save Magento rejects comes back with the unsaved edits, and save
     expect(takenUrlKey, 'The first product has no URL key to collide with').not.toBe('');
 
     // A throwaway simple product, removed again at the end.
-    await page.goBack({ waitUntil: 'domcontentloaded' });
-    await page.getByRole('link', { name: 'Add Product', exact: true }).click();
-    await expect(page).toHaveURL(/\/catalog\/product\/new\//);
-    await expectNative(page);
+    const { id, sku } = await createThrowawayProduct(page, 'rejected');
     const general = page.getByRole('region', { name: 'General', exact: true });
     const name = general.getByRole('textbox', { name: 'Product name', exact: true });
     const price = page.getByRole('region', { name: 'Price', exact: true }).getByRole('spinbutton', { name: 'Price', exact: true });
-    const sku = uniqueValue('playwright-rejected');
-    await name.fill(sku);
-    await general.getByRole('textbox', { name: 'SKU', exact: true }).fill(sku);
-    await price.fill('10');
-    await productSaveButton(page).click();
-    await expectMessage(page, 'You saved the product.');
-    await expect(page).toHaveURL(/\/catalog\/product\/edit\/id\/\d+\//);
 
     try {
         await expectNative(page);
@@ -55,9 +45,6 @@ test('a product save Magento rejects comes back with the unsaved edits, and save
         await expect(price).toHaveValue('12.34');
         await expect(urlKeyField(page)).toHaveValue(ownUrlKey);
     } finally {
-        await page.getByRole('button', { name: 'More product actions' }).click();
-        await page.getByRole('menuitem', { name: 'Delete product' }).click();
-        await page.getByRole('alertdialog').getByRole('button', { name: 'Delete product' }).click();
-        await expectMessage(page, 'A total of 1 record(s) have been deleted.');
+        await deleteOpenProduct(page, id);
     }
 });

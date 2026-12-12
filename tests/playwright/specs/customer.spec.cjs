@@ -1,17 +1,25 @@
-const { test, expect, openFromMenu, expectNative, uniqueValue, firstRecord, saveAndExpect } = require('../fixtures.cjs');
+const { test, expect, openFromMenu, expectNative, expectMessage, uniqueValue, throwawayName, allowWrites, throwawayPost, saveAndExpect } = require('../fixtures.cjs');
 
 const save = page => saveAndExpect(page, page.getByRole('region', { name: 'Customer editor controls' }).getByRole('button', { name: 'Save', exact: true }), 'You saved the customer.');
 
-test('a customer opened from the grid saves a changed field natively', async ({ adminPage: page }) => {
+test('a customer saves a changed field natively', async ({ adminPage: page }) => {
+    // A throwaway customer, created through Add New Customer and deleted at the end: the suite never saves sample
+    // customers.
+    allowWrites(page, throwawayPost(/\/customer\/index\/save\//, 'customer[email]'));
     await openFromMenu(page, 'customer/index/');
     await expectNative(page);
-    const customer = firstRecord(page, 'Customers');
-    await expect(customer, 'Seed at least one customer').toBeVisible();
-    const name = (await customer.innerText()).trim();
-    await customer.click();
+    await page.getByRole('link', { name: 'Add New Customer', exact: true }).click();
+    await expect(page).toHaveURL(/\/customer\/index\/new\//);
+    const address = `${throwawayName('customer')}@example.test`;
+    await page.getByRole('textbox', { name: 'First Name', exact: true }).fill('Claude');
+    await page.getByRole('textbox', { name: 'Last Name', exact: true }).fill('Throwaway');
+    await page.getByRole('textbox', { name: 'Email', exact: true }).fill(address);
+    await page.getByRole('button', { name: 'Save and Continue Edit', exact: true }).click();
+    await expectMessage(page, 'You saved the customer.');
     await expect(page).toHaveURL(/\/customer\/index\/edit\/id\/\d+\//);
+    allowWrites(page, new RegExp(`/customer/index/delete/id/${/\/id\/(\d+)\//.exec(page.url())[1]}/`));
     await expectNative(page);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Claude Throwaway');
 
     await page.getByRole('tab', { name: 'Account', exact: true }).click();
     const account = page.getByRole('region', { name: 'Account Information' });
@@ -22,21 +30,20 @@ test('a customer opened from the grid saves a changed field natively', async ({ 
     // Tax/VAT Number on the account (not an address) is a plain text attribute with no side effects.
     // It is optional, so "(optional)" after its label is part of its accessible name.
     const field = account.getByRole('textbox', { name: 'Tax/VAT Number (optional)', exact: true });
-    const original = await field.inputValue();
     const changed = uniqueValue('VAT');
     try {
         await field.fill(changed);
         await save(page);
+        await page.waitForLoadState('load');
         await page.reload({ waitUntil: 'domcontentloaded' });
         await page.getByRole('tab', { name: 'Account', exact: true }).click();
         await expect(field).toHaveValue(changed);
         await expect(email).toHaveValue(emailBefore);
     } finally {
-        await page.getByRole('tab', { name: 'Account', exact: true }).click();
-        await field.fill(original);
-        await save(page);
+        const controls = page.getByRole('region', { name: 'Customer editor controls' });
+        await controls.getByRole('button', { name: 'Actions' }).click();
+        await controls.getByRole('button', { name: 'Delete Customer' }).click();
+        await page.getByRole('alertdialog').getByRole('button', { name: /^(Delete|OK)/ }).click();
+        await expectMessage(page, 'You deleted the customer.');
     }
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.getByRole('tab', { name: 'Account', exact: true }).click();
-    await expect(field).toHaveValue(original);
 });

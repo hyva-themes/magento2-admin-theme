@@ -1,4 +1,4 @@
-const { test, expect, openFromMenu, gotoLink, expectNative, uniqueValue, saveAndExpect } = require('../fixtures.cjs');
+const { test, expect, openFromMenu, gotoLink, expectNative, uniqueValue, capturePost } = require('../fixtures.cjs');
 
 const scopeButton = (page) => page.getByRole('button', { name: /^Scope:/ });
 
@@ -12,29 +12,23 @@ async function openGeneral(page) {
     await expectNative(page);
 }
 
-const save = page => saveAndExpect(page, page.getByRole('button', { name: 'Save Config', exact: true }), 'You saved the configuration.');
+/** Submits the section and returns what it posted, without letting the save reach Magento (configuration is shared). */
+const postedSection = page => capturePost(page, /\/system_config\/save\//,
+    () => page.getByRole('button', { name: 'Save Config', exact: true }).click());
 
 test.describe.configure({ mode: 'serial' });
 
-test('Stores > Configuration saves a changed value natively and keeps it after a reload', async ({ adminPage: page }) => {
+test('Stores > Configuration posts a changed value natively', async ({ adminPage: page }) => {
     await openGeneral(page);
     await expect(scopeButton(page)).toHaveAccessibleName('Scope: Default configuration');
 
     // Store Hours of Operation is shown on the storefront contact details only; an empty value is the default.
     const field = page.getByRole('textbox', { name: 'Store Hours of Operation', exact: true });
-    const original = await field.inputValue();
     const changed = uniqueValue('Hours');
-    try {
-        await field.fill(changed);
-        await save(page);
-        await page.reload({ waitUntil: 'domcontentloaded' });
-        await expect(field).toHaveValue(changed);
-    } finally {
-        await field.fill(original);
-        await save(page);
-    }
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(field).toHaveValue(original);
+    await field.fill(changed);
+    const posted = await postedSection(page);
+    expect(posted.get('groups[store_information][fields][hours][value]')).toBe(changed);
+    expect(posted.repeated()).toEqual([]);
 });
 
 test('the scope switcher opens the section for a website, where values are inherited', async ({ adminPage: page }) => {

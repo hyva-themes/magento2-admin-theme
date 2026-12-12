@@ -1,4 +1,4 @@
-const { test, expect, openFromMenu, gotoLink, fallbackReport } = require('../fixtures.cjs');
+const { test, expect, openFromMenu, gotoLink, fallbackReport, capturePost } = require('../fixtures.cjs');
 
 // Stores > Configuration > Mage-OS > AI Configuration (Mage-OS AI Base) lists its configured AI services
 // through a custom field renderer with its own markup and posted rows. The translation layer only renders
@@ -7,7 +7,7 @@ const { test, expect, openFromMenu, gotoLink, fallbackReport } = require('../fix
 const SECTION = 'mageos_ai';
 const FIELD = 'groups[usage][fields][retention_days][value]';
 
-test('AI Configuration shows Magento\'s original section and saves through it', async ({ adminPage: page }) => {
+test('AI Configuration shows Magento\'s original section and posts through it', async ({ adminPage: page }) => {
     await openFromMenu(page, 'admin/system_config/');
     const link = page.getByRole('navigation', { name: 'Configuration sections' }).locator(`a[href*="/section/${SECTION}/"]`);
     test.skip(!(await link.count()), 'Needs the Mage-OS AI Base module (Stores > Configuration > Mage-OS > AI Configuration).');
@@ -29,22 +29,11 @@ test('AI Configuration shows Magento\'s original section and saves through it', 
     const field = form.locator(`[name="${FIELD}"]`);
     await expect(field).toBeEditable();
 
-    const original = await field.inputValue();
-    const changed = String((Number(original) || 30) + 1);
-    const saveAndReload = async (value) => {
-        await field.fill(value);
-        await page.getByRole('button', { name: 'Save Config', exact: true }).click();
-        // Magento's message appears in the embedded form today; the shell's toast would do as well.
-        const saved = 'You saved the configuration.';
-        await expect.poll(async () => await frame.getByText(saved).count()
-            + await page.getByRole('region', { name: 'Notifications' }).getByText(saved).count()).toBeGreaterThan(0);
-        await expect(field).toHaveValue(value);
-        await page.reload({ waitUntil: 'domcontentloaded' });
-        await expect(field).toHaveValue(value);
-    };
-    try {
-        await saveAndReload(changed);
-    } finally {
-        await saveAndReload(original);
-    }
+    // The save is intercepted: configuration is shared, so the suite never stores a value.
+    const changed = String((Number(await field.inputValue()) || 30) + 1);
+    await field.fill(changed);
+    const posted = await capturePost(page, /\/system_config\/save\//,
+        () => page.getByRole('button', { name: 'Save Config', exact: true }).click());
+    expect(posted.url).toContain(`/section/${SECTION}/`);
+    expect(posted.get(FIELD)).toBe(changed);
 });

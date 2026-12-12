@@ -1,15 +1,12 @@
-const { test, expect, openFromMenu, expectNative, uniqueValue, capturePost, productSaveButton, firstRecord, saveAndExpect } = require('../fixtures.cjs');
+const { test, expect, openFromMenu, expectNative, uniqueValue, capturePost, productSaveButton, firstRecord, saveAndExpect, createThrowawayProduct, deleteOpenProduct } = require('../fixtures.cjs');
 
 const save = page => saveAndExpect(page, productSaveButton(page), 'You saved the product.');
 
 test('a product saves a changed field natively and keeps it after a reload', async ({ adminPage: page }) => {
-    await openFromMenu(page, 'catalog/product/');
-    const product = firstRecord(page, 'Products');
-    const name = (await product.innerText()).trim();
-    await product.click();
-    await expect(page).toHaveURL(/\/catalog\/product\/edit\/id\/\d+\//);
+    // A throwaway product: the suite never saves sample records.
+    const { id, sku } = await createThrowawayProduct(page, 'form');
     await expectNative(page);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(sku);
 
     // Every section is a frame on the page; its cards are named regions inside it.
     for (const section of ['General', 'Price', 'Stock and shipping', 'SEO', 'Design']) {
@@ -46,14 +43,16 @@ test('a product saves a changed field natively and keeps it after a reload', asy
         for (const [index, control] of untouched.entries()) {
             await expect(control).toHaveValue(before[index]);
         }
-    } finally {
+        // Back to the first value, which is saved as well.
         await showField();
         await field.fill(original);
         await save(page);
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await showField();
+        await expect(field).toHaveValue(original);
+    } finally {
+        await deleteOpenProduct(page, id);
     }
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await showField();
-    await expect(field).toHaveValue(original);
 });
 
 test('the product, customer and CMS page forms post each name once, as Magentoâ€™s forms do', async ({ adminPage: page }) => {
@@ -66,7 +65,8 @@ test('the product, customer and CMS page forms post each name once, as Magentoâ€
     ]) {
         await openFromMenu(page, grid);
         await expectNative(page);
-        const href = await page.locator(link).first().getAttribute('href');
+        // A record of the grid itself: a link elsewhere (recent records) may be to one a test has deleted.
+        const href = await page.getByRole('table').first().locator(link).first().getAttribute('href');
         expect(href, `a record in ${grid}`).toBeTruthy();
         await page.goto(href, { waitUntil: 'load' });
         await expectNative(page);

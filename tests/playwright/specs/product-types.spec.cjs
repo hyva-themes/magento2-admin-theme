@@ -1,4 +1,4 @@
-const { test, expect, openFromMenu, gotoLink, expectNative, expectMessage, throwawayName, captureProductSave, productSaveButton, openNewProduct, deleteProducts, withAdminPage, accessibilityProblems, firstRecord, blockRequests } = require('../fixtures.cjs');
+const { test, expect, openFromMenu, gotoLink, expectNative, expectMessage, throwawayName, captureProductSave, productSaveButton, openNewProduct, deleteProducts, withAdminPage, accessibilityProblems, firstRecord, blockRequests, allowWrites, throwawayPost, parseFormBody } = require('../fixtures.cjs');
 
 // Bundle, grouped and downloadable products are built on new products that are never saved: the save is
 // intercepted and what the form posts is compared with the shape Magento's own form posts. The configurable tests
@@ -7,6 +7,11 @@ const { test, expect, openFromMenu, gotoLink, expectNative, expectMessage, throw
 
 let configurable = null;
 const attributes = [];
+
+// Saves of the spec's own throwaway products (their SKU starts with claude-tmp-) are let through the write guard.
+test.beforeEach(async ({ page }) => {
+    allowWrites(page, throwawayPost(/\/catalog\/product\/save\//, 'product[sku]'));
+});
 
 test.afterAll(async ({ browser, adminState }) => {
     await withAdminPage(browser, adminState, async page => {
@@ -431,6 +436,12 @@ test('configurable: New option creates an option with values, and Add value adds
     await createConfigurable(page);
     await page.getByRole('button', { name: 'Edit configurations' }).click();
     const dialog = wizard(page, 'Edit configurations');
+    // The new attribute is the test's own: its label is a throwaway name.
+    allowWrites(page, throwawayPost(/\/catalog\/product_attribute\/save\//, 'frontend_label[0]'));
+    // Add value creates options on that attribute only: every value it posts is a throwaway name.
+    allowWrites(page, request => /\/catalog\/product_attribute\/createOptions\//.test(request.url())
+        && parseFormBody(request).some(([, value]) => value.startsWith('claude-tmp-'))
+        && parseFormBody(request).every(([key, value]) => !/label|value/i.test(key) || value === '' || value.startsWith('claude-tmp-') || /^\d+$/.test(value)));
     await dialog.getByRole('button', { name: 'New option' }).click();
     const create = page.getByRole('dialog', { name: 'New option' });
     await expect(create.getByRole('textbox', { name: 'Name' })).toBeFocused();
@@ -466,6 +477,7 @@ test('configurable: New option creates an option with values, and Add value adds
 async function deleteAttribute(page, id) {
     if (!/^\d+$/.test(String(id))) return;
     await openFromMenu(page, 'catalog/product_attribute/');
+    allowWrites(page, new RegExp(`/catalog/product_attribute/delete/attribute_id/${id}/`));
     const any = await firstRecord(page, 'Product Attributes').getAttribute('href');
     await gotoLink(page, any.replace(/attribute_id\/\d+/, `attribute_id/${id}`));
     await page.getByRole('region', { name: 'Editor controls' }).locator('summary[aria-label="More actions"]').click();
