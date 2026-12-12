@@ -1,0 +1,49 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Product\Editor;
+use Hyva\AdminCompatibility\Ui\Partial;
+use Hyva\AdminCompatibility\ViewModel\ProductSections;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminShell\Ui\Styles;
+use Magento\Framework\Escaper;
+
+/**
+ * A section frame of the product page (editor.phtml): the band with its title and the white block of cards
+ * (product/editor/card.phtml).
+ *
+ * @var Editor $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ * @var array{section: array, column: string, form: array, page: array} $hyvaProductSection
+ */
+$styles = $viewModels->require(Styles::class);
+['section' => $section, 'column' => $column, 'form' => $form, 'page' => $page] = $hyvaProductSection;
+$id = 'product-section-' . $section['id'];
+?>
+    <section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.frame')) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
+             aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" data-product-section
+             data-product-node="<?= $escaper->escapeHtmlAttr($section['id']) ?>"
+             <?= $column === ProductSections::ASIDE && $section['join'] !== ''
+                 ? 'data-product-join="' . $escaper->escapeHtmlAttr($section['join']) . '"' : '' ?>
+             <?= $column === ProductSections::ASIDE && ($section['joinAt'] ?? '') === 'start' ? 'data-product-join-at="start"' : '' ?>
+             <?= !empty($section['dormant']) ? 'data-product-dormant hidden' : '' ?>>
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.band')) ?>">
+            <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?>"
+                data-product-section-title tabindex="-1"><?= $escaper->escapeHtml($section['label']) ?></h2>
+            <?php if ((string) $section['description'] !== ''): ?>
+                <p class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.desc')) ?>"><?= $escaper->escapeHtml(__($section['description'])) ?></p>
+            <?php endif; ?>
+        </div>
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.cards')) ?>" data-product-cards>
+            <?php foreach ($section['cards'] as $card): ?>
+                <?= /* @noEscape */ Partial::render($block, 'Hyva_AdminCompatibility::product/editor/card.phtml', 'hyvaProductCard', [
+                    'section' => $section, 'card' => $card, 'form' => $form, 'page' => $page,
+                ]) ?>
+            <?php endforeach; ?>
+        </div>
+    </section>
