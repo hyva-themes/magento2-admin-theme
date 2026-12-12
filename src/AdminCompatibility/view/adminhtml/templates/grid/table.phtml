@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\ViewModel\GridPresentation;
 use Hyva\AdminCompatibility\ViewModel\GridRowMenu;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
@@ -24,6 +25,7 @@ $inlineEdit = $grid['inlineEdit'] ?? null;
 $classes = (array) $block->getData('classes');
 $sortUrl = $block->getData('sort_url');
 $listing = $block->getParentBlock();
+$presentation = $viewModels->require(GridPresentation::class)->options($listing, $grid);
 $label = $grid['listingLabel'] ?? __($listing->getData('listing_label'));
 $primary = $block->getData('primary');
 $actions = array_filter($columns, static fn (array $column): bool => $column['cell'] === 'actions');
@@ -39,12 +41,12 @@ $images = array_filter($columns, static fn (array $column): bool => $column['cel
 // of its own: it stays a column of the listing (Columns dialog, bookmarks), so hiding it hides the image.
 $photo = $primary !== null && !isset($images[$primary]) ? array_key_first($images) : null;
 $ordered = array_diff_key([$primary => $columns[$primary]] + array_diff_key($columns, $actions) + $actions, [$photo => true]);
-$compact = array_fill_keys((array) ($listing->getData('compact_columns') ?? $grid['presentation']['compact_columns'] ?? []), true);
-$identifiers = (array) ($listing->getData('identifier_columns') ?? $grid['presentation']['identifier_columns'] ?? ['id', 'entity_id']);
+$compact = array_fill_keys((array) ($presentation['compact_columns'] ?? []), true);
+$identifiers = (array) ($presentation['identifier_columns'] ?? ['id', 'entity_id']);
 // Further columns that name the row, such as its scope, open the row like the primary column.
-$linkColumns = (array) ($listing->getData('link_columns') ?? $grid['presentation']['link_columns'] ?? []);
-$quantities = array_fill_keys((array) ($listing->getData('quantity_columns') ?? $grid['presentation']['quantity_columns'] ?? []), true);
-$statuses = (array) ($listing->getData('status_tones') ?? $grid['presentation']['status_tones'] ?? []);
+$linkColumns = (array) ($presentation['link_columns'] ?? []);
+$quantities = array_fill_keys((array) ($presentation['quantity_columns'] ?? []), true);
+$statuses = (array) ($presentation['status_tones'] ?? []);
 $extra = array_diff_key($ordered, array_fill_keys(array_filter([$primary, $photo]), true), $compact, $actions);
 $sortField = $grid['query']['sorting']['field'] ?? null;
 $ascending = ($grid['query']['sorting']['direction'] ?? null) === 'asc';
@@ -66,9 +68,9 @@ $htmlLabel = static function (array $nodes) use (&$htmlLabel): string {
 $bulkDelete = $actions && !$rowMenu->rowsHaveDelete($grid['items'] ?? [], array_keys($actions))
     ? $rowMenu->bulkDelete($grid['bulk'] ?? null) : null;
 // What the row "⋯" adds to the row actions: promoted bulk actions, links, clearer labels (GridRowExtras).
-$rowMenuConfig = (array) ($listing->getData('row_menu') ?? $grid['presentation']['row_menu'] ?? []);
+$rowMenuConfig = (array) ($presentation['row_menu'] ?? []);
 // Per-column icons for option values: column => [value => icon name, or [icon, 'muted' => true]] (cell/text.phtml).
-$iconColumns = (array) ($listing->getData('icon_columns') ?? $grid['presentation']['icon_columns'] ?? []);
+$iconColumns = (array) ($presentation['icon_columns'] ?? []);
 // The record's own page (the pencil's Edit or View link), so the ID and primary cells can open it directly.
 $openLabels = [(string) __('Edit'), (string) __('View')];
 $openHref = static function (array $row) use ($actions, $openLabels): ?string {

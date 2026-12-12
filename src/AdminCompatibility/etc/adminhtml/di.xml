@@ -4108,7 +4108,6 @@
                     </item>
                 </item>
                 <item name="adminhtml.system.design.grid" xsi:type="array">
-                    <item name="listing_label" xsi:type="string">Design Schedule</item>
                     <item name="compact_columns" xsi:type="array">
                         <item name="from" xsi:type="string">date_from</item>
                         <item name="to" xsi:type="string">date_to</item>

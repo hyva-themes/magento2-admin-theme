@@ -15,6 +15,7 @@ use Hyva\AdminCompatibility\Model\Grid\View\ViewsRow;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminCompatibility\ViewModel\AssetGridOriginalPage;
 use Hyva\AdminCompatibility\ViewModel\GridNumber;
+use Hyva\AdminCompatibility\ViewModel\GridPresentation;
 use Hyva\AdminCompatibility\ViewModel\GridRecordNoun;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
 use Hyva\AdminShell\Ui\Styles;
@@ -31,6 +32,8 @@ $grid = $source instanceof SourceInterface ? $source->getGrid() : [];
 if (!$grid) {
     return;
 }
+// The grid's presentation options: this block's arguments, then the listing's di.xml presentation (GridPresentation).
+$presentation = $viewModels->require(GridPresentation::class)->options($block, $grid);
 
 $classes = (array) $block->getData('classes');
 $label = $grid['listingLabel'] ?? __($block->getData('listing_label'));
@@ -48,7 +51,7 @@ $state = ($grid['state'] ?? []) + $scopeQuery;
 $bookmark = $grid['bookmark'] ?? [];
 // A grid can name the columns it starts with (column_order); the rest follow in their own order. An admin's saved
 // view keeps its own order, and saving a view from here stores the order shown.
-$columnOrder = array_values((array) ($block->getData('column_order') ?? $grid['presentation']['column_order'] ?? []));
+$columnOrder = array_values((array) ($presentation['column_order'] ?? []));
 if ($columnOrder && empty($bookmark['data']['positions'])) {
     $grid['columns'] = array_replace(array_intersect_key(array_flip($columnOrder), $grid['columns']), $grid['columns']);
 }
@@ -60,7 +63,7 @@ if (is_string($chosenColumns) && $chosenColumns !== '-') {
         $grid['columns']
     );
 }
-$primary = (string) ($block->getData('primary_column') ?? $grid['presentation']['primary_column'] ?? $grid['primaryColumn'] ?? '');
+$primary = (string) ($presentation['primary_column'] ?? $grid['primaryColumn'] ?? '');
 if (!isset($grid['columns'][$primary]) || $grid['columns'][$primary]['cell'] === 'unavailable') {
     $primary = array_key_first(array_filter($grid['columns'], static fn (array $column): bool => $column['visible'] ?? true))
         ?? array_key_first(array_filter($grid['columns'], static fn (array $column): bool => $column['cell'] !== 'unavailable'));
@@ -117,7 +120,7 @@ $sortUrl = static function (string $field) use ($query, $stateUrl): string {
     return $stateUrl($params);
 };
 $filters = $grid['filters'];
-$priorities = array_fill_keys((array) ($block->getData('filter_priority') ?? $grid['presentation']['filter_priority'] ?? []), true);
+$priorities = array_fill_keys((array) ($presentation['filter_priority'] ?? []), true);
 $filters = array_replace(array_intersect_key($priorities, $filters), $filters);
 $quickFilter = $grid['searchable'] || count($filters) !== 1 ? null : reset($filters);
 $quickFilter = ($quickFilter['type'] ?? null) === 'text' ? $quickFilter : null;
@@ -141,7 +144,7 @@ $number = $viewModels->require(GridNumber::class);
 // The listing's own noun ("1–20 of 207 products") when it has one (GridRecordNoun), otherwise "results".
 $noun = $viewModels->require(GridRecordNoun::class)->noun(
     (string) $label,
-    $block->getData('record_noun') ?? $grid['presentation']['record_noun'] ?? null
+    $presentation['record_noun'] ?? null
 );
 $summary = match (true) {
     $noun !== null && $rows > 0 => __('%1–%2 of %3 %4', $number->format($first), $number->format($last), $number->format($total), $noun),
