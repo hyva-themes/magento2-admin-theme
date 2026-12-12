@@ -182,6 +182,9 @@ test('Special price and Cost explain themselves as they are typed', async ({ adm
 test('a folded card summary unfolds its fields and focuses the first', async ({ adminPage: page }) => {
     await openProduct(page);
     const card = page.getByRole('region', { name: 'Scheduled design update', exact: true });
+    // Adobe Commerce's content staging replaces this card.
+    await expect(page.getByRole('region', { name: 'General', exact: true })).toBeVisible();
+    test.skip(!(await card.count()), 'No Scheduled design update card (content staging replaces it)');
     await expect(card).toContainText('None planned.');
     const action = card.getByRole('button', { name: 'Plan a design update' });
     await expect(action).toHaveAttribute('aria-expanded', 'false');

@@ -81,12 +81,24 @@ function navigation(page) {
 
 /**
  * Opens an admin page through its menu link, so the backend prefix and the session's secret key stay valid.
- * `path` is the start of the URL path after the admin prefix, for example 'catalog/product/'.
+ * `path` is the start of the URL path after the admin prefix, for example 'catalog/product/'. Where the menu files
+ * the page elsewhere (Adobe Commerce puts Content > Pages under its hierarchy), any link on the page to it is taken,
+ * and failing that its URL is opened directly (which works when the admin does not add secret keys to URLs).
  */
 async function openFromMenu(page, path) {
-    const href = await menuHref(page, path);
-    expect(href, `The admin menu has no link to ${path}`).toBeTruthy();
-    return gotoLink(page, href);
+    expect(await openAdminPath(page, path), `No link to ${path} in the admin, and its URL did not open`).toBe(true);
+}
+
+async function openAdminPath(page, path, timeout = 20_000) {
+    const href = await menuHref(page, path, timeout) ?? await pageHref(page, path);
+    if (href) {
+        await gotoLink(page, href);
+        return true;
+    }
+    const start = '/' + path.replace(/^\/+|\/+$/g, '') + '/';
+    const admin = new URL(process.env.HYVA_ADMIN_URL);
+    const response = await page.goto(new URL(admin.pathname.replace(/\/+$/, '') + start, admin).href, { waitUntil: 'domcontentloaded' });
+    return !!response?.ok() && new URL(page.url()).pathname.includes(start);
 }
 
 /**
@@ -94,28 +106,32 @@ async function openFromMenu(page, path) {
  * key, so a recent or pinned record under the same path (an order's "Order #…" link) is never taken instead.
  */
 async function menuHref(page, path, timeout = 20_000) {
-    const start = '/' + path.replace(/^\/+|\/+$/g, '') + '/';
-    const links = navigation(page).locator(`a[href*="${start}"]`);
-    const find = () => links.evaluateAll((list, prefix) => list.map(link => link.getAttribute('href')).find(href => {
-        const rest = new URL(href, location.href).pathname.split(prefix)[1] ?? '';
-        return /^(index\/(index\/)?)?(key\/[^/]+\/?)?$/.test(rest);
-    }) ?? null, start);
     const until = Date.now() + timeout;
-    let href = await find();
+    let href = await findHref(navigation(page), path);
     while (!href && Date.now() < until) {
         await page.waitForTimeout(250);
-        href = await find();
+        href = await findHref(navigation(page), path);
     }
     return href;
 }
 
-/** Like openFromMenu(), but returns false when the menu has no such link (an optional module is missing). */
+/** A link to the page at `path` anywhere on the page, for a page the menu files under another group. */
+function pageHref(page, path) {
+    return findHref(page.locator('body'), path);
+}
+
+function findHref(scope, path) {
+    const start = '/' + path.replace(/^\/+|\/+$/g, '') + '/';
+    return scope.locator(`a[href*="${start}"]`).evaluateAll((list, prefix) => list.map(link => link.getAttribute('href')).find(href => {
+        const rest = new URL(href, location.href).pathname.split(prefix)[1] ?? '';
+        return /^(index\/(index\/)?)?(key\/[^/]+\/?)?$/.test(rest);
+    }) ?? null, start);
+}
+
+/** Like openFromMenu(), but returns false when the page cannot be reached (an optional module is missing). */
 async function openFromMenuIfPresent(page, path) {
     // Give a menu that is still being built a moment before deciding the module is missing.
-    const href = await menuHref(page, path, 10_000);
-    if (!href) return false;
-    await gotoLink(page, href);
-    return true;
+    return openAdminPath(page, path, 10_000);
 }
 
 async function gotoLink(page, href) {
