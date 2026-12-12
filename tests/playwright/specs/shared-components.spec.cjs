@@ -53,6 +53,8 @@ test('colour field: a typed hex code is written out, the picker opens and closes
     });
     await page.getByRole('button', { name: 'Save Attribute' }).click();
     await expect.poll(() => requests.length).toBeGreaterThan(0);
+    // The refused validation must not be followed by a save.
+    await page.waitForLoadState('networkidle');
     expect(requests.map(request => request.url()).filter(url => /\/save\//.test(url))).toEqual([]);
     const fields = parseFormBody(requests[0]);
     const options = new URLSearchParams(JSON.parse(fields.find(([name]) => name === 'serialized_options')[1]).join('&'));
