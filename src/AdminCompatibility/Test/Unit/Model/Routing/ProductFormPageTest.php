@@ -64,8 +64,36 @@ class ProductFormPageTest extends TestCase
         $this->page(['website_ids'], $diagnostics)->prepare($this->request());
     }
 
-    private function page(array $locked, FallbackDiagnostics $diagnostics): ProductFormPage
+    public function testADraftFromMagentosPageIsLeftInTheSessionForAnExistingProduct(): void
     {
+        // Magento's product form applies its session draft only to a new product (Eav::modifyData); another
+        // product, or the same one, opens with its saved values, and the draft stays for the next new product.
+        $diagnostics = $this->createMock(FallbackDiagnostics::class);
+        $diagnostics->expects($this->never())->method('record');
+        $drafts = $this->createMock(DataPersistorInterface::class);
+        $drafts->method('get')->with('catalog_product')->willReturn(['product' => ['name' => 'Other product']]);
+        $drafts->expects($this->never())->method('clear');
+        $drafts->expects($this->never())->method('set');
+        $rejected = $this->createMock(RejectedSave::class);
+        $rejected->method('isMarked')->willReturn(false);
+        $rejected->method('appliesTo')->willReturn(true);
+        $rejected->expects($this->never())->method('restore');
+        $rejected->method('addProof')->willReturnArgument(1);
+        $form = $this->createMock(Form::class);
+        $form->method('prepare')->willReturn(['groups' => [], 'scoped' => true]);
+
+        $page = $this->page([], $diagnostics, $drafts, $rejected, $form);
+        self::assertTrue($page->prepare($this->request('1')));
+        self::assertTrue($page->getPrepared()['native']);
+    }
+
+    private function page(
+        array $locked,
+        FallbackDiagnostics $diagnostics,
+        ?DataPersistorInterface $drafts = null,
+        ?RejectedSave $rejected = null,
+        ?Form $form = null
+    ): ProductFormPage {
         $product = $this->createMock(Product::class);
         $product->method('getTypeId')->willReturn('simple');
         $product->method('getName')->willReturn('Throwaway');
@@ -73,6 +101,8 @@ class ProductFormPageTest extends TestCase
         $product->method('getStoreIds')->willReturn([1]);
         $product->method('isReadonly')->willReturn(false);
         $product->method('getLockedAttributes')->willReturn($locked);
+        $builder = $this->createMock(Builder::class);
+        $builder->method('build')->willReturn($product);
         $products = $this->createMock(ProductRepositoryInterface::class);
         $products->method('getById')->willReturn($product);
         $store = $this->createMock(StoreInterface::class);
@@ -87,17 +117,17 @@ class ProductFormPageTest extends TestCase
 
         return new ProductFormPage(
             $products,
-            $this->createMock(Builder::class),
+            $builder,
             $stores,
-            $this->createMock(Form::class),
+            $form ?? $this->createMock(Form::class),
             $authorization,
             $inventory,
-            $this->createMock(DataPersistorInterface::class),
+            $drafts ?? $this->createMock(DataPersistorInterface::class),
             $this->createMock(LoggerInterface::class),
             $this->createMock(AttributeSetRepositoryInterface::class),
             $this->createMock(EavConfig::class),
             $this->createMock(Registry::class),
-            $this->createMock(RejectedSave::class),
+            $rejected ?? $this->createMock(RejectedSave::class),
             $this->createMock(EditRevision::class),
             $this->createMock(EditConflictDraft::class),
             $this->createMock(IsSourceItemManagementAllowedForProductTypeInterface::class),
@@ -105,12 +135,12 @@ class ProductFormPageTest extends TestCase
         );
     }
 
-    private function request(): RequestInterface
+    private function request(string $store = '0'): RequestInterface
     {
         $request = $this->createMock(RequestInterface::class);
         $request->method('getParam')->willReturnMap([
             ['id', null, '231'],
-            ['store', 0, '0'],
+            ['store', 0, $store],
             ['set', null, null],
             ['type', null, null],
         ]);

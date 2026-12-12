@@ -149,6 +149,11 @@ class ProductFormPage implements RouteCapabilityInterface
                 return true;
             }
             $draft = $conflict['post'] ?? $this->draft->get('catalog_product');
+            if (!$conflict && $draft && !$this->rejectedSave->isMarked($draft)) {
+                // A rejected save from Magento's page: its form applies a session draft only to a new product, so
+                // an existing product shows its saved values and the draft stays in the session, as there.
+                $draft = null;
+            }
             if (!$conflict && $this->rejectedSave->isMarked($draft) && !$this->rejectedSave->appliesTo($product)) {
                 // Left by the Hyvä editor of another product: Magento's page would not show it either.
                 $draft = null;
