@@ -50,13 +50,21 @@ test('Create Order for an existing customer reaches the native order screen with
     }
 
     const products = page.getByRole('table', { name: 'Products' });
-    const add = products.getByRole('button', { name: /^Add .+ to the order$/ }).first();
-    await expect(add, 'The catalog needs a simple product').toBeVisible();
-    const product = (await add.getAttribute('aria-label') || await add.innerText()).replace(/^Add | to the order$/g, '');
-    await add.click();
+    const adds = products.getByRole('button', { name: /^Add .+ to the order$/ });
+    await expect(adds.first(), 'The catalog needs a simple product').toBeVisible();
     const selected = page.getByRole('region', { name: 'Items Ordered', exact: true });
-    const remove = selected.getByRole('button', { name: `Remove ${product}`, exact: true });
-    await expect(remove).toBeVisible();
+    // Magento lists products it then refuses to add (a disabled one, such as Hyvä POS's Custom sale): try the next.
+    let remove = null;
+    for (let i = 0; i < Math.min(5, await adds.count()) && !remove; i++) {
+        const add = adds.nth(i);
+        const product = (await add.getAttribute('aria-label') || await add.innerText()).replace(/^Add | to the order$/g, '');
+        await add.click();
+        const added = selected.getByRole('button', { name: `Remove ${product}`, exact: true });
+        if (await added.waitFor({ timeout: 10_000 }).then(() => true, () => false)) {
+            remove = added;
+        }
+    }
+    expect(remove, 'One of the first products can be added to an order').not.toBeNull();
 
     try {
         await page.getByRole('link', { name: 'Continue to Addresses' }).click();
