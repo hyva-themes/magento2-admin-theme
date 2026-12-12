@@ -1,0 +1,18 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\View\Element\Template;
+use Magento\Framework\View\Helper\SecureHtmlRenderer;
+
+/** @var Template $block */
+/** @var SecureHtmlRenderer $secureRenderer */
+// window.hyvaAdminUtils (docs/scripts.md), first in the head: ahead of every stylesheet, so no slow stylesheet holds it
+// back, and it settles a page transition the browser skips while the page is still waiting for its files.
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [
+    'src' => $block->getViewFileUrl('Hyva_AdminShell::js/utils.js'),
+]) ?>

@@ -391,19 +391,25 @@
 
     // Page transitions between admin pages (@view-transition in the shell's CSS). This file is the one script every
     // shell page runs in its head, early enough for pagereveal. The admin's Reduced motion skips them (the system
-    // setting already turns them off in CSS), and an interrupted one is settled instead of reported as an error:
-    // skipped (AbortError) and aborted (InvalidStateError) transitions are normal; other rejections stay unhandled.
+    // setting already turns them off in CSS).
     for (const type of ['pageswap', 'pagereveal']) {
         addEventListener(type, ({ viewTransition: transition }) => {
-            if (!transition) return;
-            for (const name of ['ready', 'finished', 'updateCallbackDone']) {
-                transition[name]?.catch(error => {
-                    if (error?.name !== 'AbortError' && error?.name !== 'InvalidStateError') throw error;
-                });
-            }
-            if (reducedMotion()) transition.skipTransition();
+            if (transition && reducedMotion()) transition.skipTransition();
         });
     }
+
+    // A skipped (AbortError) or aborted (InvalidStateError) transition is normal, but the browser rejects its
+    // promises. When the new page is slow to render (a render-blocking file arrives late), Chrome skips the transition
+    // before pagereveal and hands the page no ViewTransition, so no script can attach a catch to that rejection: it
+    // is settled here, with the ones of the transitions the page does see (this file loads first in the head, ahead of
+    // the files the browser waits for, for that reason: utils-script.phtml). Every other rejection stays unhandled.
+    addEventListener('unhandledrejection', event => {
+        const { reason } = event;
+        if (reason instanceof DOMException && ['AbortError', 'InvalidStateError'].includes(reason.name)
+            && /transition/i.test(reason.message)) {
+            event.preventDefault();
+        }
+    });
 
     window.hyvaAdminUtils = Object.freeze({
         json, parse, formKey, post, get, announce, place, follow, debounce, throttle, element, styled, fill, formatNumber,

@@ -60,7 +60,7 @@ A script loaded on demand runs after the page has loaded, so it enhances what is
 
 ## Shared helpers
 
-`Hyva_AdminShell::js/utils.js` defines `window.hyvaAdminUtils`, a frozen object of small helpers. The shell layout (`Hyva_AdminShell::layout/hyva_admin_shell.xml`) loads it in the head without `defer`, before the page's own scripts, so a deferred script can use it at once:
+`Hyva_AdminShell::js/utils.js` defines `window.hyvaAdminUtils`, a frozen object of small helpers. The shell layout (`Hyva_AdminShell::layout/hyva_admin_shell.xml`) loads it first in the head (the `head.critical` block, ahead of every stylesheet) without `defer`, before the page's own scripts, so a deferred script can use it at once (being first also lets it settle a page transition the browser skips while a slow page loads, which is not an error):
 
 ```js
 const { json, post, announce, fill } = window.hyvaAdminUtils;

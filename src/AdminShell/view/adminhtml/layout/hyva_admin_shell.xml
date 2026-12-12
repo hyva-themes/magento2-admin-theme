@@ -12,8 +12,6 @@
     <update handle="hyva_admin_shortcuts"/>
     <head>
         <meta name="viewport" content="width=device-width, initial-scale=1"/>
-        <!-- window.hyvaAdminUtils (docs/scripts.md): not deferred, so every deferred script can use it at once. -->
-        <script src="Hyva_AdminShell::js/utils.js"/>
         <script src="Hyva_AdminShell::js/notifications.js" defer="defer"/>
         <script src="Hyva_AdminShell::js/style-classes.js" defer="defer"/>
         <!-- Popover menus and their keys (window.hyvaAdminMenus, docs/scripts.md#menus). -->
@@ -21,6 +19,11 @@
     </head>
     <body>
         <referenceBlock name="theme-optimization.view-transitions" remove="true"/>
+        <!-- window.hyvaAdminUtils (docs/scripts.md): not deferred, so every deferred script can use it at once, and in
+             head.critical, ahead of the stylesheets, so it runs before the browser can skip the page transition. -->
+        <referenceBlock name="head.critical">
+            <block name="hyva.admin.utils" template="Hyva_AdminShell::admin/utils-script.phtml"/>
+        </referenceBlock>
         <referenceContainer name="notifications">
             <block class="Magento\AdminNotification\Block\Window" name="hyva.admin.critical.notification"
                    template="Hyva_AdminShell::admin/critical-notification.phtml"
