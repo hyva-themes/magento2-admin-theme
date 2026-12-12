@@ -95,7 +95,8 @@ $segment = static fn (string $name, string $value, string $label): string => '<l
                                     <span class="<?= $escaper->escapeHtmlAttr($currentName) ?>" data-dl-name></span>
                                     <span class="<?= $escaper->escapeHtmlAttr($currentSize) ?>" data-dl-size></span>
                                 </span>
-                                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?>"
+                                <?php // Neutral, as the design's tertiary button: an action on the file, not a link away. ?>
+                                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'menu')) ?>"
                                         data-dl-replace="<?= $escaper->escapeHtmlAttr($part) ?>"><?= $escaper->escapeHtml(__('Replace')) ?></button>
                                 <?php if ($part === 'sample'): ?>
                                     <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true) . ' text-muted hover:text-danger focus-visible:text-danger') ?>"

@@ -159,8 +159,17 @@
         @apply mx-auto grid max-w-[26rem] justify-items-center gap-1.5 px-4 py-10 text-center;
     }
 
+    /* Inside cards, tables and dialogs, as the design system's is-compact: a smaller tile, icon and title. */
     .ha-empty.is-compact {
         @apply py-6;
+    }
+
+    .ha-empty.is-compact .ha-empty-icon {
+        @apply mb-2 size-9 [&_svg]:size-4;
+    }
+
+    .ha-empty.is-compact .ha-empty-title {
+        @apply text-body;
     }
 
     .ha-empty-icon {

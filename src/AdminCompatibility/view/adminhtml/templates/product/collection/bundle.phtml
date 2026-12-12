@@ -106,15 +106,17 @@ $classes = [
     'nameLink' => $styles->get('data-table.name-link'),
     'name' => $styles->get('data-table.name'),
     'sub' => $styles->get('product-list.sub'),
-    'badge' => $styles->get('product-list.badge'),
+    'badge' => $styles->get('product-list.badge-neutral'),
     'badgeWarning' => $styles->get('product-list.badge-warning'),
     // The default star leads the item: filled and in the accent while the item is a default.
     'star' => $styles->button('small', 'quiet', true) . ' -mx-1 text-hint hover:text-secondary'
         . ' aria-pressed:text-accent aria-pressed:hover:text-accent-strong aria-pressed:[&>svg]:fill-current',
     // Stacked, the labels share one width so the controls line up.
     'cellLabel' => $styles->get('control.label') . ' w-32 shrink-0 whitespace-nowrap @min-[38rem]/card:sr-only',
-    'rowField' => 'flex min-w-0 items-center gap-2 [&>.ha-input]:w-16 [&>.ha-input]:tabular-nums'
-        . ' @min-[38rem]/card:justify-end',
+    // The default quantity as the design's input-sm: 64px wide, 30px high (touch screens keep the full height).
+    'rowField' => 'flex min-w-0 items-center gap-2 [&>.ha-input]:w-16 [&>.ha-input]:min-h-(--size-control-sm)'
+        . ' [&>.ha-input]:rounded-control-sm [&>.ha-input]:py-1 md:[&>.ha-input]:text-small [&>.ha-input]:tabular-nums'
+        . ' pointer-coarse:[&>.ha-input]:min-h-(--size-field) @min-[38rem]/card:justify-end',
     'rowLabel' => $styles->get('control.label') . ' w-32 shrink-0 whitespace-nowrap @min-[38rem]/card:sr-only',
     'switchField' => 'flex min-w-0 items-center gap-2',
     'priceGroup' => $styles->get('control.input-group') . ' w-full max-w-36 [&_.ha-input]:min-w-0 [&_.ha-input]:tabular-nums'

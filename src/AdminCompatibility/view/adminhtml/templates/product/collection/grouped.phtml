@@ -48,13 +48,15 @@ $classes = [
     'nameLink' => $styles->get('product-list.name-link'),
     'name' => $styles->get('product-list.name'),
     'sub' => $styles->get('product-list.sub'),
-    'badge' => $styles->get('product-list.badge'),
+    'badge' => $styles->get('product-list.badge-neutral'),
     'badgeWarning' => $styles->get('product-list.badge-warning'),
     'rowActions' => $styles->get('product-list.row-actions'),
     'action' => $styles->button('small', 'quiet', true),
     'remove' => $styles->button('small', 'quiet', true) . ' ' . $styles->get('product-list.remove'),
     // The default quantity: its label shows only when the columns wrap under the product.
-    'rowField' => 'flex min-w-0 items-center gap-2 [&>.ha-input]:w-20 [&>.ha-input]:tabular-nums',
+    // A 30px, 64px-wide field as the design's (the design system's input-sm); touch screens keep the full height.
+    'rowField' => 'flex min-w-0 items-center gap-2 [&>.ha-input]:w-16 [&>.ha-input]:min-h-(--size-control-sm)'
+        . ' [&>.ha-input]:rounded-control-sm [&>.ha-input]:py-1 md:[&>.ha-input]:text-small [&>.ha-input]:tabular-nums pointer-coarse:[&>.ha-input]:min-h-(--size-field)',
     'rowLabel' => $styles->get('control.label') . ' whitespace-nowrap @min-[36rem]/card:sr-only',
     'priceLabel' => 'text-small text-muted @min-[36rem]/card:sr-only',
     'tip' => $styles->get('product-list.tip'),
@@ -90,6 +92,8 @@ $labels = [
 ];
 $iconNames = [
     'open' => 'records/square-arrow-out-up-right',
+    // Remove is a trash icon in the grouped design, as in bundle items (Related and others keep the cross).
+    'trash' => 'menu/trash-2',
     'info' => 'records/information',
     'empty' => 'collections/package-plus',
 ];

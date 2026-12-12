@@ -478,7 +478,8 @@
             entry.setAttribute('aria-labelledby', titleId);
 
             const head = make('div', classes.optionHead);
-            head.append(optionSorter && rows.length > 1 ? optionSorter.handle(entry, option, name)
+            // Every option and item has its grip, as in the design, even when it is the only one.
+            head.append(optionSorter ? optionSorter.handle(entry, option, name)
                 : make('span', classes.optionGripSpacer));
             const text = make('div', classes.optionText);
             const heading = make('h3', classes.optionTitle, name);
@@ -739,7 +740,7 @@
                 entry.dataset.productField = '';
                 entry.dataset.productFieldCode = items.name;
                 if (row.enabled === false) entry.dataset.off = '';
-                entry.append(sorter && selections.length > 1 ? sorter.handle(entry, row, name) : make('span'));
+                entry.append(sorter ? sorter.handle(entry, row, name) : make('span'));
                 entry.append(identity(row, name), priceCell(row, name));
                 const actions = rowActions(row, name);
                 if (actions) entry.children[1].append(actions);

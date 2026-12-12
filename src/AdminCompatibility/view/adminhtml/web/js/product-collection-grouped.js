@@ -168,7 +168,7 @@
             }
             if (!readonly) {
                 const remove = button('', classes.remove, () => removeRow(row, name));
-                remove.append(icon('remove'));
+                remove.append(icon('trash'));
                 remove.setAttribute('aria-label', labels.removeProduct.replace('%1', name));
                 remove.dataset.adminTooltip = '';
                 remove.dataset.collectionRemove = '';
@@ -197,7 +197,7 @@
             entry.dataset.productField = '';
             entry.dataset.productFieldCode = collection.name;
             if (row.enabled === false) entry.dataset.off = '';
-            entry.append(sorter && rows.length > 1 ? sorter.handle(entry, row, name) : make('span'));
+            entry.append(sorter ? sorter.handle(entry, row, name) : make('span'));
             entry.append(identity(row, name));
 
             const price = make('span', classes.number);

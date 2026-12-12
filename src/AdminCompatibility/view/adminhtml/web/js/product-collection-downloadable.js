@@ -529,8 +529,8 @@
             entry.dataset.productField = '';
             entry.dataset.productFieldCode = collection.name;
             entry.hidden = Boolean(deleted(row));
-            const visible = rows.filter(candidate => !deleted(candidate)).length;
-            entry.append(sorter && visible > 1 && !entry.hidden ? sorter.handle(entry, row, name) : make('span'));
+            // Every row has its grip, as in the design (Bundle items and Grouped products do the same).
+            entry.append(sorter && !entry.hidden ? sorter.handle(entry, row, name) : make('span'));
             entry.append(identity(row, name));
             if (separate) {
                 const price = make('span', classes.number);

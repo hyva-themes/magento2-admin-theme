@@ -40,7 +40,8 @@ class ChoiceCards
         . ' motion-safe:transition-[background-color,box-shadow] motion-safe:duration-(--duration-fast)'
         . ' motion-safe:ease-(--ease-out)';
     public const INPUT = 'sr-only';
-    public const ICON = 'mt-0.5 size-5 flex-none text-muted group-has-checked/ccard:text-accent-strong';
+    // 16px, the design system's Choice cards icon (icon-md).
+    public const ICON = 'mt-0.5 size-4 flex-none text-muted group-has-checked/ccard:text-accent-strong';
     public const TEXT = 'grid min-w-0 flex-1 gap-0.5';
     public const TITLE = 'text-body font-medium wrap-anywhere group-has-checked/ccard:text-accent-strong';
     public const DESC = 'text-small text-muted';
