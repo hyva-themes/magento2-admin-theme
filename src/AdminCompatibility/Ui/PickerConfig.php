@@ -23,7 +23,8 @@ class PickerConfig
         . ' shadow-[inset_0_0_0_1px_var(--color-line-strong)] transition-shadow'
         . ' enabled:hover:shadow-[inset_0_0_0_1px_var(--color-line-hover)] focus-visible:outline-2'
         . ' focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60'
-        . ' aria-checked:bg-accent-subtle aria-checked:text-accent-strong aria-checked:shadow-[inset_0_0_0_1px_var(--color-accent)]'
+        . ' aria-checked:bg-accent-subtle aria-checked:text-accent-strong'
+        . ' aria-checked:shadow-[inset_0_0_0_1px_var(--color-accent)]'
         . ' aria-pressed:bg-accent-subtle aria-pressed:text-accent-strong'
         . ' aria-pressed:shadow-[inset_0_0_0_1px_var(--color-accent)]';
 
@@ -93,8 +94,11 @@ class PickerConfig
     }
 
     /**
-     * The picker's classes. Pass the Styles view model so a theme's layout overrides apply; without it they are the
-     * defaults, as before, for a module that calls it without one.
+     * The picker's classes, for `data-picker-classes`.
+     *
+     * @param Styles|null $styles the theme's styles (`$viewModels->require(Styles::class)`). Always pass them:
+     *     calling without them is deprecated and prints the default classes, which a theme's overrides cannot reach
+     * @return array<string, string>
      */
     // phpcs:ignore Magento2.Functions.StaticFunction -- Preserve the helper API used by compatibility templates and adapters.
     public static function classes(?Styles $styles = null): array

@@ -32,12 +32,15 @@ class RepeatingRows
     // first cell (FIRST) takes a line and the next shares the second line with the remove button.
     public const CELLS = 'grid min-w-0 items-center gap-x-3 gap-y-2 @max-[35rem]:contents';
     public const FIRST = '@max-[35rem]:col-span-full';
-    public const REMOVE = 'inline-grid size-(--size-control) flex-none cursor-pointer place-items-center rounded-control'
+    public const REMOVE = 'inline-grid size-(--size-control) flex-none cursor-pointer place-items-center'
+        . ' rounded-control'
         . ' border-0 bg-transparent p-0 text-muted hover:bg-danger-subtle hover:text-danger focus-visible:text-danger'
-        . ' focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed'
+        . ' focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus'
+        . ' disabled:cursor-not-allowed'
         . ' disabled:opacity-50 motion-safe:transition-colors motion-safe:duration-(--duration-fast)'
         . ' pointer-coarse:size-11';
-    public const ADD = 'ha-button ha-button-quiet inline-flex min-h-(--size-control-sm) w-fit cursor-pointer items-center'
+    public const ADD = 'ha-button ha-button-quiet inline-flex min-h-(--size-control-sm) w-fit cursor-pointer'
+        . ' items-center'
         . ' gap-1.5 rounded-control-sm border border-transparent bg-transparent px-2 py-1 text-small font-[560]'
         . ' text-ink ha-accent-hover';
     public const EMPTY = 'ha-help text-small text-muted';

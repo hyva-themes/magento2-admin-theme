@@ -20,7 +20,8 @@ class ProductList
     /** A card's title with its count after it ("Related 2"). */
     public const TITLE_ROW = 'flex min-w-0 items-center gap-2';
 
-    public const COUNT = 'inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5 text-micro'
+    public const COUNT = 'inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5'
+        . ' text-micro'
         . ' font-semibold text-secondary tabular-nums';
 
     /** Related list: one row per product, a 32px thumbnail, the name, and remove at the end. */
@@ -29,11 +30,13 @@ class ProductList
     public const RELATED_ITEM = 'flex min-h-(--size-control) min-w-0 items-center gap-2.5';
 
     /** The 32px thumbnail (an image placeholder until the image loads). */
-    public const THUMB_SM = 'relative grid size-8 flex-none place-items-center overflow-hidden rounded-tile bg-muted-surface'
+    public const THUMB_SM = 'relative grid size-8 flex-none place-items-center overflow-hidden rounded-tile'
+        . ' bg-muted-surface'
         . ' text-muted [&>svg]:size-4';
 
     /** The 40px thumbnail of a table row. */
-    public const THUMB = 'relative grid size-10 flex-none place-items-center overflow-hidden rounded-tile bg-muted-surface'
+    public const THUMB = 'relative grid size-10 flex-none place-items-center overflow-hidden rounded-tile'
+        . ' bg-muted-surface'
         . ' text-muted [&>svg]:size-4';
 
     public const IMAGE = 'absolute inset-0 block size-full object-cover';
@@ -46,7 +49,8 @@ class ProductList
     public const NAME = 'min-w-0 truncate text-body font-medium text-ink';
 
     /** The quiet line under a name: badges, then the SKU. */
-    public const SUB = 'flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 justify-self-stretch text-small text-muted';
+    public const SUB = 'flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 justify-self-stretch text-small'
+        . ' text-muted';
 
     /** Small badges on the line under a name: the data table's, so a theme restyles both lists at once. */
     public const BADGE = DataTable::BADGE;
@@ -54,7 +58,8 @@ class ProductList
     /** Disabled on a bundle or grouped item: filled neutral, as the bundle and grouped designs draw it. */
     public const BADGE_NEUTRAL = DataTable::BADGE_NEUTRAL;
 
-    public const BADGE_WARNING = 'inline-flex h-4.5 flex-none items-center rounded-full bg-warning-subtle px-1.5 text-micro'
+    public const BADGE_WARNING = 'inline-flex h-4.5 flex-none items-center rounded-full bg-warning-subtle px-1.5'
+        . ' text-micro'
         . ' font-medium leading-none text-warning shadow-[inset_0_0_0_1px_var(--color-warning-line)]';
 
     /** A remove you can undo: neutral at rest, red on hover. Add ControlClasses::button('small', 'quiet', true). */
@@ -64,7 +69,8 @@ class ProductList
      * Row actions on a white plate at the end of a row: shown while the row is hovered or has focus, always on touch
      * screens. The row needs `group/row` and `relative`.
      */
-    public const ROW_ACTIONS = 'absolute end-2 top-1/2 z-2 flex -translate-y-1/2 items-center gap-0.5 rounded-control bg-surface'
+    public const ROW_ACTIONS = 'absolute end-2 top-1/2 z-2 flex -translate-y-1/2 items-center gap-0.5 rounded-control'
+        . ' bg-surface'
         . ' p-0.5 opacity-0 shadow-(--shadow-float) group-hover/row:opacity-100 group-focus-within/row:opacity-100'
         . ' pointer-coarse:static pointer-coarse:translate-y-0 pointer-coarse:opacity-100 pointer-coarse:shadow-none'
         . ' motion-safe:transition-opacity motion-safe:duration-(--duration-fast)';
@@ -76,14 +82,17 @@ class ProductList
      */
     public const ORDERED = 'm-0 grid min-w-0 list-none border-t border-line p-0';
 
-    public const ORDERED_HEAD = 'hidden h-10 items-center gap-x-3 px-3 text-small font-medium whitespace-nowrap text-secondary'
+    public const ORDERED_HEAD = 'hidden h-10 items-center gap-x-3 px-3 text-small font-medium whitespace-nowrap'
+        . ' text-secondary'
         . ' @min-[36rem]/card:grid';
 
-    public const ORDERED_ROW = 'group/row relative grid min-h-13 items-center gap-x-3 gap-y-1.5 border-t border-line bg-surface'
+    public const ORDERED_ROW = 'group/row relative grid min-h-13 items-center gap-x-3 gap-y-1.5 border-t border-line'
+        . ' bg-surface'
         . ' px-3 py-2 first:border-t-0 hover:bg-subtle focus-within:bg-subtle data-off:[&_[data-row-text]]:text-muted'
         . ' data-off:[&_img]:opacity-55 motion-safe:transition-[background-color,opacity] motion-safe:duration-150'
         . ' data-[collection-dragging]:bg-subtle data-[collection-dragging]:opacity-60'
-        . ' data-[collection-lifted]:bg-accent-subtle data-[collection-drop=before]:shadow-[inset_0_2px_0_var(--color-accent)]'
+        . ' data-[collection-lifted]:bg-accent-subtle'
+        . ' data-[collection-drop=before]:shadow-[inset_0_2px_0_var(--color-accent)]'
         . ' data-[collection-drop=after]:shadow-[inset_0_-2px_0_var(--color-accent)]';
 
     /** Grip, product, price, default quantity, actions. */
@@ -96,8 +105,10 @@ class ProductList
     public const ORDERED_NUMBER = 'col-start-2 text-body text-ink tabular-nums @min-[36rem]/card:col-start-auto'
         . ' @min-[36rem]/card:text-end';
 
-    public const GRIP = 'inline-grid size-7 flex-none cursor-grab touch-none place-items-center rounded-control text-hint'
-        . ' select-none hover:bg-control-hover hover:text-secondary group-hover/row:text-secondary active:cursor-grabbing'
+    public const GRIP = 'inline-grid size-7 flex-none cursor-grab touch-none place-items-center rounded-control'
+        . ' text-hint'
+        . ' select-none hover:bg-control-hover hover:text-secondary group-hover/row:text-secondary'
+        . ' active:cursor-grabbing'
         . ' focus-visible:text-ink';
 
     public const IDENTITY = 'flex min-w-0 items-center gap-3';
@@ -119,10 +130,12 @@ class ProductList
     public const ADD_RESULTS = 'absolute inset-x-0 top-[calc(100%+.375rem)] z-(--z-dropdown) flex max-h-96 flex-col'
         . ' overflow-hidden rounded-panel bg-surface shadow-(--shadow-float) ring-1 ring-line';
 
-    public const ADD_LIST = 'm-0 grid min-h-0 flex-1 list-none auto-rows-max gap-0.5 overflow-y-auto overscroll-contain p-1.5';
+    public const ADD_LIST = 'm-0 grid min-h-0 flex-1 list-none auto-rows-max gap-0.5 overflow-y-auto overscroll-contain'
+        . ' p-1.5';
 
     /** One result: the active one (keyboard or pointer) is tinted and shows "Add". */
-    public const ADD_OPTION = 'group/option flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-control px-1.5 py-1.5'
+    public const ADD_OPTION = 'group/option flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-control'
+        . ' px-1.5 py-1.5'
         . ' text-start aria-disabled:cursor-default data-active:bg-control-hover';
 
     public const ADD_OPTION_TEXT = 'grid min-w-0 flex-1 gap-0.5';
@@ -139,13 +152,15 @@ class ProductList
     public const ADD_FOOT = 'm-0 flex items-center justify-between gap-3 border-t border-line bg-subtle px-3 py-2'
         . ' text-caption text-muted';
 
-    public const KEY = 'inline-grid h-4.5 min-w-4.5 place-items-center rounded-[4px] bg-surface px-1 font-sans text-caption'
+    public const KEY = 'inline-grid h-4.5 min-w-4.5 place-items-center rounded-[4px] bg-surface px-1 font-sans'
+        . ' text-caption'
         . ' text-secondary shadow-[inset_0_0_0_1px_var(--color-line)]';
 
     public const ADD_EMPTY = 'm-0 px-3 py-3 text-small text-secondary';
 
     /** Paste a list: a panel with a textarea, live counts and the add button; the caller places it (absolute). */
-    public const PASTE = 'absolute z-(--z-dropdown) grid w-90 max-w-[calc(100vw-2rem)] gap-3 rounded-panel bg-surface p-4'
+    public const PASTE = 'absolute z-(--z-dropdown) grid w-90 max-w-[calc(100vw-2rem)] gap-3 rounded-panel bg-surface'
+        . ' p-4'
         . ' shadow-(--shadow-float) ring-1 ring-line';
 
     public const PASTE_SUMMARY = 'm-0 grid list-none gap-2 p-0 text-small text-secondary';

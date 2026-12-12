@@ -26,7 +26,8 @@ class CardSummary
     public const TEXT = 'm-0 min-w-0';
 
     /** The action, a quiet link-like button after the text. */
-    public const ACTION = 'cursor-pointer rounded-control border-0 bg-transparent p-0 text-body font-medium text-accent-strong'
+    public const ACTION = 'cursor-pointer rounded-control border-0 bg-transparent p-0 text-body font-medium'
+        . ' text-accent-strong'
         . ' underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2'
         . ' focus-visible:outline-focus';
 

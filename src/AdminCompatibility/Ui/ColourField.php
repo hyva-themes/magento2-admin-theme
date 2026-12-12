@@ -53,7 +53,8 @@ class ColourField
      * The field: looks like a text input; the swatch sits 6px in from its edge with the field's radius minus that
      * inset. Read-only keeps the swatch and loses the chevron; disabled greys it.
      */
-    public const FIELD = '@container relative flex h-(--size-field) w-full max-w-80 min-w-0 items-center gap-2 rounded-control border'
+    public const FIELD = '@container relative flex h-(--size-field) w-full max-w-80 min-w-0 items-center gap-2'
+        . ' rounded-control border'
         . ' border-line-strong bg-surface ps-[5px] pe-1 text-body text-ink shadow-(--shadow-control)'
         . ' hover:border-line-hover ' . self::FOCUS_RING
         . ' data-[open]:border-focus data-[open]:shadow-[0_0_0_1px_var(--color-focus),0_0_0_4px_var(--focus-halo)]'
@@ -64,7 +65,8 @@ class ColourField
         . ' motion-safe:transition-[border-color,box-shadow] motion-safe:duration-(--duration-fast)';
 
     /** The swatch: a button that opens the picker; the colour comes from --c, an image covers it. */
-    public const SWATCH = 'relative grid size-[calc(var(--size-field)-12px)] flex-none cursor-pointer place-items-center'
+    public const SWATCH = 'relative grid size-[calc(var(--size-field)-12px)] flex-none cursor-pointer'
+        . ' place-items-center'
         . ' overflow-hidden rounded-[max(2px,calc(var(--radius-control)-6px))] border-0 bg-(--c) p-0 '
         . self::SWATCH_RING
         . ' after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit]'
@@ -121,7 +123,8 @@ class ColourField
     public const HUE = 'h-5 w-full min-w-0 cursor-pointer appearance-none bg-transparent focus-visible:outline-none'
         . ' [&::-webkit-slider-runnable-track]:h-2 [&::-webkit-slider-runnable-track]:rounded-full'
         . ' [&::-webkit-slider-runnable-track]:bg-[image:linear-gradient(90deg,hsl(0_90%_50%),hsl(60_90%_50%),hsl(120_90%_45%),hsl(180_90%_45%),hsl(240_90%_55%),hsl(300_90%_50%),hsl(359_90%_50%))]'
-        . ' [&::-webkit-slider-thumb]:-mt-1.5 [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none'
+        . ' [&::-webkit-slider-thumb]:-mt-1.5 [&::-webkit-slider-thumb]:size-5'
+        . ' [&::-webkit-slider-thumb]:appearance-none'
         . ' [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-[hsl(var(--h)_100%_50%)]'
         . ' [&::-webkit-slider-thumb]:shadow-[0_0_0_2px_#fff,var(--shadow-knob)]'
         . ' focus-visible:[&::-webkit-slider-thumb]:outline-2 focus-visible:[&::-webkit-slider-thumb]:outline-offset-2'
@@ -129,7 +132,8 @@ class ColourField
         . ' [&::-moz-range-track]:h-2 [&::-moz-range-track]:rounded-full'
         . ' [&::-moz-range-track]:bg-[image:linear-gradient(90deg,hsl(0_90%_50%),hsl(60_90%_50%),hsl(120_90%_45%),hsl(180_90%_45%),hsl(240_90%_55%),hsl(300_90%_50%),hsl(359_90%_50%))]'
         . ' [&::-moz-range-thumb]:size-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0'
-        . ' [&::-moz-range-thumb]:bg-[hsl(var(--h)_100%_50%)] [&::-moz-range-thumb]:shadow-[0_0_0_2px_#fff,var(--shadow-knob)]'
+        . ' [&::-moz-range-thumb]:bg-[hsl(var(--h)_100%_50%)]'
+        . ' [&::-moz-range-thumb]:shadow-[0_0_0_2px_#fff,var(--shadow-knob)]'
         . ' focus-visible:[&::-moz-range-thumb]:outline-2 focus-visible:[&::-moz-range-thumb]:outline-offset-2'
         . ' focus-visible:[&::-moz-range-thumb]:outline-focus';
 
@@ -187,6 +191,8 @@ class ColourField
     /**
      * The words and classes ui-colour-field.js uses, for templates/ui/colour-field.phtml.
      *
+     * @param Styles|null $styles the theme's styles (`$viewModels->require(Styles::class)`). Always pass them:
+     *     calling without them is deprecated and prints the default classes, which a theme's overrides cannot reach
      * @return array<string, array<string, string>>
      */
     // phpcs:ignore Magento2.Functions.StaticFunction -- A class helper for templates, like ControlClasses.

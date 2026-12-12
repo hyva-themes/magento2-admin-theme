@@ -21,10 +21,12 @@ namespace Hyva\AdminCompatibility\Ui;
  */
 class ImageUpload
 {
-    public const ZONE = 'ha-file-zone relative grid min-h-48 w-full min-w-0 cursor-pointer content-center justify-items-center'
+    public const ZONE = 'ha-file-zone relative grid min-h-48 w-full min-w-0 cursor-pointer content-center'
+        . ' justify-items-center'
         . ' gap-3 rounded-panel border border-dashed border-line-strong bg-subtle p-6 text-center text-body text-ink'
         . ' hover:border-line-hover hover:bg-muted-surface'
-        . ' has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-focus'
+        . ' has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2'
+        . ' has-[input:focus-visible]:outline-focus'
         . ' data-[drag]:border-solid data-[drag]:border-accent data-[drag]:bg-accent-subtle'
         . ' data-[drag]:shadow-[0_0_0_3px_var(--color-accent-muted)] data-[error]:border-danger'
         . ' data-[disabled]:cursor-not-allowed data-[disabled]:border-line data-[disabled]:bg-muted-surface'
@@ -57,7 +59,8 @@ class ImageUpload
     /** U3: one compact row. ROW_BUTTON is the part that uploads; "From the gallery" follows it. */
     public const ROW = 'ha-file-zone relative flex min-w-0 items-center gap-2 rounded-control border border-dashed'
         . ' border-line-strong bg-subtle p-1.5 text-body hover:border-line-hover'
-        . ' has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-focus'
+        . ' has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2'
+        . ' has-[input:focus-visible]:outline-focus'
         . ' data-[drag]:border-solid data-[drag]:border-accent data-[drag]:bg-accent-subtle data-[error]:border-danger'
         . ' data-[disabled]:cursor-not-allowed data-[disabled]:border-line data-[disabled]:bg-muted-surface'
         . ' motion-safe:transition-[background-color,border-color] motion-safe:duration-(--duration-fast)';
@@ -66,7 +69,8 @@ class ImageUpload
         . ' [[data-disabled]_&]:cursor-not-allowed';
 
     /** Progress: the name and percentage on one line, the bar under them, Cancel at the end. */
-    public const PROGRESS = 'grid w-full max-w-96 min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 text-start';
+    public const PROGRESS = 'grid w-full max-w-96 min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2'
+        . ' text-start';
 
     public const PROGRESS_TEXT = 'flex min-w-0 justify-between gap-3 text-small text-secondary';
 

@@ -29,7 +29,8 @@ class DataTable
     public const ROW = 'group/row hover:bg-subtle focus-within:bg-subtle data-off:[&>*]:text-muted'
         . ' data-off:[&_img]:opacity-55';
 
-    public const CELL = 'border-b border-line px-3 py-1.5 align-middle first:ps-5 last:pe-5 [tr:last-child>&]:border-b-0';
+    public const CELL = 'border-b border-line px-3 py-1.5 align-middle first:ps-5 last:pe-5'
+        . ' [tr:last-child>&]:border-b-0';
 
     /** A number column (head and cells): right-aligned, tabular. */
     public const NUM = 'text-end whitespace-nowrap tabular-nums';
@@ -56,17 +57,20 @@ class DataTable
         . ' text-secondary';
 
     /** A small badge on a row's sub line: neutral (Disabled, Out of stock) or info (New). */
-    public const BADGE = 'inline-flex h-4.5 flex-none items-center rounded-full bg-surface px-1.5 text-micro font-medium'
+    public const BADGE = 'inline-flex h-4.5 flex-none items-center rounded-full bg-surface px-1.5 text-micro'
+        . ' font-medium'
         . ' leading-none text-secondary shadow-[inset_0_0_0_1px_var(--color-line)]';
 
     /** A filled neutral badge (Kept): a row that stays as it is, beside New and Removed ones. */
-    public const BADGE_NEUTRAL = 'inline-flex h-4.5 flex-none items-center rounded-full bg-muted-surface px-1.5 text-micro'
+    public const BADGE_NEUTRAL = 'inline-flex h-4.5 flex-none items-center rounded-full bg-muted-surface px-1.5'
+        . ' text-micro'
         . ' font-medium leading-none text-secondary shadow-[inset_0_0_0_1px_var(--color-line)]';
 
     public const BADGE_INFO = 'inline-flex h-4.5 flex-none items-center rounded-full bg-info-subtle px-1.5 text-micro'
         . ' font-medium leading-none text-info shadow-[inset_0_0_0_1px_var(--color-info-line)]';
 
     /** A danger badge (Removed): for a row that goes away when the record is saved. */
-    public const BADGE_DANGER = 'inline-flex h-4.5 flex-none items-center rounded-full bg-danger-subtle px-1.5 text-micro'
+    public const BADGE_DANGER = 'inline-flex h-4.5 flex-none items-center rounded-full bg-danger-subtle px-1.5'
+        . ' text-micro'
         . ' font-medium leading-none text-danger shadow-[inset_0_0_0_1px_var(--color-danger-line)]';
 }

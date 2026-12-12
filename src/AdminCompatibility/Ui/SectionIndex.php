@@ -31,7 +31,8 @@ class SectionIndex
 
     /** A section entry. Holds an optional DOT. */
     public const ITEM = 'group/index-item relative flex min-h-7 min-w-0 items-center gap-1.5 rounded-tile px-3 py-1'
-        . ' text-small text-secondary no-underline wrap-anywhere hover:bg-control-hover hover:text-ink hover:no-underline'
+        . ' text-small text-secondary no-underline wrap-anywhere hover:bg-control-hover hover:text-ink'
+        . ' hover:no-underline'
         . ' focus-visible:outline-2 focus-visible:outline-focus'
         . ' aria-[current=location]:font-medium aria-[current=location]:text-accent-strong'
         . ' before:absolute before:inset-y-1.5 before:start-0 before:hidden before:w-0.5 before:rounded-full'

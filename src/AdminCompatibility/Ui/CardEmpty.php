@@ -19,7 +19,8 @@ namespace Hyva\AdminCompatibility\Ui;
 class CardEmpty
 {
     public const ROOT = 'flex min-w-0 flex-wrap items-start gap-x-4 gap-y-3';
-    public const ICON = 'grid size-10 flex-none place-items-center rounded-tile bg-subtle text-secondary [&>svg]:size-5';
+    public const ICON = 'grid size-10 flex-none place-items-center rounded-tile bg-subtle text-secondary'
+        . ' [&>svg]:size-5';
     public const TEXT = 'grid min-w-0 flex-1 basis-48 gap-0.5 pt-0.5';
     public const TITLE = 'm-0 text-body font-semibold text-ink';
     public const DESC = 'm-0 text-small text-secondary';

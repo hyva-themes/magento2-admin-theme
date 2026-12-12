@@ -39,7 +39,15 @@ class FileField
 
     private static bool $imageFields = false;
 
-    /** @param array{image?: bool, hint?: string, maxSize?: int, list?: bool} $options */
+    /**
+     * The attribute that makes an <input type="file"> the shared drop zone (leading space, escaped).
+     *
+     * @param Escaper $escaper
+     * @param array{image?: bool, hint?: string, maxSize?: int, list?: bool} $options
+     * @param Styles|null $styles the theme's styles (`$viewModels->require(Styles::class)`). Always pass them:
+     *     calling without them is deprecated and prints the default classes, which a theme's overrides cannot reach
+     * @return string
+     */
     // phpcs:ignore Magento2.Functions.StaticFunction -- A class helper for templates, like ControlClasses.
     public static function attribute(Escaper $escaper, array $options = [], ?Styles $styles = null): string
     {
@@ -126,6 +134,15 @@ class FileField
      * basename (the full stored path in the tooltip and for screen readers), a caption and the caller's delete control
      * at the end. A checked delete control strikes the name through. file-field.js adds Replace to it when it follows
      * a single-file input in the same parent.
+     *
+     * @param Escaper $escaper
+     * @param string $path the stored path
+     * @param string $url the file's URL, or '' when it has none
+     * @param string $caption
+     * @param string $control the caller's delete control, as HTML
+     * @param Styles|null $styles the theme's styles (`$viewModels->require(Styles::class)`). Always pass them:
+     *     calling without them is deprecated and prints the default classes, which a theme's overrides cannot reach
+     * @return string
      */
     // phpcs:ignore Magento2.Functions.StaticFunction -- A class helper for templates, like ControlClasses.
     public static function current(

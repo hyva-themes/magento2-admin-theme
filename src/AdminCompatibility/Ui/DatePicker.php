@@ -59,7 +59,8 @@ class DatePicker
 
     public const PRESET = ControlClasses::VIEW_MENU_ITEM . ' group/item min-h-8 aria-checked:font-medium'
         . ' max-sm:w-auto max-sm:flex-none max-sm:rounded-pill max-sm:border max-sm:border-line max-sm:px-3'
-        . ' max-sm:aria-checked:border-accent max-sm:aria-checked:bg-accent-subtle max-sm:aria-checked:text-accent-strong';
+        . ' max-sm:aria-checked:border-accent max-sm:aria-checked:bg-accent-subtle'
+        . ' max-sm:aria-checked:text-accent-strong';
 
     public const PRESET_CHECK = 'ms-auto size-4 flex-none text-accent-strong invisible group-aria-checked/item:visible'
         . ' max-sm:hidden';
@@ -72,7 +73,8 @@ class DatePicker
 
     public const TITLE = 'flex flex-1 justify-center';
 
-    public const TITLE_BUTTON = 'h-8 cursor-pointer rounded-control border-0 bg-transparent px-1.5 font-semibold text-ink'
+    public const TITLE_BUTTON = 'h-8 cursor-pointer rounded-control border-0 bg-transparent px-1.5 font-semibold'
+        . ' text-ink'
         . ' hover:bg-muted-surface aria-expanded:bg-muted-surface focus-visible:outline-2'
         . ' focus-visible:-outline-offset-2 focus-visible:outline-focus';
 
@@ -109,7 +111,8 @@ class DatePicker
         . ' disabled:cursor-not-allowed disabled:bg-transparent! disabled:text-disabled';
 
     public const FOOT = 'col-start-[-2] flex flex-wrap items-center justify-between gap-3 px-4 py-3'
-        . ' shadow-[inset_0_1px_0_var(--color-line)] max-sm:col-start-1 max-sm:pb-[max(.75rem,env(safe-area-inset-bottom))]';
+        . ' shadow-[inset_0_1px_0_var(--color-line)] max-sm:col-start-1'
+        . ' max-sm:pb-[max(.75rem,env(safe-area-inset-bottom))]';
 
     public const SUMMARY = 'text-small text-secondary tabular-nums';
 
@@ -118,6 +121,8 @@ class DatePicker
     /**
      * The words and classes ui-date-picker.js uses, for templates/ui/date-picker.phtml.
      *
+     * @param Styles|null $styles the theme's styles (`$viewModels->require(Styles::class)`). Always pass them:
+     *     calling without them is deprecated and prints the default classes, which a theme's overrides cannot reach
      * @return array<string, array<string, string>>
      */
     // phpcs:ignore Magento2.Functions.StaticFunction -- A class helper for templates, like ControlClasses.
