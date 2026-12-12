@@ -1149,6 +1149,20 @@
             </argument>
         </arguments>
     </virtualType>
+    <!-- Adobe Commerce's sales archive adds "Move to Archive" to the orders grid while the archive is on. -->
+    <type name="Hyva\AdminCompatibility\Model\Grid\SalesBulkActions">
+        <arguments>
+            <argument name="actions" xsi:type="array">
+                <item name="sales_order_grid" xsi:type="array">
+                    <item name="add_order_to_archive" xsi:type="array">
+                        <item name="path" xsi:type="string">sales/archive/massAdd</item>
+                        <item name="resource" xsi:type="string">Magento_SalesArchive::add</item>
+                        <item name="message" xsi:type="string" translate="true">Move the selected orders to the archive?</item>
+                    </item>
+                </item>
+            </argument>
+        </arguments>
+    </type>
     <!--
         Customer edit tabs that modules add to customer_form as an htmlContent block, built from the module's own blocks:
         view => content (UI component child), block and class (the tab block it declares, whose canShowTab/isHidden

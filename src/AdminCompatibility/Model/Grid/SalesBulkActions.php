@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid;
 
+use Magento\Backend\Model\UrlInterface;
+use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Sales\Controller\Adminhtml as Sales;
 use Magento\Shipping\Controller\Adminhtml as Shipping;
@@ -51,9 +53,24 @@ class SalesBulkActions extends UiBulkActions
         ],
     ];
 
+    /**
+     * @param array<string, array<string, array<string, mixed>>> $actions more selection actions by listing namespace and
+     *        action type: path (Magento's URL path), resource (its ACL resource) and message (the confirmation). Modules
+     *        that add an action to a sales grid, such as Adobe Commerce's sales archive, are registered here by string,
+     *        so nothing of theirs loads where they are absent; an action that never shows up costs nothing.
+     */
+    public function __construct(
+        AuthorizationInterface $authorization,
+        UrlInterface $urls,
+        private readonly array $actions = []
+    ) {
+        parent::__construct($authorization, $urls);
+    }
+
     public function ownsAction(string $namespace, string $name, array $contract): bool
     {
-        return isset(self::DOWNLOADS[$namespace][$name]) || ($namespace === 'sales_order_grid' && isset(self::MUTATIONS[$name]));
+        return isset(self::DOWNLOADS[$namespace][$name]) || isset($this->extraActions($namespace)[$name])
+            || ($namespace === 'sales_order_grid' && isset(self::MUTATIONS[$name]));
     }
 
     public function translate(?UiComponentInterface $component, Columns $columns, string $namespace, array $contract): ?array
@@ -67,7 +84,11 @@ class SalesBulkActions extends UiBulkActions
         }
 
         $downloads = self::DOWNLOADS[$namespace] ?? [];
-        $mutations = $namespace === 'sales_order_grid' ? self::MUTATIONS : [];
+        $extra = $this->extraActions($namespace);
+        $mutations = ($namespace === 'sales_order_grid' ? self::MUTATIONS : []) + array_map(
+            static fn (array $action): array => [$action['path'], $action['resource']],
+            $extra
+        );
         $definitions = $mutations + $downloads;
         $scope = $contract['scope'] ?? [];
         $fields = $scope + ListingInput::postFields($component, $namespace);
@@ -89,7 +110,7 @@ class SalesBulkActions extends UiBulkActions
             ) {
                 return null;
             }
-            $message = $config['confirm']['message'] ?? match ($name) {
+            $message = $config['confirm']['message'] ?? $extra[$name]['message'] ?? match ($name) {
                 'cancel' => __('Cancel the selected orders?'),
                 'hold_order' => __('Put the selected orders on hold?'),
                 'unhold_order' => __('Release the selected orders from hold?'),
@@ -105,5 +126,23 @@ class SalesBulkActions extends UiBulkActions
         }
 
         return $actions ? self::selection($id, $actions, $fields) : [];
+    }
+
+    /**
+     * @return array<string, array{path: string, resource: string, message?: string}>
+     */
+    private function extraActions(string $namespace): array
+    {
+        $valid = [];
+        foreach ($this->actions[$namespace] ?? [] as $type => $action) {
+            if (is_array($action) && is_string($action['path'] ?? null) && $action['path'] !== ''
+                && is_string($action['resource'] ?? null) && $action['resource'] !== ''
+                && (!isset($action['message']) || is_string($action['message']))
+                && !isset(self::MUTATIONS[$type]) && !isset(self::DOWNLOADS[$namespace][$type])
+            ) {
+                $valid[(string) $type] = array_intersect_key($action, array_flip(['path', 'resource', 'message']));
+            }
+        }
+        return $valid;
     }
 }
