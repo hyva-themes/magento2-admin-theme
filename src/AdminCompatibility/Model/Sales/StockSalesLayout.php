@@ -476,6 +476,10 @@ class StockSalesLayout
                     break;
                 }
             }
+            // A button another module adds with addButton() that only opens a page becomes a link, as below.
+            if ($url === null && !isset($urls[$key])) {
+                $url = $this->locationOnly($button);
+            }
             if ($url === null) {
                 return null;
             }
@@ -488,19 +492,32 @@ class StockSalesLayout
             if (!$button instanceof Button) {
                 continue;
             }
-            if ($button->getDataAttribute() || $button->getDisabled() || $button->getData('url')
-                || preg_match("~\\AsetLocation\\('([^'\\\\]+)'\\);?\\z~", (string) $button->getOnclick(), $match) !== 1
-            ) {
+            $url = $this->locationOnly($button);
+            if ($url === null) {
                 return null;
             }
             $actions[] = [
                 'label' => (string) $button->getLabel(),
-                'url' => $match[1],
+                'url' => $url,
                 'key' => (string) $button->getNameInLayout(),
             ];
         }
 
         return $actions;
+    }
+
+    /**
+     * The address a button opens when its only behaviour is Magento's setLocation('...') with a plain URL.
+     */
+    private function locationOnly(DataObject $button): ?string
+    {
+        if ($button->getDataAttribute() || $button->getDisabled() || $button->getData('url')
+            || preg_match("~\\AsetLocation\\('([^'\\\\]+)'\\);?\\z~", (string) $button->getOnclick(), $match) !== 1
+        ) {
+            return null;
+        }
+
+        return $match[1];
     }
 
     private function supportsClass(string $class): bool

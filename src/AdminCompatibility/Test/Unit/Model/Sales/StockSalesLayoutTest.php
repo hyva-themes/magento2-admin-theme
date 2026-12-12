@@ -5,6 +5,8 @@ namespace Hyva\AdminCompatibility\Test\Unit\Model\Sales;
 
 use Hyva\AdminCompatibility\Model\Sales\StockSalesLayout;
 use Magento\Backend\Block\Widget\Button;
+use Magento\Backend\Block\Widget\Button\Item as ButtonItem;
+use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
 use Magento\Backend\Block\Widget\Container;
 use Magento\Framework\View\Element\Template;
 use Magento\Framework\View\Layout\ConfigCondition;
@@ -164,6 +166,33 @@ class StockSalesLayoutTest extends TestCase
         ])]), [], []));
     }
 
+    public function testButtonsOtherModulesAddToTheViewBecomeLinksOrKeepTheOriginalPage(): void
+    {
+        $view = $this->createStub(Container::class);
+        $view->method('canRender')->willReturn(true);
+        $layout = function (array $data) use ($view): LayoutInterface {
+            $container = (new \ReflectionClass(ToolbarButton::class))->newInstanceWithoutConstructor();
+            $container->setData(['context' => $view, 'button_item' => new ButtonItem($data)]);
+            return $this->layoutWithBlocks([$container]);
+        };
+
+        self::assertSame(
+            [['label' => 'Vendor Action', 'url' => 'https://example.test/admin/vendor/order/ping/id/1/', 'key' => 'vendor']],
+            $this->layout()->navigationActions($view, $layout([
+                'id' => 'vendor', 'button_key' => 'vendor', 'label' => 'Vendor Action',
+                'onclick' => "setLocation('https://example.test/admin/vendor/order/ping/id/1/')",
+            ]), [], [])
+        );
+        // A script, or a translated action whose address does not match, keeps the original page.
+        self::assertNull($this->layout()->navigationActions($view, $layout([
+            'id' => 'vendor', 'button_key' => 'vendor', 'label' => 'Vendor', 'onclick' => 'vendorPopup()',
+        ]), [], []));
+        self::assertNull($this->layout()->navigationActions($view, $layout([
+            'id' => 'order_invoice', 'button_key' => 'order_invoice', 'label' => 'Invoice',
+            'onclick' => "setLocation('https://example.test/admin/vendor/invoice/')",
+        ]), [], ['order_invoice' => ['https://example.test/admin/sales/order_invoice/start/']]));
+    }
+
     public function testAcceptsOtherModulesTabsInATabSlotButStillChecksTheTranslatedTabs(): void
     {
         $tabs = static fn (string $inside): \SimpleXMLElement => new \SimpleXMLElement(
@@ -183,6 +212,15 @@ class StockSalesLayoutTest extends TestCase
         self::assertFalse($this->layout()->supports(new \SimpleXMLElement(
             '<layout><referenceContainer name="content">' . $vendorTab . '</referenceContainer></layout>'
         ), [], tabSlots: $slots));
+    }
+
+    private function layoutWithBlocks(array $blocks): LayoutInterface
+    {
+        $layout = $this->createStub(LayoutInterface::class);
+        $layout->method('getAllBlocks')->willReturn($blocks);
+        $layout->method('getChildBlocks')->willReturn([]);
+
+        return $layout;
     }
 
     private function layoutWith(array $buttons): LayoutInterface
