@@ -9,6 +9,14 @@
             <settings><label translate="true">Claude select</label><dataType>text</dataType></settings>
             <formElements><select><settings><options class="Magento\Config\Model\Config\Source\Yesno"/></settings></select></formElements>
         </field>
+        <field name="claude_tmp_select_caption" formElement="select" sortOrder="21">
+            <settings><label translate="true">Claude select with caption</label><dataType>text</dataType></settings>
+            <formElements><select><settings><options class="Magento\Config\Model\Config\Source\Yesno"/><caption translate="true">Choose</caption></settings></select></formElements>
+        </field>
+        <field name="claude_tmp_multi" formElement="multiselect" sortOrder="22">
+            <settings><label translate="true">Claude multiselect</label><dataType>text</dataType></settings>
+            <formElements><multiselect><settings><options class="Magento\Config\Model\Config\Source\Yesno"/></settings></multiselect></formElements>
+        </field>
         <field name="claude_tmp_toggle" formElement="checkbox" sortOrder="30">
             <settings><label translate="true">Claude toggle</label><dataType>boolean</dataType></settings>
             <formElements><checkbox><settings><valueMap><map name="false" xsi:type="string">0</map><map name="true" xsi:type="string">1</map></valueMap><prefer>toggle</prefer></settings></checkbox></formElements>

@@ -4,5 +4,9 @@
         <field name="claude_tmp_note" formElement="input" sortOrder="999">
             <settings><label translate="true">Claude customer note</label><notice translate="true">Customer attribute from Claude Tmp</notice><dataType>text</dataType></settings>
         </field>
+        <field name="claude_tmp_select" formElement="select" sortOrder="1000">
+            <settings><label translate="true">Claude select</label><dataType>text</dataType></settings>
+            <formElements><select><settings><options class="Magento\Config\Model\Config\Source\Yesno"/></settings></select></formElements>
+        </field>
     </fieldset>
 </form>

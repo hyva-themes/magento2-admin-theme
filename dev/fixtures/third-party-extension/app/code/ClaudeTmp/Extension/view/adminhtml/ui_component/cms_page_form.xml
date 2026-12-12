@@ -5,5 +5,9 @@
         <field name="claude_tmp_text" formElement="input" sortOrder="10">
             <settings><label translate="true">Claude page text</label><dataType>text</dataType></settings>
         </field>
+        <field name="claude_tmp_select" formElement="select" sortOrder="20">
+            <settings><label translate="true">Claude select</label><dataType>text</dataType></settings>
+            <formElements><select><settings><options class="Magento\Config\Model\Config\Source\Yesno"/></settings></select></formElements>
+        </field>
     </fieldset>
 </form>
