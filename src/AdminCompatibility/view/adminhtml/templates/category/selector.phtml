@@ -16,7 +16,7 @@ use Magento\Framework\View\Element\Template;
 /**
  * The shared category selector: window.hyvaAdminCategorySelector.open() clones these templates into a dialog, and
  * controls marked data-category-selector-field become chip fields that open it. Rendered once per page, by the layout
- * handle hyva_admin_category_selector. A field with presentation "inline" opens the list under itself instead.
+ * handle hyva_admin_category_selector; category-selector-loader.js loads category-selector.js (data-script) on first use. A field with presentation "inline" opens the list under itself instead.
  */
 
 /** @var Template $block */
@@ -71,6 +71,7 @@ $pill = 'ha-grid-pill flex-none';
 $indent = 'ps-[calc(var(--node-level,0)*1.25rem+.5rem)]';
 ?>
 <template data-category-selector
+          data-script="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/category-selector.js')) ?>"
           data-url="<?= $escaper->escapeUrl($selector->url()) ?>"
           data-labels="<?= $escaper->escapeHtmlAttr($encode($labels)) ?>">
     <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-picker" data-category-selector-dialog>

@@ -13,16 +13,16 @@
         <script src="Hyva_AdminCompatibility::js/ui-table-pager.js" defer="defer"/>
     </head>
     <body>
-        <!-- The configurable product scripts load once the page has a Configurations section (simple and virtual
-             products have one too, to become configurable): on-demand.js runs them in this order, which they need,
-             as they share window.hyvaAdminConfigurable (product-configurable-shared.js says why). -->
+        <!-- The configurable product scripts load once the page shows a Configurations section (simple and virtual
+             products have a dormant one until Add variants wakes it): on-demand.js runs them in this order, which
+             they need, as they share window.hyvaAdminConfigurable (product-configurable-shared.js says why). -->
         <referenceContainer name="before.body.end">
             <block class="Magento\Backend\Block\Template" name="hyva.admin.on-demand.configurations"
                    template="Hyva_AdminCompatibility::on-demand-scripts.phtml">
                 <arguments>
                     <argument name="scripts" xsi:type="array">
                         <item name="configurations" xsi:type="array">
-                            <item name="selector" xsi:type="string">[data-product-configurations]</item>
+                            <item name="selector" xsi:type="string">[data-product-configurations]:not([data-product-dormant] *)</item>
                             <item name="files" xsi:type="array">
                                 <item name="0" xsi:type="string">Hyva_AdminCompatibility::js/product-configurable-shared.js</item>
                                 <item name="1" xsi:type="string">Hyva_AdminCompatibility::js/product-configurations-rows.js</item>

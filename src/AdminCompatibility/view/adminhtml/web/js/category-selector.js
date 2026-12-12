@@ -26,7 +26,8 @@
 (() => {
     'use strict';
 
-    if (window.hyvaAdminCategorySelector) return;
+    // Once per page; category-selector-loader.js's stand-in (marked with the symbol) is replaced.
+    if (window.hyvaAdminCategorySelector && !window.hyvaAdminCategorySelector[Symbol.for('hyva-admin-loader')]) return;
 
     const SEARCH_DELAY = 150;
     const CHIP_LIMIT = 8;

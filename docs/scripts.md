@@ -25,7 +25,7 @@ Admin scripts are plain files: an IIFE each, no bundler and no inline scripts, s
 
 ### Loaded on demand
 
-`Hyva_AdminCompatibility::js/on-demand.js` loads a script once the page has an element for it, now or later, so pages that have none skip it:
+`Hyva_AdminCompatibility::js/on-demand.js` loads a script once the page has an element for it, now or later (added, or shown by removing its `hidden` attribute), so pages that have none skip it. A script the page already has a `<script src>` tag for is left to that tag:
 
 | Selector | Script |
 | --- | --- |
@@ -33,7 +33,11 @@ Admin scripts are plain files: an IIFE each, no bundler and no inline scripts, s
 | `[data-sortable-list]` | `sortable-list.js` |
 | `input[type="date"]` | `ui-date-picker.js` |
 | `input[type="color"], input[data-colour-field]` | `ui-colour-field.js` |
-| `[data-product-configurations]` | the eleven `product-configurable-*` and `product-configurations-*` scripts, in order |
+| `[data-product-configurations]:not([data-product-dormant] *)` | the eleven `product-configurable-*` and `product-configurations-*` scripts, in order: on a configurable product at once, on a simple or virtual one when Add variants wakes the section |
+| `[data-inline-widget] [data-widget-entity]` | `widget-entity.js`, once the Insert Widget dialog shows a widget with an entity chooser |
+| `[data-inline-widget] [data-catalog-rule-conditions]` | `catalog-price-rule.js`, once the Insert Widget dialog shows a widget with conditions |
+
+The `hyva_admin_category_selector` handle loads `category-selector-loader.js`, which sets `window.hyvaAdminCategorySelector` at once and loads `category-selector.js` when the page has a `[data-category-selector-field]` control, or on the first `open()`, `lookup()`, `attach()`, `mount()` or `hyva:admin-category-selector:mount`. Until then `open()` and `lookup()` wait for it, `attach()` and `mount()` run once it has loaded (so `attach()` returns nothing), `close()` does nothing and `isOpen` is `false`. `hyva:admin-category-selector:ready` still fires when `category-selector.js` has run.
 
 To load your own script this way, add an item to the `hyva.admin.on-demand` block (or a block of your own with the `Hyva_AdminCompatibility::on-demand-scripts.phtml` template) in a `hyva_*.xml` layout. The files of one item run in the order listed:
 
@@ -329,7 +333,7 @@ The option picker enhances `select[data-config-picker]` elements inside a picker
 - **config-control-replaced** moves the picker from `previous` to `control` after you replace one select with another. The target must be inside a picker root.
 - **category-selector:mount** attaches the category selector to every `[data-category-selector-field]` control inside the target, and to the target itself when it is one.
 - **category-selector:change** fires after the control's own `input` and `change` events. `ids` is the list of chosen IDs and `categories` the chosen categories.
-- **category-selector:ready** fires once `window.hyvaAdminCategorySelector` exists. If your script runs later, check for the object first.
+- **category-selector:ready** fires once `category-selector.js` has run. `window.hyvaAdminCategorySelector` is there before it, on every page with the handle, and loads the selector on first use ([Loaded on demand](#loaded-on-demand)).
 - **scope-select** fires when the admin picks a scope in the store view switcher. `preventDefault()` keeps the current scope.
 - **sortable:mount** makes every `[data-sortable-list]` inside the target sortable. **sortable:moved** fires after a row moved, and after `input` and `change` on the row's `[data-sortable-order]` field (or the list). `from` and `to` are indexes.
 - **table:mounted** binds the `[data-pager]` controls inside the target. No admin script dispatches it today; dispatch it after you insert a paged table.
