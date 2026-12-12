@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Cms;
 use Hyva\AdminCompatibility\Model\Form\BlockFieldInterface;
 use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
 use Hyva\AdminCompatibility\Model\Form\ProviderRemainder;
+use Hyva\AdminCompatibility\Model\Form\SelectInitialValue;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Framework\App\Config\ScopeConfigInterface;
@@ -530,6 +531,8 @@ class FormFields
         if (!is_scalar($value)) {
             return null;
         }
+        // Magento's select without a caption shows its first option for a missing value, and the form posts it.
+        $value = SelectInitialValue::resolve($value, $config, $options);
         if ($this->isText($caption) && !in_array('', $values, true)) {
             $options = [['label' => $caption, 'value' => ''], ...$options];
             $values[] = '';

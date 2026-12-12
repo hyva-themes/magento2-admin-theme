@@ -185,6 +185,31 @@ class UseConfigPairTest extends TestCase
         }
     }
 
+    public function testSelectWithoutCaptionPostsItsFirstOptionForAMissingValueOnAnExistingProduct(): void
+    {
+        // Magento's select without a caption shows its first option and the form posts it, new product or not.
+        $extensions = $this->createStub(FieldExtensions::class);
+        $extensions->method('prepareField')->willReturnArgument(0);
+        $extensions->method('validation')->willReturn([]);
+        $fields = $this->fields($extensions);
+        $field = $this->createStub(Field::class);
+        $field->method('getName')->willReturn('vendor_flag');
+        $config = ['formElement' => 'select', 'dataScope' => 'vendor_flag',
+            'options' => [['value' => 1, 'label' => 'Yes'], ['value' => 0, 'label' => 'No']]];
+
+        $missing = $this->invoke($fields, 'field', $field, $config, ['entity_id' => '7'], false, '', false);
+        self::assertSame('1', (string) $missing['value']);
+        self::assertFalse($missing['omitUntouched']);
+        self::assertSame(['1', '0'], array_map('strval', array_column($missing['options'], 'value')));
+
+        $stored = $this->invoke($fields, 'field', $field, $config, ['vendor_flag' => '0'], false, '', false);
+        self::assertSame('0', (string) $stored['value']);
+
+        $captioned = $this->invoke($fields, 'field', $field, $config + ['caption' => 'Choose'], [], false, '', false);
+        self::assertSame('', (string) $captioned['value']);
+        self::assertTrue($captioned['omitUntouched']);
+    }
+
     private function pair(string $code, array $value, array $flag): array
     {
         $configs = [

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Product;
 
 use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
+use Hyva\AdminCompatibility\Model\Form\SelectInitialValue;
 use Hyva\AdminCompatibility\Model\Form\UiDateFormat;
 use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
@@ -490,7 +491,6 @@ class FormFields
         bool $bundle = false
     ): ?array {
         $fields = [];
-        $creating = !$product->getId();
         foreach ($this->ordered($group) as $child) {
             $childPath = $path . '/' . $child->getName();
             $this->legacyPaths ??= array_flip(
@@ -631,7 +631,7 @@ class FormFields
             }
             $enabledBy = $root || $prefix !== '' ? null : $this->checkedImport($config);
             $minimumFrom = $root || $prefix !== '' ? null : $this->minimumRule($config);
-            $field = $this->field($child, $config, $record, $root, $prefix, $website, $creating);
+            $field = $this->field($child, $config, $record, $root, $prefix, $website);
             if ($field === null) {
                 return null;
             }
@@ -840,7 +840,7 @@ class FormFields
             return $this->useConfigField($value, $config, $record, $prefix);
         }
         // Magento's select without a caption shows its first choice for a missing value, and posts it.
-        $field = $this->field($value, $config, $record, false, $prefix, false, true);
+        $field = $this->field($value, $config, $record, false, $prefix, false);
         if ($field === null) {
             return null;
         }
@@ -1020,7 +1020,9 @@ class FormFields
         $config['component'] = 'Magento_Ui/js/form/element/select';
         $config['formElement'] = 'select';
         unset($config['imports'], $config['default']);
-        // Magento's checkbox, not a select: an unsaved product without a value posts "No", never the first choice.
+        // Magento's checkbox, not a select: an unsaved product without a value posts "No", never the first choice,
+        // so the select keeps a caption.
+        $config['caption'] = (string) __('Please select');
         $field = $this->field($value, $config, $record, false, $prefix, false);
         if ($field === null) {
             return null;
@@ -1354,7 +1356,6 @@ class FormFields
      * @param bool $root
      * @param string $prefix
      * @param bool $configuredValue
-     * @param bool $creating
      * @return array|null
      */
     private function field(
@@ -1363,8 +1364,7 @@ class FormFields
         array $record,
         bool $root,
         string $prefix,
-        bool $configuredValue,
-        bool $creating = false
+        bool $configuredValue
     ): ?array {
         $prepared = $this->extensions->prepareField($config);
         if ($prepared === null) {
@@ -1454,6 +1454,7 @@ class FormFields
             return $rejected('value-map');
         }
         $options = (array) ($config['options'] ?? []);
+        $firstOption = false;
         if ($element === 'multiselect') {
             // Magento's multiselect takes the source's empty option as its caption, which it never lists.
             $options = array_values(array_filter($options, static fn (mixed $option): bool =>
@@ -1471,10 +1472,10 @@ class FormFields
             if (array_diff(array_filter(array_map('strval', $selected), 'strlen'), $optionValues)) {
                 return $rejected('value-not-an-option');
             }
-            if ($creating && $element === 'select' && $current === null && $value === ''
-                && empty($config['caption']) && !in_array('', $optionValues, true)
-            ) {
-                $value = $optionValues[0] ?? '';
+            if ($element === 'select' && (string) $value === '') {
+                // Magento's select without a caption shows its first option for a missing value, and the form posts it.
+                $value = SelectInitialValue::resolve($value, $config, $options);
+                $firstOption = (string) $value !== '';
             }
             if ($element === 'select' && (string) $value === '' && !in_array('', $optionValues, true)) {
                 array_unshift(
@@ -1503,7 +1504,7 @@ class FormFields
             'type' => $element,
             'value' => $value,
             'omitUntouched' => $element === 'date'
-                || ($current === null && ((!$root && !in_array($element, ['input', 'textarea'], true))
+                || (!$firstOption && $current === null && ((!$root && !in_array($element, ['input', 'textarea'], true))
                     || !isset($config['value']) && !isset($config['default']))),
             'options' => $options,
             'valueMap' => (array) ($config['valueMap'] ?? []),

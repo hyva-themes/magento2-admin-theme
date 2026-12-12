@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Inventory;
 
+use Hyva\AdminCompatibility\Model\Form\SelectInitialValue;
 use Magento\Framework\Phrase;
 use Magento\Framework\View\Element\UiComponent\ContextFactory;
 use Magento\Framework\View\Element\UiComponentFactory;
@@ -99,6 +100,10 @@ class UiFormFields
             || !is_array($options)
         ) {
             return null;
+        }
+        if ($element === 'select') {
+            // Magento's select without a caption shows its first option for a missing value, and the form posts it.
+            $value = SelectInitialValue::resolve($value, $config, $options);
         }
 
         return [

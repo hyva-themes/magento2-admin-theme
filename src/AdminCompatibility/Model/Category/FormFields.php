@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Category;
 
 use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
+use Hyva\AdminCompatibility\Model\Form\SelectInitialValue;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Catalog\Model\Category;
 use Magento\Framework\View\Element\UiComponentInterface;
@@ -356,11 +357,9 @@ class FormFields
             ) {
                 return null;
             }
-            if ($type === 'select' && (string) $value === '' && empty($config['caption']) && $optionValues
-                && !in_array('', $optionValues, true)
-            ) {
+            if ($type === 'select') {
                 // Magento's select without a caption shows its first option for a missing value, and the form posts it.
-                $value = $optionValues[0];
+                $value = SelectInitialValue::resolve($value, $config, $options);
             }
             if ($type === 'select' && (string) $value === '' && !in_array('', $optionValues, true)) {
                 array_unshift(

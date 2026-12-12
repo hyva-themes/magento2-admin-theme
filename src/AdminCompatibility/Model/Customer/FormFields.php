@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Model\Customer;
 
 use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
 use Hyva\AdminCompatibility\Model\Form\ProviderRemainder;
+use Hyva\AdminCompatibility\Model\Form\SelectInitialValue;
 use Hyva\AdminCompatibility\Model\Form\SingleCheckboxValue;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Magento\Customer\Api\CustomerMetadataInterface;
@@ -413,7 +414,8 @@ class FormFields
             }
             [$options, $value] = $selection;
         } elseif (is_scalar($value)) {
-            $value = (string) $value;
+            // Magento's select without a caption shows its first option for a missing value, and the form posts it.
+            $value = (string) ($element === 'select' ? SelectInitialValue::resolve($value, $config, $options) : $value);
         } else {
             return null;
         }

@@ -337,9 +337,9 @@ class UiFields
                 return null;
             }
         }
-        if ($type === 'select' && (string) $value === '' && empty($config['caption']) && !$this->hasCaption($options)) {
-            // Magento's select element without a caption option selects its first option, which the form then posts.
-            $value = $this->firstOption($options) ?? '';
+        if ($type === 'select') {
+            // Magento's select element without a caption selects its first option, which the form then posts.
+            $value = SelectInitialValue::resolve($value, $config, $options) ?? '';
         }
         if ($record !== null && in_array($type, ['select', 'multiselect'], true)) {
             foreach ((array) $value as $selected) {
@@ -516,31 +516,6 @@ class UiFields
         }
         $values = array_map('strval', $value);
         return count(array_unique($values)) === count($values) ? $values : null;
-    }
-
-    private function hasCaption(array $options): bool
-    {
-        foreach (PickerConfig::optionGroups($options) as $group) {
-            foreach ($group as $option) {
-                if (!array_key_exists('value', $option) || $option['value'] === null || (string) $option['value'] === '') {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
-     * The value of the first option, nested groups included, as Magento's select element finds it.
-     */
-    private function firstOption(array $options): ?string
-    {
-        foreach (PickerConfig::optionGroups($options) as $group) {
-            foreach ($group as $option) {
-                return is_scalar($option['value'] ?? null) ? (string) $option['value'] : null;
-            }
-        }
-        return null;
     }
 
     private function hasOption(array $options, string $value): bool
