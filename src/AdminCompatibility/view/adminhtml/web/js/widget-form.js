@@ -59,7 +59,10 @@
         control.disabled = options.length === 0;
         row.querySelector('[data-widget-' + field + '-wrap]').hidden = control.disabled;
         before.replaceWith(control);
-        form.dispatchEvent(new CustomEvent('hyva-admin-config-control-replaced', { detail: { previous: before, control } }));
+        form.dispatchEvent(new CustomEvent('hyva-admin-config-control-replaced', {
+            bubbles: true,
+            detail: { previous: before, control },
+        }));
         return control;
     }
 
