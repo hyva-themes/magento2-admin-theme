@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
@@ -22,13 +23,11 @@ $icons = $viewModels->require(Icons::class);
         data-delete-file="<?= $escaper->escapeHtmlAttr(__('Delete this file from the theme?')) ?>"
         data-delete-folder="<?= $escaper->escapeHtmlAttr(__('Delete this folder and its contents from the theme?')) ?>"
         class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-wide">
-    <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-        <h2 id="hyva-theme-assets-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" data-asset-title></h2>
-        <button type="button" data-asset-close data-admin-tooltip class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" autofocus>
-            <?= $icons->xHtml('size-4') ?>
-        </button>
-    </header>
+    <?= /* @noEscape */ DialogHeader::render($block, [
+        'titleId' => 'hyva-theme-assets-title',
+        'titleAttributes' => ['data-asset-title' => true],
+        'close' => ['autofocus' => true, 'attributes' => ['data-asset-close' => true]],
+    ]) ?>
     <div class="grid min-w-0 shrink-0 gap-4 border-b border-line px-6 pb-4 text-ink max-sm:px-5">
         <nav aria-label="<?= $escaper->escapeHtmlAttr(__('Theme asset folders')) ?>">
             <ol class="flex flex-wrap gap-1" data-asset-breadcrumbs></ol>
@@ -89,13 +88,11 @@ $icons = $viewModels->require(Icons::class);
 <dialog id="hyva-theme-asset-confirm" role="alertdialog" aria-labelledby="hyva-theme-asset-confirm-title"
         class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm">
     <form method="dialog" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>">
-        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-            <h2 id="hyva-theme-asset-confirm-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" data-asset-confirm-message></h2>
-            <button type="submit" value="cancel" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                    data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-                <?= $icons->xHtml('size-4') ?>
-            </button>
-        </header>
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'titleId' => 'hyva-theme-asset-confirm-title',
+            'titleAttributes' => ['data-asset-confirm-message' => true],
+            'close' => ['type' => 'submit', 'value' => 'cancel'],
+        ]) ?>
         <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
             <button type="submit" value="cancel" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" autofocus><?= $escaper->escapeHtml(__('Cancel')) ?></button>
             <button type="submit" value="delete" class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'destructive')) ?>"><?= $escaper->escapeHtml(__('Delete')) ?></button>

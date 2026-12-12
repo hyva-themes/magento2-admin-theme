@@ -6,11 +6,10 @@
  */
 
 use Hyva\AdminCompatibility\Model\Product\SelectorFields;
-use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminShell\Ui\Styles;
 $styles = $viewModels->require(Styles::class);
 
-$icons = $viewModels->require(Icons::class);
 $field = $block->getData('field');
 $id = $field['id'];
 $selection = $field['selection'];
@@ -77,15 +76,11 @@ $summary = $selection ? implode(' · ', array_filter([
     <?php endif; ?>
     <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-picker"
             aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-heading') ?>">
-        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-            <h2 id="<?= $escaper->escapeHtmlAttr($id . '-heading') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
-                <?= $escaper->escapeHtml($field['openLabel']) ?>
-            </h2>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" data-widget-entity-close
-                    data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-                <?= $icons->xHtml('size-4') ?>
-            </button>
-        </header>
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'title' => $field['openLabel'],
+            'titleId' => $id . '-heading',
+            'close' => ['attributes' => ['data-widget-entity-close' => true]],
+        ]) ?>
         <div class="grid min-w-0 shrink-0 items-end gap-3 border-b border-line px-6 pb-4 text-ink max-sm:px-5 sm:grid-cols-2">
             <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
                 <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml($field['titleLabel']) ?></span>

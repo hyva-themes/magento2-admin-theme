@@ -5,8 +5,8 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
-use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -24,18 +24,13 @@ $data = $block->getParentBlock()->getData('view_model')->getPrepared();
             aria-labelledby="tax-rate-delete-title" aria-describedby="tax-rate-delete-message">
         <form action="<?= $escaper->escapeUrl($data['delete']) ?>" method="post" class="flex min-h-0 flex-1 flex-col">
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-            <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-                <div class="min-w-0 flex-1">
-                    <h2 id="tax-rate-delete-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>"><?= $escaper->escapeHtml(__('Delete Tax Rate')) ?></h2>
-                    <p id="tax-rate-delete-message" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>">
-                        <?= $escaper->escapeHtml(__('Are you sure you want to delete this tax rate?')) ?>
-                    </p>
-                </div>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" data-tax-rate-delete-cancel
-                        data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-                    <?= $viewModels->require(Icons::class)->xHtml('size-4') ?>
-                </button>
-            </header>
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'title' => __('Delete Tax Rate'),
+                'titleId' => 'tax-rate-delete-title',
+                'description' => __('Are you sure you want to delete this tax rate?'),
+                'descriptionId' => 'tax-rate-delete-message',
+                'close' => ['attributes' => ['data-tax-rate-delete-cancel' => true]],
+            ]) ?>
             <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
                 <button type="button" data-tax-rate-delete-cancel autofocus class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>">
                     <?= $escaper->escapeHtml(__('Cancel')) ?>

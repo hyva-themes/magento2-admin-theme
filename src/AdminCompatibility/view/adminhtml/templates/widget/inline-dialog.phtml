@@ -5,13 +5,12 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
-use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
 
 /** @var ViewModelRegistry $viewModels */
 $styles = $viewModels->require(Styles::class);
-$icons = $viewModels->require(Icons::class);
 $types = $block->getData('types') ?? $block->getData('view_model')->getTypes();
 if (!$types) {
     return;
@@ -28,15 +27,13 @@ if (!$types) {
         data-edit-unsupported="<?= $escaper->escapeHtmlAttr(__('Open HTML source to edit this widget.')) ?>"
         data-options-error="<?= $escaper->escapeHtmlAttr(__('The widget options could not be loaded.')) ?>"
         data-insert-error="<?= $escaper->escapeHtmlAttr(__('The widget could not be inserted.')) ?>">
-    <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-        <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="ha-inline-widget-title" data-inline-widget-title>
-            <?= $escaper->escapeHtml(__('Insert Widget')) ?>
-        </h2>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-inline-widget-close>
-            <?= $icons->xHtml('size-4', ['stroke-width' => '1.5', 'stroke-linecap' => null]) ?>
-        </button>
-    </div>
+    <?= /* @noEscape */ DialogHeader::render($block, [
+        'tag' => 'div',
+        'title' => __('Insert Widget'),
+        'titleId' => 'ha-inline-widget-title',
+        'titleAttributes' => ['data-inline-widget-title' => true],
+        'close' => ['attributes' => ['data-inline-widget-close' => true]],
+    ]) ?>
     <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> min-w-0 text-ink">
         <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
             <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>" for="ha-inline-widget-type">
@@ -79,15 +76,12 @@ if (!$types) {
     <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-wide"
             aria-labelledby="ha-inline-widget-legacy-title" data-inline-widget-legacy
             data-url="<?= $escaper->escapeUrl($legacyUrl) ?>">
-        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?> border-b border-line">
-            <h2 id="ha-inline-widget-legacy-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>"><?= $escaper->escapeHtml(__('Insert Magento widget')) ?></h2>
-            <form method="dialog">
-                <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                        aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip>
-                    <?= $icons->xHtml('size-4', ['stroke-width' => '1.5', 'stroke-linecap' => null]) ?>
-                </button>
-            </form>
-        </header>
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'class' => 'border-b border-line',
+            'title' => __('Insert Magento widget'),
+            'titleId' => 'ha-inline-widget-legacy-title',
+            'close' => ['dialogForm' => true],
+        ]) ?>
         <iframe class="block min-h-0 w-full flex-1 border-0" title="<?= $escaper->escapeHtmlAttr(__('Magento widget options')) ?>"></iframe>
     </dialog>
 <?php endif; ?>

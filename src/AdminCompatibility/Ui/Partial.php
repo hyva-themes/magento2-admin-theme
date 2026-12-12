@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Ui;
 
+use Magento\Framework\Escaper;
+use Magento\Framework\Phrase;
 use Magento\Framework\View\Element\Template;
 
 /**
@@ -36,5 +38,29 @@ class Partial
         } finally {
             $block->assign($variable, null);
         }
+    }
+
+    /**
+     * Attributes as HTML (leading space, values escaped for a double-quoted attribute). Plain names only (`data-x`,
+     * `tabindex`, `for`): any other key is dropped, since an escaped value is not safe as a name. Null or true prints
+     * the bare name, false prints nothing.
+     *
+     * @param array<string, Phrase|string|int|bool|null> $attributes
+     */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- A pure helper for the template.
+    public static function attributesHtml(Escaper $escaper, array $attributes): string
+    {
+        $html = '';
+        foreach ($attributes as $name => $value) {
+            $name = strtolower((string) $name);
+            if ($value === false || !preg_match('/\A[a-z][a-z0-9_-]*\z/', $name)) {
+                continue;
+            }
+            $html .= ' ' . $name;
+            if ($value !== null && $value !== true) {
+                $html .= '="' . $escaper->escapeHtmlAttr((string) $value) . '"';
+            }
+        }
+        return $html;
     }
 }

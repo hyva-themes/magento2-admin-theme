@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Model\BulkInventory\Selection;
@@ -101,18 +102,13 @@ $notice = match ($mode) {
     <?php if ($data['canProceed'] && ($unassign || $transfer)): ?>
         <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm"
                 data-bulk-inventory-confirm aria-labelledby="bulk-inventory-confirm-title" aria-describedby="bulk-inventory-confirm-message">
-            <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-                <div class="min-w-0 flex-1">
-                    <h2 id="bulk-inventory-confirm-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
-                        <?= $escaper->escapeHtml(__('%1 for %2 products?', $data['label'], $data['productCount'])) ?>
-                    </h2>
-                    <p id="bulk-inventory-confirm-message" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>"><?= $escaper->escapeHtml($notice) ?></p>
-                </div>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" data-bulk-inventory-cancel
-                        data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-                    <?= $icons->xHtml('size-4') ?>
-                </button>
-            </header>
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'title' => __('%1 for %2 products?', $data['label'], $data['productCount']),
+                'titleId' => 'bulk-inventory-confirm-title',
+                'description' => $notice,
+                'descriptionId' => 'bulk-inventory-confirm-message',
+                'close' => ['attributes' => ['data-bulk-inventory-cancel' => true]],
+            ]) ?>
             <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
                 <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-bulk-inventory-cancel autofocus><?= $escaper->escapeHtml(__('Cancel')) ?></button>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr($unassign ? $styles->button('default', 'destructive') : $styles->get('control.primary-button')) ?>"

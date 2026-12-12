@@ -5,8 +5,8 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
-use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -15,7 +15,6 @@ use Magento\Framework\Escaper;
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
 $styles = $viewModels->require(Styles::class);
-$icons = $viewModels->require(Icons::class);
 $comment = $block->getData('comment');
 ?>
 <?php if ($comment['url']): ?>
@@ -53,13 +52,11 @@ $comment = $block->getData('comment');
         <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" method="post" action="<?= $escaper->escapeUrl($comment['edit']) ?>" data-document-comment-edit-form>
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
             <input type="hidden" name="comment[comment_id]">
-            <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-                <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="hyva-document-comment-edit-name"><?= $escaper->escapeHtml(__('Edit comment')) ?></h2>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                        aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-document-comment-cancel>
-                    <?= $icons->xHtml('size-4') ?>
-                </button>
-            </header>
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'title' => __('Edit comment'),
+                'titleId' => 'hyva-document-comment-edit-name',
+                'close' => ['attributes' => ['data-document-comment-cancel' => true]],
+            ]) ?>
             <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> text-ink">
                 <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
                     <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Comment Text')) ?></span>

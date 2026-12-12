@@ -5,9 +5,9 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminCompatibility\ViewModel\PageBuilderTemplateImport;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
-use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -21,7 +21,6 @@ use Magento\Framework\Escaper;
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
 $styles = $viewModels->require(Styles::class);
-$icons = $viewModels->require(Icons::class);
 $remote = $viewModels->require(PageBuilderTemplateImport::class)->getRemoteTemplates();
 $id = 'hyva-pagebuilder-template-import';
 ?>
@@ -39,20 +38,12 @@ $id = 'hyva-pagebuilder-template-import';
           action="<?= $escaper->escapeUrl($block->getUrl('pagebuildertemplateie/template/import')) ?>">
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
         <input type="hidden" name="param_name" value="file_uploader">
-        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-            <div class="min-w-0 flex-1">
-                <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
-                    <?= $escaper->escapeHtml(__('Import Template')) ?>
-                </h2>
-                <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>">
-                    <?= $escaper->escapeHtml(__('Child CMS blocks and assets are imported with the template.')) ?>
-                </p>
-            </div>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-pagebuilder-import-close>
-                <?= $icons->xHtml('size-4') ?>
-            </button>
-        </header>
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'title' => __('Import Template'),
+            'titleId' => $id . '-title',
+            'description' => __('Child CMS blocks and assets are imported with the template.'),
+            'close' => ['attributes' => ['data-pagebuilder-import-close' => true]],
+        ]) ?>
         <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> text-ink">
             <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
                 <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>" for="<?= $escaper->escapeHtmlAttr($id . '-file') ?>">

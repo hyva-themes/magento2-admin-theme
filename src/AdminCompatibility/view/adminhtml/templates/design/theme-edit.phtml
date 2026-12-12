@@ -5,7 +5,7 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
@@ -71,16 +71,13 @@ $labels = $theme['labels'];
                 aria-describedby="hyva-theme-delete-message"
                 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm">
             <form method="get" action="<?= $escaper->escapeUrl($theme['delete']) ?>" class="flex min-h-0 flex-1 flex-col">
-                <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-                    <div class="min-w-0 flex-1">
-                        <h2 id="hyva-theme-delete-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>"><?= $escaper->escapeHtml(__('Delete Theme')) ?></h2>
-                        <p id="hyva-theme-delete-message" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>"><?= $escaper->escapeHtml($theme['deleteMessage']) ?></p>
-                    </div>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" data-legacy-cancel-delete
-                            data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-                        <?= $viewModels->require(Icons::class)->xHtml('size-4') ?>
-                    </button>
-                </header>
+                <?= /* @noEscape */ DialogHeader::render($block, [
+                    'title' => __('Delete Theme'),
+                    'titleId' => 'hyva-theme-delete-title',
+                    'description' => $theme['deleteMessage'],
+                    'descriptionId' => 'hyva-theme-delete-message',
+                    'close' => ['attributes' => ['data-legacy-cancel-delete' => true]],
+                ]) ?>
                 <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
                     <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-legacy-cancel-delete autofocus>
                         <?= $escaper->escapeHtml(__('Cancel')) ?>

@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminCompatibility\ViewModel\ProductImageTypes;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
@@ -145,13 +146,11 @@ $useDefault = 'flex w-fit items-center gap-2 text-small text-muted';
     <?php if ($canAdd && $data['videos']): ?>
         <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> w-[min(34rem,calc(100vw-2rem))]" data-gallery-add-video
                 aria-labelledby="hyva-gallery-video-title">
-            <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-                <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="hyva-gallery-video-title">
-                    <?= $escaper->escapeHtml(__('Add a video')) ?>
-                </h2>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" data-gallery-dialog-close
-                        aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>"><?= $icons->xHtml('size-4') ?></button>
-            </header>
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'title' => __('Add a video'),
+                'titleId' => 'hyva-gallery-video-title',
+                'close' => ['attributes' => ['data-gallery-dialog-close' => true]],
+            ]) ?>
             <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?>">
                 <label class="<?= $escaper->escapeHtmlAttr($labelClass) ?>">
                     <span class="<?= /* @noEscape */ $labelText ?>"><?= $escaper->escapeHtml(__('Video URL')) ?></span>
@@ -285,22 +284,15 @@ $useDefault = 'flex w-fit items-center gap-2 text-small text-muted';
                 </button>
             </div>
             <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> w-[min(32rem,calc(100vw-2rem))]" data-gallery-details>
-                <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-                    <div class="flex min-w-0 flex-1 items-center gap-3">
-                        <span class="relative grid size-12 flex-none place-items-center overflow-hidden rounded-tile bg-muted-surface">
-                            <img class="absolute inset-0 size-full object-cover" alt="" data-gallery-details-image>
-                        </span>
-                        <div class="grid min-w-0">
-                            <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" data-gallery-details-title>
-                                <span data-gallery-edit-image><?= $escaper->escapeHtml(__('Edit label')) ?></span>
-                                <span data-gallery-edit-video hidden><?= $escaper->escapeHtml(__('Edit video')) ?></span>
-                            </h2>
-                            <p class="truncate text-small text-muted" data-gallery-filename></p>
-                        </div>
-                    </div>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" data-gallery-dialog-close
-                            aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>"><?= $icons->xHtml('size-4') ?></button>
-                </header>
+                <?= /* @noEscape */ DialogHeader::render($block, [
+                    'leading' => '<span class="relative grid size-12 flex-none place-items-center overflow-hidden rounded-tile bg-muted-surface">'
+                        . '<img class="absolute inset-0 size-full object-cover" alt="" data-gallery-details-image></span>',
+                    'titleHtml' => '<span data-gallery-edit-image>' . $escaper->escapeHtml(__('Edit label')) . '</span>'
+                        . '<span data-gallery-edit-video hidden>' . $escaper->escapeHtml(__('Edit video')) . '</span>',
+                    'titleAttributes' => ['data-gallery-details-title' => true],
+                    'after' => '<p class="truncate text-small text-muted" data-gallery-filename></p>',
+                    'close' => ['attributes' => ['data-gallery-dialog-close' => true]],
+                ]) ?>
                 <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?>">
                     <label class="<?= $escaper->escapeHtmlAttr($labelClass) ?>">
                         <span class="<?= /* @noEscape */ $labelText ?>">

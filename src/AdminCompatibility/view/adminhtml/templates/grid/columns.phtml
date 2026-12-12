@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
@@ -28,22 +29,15 @@ $viewLabel = (string) $block->getData('view_label');
         data-column-param="<?= $escaper->escapeHtmlAttr($block->getData('column_param')) ?>"
         class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-picker sm:w-[min(50rem,calc(100%-2rem))]!">
     <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" data-grid-columns-form>
-        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-            <div class="min-w-0 flex-1">
-                <h2 id="<?= $escaper->escapeHtmlAttr($id) ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
-                    <?= $escaper->escapeHtml(__('Columns')) ?>
-                </h2>
-                <p id="<?= $escaper->escapeHtmlAttr($id . '-desc') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>">
-                    <?= $escaper->escapeHtml($viewLabel !== ''
-                        ? __('For “%1”. Changes are kept when you save the view.', $viewLabel)
-                        : __('Choose the columns this grid shows and their order. Save a view to keep them.')) ?>
-                </p>
-            </div>
-            <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" type="button"
-                    data-grid-settings-close data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-                <?= $icons->xHtml('size-4') ?>
-            </button>
-        </header>
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'title' => __('Columns'),
+            'titleId' => $id,
+            'description' => $viewLabel !== ''
+                ? __('For “%1”. Changes are kept when you save the view.', $viewLabel)
+                : __('Choose the columns this grid shows and their order. Save a view to keep them.'),
+            'descriptionId' => $id . '-desc',
+            'close' => ['attributes' => ['data-grid-settings-close' => true]],
+        ]) ?>
         <input type="checkbox" hidden checked data-grid-column-primary value="<?= $escaper->escapeHtmlAttr($block->getData('primary')) ?>">
         <?php /* Two full-height panes, as in the design: every column on the start side, the table's columns in order on the end. */ ?>
         <div class="grid min-h-0 flex-1 grid-cols-[minmax(0,18.75rem)_minmax(0,1fr)] border-t border-line max-sm:grid-cols-1 max-sm:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]">

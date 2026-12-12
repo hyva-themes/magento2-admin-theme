@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminCompatibility\ViewModel\CategorySelector;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
@@ -73,16 +74,12 @@ $indent = 'ps-[calc(var(--node-level,0)*1.25rem+.5rem)]';
           data-url="<?= $escaper->escapeUrl($selector->url()) ?>"
           data-labels="<?= $escaper->escapeHtmlAttr($encode($labels)) ?>">
     <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-picker" data-category-selector-dialog>
-        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-            <div class="grid min-w-0 flex-1 gap-1">
-                <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" data-cs-title></h2>
-                <p class="m-0 text-body text-secondary" data-cs-description hidden></p>
-            </div>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-cs-cancel data-admin-tooltip>
-                <?= $icons->xHtml('size-4', ['stroke-width' => '2']) ?>
-            </button>
-        </header>
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'titleAttributes' => ['data-cs-title' => true],
+            'description' => '',
+            'descriptionAttributes' => ['data-cs-description' => true, 'hidden' => true],
+            'close' => ['attributes' => ['data-cs-cancel' => true]],
+        ]) ?>
         <div class="flex flex-none flex-wrap items-center gap-2 px-6 pb-4 max-sm:px-5">
             <label class="relative min-w-0 flex-[1_1_14rem]" role="search">
                 <span class="sr-only"><?= $escaper->escapeHtml(__('Search categories by name or ID')) ?></span>

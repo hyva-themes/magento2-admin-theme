@@ -5,8 +5,8 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -30,13 +30,11 @@ $fieldBlock = $block->getChildBlock('field');
     <form id="<?= $escaper->escapeHtmlAttr($id) ?>" action="<?= $escaper->escapeUrl($rate['save']) ?>" method="post" class="flex min-h-0 flex-1 flex-col"
           data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
           data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
-        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-            <h2 id="hyva-admin-tax-rate-manager-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>"><?= $escaper->escapeHtml(__('Manage Tax Rates')) ?></h2>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" data-tax-rate-close
-                    data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-                <?= $viewModels->require(Icons::class)->xHtml('size-4') ?>
-            </button>
-        </header>
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'title' => __('Manage Tax Rates'),
+            'titleId' => 'hyva-admin-tax-rate-manager-title',
+            'close' => ['attributes' => ['data-tax-rate-close' => true]],
+        ]) ?>
         <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> text-ink">
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
             <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">

@@ -6,8 +6,8 @@
  */
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher as ScopeSwitcher;
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Page;
 use Magento\Backend\Block\Store\Switcher;
@@ -91,20 +91,13 @@ $scopeUrl = static fn (?int $id): string => $switcher->getUrl('*/*/*', [
                 aria-labelledby="newsletter-preview-scope-title" aria-describedby="newsletter-preview-scope-message"
                 data-newsletter-preview-confirm>
             <form method="dialog" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>">
-                <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-                    <div class="min-w-0 flex-1">
-                        <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="newsletter-preview-scope-title">
-                            <?= $escaper->escapeHtml(__('Change scope?')) ?>
-                        </h2>
-                        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>" id="newsletter-preview-scope-message">
-                            <?= $escaper->escapeHtml(__('Unsaved changes will be lost.')) ?>
-                        </p>
-                    </div>
-                    <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" value="cancel"
-                            data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-                        <?= $viewModels->require(Icons::class)->xHtml('size-4') ?>
-                    </button>
-                </header>
+                <?= /* @noEscape */ DialogHeader::render($block, [
+                    'title' => __('Change scope?'),
+                    'titleId' => 'newsletter-preview-scope-title',
+                    'description' => __('Unsaved changes will be lost.'),
+                    'descriptionId' => 'newsletter-preview-scope-message',
+                    'close' => ['type' => 'submit', 'value' => 'cancel'],
+                ]) ?>
                 <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
                     <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" value="cancel" autofocus>
                         <?= $escaper->escapeHtml(__('Cancel')) ?>

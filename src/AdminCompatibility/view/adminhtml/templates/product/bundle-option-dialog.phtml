@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
@@ -81,19 +82,15 @@ $tile = static function (string $value, string $icon, string $title, string $des
             data-bundle-option-dialog aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
             aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-desc') ?>">
         <form method="dialog" class="contents" data-bundle-option-form novalidate>
-            <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-                <div class="min-w-0 flex-1">
-                    <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
-                        data-bundle-option-title><?= $escaper->escapeHtml($labels['edit']) ?></h2>
-                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?> m-0" id="<?= $escaper->escapeHtmlAttr($id . '-desc') ?>">
-                        <?= $escaper->escapeHtml(__('An option is one choice the shopper makes, such as the bed frame.')) ?>
-                    </p>
-                </div>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" data-bundle-option-cancel
-                        aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-                    <?= $icons->renderHtml('x', 'size-4') ?>
-                </button>
-            </header>
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'title' => $labels['edit'],
+                'titleId' => $id . '-title',
+                'titleAttributes' => ['data-bundle-option-title' => true],
+                'description' => __('An option is one choice the shopper makes, such as the bed frame.'),
+                'descriptionId' => $id . '-desc',
+                'descriptionClass' => 'm-0',
+                'close' => ['attributes' => ['data-bundle-option-cancel' => true]],
+            ]) ?>
             <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> gap-5">
                 <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
                     <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-label')) ?>" for="<?= $escaper->escapeHtmlAttr($id . '-name') ?>">

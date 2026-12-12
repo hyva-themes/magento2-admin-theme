@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Category\Tree;
@@ -244,19 +245,13 @@ $iconButton = $styles->button('small', 'quiet', true);
             aria-labelledby="hyva-category-row-delete-title" aria-describedby="hyva-category-row-delete-note" data-category-row-delete>
         <form method="post" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>">
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-            <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-                <div class="min-w-0 flex-1">
-                    <h2 id="hyva-category-row-delete-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>"
-                        data-title="<?= $escaper->escapeHtmlAttr(__('Delete %1?')) ?>"></h2>
-                    <p id="hyva-category-row-delete-note" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>">
-                        <?= $escaper->escapeHtml(__('This also deletes any subcategories. Products stay in the catalog.')) ?>
-                    </p>
-                </div>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                        aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-category-row-delete-cancel>
-                    <?= $icons->xHtml('size-4') ?>
-                </button>
-            </header>
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'titleId' => 'hyva-category-row-delete-title',
+                'titleAttributes' => ['data-title' => __('Delete %1?')],
+                'description' => __('This also deletes any subcategories. Products stay in the catalog.'),
+                'descriptionId' => 'hyva-category-row-delete-note',
+                'close' => ['attributes' => ['data-category-row-delete-cancel' => true]],
+            ]) ?>
             <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
                 <button type="button" autofocus class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-category-row-delete-cancel>
                     <?= $escaper->escapeHtml(__('Cancel')) ?>

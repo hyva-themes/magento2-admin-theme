@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminCompatibility\ViewModel\ProductSelector;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
@@ -74,16 +75,12 @@ $bar = 'block h-3 rounded-pill bg-skeleton motion-safe:animate-pulse';
             data-picker-labels="<?= $escaper->escapeHtmlAttr($encode(PickerConfig::labels())) ?>"
             data-picker-classes="<?= $escaper->escapeHtmlAttr($encode(PickerConfig::classes($styles))) ?>"
             data-product-selector-dialog>
-        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-            <div class="grid min-w-0 flex-1 gap-1">
-                <h2 class="m-0 text-title-md font-semibold tracking-[-.005em] text-ink" data-selector-title></h2>
-                <p class="m-0 text-body text-secondary" data-selector-description hidden></p>
-            </div>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-selector-cancel data-admin-tooltip>
-                <?= $icons->xHtml('size-4', ['stroke-width' => '2']) ?>
-            </button>
-        </header>
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'titleAttributes' => ['data-selector-title' => true],
+            'description' => '',
+            'descriptionAttributes' => ['data-selector-description' => true, 'hidden' => true],
+            'close' => ['attributes' => ['data-selector-cancel' => true]],
+        ]) ?>
         <div class="flex flex-none flex-wrap items-center gap-2 px-6 pb-4 max-sm:px-5" role="search">
             <label class="relative min-w-0 flex-[1_1_16rem] max-sm:basis-full sm:max-w-sm">
                 <span class="sr-only"><?= $escaper->escapeHtml(__('Search by name or SKU')) ?></span>

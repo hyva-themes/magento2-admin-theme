@@ -5,15 +5,14 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
-use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
 $styles = $viewModels->require(Styles::class);
-$icons = $viewModels->require(Icons::class);
 ?>
 <dialog data-order-activity-dialog role="alertdialog" aria-labelledby="hyva-activity-confirm-title"
         aria-describedby="hyva-activity-confirm-message"
@@ -25,16 +24,13 @@ $icons = $viewModels->require(Icons::class);
         data-return-label="<?= $escaper->escapeHtmlAttr(__('Return')) ?>"
         class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm">
     <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" method="dialog">
-        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-            <div class="min-w-0 flex-1">
-                <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="hyva-activity-confirm-title"></h2>
-                <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?> wrap-anywhere" id="hyva-activity-confirm-message"></p>
-            </div>
-            <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" value="cancel"
-                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip>
-                <?= $icons->xHtml('size-4') ?>
-            </button>
-        </header>
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'titleId' => 'hyva-activity-confirm-title',
+            'description' => '',
+            'descriptionId' => 'hyva-activity-confirm-message',
+            'descriptionClass' => 'wrap-anywhere',
+            'close' => ['type' => 'submit', 'value' => 'cancel'],
+        ]) ?>
         <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
             <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" value="cancel" autofocus>
                 <?= $escaper->escapeHtml(__('Cancel')) ?>

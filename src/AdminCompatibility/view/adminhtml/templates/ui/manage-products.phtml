@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminCompatibility\Ui\SortableList;
 use Hyva\AdminCompatibility\ViewModel\ProductCollectionKinds;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
@@ -84,18 +85,16 @@ $views = [
           ], JSON_THROW_ON_ERROR)) ?>">
     <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-wide" data-manage-dialog
             aria-labelledby="hyva-manage-products-title" aria-describedby="hyva-manage-products-summary">
-        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?> pb-3">
-            <div class="min-w-0 flex-1">
-                <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="hyva-manage-products-title"
-                    data-manage-title></h2>
-                <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?> m-0" id="hyva-manage-products-summary"
-                   data-manage-summary></p>
-            </div>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" data-manage-cancel
-                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-                <?= $icons->renderHtml('x', 'size-4') ?>
-            </button>
-        </header>
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'class' => 'pb-3',
+            'titleId' => 'hyva-manage-products-title',
+            'titleAttributes' => ['data-manage-title' => true],
+            'description' => '',
+            'descriptionId' => 'hyva-manage-products-summary',
+            'descriptionClass' => 'm-0',
+            'descriptionAttributes' => ['data-manage-summary' => true],
+            'close' => ['attributes' => ['data-manage-cancel' => true]],
+        ]) ?>
         <div class="relative flex shrink-0 flex-wrap items-start gap-2 border-b border-line px-6 pb-4 max-sm:px-5">
             <div class="flex min-w-0 flex-1 basis-60" data-manage-add></div>
             <div>

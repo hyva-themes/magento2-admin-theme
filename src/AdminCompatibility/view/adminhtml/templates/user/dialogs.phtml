@@ -5,8 +5,8 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
-use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Backend\Block\Template;
@@ -15,7 +15,6 @@ use Magento\Backend\Block\Template;
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
 $styles = $viewModels->require(Styles::class);
-$icons = $viewModels->require(Icons::class);
 $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 $actions = [];
 if ($data['invalidate']) {
@@ -35,17 +34,11 @@ foreach ($data['mfa']['reset'] ?? [] as $index => $reset) {
     <?php $id = 'hyva-user-' . $key; ?>
     <dialog id="<?= $escaper->escapeHtmlAttr($id) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
             class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm" data-admin-user-dialog>
-        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-            <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
-                <?= $escaper->escapeHtml($action['prompt']) ?>
-            </h2>
-            <form method="dialog">
-                <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                        aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip>
-                    <?= $icons->xHtml('size-4') ?>
-                </button>
-            </form>
-        </header>
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'title' => $action['prompt'],
+            'titleId' => $id . '-title',
+            'close' => ['dialogForm' => true],
+        ]) ?>
         <form action="<?= $escaper->escapeUrl($action['url']) ?>" method="post" class="flex min-h-0 flex-1 flex-col">
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
             <?php if ($key === 'delete' || $key === 'invalidate'): ?>

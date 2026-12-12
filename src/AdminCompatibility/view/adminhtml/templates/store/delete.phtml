@@ -5,8 +5,8 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
-use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
@@ -22,7 +22,6 @@ if (!$data) {
 }
 $group = $data['group'];
 $fieldBlock = $block->getChildBlock('field');
-$icons = $viewModels->require(Icons::class);
 ?>
 <form class="w-full grid min-w-0 gap-5" method="post" action="<?= $escaper->escapeUrl($data['action']) ?>"
       aria-labelledby="hyva-store-delete-title" data-legacy-form data-store-delete
@@ -51,17 +50,13 @@ $icons = $viewModels->require(Icons::class);
         <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm" role="alertdialog"
                 aria-labelledby="hyva-store-delete-confirm-title" aria-describedby="hyva-store-delete-confirm-message"
                 data-legacy-confirm-dialog>
-            <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-                <div class="min-w-0 flex-1">
-                    <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="hyva-store-delete-confirm-title"><?= $escaper->escapeHtml(__('Warning message')) ?></h2>
-                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>" id="hyva-store-delete-confirm-message">
-                        <?= $escaper->escapeHtml(__('This operation can take a long time')) ?></p>
-                </div>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                        aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-legacy-confirm-cancel>
-                    <?= $icons->xHtml('size-4') ?>
-                </button>
-            </header>
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'title' => __('Warning message'),
+                'titleId' => 'hyva-store-delete-confirm-title',
+                'description' => __('This operation can take a long time'),
+                'descriptionId' => 'hyva-store-delete-confirm-message',
+                'close' => ['attributes' => ['data-legacy-confirm-cancel' => true]],
+            ]) ?>
             <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
                 <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-legacy-confirm-cancel autofocus>
                     <?= $escaper->escapeHtml(__('Cancel')) ?>

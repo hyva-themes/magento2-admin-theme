@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
@@ -26,13 +27,11 @@ $popup = $block->getData('popup');
         class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm">
     <form action="<?= $escaper->escapeUrl($popup['action']) ?>" method="post"
           class="flex min-h-0 flex-1 flex-col" data-product-category-form>
-        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-            <h2 id="hyva-admin-product-category-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>"><?= $escaper->escapeHtml(__('New Category')) ?></h2>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-product-category-close>
-                <?= $icons->xHtml('size-4') ?>
-            </button>
-        </header>
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'title' => __('New Category'),
+            'titleId' => 'hyva-admin-product-category-title',
+            'close' => ['attributes' => ['data-product-category-close' => true]],
+        ]) ?>
         <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> text-ink">
             <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label-stack')) ?>">
                 <?= $escaper->escapeHtml($popup['nameLabel']) ?>

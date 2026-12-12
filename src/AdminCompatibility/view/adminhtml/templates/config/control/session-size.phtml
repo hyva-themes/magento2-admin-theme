@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
@@ -19,16 +20,13 @@ $id = $field['id'] . '-warning';
        type="text" inputmode="numeric" value="<?= $escaper->escapeHtmlAttr($field['value']) ?>">
 <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm" data-session-size-warning
         aria-labelledby="<?= $escaper->escapeHtmlAttr($id) ?>" aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-description') ?>">
-    <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-        <div class="min-w-0 flex-1">
-            <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>">
-                <?= $escaper->escapeHtml($field['confirmation']['title']) ?>
-            </h2>
-            <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-description') ?>">
-                <?= $escaper->escapeHtml($field['confirmation']['message']) ?>
-            </p>
-        </div>
-    </header>
+    <?= /* @noEscape */ DialogHeader::render($block, [
+        'title' => $field['confirmation']['title'],
+        'titleId' => $id,
+        'description' => $field['confirmation']['message'],
+        'descriptionId' => $id . '-description',
+        'close' => false,
+    ]) ?>
     <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
         <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-session-size-cancel autofocus>
             <?= $escaper->escapeHtml(__('Use recommended size')) ?>

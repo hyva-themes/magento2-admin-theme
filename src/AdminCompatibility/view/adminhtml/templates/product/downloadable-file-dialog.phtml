@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminCompatibility\Ui\FileField;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
@@ -43,18 +44,14 @@ $segment = static fn (string $name, string $value, string $label): string => '<l
             aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-heading') ?>"
             aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-intro') ?>" data-dl-dialog>
         <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" method="dialog" novalidate data-dl-form>
-            <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-                <div class="min-w-0 flex-1">
-                    <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>"
-                        id="<?= $escaper->escapeHtmlAttr($id . '-heading') ?>" data-dl-heading></h2>
-                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>"
-                       id="<?= $escaper->escapeHtmlAttr($id . '-intro') ?>" data-dl-intro></p>
-                </div>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                        aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-dl-cancel>
-                    <?= $icons->xHtml('size-4') ?>
-                </button>
-            </header>
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'titleId' => $id . '-heading',
+                'titleAttributes' => ['data-dl-heading' => true],
+                'description' => '',
+                'descriptionId' => $id . '-intro',
+                'descriptionAttributes' => ['data-dl-intro' => true],
+                'close' => ['attributes' => ['data-dl-cancel' => true]],
+            ]) ?>
             <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> gap-6">
                 <div class="<?= $escaper->escapeHtmlAttr($setting) ?>">
                     <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-label')) ?>"

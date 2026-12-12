@@ -5,8 +5,8 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
-use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
@@ -15,7 +15,6 @@ use Magento\Framework\View\Element\Template;
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
 $styles = $viewModels->require(Styles::class);
-$icons = $viewModels->require(Icons::class);
 $form = $block->getData('form');
 $data = $form['attributeAssignment'];
 $create = $data['create'] ?? null;
@@ -43,13 +42,11 @@ $create = $data['create'] ?? null;
         data-empty="<?= $escaper->escapeHtmlAttr(__('No matching attributes.')) ?>"
         data-selected="<?= $escaper->escapeHtmlAttr(__('%1 selected')) ?>">
     <div class="grid min-h-0 flex-1 grid-rows-[auto_auto_minmax(0,1fr)_auto]" data-attribute-select-view>
-        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-            <h2 id="hyva-admin-product-attributes-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>"><?= $escaper->escapeHtml(__('Add Attribute')) ?></h2>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-attribute-close>
-                <?= $icons->xHtml('size-4') ?>
-            </button>
-        </header>
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'title' => __('Add Attribute'),
+            'titleId' => 'hyva-admin-product-attributes-title',
+            'close' => ['attributes' => ['data-attribute-close' => true]],
+        ]) ?>
         <label class="block px-6 max-sm:px-5">
             <span class="sr-only"><?= $escaper->escapeHtml(__('Find an attribute')) ?></span>
             <input type="search" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" autocomplete="off"
@@ -77,14 +74,14 @@ $create = $data['create'] ?? null;
     </div>
     <?php if ($create): ?>
         <div class="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)]" data-attribute-create-view hidden>
-            <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?> flex-wrap items-center">
-                <h2 id="hyva-admin-product-attribute-create-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
-                    <?= $escaper->escapeHtml(__('New Attribute')) ?>
-                </h2>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>" data-attribute-create-back>
-                    <?= $escaper->escapeHtml(__('Back to attributes')) ?>
-                </button>
-            </header>
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'class' => 'flex-wrap items-center',
+                'title' => __('New Attribute'),
+                'titleId' => 'hyva-admin-product-attribute-create-title',
+                'trailing' => '<button type="button" class="' . $escaper->escapeHtmlAttr($styles->get('control.quiet-button'))
+                    . '" data-attribute-create-back>' . $escaper->escapeHtml(__('Back to attributes')) . '</button>',
+                'close' => false,
+            ]) ?>
             <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?>" data-attribute-create-content>
                 <p class="text-sm text-muted data-[error]:text-danger" role="status" data-attribute-create-status></p>
             </div>

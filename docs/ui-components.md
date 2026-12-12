@@ -39,8 +39,8 @@ $icons = $viewModels->require(\Hyva\AdminFoundation\ViewModel\Icons::class);
   [Manage products](#manage-products)
 - **Media and files:** [File tile](#file-tile) · [Image upload and image row](#image-upload-and-image-row) ·
   [Image gallery](#image-gallery) · [Category image](#category-image)
-- **Editors and dialogs:** [Editor row](#editor-row) · [Bundle option dialog](#bundle-option-dialog) ·
-  [Edit file dialog](#edit-file-dialog)
+- **Editors and dialogs:** [Editor row](#editor-row) · [Dialog header](#dialog-header) ·
+  [Bundle option dialog](#bundle-option-dialog) · [Edit file dialog](#edit-file-dialog)
 - **Category page:** [Category tree](#category-tree) · [Move a category](#move-a-category) ·
   [Category placement](#category-placement) · [Category page header](#category-page-header) ·
   [Category products summary](#category-products-summary)
@@ -772,6 +772,36 @@ Builder's) and `strip` (one strip element under Page Builder's row). A child tha
 `data-label-expanded` swap its text). Dispatch `hyva:admin-editor-row:takeover` with `detail.active` on the
 `[data-product-page-builder]` widget to fold or unfold it later; the badge then reads Fallback or Live. Hyvä CMS does
 this in `module-cms` (`catalog/cms-row.phtml`).
+
+### Dialog header
+
+**What and when.** The top of every native `<dialog>`: the title, an optional description under it and the round close
+button with its accessible name and tooltip. A leading slot (a thumbnail) and a trailing slot (a small button before the
+close) cover the rare dialogs that need more.
+
+**Print it.**
+
+```php
+<?php use Hyva\AdminCompatibility\Ui\DialogHeader; ?>
+<?= /* @noEscape */ DialogHeader::render($block, [
+    'title' => __('Delete %1?', $name),             // or 'titleHtml' for markup you escaped yourself
+    'titleId' => 'my-dialog-title',                  // aria-labelledby on the dialog
+    'description' => __('This cannot be undone.'),   // null (default): none; '': an empty <p> a script fills
+    'descriptionId' => 'my-dialog-message',
+    'close' => ['attributes' => ['data-my-cancel' => true]],
+]) ?>
+```
+
+**Options.** `titleTag` (`h2`, `h3` or `label`), `titleClass`, `titleAttributes`, `descriptionClass`,
+`descriptionAttributes`, `after` (HTML under the description), `leading`, `trailing`, `tag` (`header` or `div`),
+`class` and `attributes` on the header. `close` takes `label` (default "Close"), `type`, `value`, `form`, `autofocus`,
+`attributes`, and `dialogForm` to wrap the button in its own `<form method="dialog">`; `'close' => false` leaves it out.
+Attribute maps print `true` or `null` as a bare name and skip `false`; names must be plain (others are dropped).
+
+**Named styles.** `control.dialog-head`, `control.dialog-title`, `control.dialog-desc`, `control.dialog-close`, and
+`dialog-header.text`, `dialog-header.lead`, `dialog-header.lead-text` for the column that holds the title.
+
+**Template.** `Hyva_AdminCompatibility::ui/dialog-header.phtml`; a theme overrides it like any template.
 
 ### Bundle option dialog
 

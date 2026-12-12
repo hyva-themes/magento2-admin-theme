@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
@@ -35,18 +36,15 @@ $icons = $viewModels->require(Icons::class);
         data-failed="<?= $escaper->escapeHtmlAttr(__('The categories could not be loaded. Close and try again.')) ?>"
         data-label-expand="<?= $escaper->escapeHtmlAttr(__('Expand all')) ?>"
         data-label-collapse="<?= $escaper->escapeHtmlAttr(__('Collapse all')) ?>">
-    <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-        <div class="min-w-0 flex-1">
-            <h2 id="hyva-category-move-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>"
-                data-category-move-name></h2>
-            <p id="hyva-category-move-now" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?> m-0 wrap-anywhere"
-               data-category-move-now></p>
-        </div>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-category-move-cancel>
-            <?= $icons->xHtml('size-4') ?>
-        </button>
-    </header>
+    <?= /* @noEscape */ DialogHeader::render($block, [
+        'titleId' => 'hyva-category-move-title',
+        'titleAttributes' => ['data-category-move-name' => true],
+        'description' => '',
+        'descriptionId' => 'hyva-category-move-now',
+        'descriptionClass' => 'm-0 wrap-anywhere',
+        'descriptionAttributes' => ['data-category-move-now' => true],
+        'close' => ['attributes' => ['data-category-move-cancel' => true]],
+    ]) ?>
     <div class="flex min-h-0 flex-1 flex-col px-6 max-sm:px-5">
         <div class="flex shrink-0 items-center justify-between gap-3 border-b border-line pb-2">
             <p id="hyva-category-move-into" class="m-0 text-body font-medium text-ink"><?= $escaper->escapeHtml(__('Move into')) ?></p>

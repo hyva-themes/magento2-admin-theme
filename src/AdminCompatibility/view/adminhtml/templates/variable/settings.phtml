@@ -6,6 +6,7 @@
  */
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher as ScopeSwitcher;
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
@@ -55,17 +56,14 @@ $scope = $data['scope'];
         <?php if ($scope['confirm']): ?>
             <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm"
                     aria-labelledby="hyva-variable-scope-title" aria-describedby="hyva-variable-scope-desc" data-variable-scope-dialog>
-                <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-                    <div class="min-w-0 flex-1">
-                        <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="hyva-variable-scope-title"><?= $escaper->escapeHtml(__('Change scope?')) ?></h2>
-                        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>" id="hyva-variable-scope-desc"><?= $escaper->escapeHtml(__('Unsaved changes will be lost.')) ?></p>
-                    </div>
-                    <?php /* No form here: the settings render inside the variable's edit form, so buttons only close. */ ?>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                            aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-variable-scope-cancel>
-                        <?= $viewModels->require(\Hyva\AdminFoundation\ViewModel\Icons::class)->xHtml('size-4') ?>
-                    </button>
-                </header>
+                <?= /* @noEscape */ DialogHeader::render($block, [
+                    'title' => __('Change scope?'),
+                    'titleId' => 'hyva-variable-scope-title',
+                    'description' => __('Unsaved changes will be lost.'),
+                    'descriptionId' => 'hyva-variable-scope-desc',
+                    // No form here: the settings render inside the variable's edit form, so the button only closes.
+                    'close' => ['attributes' => ['data-variable-scope-cancel' => true]],
+                ]) ?>
                 <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
                     <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-variable-scope-cancel autofocus>
                         <?= $escaper->escapeHtml(__('Cancel')) ?>

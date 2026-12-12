@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
@@ -21,15 +22,13 @@ $titleId = $block->getData('title_id');
 ?>
 <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-picker"
         aria-labelledby="<?= $escaper->escapeHtmlAttr($titleId) ?>" data-source-picker>
-    <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-        <h3 id="<?= $escaper->escapeHtmlAttr($titleId) ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
-            <?= $escaper->escapeHtml($picker['label']) ?>
-        </h3>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-source-picker-close data-admin-tooltip>
-            <?= $icons->xHtml('size-4') ?>
-        </button>
-    </div>
+    <?= /* @noEscape */ DialogHeader::render($block, [
+        'tag' => 'div',
+        'titleTag' => 'h3',
+        'title' => $picker['label'],
+        'titleId' => $titleId,
+        'close' => ['attributes' => ['data-source-picker-close' => true]],
+    ]) ?>
     <div class="grid shrink-0 gap-2 px-6 pb-3 max-sm:px-5">
         <input type="search" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
                aria-label="<?= $escaper->escapeHtmlAttr(__('Search sources')) ?>"

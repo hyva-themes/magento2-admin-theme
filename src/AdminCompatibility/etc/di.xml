@@ -42,6 +42,7 @@
                 <item name="colour-field" xsi:type="string">Hyva\AdminCompatibility\Ui\ColourField</item>
                 <item name="data-table" xsi:type="string">Hyva\AdminCompatibility\Ui\DataTable</item>
                 <item name="date-picker" xsi:type="string">Hyva\AdminCompatibility\Ui\DatePicker</item>
+                <item name="dialog-header" xsi:type="string">Hyva\AdminCompatibility\Ui\DialogHeader</item>
                 <item name="editor-row" xsi:type="string">Hyva\AdminCompatibility\Ui\EditorRow</item>
                 <item name="editor-toolbar" xsi:type="string">Hyva\AdminCompatibility\Ui\EditorToolbar</item>
                 <item name="file-tile" xsi:type="string">Hyva\AdminCompatibility\Ui\FileTile</item>

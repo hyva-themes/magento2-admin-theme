@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
@@ -202,15 +203,12 @@ $filters = [
         <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm" role="alertdialog"
                 aria-labelledby="ha-cart-coupon-confirm-title" data-cart-coupon-confirm>
             <form method="dialog" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>">
-                <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-                    <h3 id="ha-cart-coupon-confirm-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
-                        <?= $escaper->escapeHtml(__('Delete the selected coupons?')) ?>
-                    </h3>
-                    <button type="submit" value="cancel" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                            data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-                        <?= $viewModels->require(Icons::class)->xHtml('size-4') ?>
-                    </button>
-                </header>
+                <?= /* @noEscape */ DialogHeader::render($block, [
+                    'titleTag' => 'h3',
+                    'title' => __('Delete the selected coupons?'),
+                    'titleId' => 'ha-cart-coupon-confirm-title',
+                    'close' => ['type' => 'submit', 'value' => 'cancel'],
+                ]) ?>
                 <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
                     <button type="submit" value="cancel" class="<?= /* @noEscape */ $button ?>" autofocus><?= $escaper->escapeHtml(__('Cancel')) ?></button>
                     <button type="submit" value="delete" class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'destructive')) ?>">

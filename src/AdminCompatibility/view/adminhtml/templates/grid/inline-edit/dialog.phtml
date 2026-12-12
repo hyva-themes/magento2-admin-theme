@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
@@ -43,19 +44,16 @@ $id = $block->getData('grid_id') . '-inline-edit';
     <form action="<?= $escaper->escapeUrl($editor['saveUrl']) ?>" method="post" autocomplete="off" class="flex min-h-0 flex-1 flex-col"
           data-grid-inline-form>
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-            <div class="min-w-0 flex-1">
-                <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" data-grid-inline-title>
-                    <?= $escaper->escapeHtml(__('Quick edit')) ?>
-                </h2>
-                <p id="<?= $escaper->escapeHtmlAttr($id . '-record') ?>"
-                   class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?> wrap-anywhere" data-grid-inline-record></p>
-            </div>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-grid-inline-cancel>
-                <?= $icons->xHtml('size-4') ?>
-            </button>
-        </header>
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'title' => __('Quick edit'),
+            'titleId' => $id . '-title',
+            'titleAttributes' => ['data-grid-inline-title' => true],
+            'description' => '',
+            'descriptionId' => $id . '-record',
+            'descriptionClass' => 'wrap-anywhere',
+            'descriptionAttributes' => ['data-grid-inline-record' => true],
+            'close' => ['attributes' => ['data-grid-inline-cancel' => true]],
+        ]) ?>
         <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> gap-0 text-ink">
             <fieldset class="m-0 min-w-0 border-0 p-0" data-grid-inline-fields>
                 <details class="mb-4 border-b border-line pb-3" data-grid-inline-shared hidden>

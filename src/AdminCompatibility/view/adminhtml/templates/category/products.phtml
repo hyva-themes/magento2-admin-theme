@@ -6,6 +6,7 @@
  */
 
 use Hyva\AdminCompatibility\Model\Category\ProductsSummary;
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
@@ -127,24 +128,17 @@ $thumb = 'grid size-12 shrink-0 place-items-center overflow-hidden rounded-[.625
             aria-labelledby="<?= $escaper->escapeHtmlAttr($dialogId . '-title') ?>"
             aria-describedby="<?= $escaper->escapeHtmlAttr($dialogId . '-summary') ?>" data-category-products-dialog>
         <?php // The same head, size and foot as the shared Manage products dialog (ui/manage-products.phtml). ?>
-        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?> pb-3">
-            <div class="min-w-0 flex-1">
-                <h2 id="<?= $escaper->escapeHtmlAttr($dialogId . '-title') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
-                    <?= $escaper->escapeHtml($title) ?>
-                </h2>
-                <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?> m-0" id="<?= $escaper->escapeHtmlAttr($dialogId . '-summary') ?>">
-                    <?php if ($summary !== null): ?>
-                        <?= $escaper->escapeHtml(__('%1 products · changes go with the category’s Save', (int) $summary['total'])) ?>
-                    <?php else: ?>
-                        <?= $escaper->escapeHtml(__('Changes go with the category’s Save')) ?>
-                    <?php endif; ?>
-                </p>
-            </div>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-category-products-close>
-                <?= $icons->xHtml('size-4') ?>
-            </button>
-        </header>
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'class' => 'pb-3',
+            'title' => $title,
+            'titleId' => $dialogId . '-title',
+            'description' => $summary !== null
+                ? __('%1 products · changes go with the category’s Save', (int) $summary['total'])
+                : __('Changes go with the category’s Save'),
+            'descriptionId' => $dialogId . '-summary',
+            'descriptionClass' => 'm-0',
+            'close' => ['attributes' => ['data-category-products-close' => true]],
+        ]) ?>
         <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> min-h-0 flex-1 overflow-y-auto border-t border-line pt-4">
             <?= /* @noEscape */ $assignments ?>
         </div>

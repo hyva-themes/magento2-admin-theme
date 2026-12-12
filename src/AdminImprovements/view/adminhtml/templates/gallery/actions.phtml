@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
@@ -153,20 +154,14 @@ $urls = array_intersect_key($urls, $labels);
                         aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-selection') ?>"
                     <?php endif; ?>
                     class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog') . ' ' . $tier) ?>">
-                <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-                    <div class="min-w-0 flex-1">
-                        <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
-                            <?= $escaper->escapeHtml($labels[$action]) ?>
-                        </h2>
-                        <?php if (in_array($action, $selectedActions, true)): ?>
-                            <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-selection') ?>" data-gallery-dialog-selection></p>
-                        <?php endif; ?>
-                    </div>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" data-gallery-cancel
-                            aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip>
-                        <?= $icons->xHtml('size-4') ?>
-                    </button>
-                </header>
+                <?= /* @noEscape */ DialogHeader::render($block, [
+                    'title' => $labels[$action],
+                    'titleId' => $id . '-title',
+                    'description' => in_array($action, $selectedActions, true) ? '' : null,
+                    'descriptionId' => $id . '-selection',
+                    'descriptionAttributes' => ['data-gallery-dialog-selection' => true],
+                    'close' => ['attributes' => ['data-gallery-cancel' => true]],
+                ]) ?>
                 <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" method="post" action="<?= $escaper->escapeUrl($url) ?>" enctype="multipart/form-data">
                     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
                     <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> text-ink">

@@ -6,9 +6,9 @@
  */
 
 use Hyva\AdminCompatibility\Model\Customer\Assistance;
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
-use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -17,7 +17,6 @@ use Magento\Framework\Escaper;
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
 $styles = $viewModels->require(Styles::class);
-$icons = $viewModels->require(Icons::class);
 $data = $block->getData('assistance');
 $allowed = $data['allowed'];
 $manual = $allowed && $data['manual'];
@@ -36,20 +35,15 @@ $manual = $allowed && $data['manual'];
             data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
             data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>"
         <?php endif; ?>>
-    <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-        <div class="min-w-0 flex-1">
-            <h2 id="hyva-admin-customer-assistance-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>"><?= $escaper->escapeHtml($data['label']) ?></h2>
-            <p id="hyva-admin-customer-assistance-description" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>">
-                <?= $escaper->escapeHtml($allowed
-                    ? __('Actions taken while in "Login as Customer" will affect actual customer data.')
-                    : __('The customer has not enabled remote shopping assistance. They can enable it in their account.')) ?>
-            </p>
-        </div>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" data-customer-assistance-close
-                aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip>
-            <?= $icons->xHtml('size-4') ?>
-        </button>
-    </header>
+    <?= /* @noEscape */ DialogHeader::render($block, [
+        'title' => $data['label'],
+        'titleId' => 'hyva-admin-customer-assistance-title',
+        'description' => $allowed
+            ? __('Actions taken while in "Login as Customer" will affect actual customer data.')
+            : __('The customer has not enabled remote shopping assistance. They can enable it in their account.'),
+        'descriptionId' => 'hyva-admin-customer-assistance-description',
+        'close' => ['attributes' => ['data-customer-assistance-close' => true]],
+    ]) ?>
     <?php if ($allowed): ?>
         <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" method="post" action="<?= $escaper->escapeUrl($data['url']) ?>" data-customer-assistance-form>
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">

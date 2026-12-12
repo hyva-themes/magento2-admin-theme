@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Model\Sales\DocumentFormDraft;
@@ -61,24 +62,17 @@ if ($sizes) {
         <?php if (!$draft): ?>
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
         <?php endif; ?>
-        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-            <div class="min-w-0 flex-1">
-                <h2 id="hyva-shipping-label-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
-                    <?= $escaper->escapeHtml($draft ? __('Package shipment') : __('Create Shipping Label')) ?>
-                </h2>
-                <p id="hyva-shipping-label-description" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>">
-                    <?= $escaper->escapeHtml($draft
-                        ? __('Assign the selected items to packages. Submitting creates the shipment and sends package details to the shipping carrier.')
-                        : (!empty($packaging['labelUrl'])
-                            ? __('Assign each shipped item to a package. Creating labels sends these details to the shipping carrier and replaces the existing labels.')
-                            : __('Assign each shipped item to a package. Creating labels sends these details to the shipping carrier.'))) ?>
-                </p>
-            </div>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>"
-                    data-admin-tooltip data-packaging-close autofocus>
-                <?= $icons->xHtml('size-4') ?>
-            </button>
-        </header>
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'title' => $draft ? __('Package shipment') : __('Create Shipping Label'),
+            'titleId' => 'hyva-shipping-label-title',
+            'description' => $draft
+                ? __('Assign the selected items to packages. Submitting creates the shipment and sends package details to the shipping carrier.')
+                : (!empty($packaging['labelUrl'])
+                    ? __('Assign each shipped item to a package. Creating labels sends these details to the shipping carrier and replaces the existing labels.')
+                    : __('Assign each shipped item to a package. Creating labels sends these details to the shipping carrier.')),
+            'descriptionId' => 'hyva-shipping-label-description',
+            'close' => ['autofocus' => true, 'attributes' => ['data-packaging-close' => true]],
+        ]) ?>
         <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> text-ink">
             <?php if (!empty($packaging['recoveredPackages'])): ?>
                 <p class="text-sm text-muted" role="status">

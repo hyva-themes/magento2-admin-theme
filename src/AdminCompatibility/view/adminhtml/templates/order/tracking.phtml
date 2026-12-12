@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Model\Sales\TrackingDetails;
@@ -104,18 +105,13 @@ $trackDetails = fn (string $kind, array $params): string => $block->getUrl(Track
             aria-labelledby="hyva-track-remove-title" aria-describedby="hyva-track-remove-description" data-shipment-track-dialog>
         <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" method="post" data-shipment-track-remove-form>
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-            <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-                <div class="min-w-0 flex-1">
-                    <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="hyva-track-remove-title"><?= $escaper->escapeHtml(__('Remove tracking number')) ?></h2>
-                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>" id="hyva-track-remove-description">
-                        <?= $escaper->escapeHtml(__('Remove this tracking number from the shipment?')) ?>
-                    </p>
-                </div>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                        aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-shipment-track-cancel>
-                    <?= $icons->xHtml('size-4') ?>
-                </button>
-            </header>
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'title' => __('Remove tracking number'),
+                'titleId' => 'hyva-track-remove-title',
+                'description' => __('Remove this tracking number from the shipment?'),
+                'descriptionId' => 'hyva-track-remove-description',
+                'close' => ['attributes' => ['data-shipment-track-cancel' => true]],
+            ]) ?>
             <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
                 <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" autofocus data-shipment-track-cancel>
                     <?= $escaper->escapeHtml(__('Cancel')) ?>

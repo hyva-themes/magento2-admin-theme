@@ -5,8 +5,8 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
-use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -15,7 +15,6 @@ use Magento\Framework\Escaper;
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
 $styles = $viewModels->require(Styles::class);
-$icons = $viewModels->require(Icons::class);
 $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 ?>
 <?php if ($source = $block->getChildBlock('source')): ?>
@@ -36,20 +35,13 @@ $data = $block->getParentBlock()->getData('view_model')->getPrepared();
             aria-describedby="hyva-newsletter-queue-resume-message"
             class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm">
         <form method="dialog" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>">
-            <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-                <div class="min-w-0 flex-1">
-                    <h2 id="hyva-newsletter-queue-resume-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
-                        <?= $escaper->escapeHtml(__('Resume this queue?')) ?>
-                    </h2>
-                    <p id="hyva-newsletter-queue-resume-message" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>">
-                        <?= $escaper->escapeHtml(__('Saving and resuming lets Magento continue sending this newsletter.')) ?>
-                    </p>
-                </div>
-                <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                        data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-                    <?= $icons->xHtml('size-4') ?>
-                </button>
-            </header>
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'title' => __('Resume this queue?'),
+                'titleId' => 'hyva-newsletter-queue-resume-title',
+                'description' => __('Saving and resuming lets Magento continue sending this newsletter.'),
+                'descriptionId' => 'hyva-newsletter-queue-resume-message',
+                'close' => ['type' => 'submit'],
+            ]) ?>
             <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
                 <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" autofocus>
                     <?= $escaper->escapeHtml(__('Cancel')) ?>

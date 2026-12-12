@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
@@ -77,15 +78,13 @@ $row = static function (array $source, int $index) use ($styles, $sources, $labe
                 data-disabled="<?= $escaper->escapeHtmlAttr(__('Disabled')) ?>"
                 data-selected="<?= $escaper->escapeHtmlAttr(__('%1 selected')) ?>"
                 data-page="<?= $escaper->escapeHtmlAttr(__('Page %1 of %2')) ?>">
-                <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-                    <h3 id="hyva-stock-source-picker-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
-                        <?= $escaper->escapeHtml($picker['title']) ?>
-                    </h3>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                            aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-insert-listing-close data-admin-tooltip>
-                        <?= $icons->xHtml('size-4') ?>
-                    </button>
-                </div>
+                <?= /* @noEscape */ DialogHeader::render($block, [
+                    'tag' => 'div',
+                    'titleTag' => 'h3',
+                    'title' => $picker['title'],
+                    'titleId' => 'hyva-stock-source-picker-title',
+                    'close' => ['attributes' => ['data-insert-listing-close' => true]],
+                ]) ?>
                 <div class="grid min-w-0 shrink-0 gap-2 px-6 pb-2 max-sm:px-5 sm:grid-cols-3">
                     <?php foreach (['name' => __('Name'), 'source_code' => __('Code')] as $key => $label): ?>
                         <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label-stack')) ?>">

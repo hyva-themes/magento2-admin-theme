@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
@@ -39,20 +40,12 @@ $clearClass = $styles->button('small', 'quiet', true) . ' size-8 text-hint hover
 ?>
 <dialog id="<?= $escaper->escapeHtmlAttr($id) ?>" data-grid-filters aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
         class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> <?= $long ? 'ha-dialog-wide' : 'ha-dialog-form' ?>">
-    <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-        <div class="min-w-0 flex-1">
-            <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>">
-                <?= $escaper->escapeHtml(__('Filters')) ?>
-            </h2>
-            <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>">
-                <?= $escaper->escapeHtml(__('Changes apply to the list when you choose Apply filters.')) ?>
-            </p>
-        </div>
-        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" type="button"
-                data-grid-filters-close data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-            <?= $icons->xHtml('size-4') ?>
-        </button>
-    </header>
+    <?= /* @noEscape */ DialogHeader::render($block, [
+        'title' => __('Filters'),
+        'titleId' => $id . '-title',
+        'description' => __('Changes apply to the list when you choose Apply filters.'),
+        'close' => ['attributes' => ['data-grid-filters-close' => true]],
+    ]) ?>
     <?php if ($long): ?>
         <div class="shrink-0 px-6 pb-4 max-sm:px-5">
             <label class="relative flex min-w-0 items-center sm:max-w-80">

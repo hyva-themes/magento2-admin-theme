@@ -5,8 +5,8 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
-use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -15,7 +15,6 @@ use Magento\Framework\Escaper;
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
 $styles = $viewModels->require(Styles::class);
-$icons = $viewModels->require(Icons::class);
 $id = $block->getData('grid_id') . '-confirm-action';
 ?>
 <dialog data-grid-action-confirm role="alertdialog"
@@ -24,16 +23,15 @@ $id = $block->getData('grid_id') . '-confirm-action';
         class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm">
     <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" method="post" data-grid-confirm-form>
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-            <div class="min-w-0 flex-1">
-                <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" data-grid-confirm-title></h2>
-                <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?> wrap-anywhere" id="<?= $escaper->escapeHtmlAttr($id . '-message') ?>" data-grid-confirm-message></p>
-            </div>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-grid-confirm-cancel>
-                <?= $icons->xHtml('size-4') ?>
-            </button>
-        </header>
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'titleId' => $id . '-title',
+            'titleAttributes' => ['data-grid-confirm-title' => true],
+            'description' => '',
+            'descriptionId' => $id . '-message',
+            'descriptionClass' => 'wrap-anywhere',
+            'descriptionAttributes' => ['data-grid-confirm-message' => true],
+            'close' => ['attributes' => ['data-grid-confirm-cancel' => true]],
+        ]) ?>
         <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> text-ink" data-grid-confirm-option hidden>
             <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
                 <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>" for="<?= $escaper->escapeHtmlAttr($id . '-option') ?>"

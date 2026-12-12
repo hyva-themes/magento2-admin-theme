@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
@@ -121,10 +122,14 @@ if ($field['allowDirectives'] ?? true) {
     </div>
     <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm"
             data-rich-dialog aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-insert-label') ?>">
-        <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-insert-label') ?>"
-                   data-rich-insert-label for="<?= $escaper->escapeHtmlAttr($id . '-insert') ?>"><?= $escaper->escapeHtml(__('Insert')) ?></label>
-        </div>
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'tag' => 'div',
+            'titleTag' => 'label',
+            'title' => __('Insert'),
+            'titleId' => $id . '-insert-label',
+            'titleAttributes' => ['data-rich-insert-label' => true, 'for' => $id . '-insert'],
+            'close' => false,
+        ]) ?>
         <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> gap-3">
             <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-insert') ?>"
                    data-rich-insert autocomplete="off" autofocus>
@@ -161,14 +166,13 @@ if ($field['allowDirectives'] ?? true) {
                 data-rich-widget-dialog
                 data-url="<?= $escaper->escapeUrl($block->getUrl('hyva_admin_config/widget/index')) ?>"
                 aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-widgets') ?>">
-            <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?> border-b border-line">
-                <h3 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-widgets') ?>">
-                    <?= $escaper->escapeHtml(__('Insert Magento widget')) ?></h3>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                        aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-rich-widget-close>
-                    <?= $icons->xHtml('size-4', ['stroke-width' => '1.5', 'stroke-linecap' => null]) ?>
-                </button>
-            </header>
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'class' => 'border-b border-line',
+                'titleTag' => 'h3',
+                'title' => __('Insert Magento widget'),
+                'titleId' => $id . '-widgets',
+                'close' => ['attributes' => ['data-rich-widget-close' => true]],
+            ]) ?>
             <iframe class="block min-h-0 w-full flex-1 border-0 bg-surface" data-rich-widget-frame
                     title="<?= $escaper->escapeHtmlAttr(__('Magento widget options')) ?>"></iframe>
         </dialog>

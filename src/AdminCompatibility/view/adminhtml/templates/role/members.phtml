@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
@@ -92,19 +93,13 @@ $icons = $viewModels->require(Icons::class);
     <?= $block->getChildBlock('rows')->setData('members', $members)->toHtml() ?>
     <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm"
             data-role-member-dialog aria-labelledby="hyva-role-member-dialog-title" aria-describedby="hyva-role-member-dialog-desc">
-        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-            <div class="min-w-0 flex-1">
-                <h2 id="hyva-role-member-dialog-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>"><?= $escaper->escapeHtml(__('Remove role access?')) ?></h2>
-                <p id="hyva-role-member-dialog-desc" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>">
-                    <?= $escaper->escapeHtml(__('Saving will remove this role from the selected users.')) ?></p>
-            </div>
-            <form method="dialog">
-                <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                        aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip>
-                    <?= $icons->xHtml('size-4') ?>
-                </button>
-            </form>
-        </header>
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'title' => __('Remove role access?'),
+            'titleId' => 'hyva-role-member-dialog-title',
+            'description' => __('Saving will remove this role from the selected users.'),
+            'descriptionId' => 'hyva-role-member-dialog-desc',
+            'close' => ['dialogForm' => true],
+        ]) ?>
         <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
             <button class="<?= $escaper->escapeHtmlAttr($button) ?>" type="button" data-role-member-cancel autofocus>
                 <?= $escaper->escapeHtml(__('Cancel')) ?>
