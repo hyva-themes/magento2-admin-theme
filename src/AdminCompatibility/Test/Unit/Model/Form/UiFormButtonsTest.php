@@ -37,7 +37,8 @@ class UiFormButtonsTest extends TestCase
         $buttons = new UiFormButtons(
             $this->createStub(ButtonProviderFactory::class),
             $acl,
-            new PreparedAdminAction($urls, $routes, $actions, $methods)
+            new PreparedAdminAction($urls, $routes, $actions, $methods),
+            $this->createStub(UrlInterface::class)
         );
         $url = 'https://shop.test/admin/cms/page/delete/page_id/12/key/signed/';
         $prompt = "Delete this page's content?";
@@ -66,7 +67,12 @@ class UiFormButtonsTest extends TestCase
         ]);
         $acl = $this->createStub(AuthorizationInterface::class);
         $acl->method('isAllowed')->willReturn(true);
-        $buttons = new UiFormButtons($this->createStub(ButtonProviderFactory::class), $acl, $actions);
+        $buttons = new UiFormButtons(
+            $this->createStub(ButtonProviderFactory::class),
+            $acl,
+            $actions,
+            $this->createStub(UrlInterface::class)
+        );
         $toolbar = ['save' => ['label' => 'Save', 'data_attribute' => ['mage-init' => ['button' => ['event' => 'save']]]]];
         $prepared = $buttons->translate($toolbar + [
             'reply' => ['label' => 'Reply', 'on_click' => "location.href = '/reply';"],
@@ -84,7 +90,12 @@ class UiFormButtonsTest extends TestCase
         $actions->method('getResource')->willReturnMap([['/index', 'GET', null, 'Vendor_Events::providers']]);
         $acl = $this->createStub(AuthorizationInterface::class);
         $acl->method('isAllowed')->willReturn(true);
-        $buttons = new UiFormButtons($this->createStub(ButtonProviderFactory::class), $acl, $actions);
+        $buttons = new UiFormButtons(
+            $this->createStub(ButtonProviderFactory::class),
+            $acl,
+            $actions,
+            $this->createStub(UrlInterface::class)
+        );
         $save = ['save' => ['label' => 'Save', 'data_attribute' => ['mage-init' => ['button' => ['event' => 'save']]]]];
         $declared = [
             'back' => ['url' => '/index', 'class' => 'back', 'label' => 'Back', 'name' => 'back'],
@@ -109,6 +120,27 @@ class UiFormButtonsTest extends TestCase
         ));
     }
 
+    public function testRoutePathOfAButtonDeclaredInFormXmlBecomesItsAddress(): void
+    {
+        $actions = $this->createStub(PreparedAdminAction::class);
+        $actions->method('getResource')->willReturnMap([
+            ['https://shop.test/admin/vendor/item/index/', 'GET', null, 'Vendor_Items::items'],
+        ]);
+        $acl = $this->createStub(AuthorizationInterface::class);
+        $acl->method('isAllowed')->willReturn(true);
+        $urls = $this->createMock(UrlInterface::class);
+        $urls->expects(self::once())->method('getUrl')->with('*/*/')
+            ->willReturn('https://shop.test/admin/vendor/item/index/');
+        $buttons = new UiFormButtons($this->createStub(ButtonProviderFactory::class), $acl, $actions, $urls);
+
+        $prepared = $buttons->translate([
+            'back' => ['url' => '*/*/', 'class' => 'back', 'label' => 'Back', 'name' => 'back'],
+            'save' => ['label' => 'Save', 'data_attribute' => ['mage-init' => ['button' => ['event' => 'save']]]],
+        ], 'vendor_item_form', '/save');
+
+        self::assertSame('https://shop.test/admin/vendor/item/index/', $prepared['backUrl']);
+    }
+
     public function testPlainButtonWithTheSaveIdSavesTheForm(): void
     {
         $acl = $this->createStub(AuthorizationInterface::class);
@@ -116,7 +148,8 @@ class UiFormButtonsTest extends TestCase
         $buttons = new UiFormButtons(
             $this->createStub(ButtonProviderFactory::class),
             $acl,
-            $this->createStub(PreparedAdminAction::class)
+            $this->createStub(PreparedAdminAction::class),
+            $this->createStub(UrlInterface::class)
         );
 
         // Support > System Report: a button provider that returns only a label and a class.
