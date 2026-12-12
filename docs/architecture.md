@@ -66,9 +66,9 @@ For example, a module can add a `reference` field to a product through normal UI
 | --- | --- |
 | Branding, a template replacement, or layout specific to one design | [Admin child theme](child-theme.md) |
 | A field or grid column that should also exist in Magento's original admin | The owning module's UI component XML, modifier, or data provider |
-| Native rendering of an existing extension's control | A [compatibility module](../src/AdminShell/docs/compatibility-modules.md) with an admin-area DI adapter |
+| Native rendering of an existing extension's control | A [compatibility module](compatibility-playbook.md#ship-it-as-a-compatibility-module) with an admin-area DI adapter |
 | Extra content around a discovered form | A named slot on the native form's component-specific layout handle. [Native form slots](form-extensions.md#add-a-panel-to-a-discovered-form) |
-| A new workflow using an existing controller, ACL and a dedicated layout | A [route capability](../src/AdminShell/docs/compatibility-modules.md#own-a-route) |
+| A new workflow using an existing controller, ACL and a dedicated layout | A [route capability](#own-a-route) |
 | A new search provider or command | The [Admin Improvements provider and action contracts](../src/AdminImprovements/README.md) |
 | A page that lays out side by side and should use the whole workspace instead of the 77rem reading column | `<update handle="hyva_admin_full_width"/>` in the page's layout. It adds the `ha-page-full` body class, which works on native and compatibility-shell pages alike. Orders, sales documents and the dashboard use it; grids already fill the width. |
 | Styles used by a reusable extension | A `view/adminhtml/tailwind/hyva-admin.json` manifest in the module, so the stylesheet build scans its templates and other class sources. [Admin styles](../src/AdminShell/view/adminhtml/tailwind/README.md) |
@@ -91,3 +91,28 @@ In developer mode, every page that is not fully native carries a report. Filter 
 Each reason has a `code` and, where it applies, the field, control, component, block or class that stopped translation. A page with no specific reason reports `no-native-renderer`. The [compatibility playbook](compatibility-playbook.md#fallback-reasons) lists the codes and the usual fix.
 
 Check the report in the context of the selected store, bookmark and role, and compare the original page at the same scope. If the reason identifies a missing field, filter or renderer, adapt that part and retry the same selection. For a new page, verify the saved result through the original controller, including rejection, scope inheritance and access by a restricted role. [Fallback diagnostics](../src/AdminFoundation/Model/Routing/FallbackDiagnostics.php) · [Supported workflows](supported-workflows.md)
+
+## Own a route
+
+A custom workflow can register its Magento full action name, ACL and layout handle together in `etc/adminhtml/di.xml`.
+
+```xml
+<type name="Hyva\AdminFoundation\Model\Routing\RouteRegistry">
+    <arguments>
+        <argument name="routes" xsi:type="array">
+            <item name="vendor_feature_record_index" xsi:type="array">
+                <item name="resource" xsi:type="string">Vendor_Feature::records</item>
+                <item name="replacementLayout" xsi:type="string">vendor_feature_native_records</item>
+            </item>
+        </argument>
+    </arguments>
+</type>
+```
+
+Put the page's blocks inside `<referenceContainer name="hyva.admin.content">` in `view/adminhtml/layout/vendor_feature_native_records.xml`. A replacement starts with an empty main content area. Magento loads the global admin shell, the replacement handle and the Hyvä-prefixed action updates. The original route's blocks, scripts and supplemental layout handles load on **Original Magento page**. Include any required page-specific dependencies in the replacement XML with `<update handle="…"/>` or `<head>`.
+
+Use the `layout` key for an additive handle that needs the original route's blocks and containers.
+
+For a conditional route, use a `capability` item whose string value names a DI service or virtual type implementing [RouteCapabilityInterface](../src/AdminFoundation/Model/Routing/RouteCapabilityInterface.php) or [ThemeRouteCapabilityInterface](../src/AdminFoundation/Model/Routing/ThemeRouteCapabilityInterface.php). Magento resolves the service when handling that route. Check the original ACL and inspect the prepared page. Return `false` when Magento should render it.
+
+Test as both a full administrator and a role without the original action’s permission.

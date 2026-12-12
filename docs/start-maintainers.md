@@ -51,7 +51,7 @@ Check the names with `bin/magento hyva:admin:styles:list "<prefix>.*"`.
 1. Add the option to `GridPresentation::OPTIONS` in `src/AdminCompatibility/ViewModel/GridPresentation.php`, with a short description of what it holds. The developer-mode error lists it from there.
 2. If the value has a shape, validate it in `checkShapes()` so a wrong value throws in developer mode and is logged in production.
 3. Read it where the grid is prepared, and add a case to `src/AdminCompatibility/Test/Unit/ViewModel/GridPresentationTest.php`.
-4. Document it in the options table of [Grid presentation options](ui-components.md#grid-presentation-options).
+4. Document it in the options table of [Grid presentation options](grid-extensions.md#grid-presentation-options).
 
 ### Report declaration mistakes
 

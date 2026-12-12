@@ -20,7 +20,7 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
  *
  * An option name the grid does not know, or a `row_menu` or `icon_columns` value in the wrong shape, throws in
  * developer mode with what was expected; in production it is logged and the grid leaves out what it cannot use.
- * See docs/ui-components.md#grid-presentation-options.
+ * See docs/grid-extensions.md#grid-presentation-options.
  */
 class GridPresentation implements ArgumentInterface
 {

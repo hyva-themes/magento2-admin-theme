@@ -17,19 +17,19 @@ Every guide for building on Hyvä Admin and for maintaining it. Installation, se
 | --- | --- |
 | [Compatibility playbook](compatibility-playbook.md) | a page of your extension shows Magento's original and you want the smallest declaration that fixes it. |
 | [Extend a Magento admin form](form-extensions.md) | you add a custom field control, validator, value adapter, form section, panel, legacy PHP form or Configuration field. |
-| [Extend a Magento admin grid](grid-extensions.md) | a grid needs a filter, column, bulk action, export, pre-made view or report page that discovery cannot read alone. |
+| [Extend a Magento admin grid](grid-extensions.md) | you set grid presentation options or the row menu, render a cell natively, or a grid needs a filter, column, bulk action, export, pre-made view or report page that discovery cannot read alone. |
 | [Use and extend the media picker](media-picker.md) | you add views, sections or actions to the shared media picker, or listen to its events. |
 | [Scripts: shared helpers and events](scripts.md) | your module's scripts should use the admin's helpers or react to its events. |
 | [Quick Search](quick-search.md) | you add Quick Search providers or actions, or call its JSON endpoints. |
 | [Create an admin child theme](child-theme.md) | you brand the admin, override its templates or translate its labels for one installation. |
 | [Change the admin's look with layout XML](theme-styles.md) | you change the classes of buttons, inputs, cards and other shared parts. |
-| [Build a compatibility module](../src/AdminShell/docs/compatibility-modules.md) | you package Hyvä Admin support for someone else's extension, adapt one grid cell or own a route. |
+| [Ship it as a compatibility module](compatibility-playbook.md#ship-it-as-a-compatibility-module) | you package Hyvä Admin support for someone else's extension. Grid cells are in the grid guide, owning a route in the architecture page. |
 
 ## Reference
 
 | Guide | Read this when… |
 | --- | --- |
-| [Shared UI components](ui-components.md) | you reuse a card, picker, row editor or file field, or set grid presentation options. |
+| [Shared UI components](ui-components.md) | you reuse a card, picker, row editor or file field. |
 | [What the translation layer covers](admin-compatibility.md) | you need to know what an area of the admin translates and when it keeps Magento's original. |
 | [Supported workflows](supported-workflows.md) | you check coverage on a particular installation, edition or role. |
 | [Hyvä Admin Shell](../src/AdminShell/README.md) | you extend the shell, Needs attention, Appearance, shortcuts or user settings. |

@@ -2,7 +2,7 @@
 
 How to make a first-party or third-party Magento admin page work in Hyvä Admin with the least code. Read this before adding anything to a compatibility module.
 
-Related guides: [architecture](architecture.md) explains how a request is routed. [Form extensions](form-extensions.md) documents each form extension point in detail. [Compatibility modules](../src/AdminShell/docs/compatibility-modules.md) covers grid cells and owning a route.
+Related guides: [architecture](architecture.md) explains how a request is routed. [Form extensions](form-extensions.md) documents each form extension point in detail. [Grid extensions](grid-extensions.md) covers grid cells and listing controls; [architecture](architecture.md#own-a-route) covers owning a route.
 
 ## The rules
 
@@ -96,6 +96,10 @@ Do not create `hyva_admin_native_*.xml` files. A component named like an action 
 
 The `controls` example and its keys (`as`, `ignore`, `options`) are in [Describe a control that is not stock Magento](form-extensions.md#describe-a-control-that-is-not-stock-magento). The key is the AMD component id the fallback reason reports as `javascript`. `as` is a claim that the native control behaves the same for the merchant, so check the component's source before writing it, and put a one-line comment above each entry saying what the component adds over stock.
 
+## Ship it as a compatibility module
+
+Support for someone else's extension ships as a separate, independently installable Magento module (a companion such as `Vendor_ItemsHyva`), the same boundary as Hyvä storefront compatibility modules ([guidelines](https://docs.hyva.io/hyva-themes/compatibility-modules/development-guidelines.html)). Its `etc/module.xml` sequences after the original module and `Hyva_AdminCompatibility`; its `composer.json` (type `magento2-module`) requires the original extension's package and `hyva-themes/magento2-admin-theme`. It holds only admin-area DI adapters (`etc/adminhtml/di.xml`), `hyva_*.xml` layout files, templates and a `hyva-admin.json` manifest. The adapter contracts are the same for Magento, Hyvä Commerce and external modules. [Register the native cell](grid-extensions.md#register-the-native-cell) is a complete example.
+
 ## Fallback reasons
 
 | Code | Meaning | Usual fix |
@@ -154,7 +158,7 @@ The `controls` example and its keys (`as`, `ignore`, `options`) are in [Describe
 
 | Code | Meaning | Usual fix |
 | --- | --- | --- |
-| `config-unsupported-frontend-model` | A field or group frontend model with no native renderer, named in `frontendModel` | Register a renderer on `RendererRegistry`, or declare `hyva_admin_renderer` in `system.xml` ([Adapt one control](../src/AdminShell/docs/compatibility-modules.md#adapt-one-control)) |
+| `config-unsupported-frontend-model` | A field or group frontend model with no native renderer, named in `frontendModel` | Register a renderer on `RendererRegistry`, or declare `hyva_admin_renderer` in `system.xml` ([Adapt one control](form-extensions.md#adapt-one-control)) |
 | `config-unsupported-field-renderer` | A `hyva_admin_renderer` class that does not implement the config `FieldRendererInterface` | Fix the class |
 | `config-renderer-declined` | A registered renderer returned `null` for this field | Extend the renderer or accept the embedded section |
 | `config-unsupported-field-type` | A field `type` the shared controls do not render | A renderer registered by field type |
@@ -176,7 +180,7 @@ The `controls` example and its keys (`as`, `ignore`, `options`) are in [Describe
 | `grid.companions.block` / `grid.companions.structure` / `grid.companions.interactive_markup` / `grid.companions.toolbar_action` | A block beside the listing that is missing, out of place, interactive or an unreadable toolbar link |
 | `grid.legacy.wrapper` / `grid.legacy.layout_companions` / `grid.legacy.unsupported` | A PHP grid block with its own wrapper, extra blocks in `content`, or columns, filters or actions the translator rejects |
 
-Adapt the reported column, filter, action or button through `ListingColumns`, `ListingExtensions` or `DiscoveredListingControls` ([Extend other listing controls](../src/AdminShell/docs/compatibility-modules.md#extend-other-listing-controls)).
+Adapt the reported column, filter, action or button through `ListingColumns`, `ListingExtensions` or `DiscoveredListingControls` ([Extend other listing controls](grid-extensions.md#extend-other-listing-controls)).
 
 ### Route, theme and shell
 

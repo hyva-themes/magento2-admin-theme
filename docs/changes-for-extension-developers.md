@@ -14,11 +14,11 @@ A style holder class registered under two prefixes now always throws, in product
 
 ### Grids
 
-- **`row_menu` presentation option.** Adds, renames or promotes items in a grid row's "⋯" menu. [`row_menu`](ui-components.md#row_menu)
-- **`record_noun` presentation option.** What the pager calls the records ("1–20 of 207 products"). [Grid presentation options](ui-components.md#grid-presentation-options)
-- **`Model\Grid\RowMenu\RowGuardInterface`.** Decides whether a row menu item, or a declared row Delete, applies to a row. `allows(array $row, array $rows): bool` gets every row on the page, so it can look them up in one query. [Grid row menu](ui-components.md#grid-row-menu)
-- **`rowDeletes` argument of `Model\Grid\LegacyGrid`.** Offers Delete in the row menu of a legacy grid whose rows only link to an edit page with a Delete. [Grid row menu](ui-components.md#grid-row-menu)
-- **`ViewModel\GridPresentation`.** Reads and checks the grid presentation options. `GridPresentation::OPTIONS` lists every option. [Grid presentation options](ui-components.md#grid-presentation-options)
+- **`row_menu` presentation option.** Adds, renames or promotes items in a grid row's "⋯" menu. [`row_menu`](grid-extensions.md#row_menu)
+- **`record_noun` presentation option.** What the pager calls the records ("1–20 of 207 products"). [Grid presentation options](grid-extensions.md#grid-presentation-options)
+- **`Model\Grid\RowMenu\RowGuardInterface`.** Decides whether a row menu item, or a declared row Delete, applies to a row. `allows(array $row, array $rows): bool` gets every row on the page, so it can look them up in one query. [Grid row menu](grid-extensions.md#grid-row-menu)
+- **`rowDeletes` argument of `Model\Grid\LegacyGrid`.** Offers Delete in the row menu of a legacy grid whose rows only link to an edit page with a Delete. [Grid row menu](grid-extensions.md#grid-row-menu)
+- **`ViewModel\GridPresentation`.** Reads and checks the grid presentation options. `GridPresentation::OPTIONS` lists every option. [Grid presentation options](grid-extensions.md#grid-presentation-options)
 
 ### Product, category and order pages
 

@@ -1,6 +1,6 @@
 # Create an admin child theme
 
-Use a child theme for branding, template overrides and layout changes specific to one installation. The parent for native admin pages is `Hyva/admin`. Magento resolves missing files through `Hyva/admin`, `Hyva/admin-reset` and finally `Magento/backend`. Use a [compatibility module](../src/AdminShell/docs/compatibility-modules.md) when an extension needs PHP behavior or an addition that should also appear on the compatibility shell.
+Use a child theme for branding, template overrides and layout changes specific to one installation. The parent for native admin pages is `Hyva/admin`. Magento resolves missing files through `Hyva/admin`, `Hyva/admin-reset` and finally `Magento/backend`. Use a [compatibility module](compatibility-playbook.md#ship-it-as-a-compatibility-module) when an extension needs PHP behavior or an addition that should also appear on the compatibility shell.
 
 ## Register the theme
 

@@ -24,7 +24,7 @@ Most pages need nothing. The translation layer reads your module's UI component 
 
 [What is automatic](compatibility-playbook.md#what-is-automatic) lists what needs no code. [Where each kind of change goes](compatibility-playbook.md#where-each-kind-of-change-goes) maps each blocker to its DI type. Name layout files `hyva_<ui_component_name>.xml` or `hyva_<action_handle>.xml`; they load only when the page renders natively. [Layout file names](compatibility-playbook.md#layout-file-names)
 
-To ship support for someone else's extension as a separate module, see [Build a compatibility module](../src/AdminShell/docs/compatibility-modules.md).
+To ship support for someone else's extension as a separate module, see [Ship it as a compatibility module](compatibility-playbook.md#ship-it-as-a-compatibility-module).
 
 ## Change the look
 
@@ -41,11 +41,11 @@ Before you build a card, picker, row editor or file field, check the [shared UI 
 
 ## Extend grids
 
-A translated grid takes [presentation options](ui-components.md#grid-presentation-options): the primary column, compact columns, status tones, column order, the pager's noun, a [row menu](ui-components.md#row_menu) and [icon columns](ui-components.md#icon_columns). Set them in `etc/adminhtml/di.xml` or as block arguments in a `hyva_<handle>.xml` layout file.
+A translated grid takes [presentation options](grid-extensions.md#grid-presentation-options): the primary column, compact columns, status tones, column order, the pager's noun, a [row menu](grid-extensions.md#row_menu) and [icon columns](grid-extensions.md#icon_columns). Set them in `etc/adminhtml/di.xml` or as block arguments in a `hyva_<handle>.xml` layout file.
 
 In developer mode, an unknown option name or a `row_menu` or `icon_columns` value in the wrong shape throws an error that names the nearest valid option. In production it is logged and the grid leaves the bad option out.
 
-To render one cell differently, see [Register the native cell](../src/AdminShell/docs/compatibility-modules.md#register-the-native-cell). Filters, columns, bulk actions, exports, pre-made views and report pages that discovery cannot read alone are in [Extend a Magento admin grid](grid-extensions.md).
+To render one cell differently, see [Register the native cell](grid-extensions.md#register-the-native-cell). Filters, columns, bulk actions, exports, pre-made views and report pages that discovery cannot read alone are in [Extend a Magento admin grid](grid-extensions.md).
 
 ## Extend forms
 
