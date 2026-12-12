@@ -235,6 +235,8 @@ class Form
             'resetUrl' => $creating ? $this->url->getUrl('customer/index/new', $draft
                 ? ['_query' => [FormDraft::DISCARD => '1']] : []) : '',
             'view' => $view,
+            // Entered values Magento returned with a rejected save: the editor opens with unsaved changes.
+            'restoredDraft' => $view === 'account' && $draft !== [],
             'tabs' => $tabs,
             'actions' => $actions,
             'newsletterBlock' => $newsletter,

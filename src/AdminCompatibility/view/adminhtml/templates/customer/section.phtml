@@ -96,6 +96,7 @@ $listing = $activityTitle !== null && $form['view'] !== Form::OVERVIEW && !$item
               data-date-locale="<?= $escaper->escapeHtmlAttr($form['locale']) ?>"
               data-dates="<?= $escaper->escapeHtmlAttr(json_encode($form['dates'], JSON_THROW_ON_ERROR)) ?>"
               data-omit-untouched="<?= $escaper->escapeHtmlAttr(json_encode($form['omitUntouched'], JSON_THROW_ON_ERROR)) ?>"
+              <?= !empty($form['restoredDraft']) ? 'data-customer-restored' : '' ?>
             <?php if ($form['scope']): ?>
                 data-customer-websites="<?= $escaper->escapeHtmlAttr(json_encode($form['scope'], JSON_THROW_ON_ERROR)) ?>"
                 data-customer-required-websites="<?= $escaper->escapeHtmlAttr(json_encode($form['requiredWebsites'], JSON_THROW_ON_ERROR)) ?>"

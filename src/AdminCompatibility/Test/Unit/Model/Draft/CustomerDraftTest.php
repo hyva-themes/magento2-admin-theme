@@ -40,6 +40,33 @@ class CustomerDraftTest extends DraftTestCase
         self::assertNull($drafts->trusted($data), 'another session');
     }
 
+    public function testARejectedSaveRestoresTheFieldsAndLeavesValuesWithoutAFieldToTheRecord(): void
+    {
+        $drafts = $this->build(FormDraft::class);
+        $source = ['entity_id' => '12', 'firstname' => 'Stored', 'created_at' => '2026-12-12 10:00:00'];
+        $form = [
+            'fields' => ['firstname' => ['type' => 'text'], 'email' => ['type' => 'email']],
+            'hidden' => ['customer[entity_id]' => '12'],
+        ];
+        // Magento returns the whole posted record: the editor's fields, its hidden inputs, the provider values it
+        // posts without a field (created_at, a module's array) and what Magento adds itself (sendemail_store_id).
+        $draft = [
+            'entity_id' => '12', 'firstname' => 'Edited', 'email' => 'taken@example.test',
+            'created_at' => '2026-12-12 10:00:00', 'sendemail_store_id' => '1', 'vendor_data' => ['a' => '1'],
+        ];
+
+        self::assertSame(
+            [
+                'entity_id' => '12', 'firstname' => 'Edited', 'created_at' => '2026-12-12 10:00:00',
+                'email' => 'taken@example.test',
+            ],
+            $drafts->overlay($source, $form, $draft)
+        );
+        self::assertNull($drafts->overlay($source, $form, ['entity_id' => '13'] + $draft), 'another record');
+        self::assertNull($drafts->overlay($source, $form, ['firstname' => ['x']] + $draft), 'array for a text field');
+        self::assertNull($drafts->overlay($source, $form, ['custom_attributes' => []] + $draft), 'record data');
+    }
+
     public function testAGroupDraftIsRestoredAndDiscarded(): void
     {
         $draft = $this->build(GroupDraft::class);

@@ -21,6 +21,9 @@ class FormDraft
     public const ATTACHMENT_PROOF = 'hyva_admin_customer_attachment_proof';
     public const NEWSLETTER_PROOF = 'hyva_admin_customer_newsletter';
 
+    /** Account data the editor posts in its own way, never as a record value without a field. */
+    private const RECORD_DATA = ['entity_id', 'id', 'custom_attributes', 'addresses'];
+
     public function __construct(
         private readonly FormKey $formKey,
         private readonly EncryptorInterface $encryptor,
@@ -103,12 +106,20 @@ class FormDraft
                 }
                 continue;
             }
+            $hidden = 'customer[' . $name . ']';
+            if (!isset($form['fields'][$name]) && !array_key_exists($hidden, $form['hidden'])
+                && !in_array($name, self::RECORD_DATA, true)
+            ) {
+                // A value the editor shows no field for. It posts those as Magento's form does, from the record
+                // (ProviderRemainder), and Magento returns them in rejected Save data with the ones it adds itself
+                // (sendemail_store_id). Nobody typed them: the reopened editor posts the record's values again.
+                continue;
+            }
             if (!is_scalar($value) && $value !== null
                 && (!is_array($value) || ($form['fields'][$name]['type'] ?? null) !== 'multiselect')
             ) {
                 return null;
             }
-            $hidden = 'customer[' . $name . ']';
             // Magento records the new welcome-email store in rejected Save data.
             $destination = $draft['sendemail_store_id'] ?? null;
             if ($name === 'store_id' && isset($form['fields']['sendemail_store_id'])

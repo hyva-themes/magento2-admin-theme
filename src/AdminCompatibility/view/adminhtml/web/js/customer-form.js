@@ -177,13 +177,16 @@
         });
 
         const serialized = () => new URLSearchParams(new FormData(form)).toString();
+        // A form reopened with the values of a save Magento rejected starts with unsaved changes.
+        const restored = form.hasAttribute('data-customer-restored');
         const initial = serialized();
         const syncForm = () => {
-            form.toggleAttribute('data-customer-dirty', serialized() !== initial);
+            form.toggleAttribute('data-customer-dirty', restored || serialized() !== initial);
             syncState();
         };
         form.addEventListener('input', syncForm);
         form.addEventListener('change', syncForm);
+        if (restored) syncForm();
 
         function showErrors(messages) {
             errors.replaceChildren(...messages.map(message => {
