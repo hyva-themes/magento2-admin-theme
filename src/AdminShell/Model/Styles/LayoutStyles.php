@@ -11,6 +11,7 @@ namespace Hyva\AdminShell\Model\Styles;
 
 use Magento\Framework\App\Cache\Type\Layout as LayoutCache;
 use Magento\Framework\View\Design\ThemeInterface;
+use Magento\Framework\View\File\CollectorInterface;
 use Magento\Framework\View\Layout\ProcessorFactory;
 use Psr\Log\LoggerInterface;
 use SimpleXMLElement;
@@ -51,7 +52,9 @@ class LayoutStyles
     public function __construct(
         private readonly ProcessorFactory $processors,
         private readonly LayoutCache $cache,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly ?CollectorInterface $layoutFiles = null,
+        private readonly ?CollectorInterface $pageLayoutFiles = null
     ) {
     }
 
@@ -64,7 +67,14 @@ class LayoutStyles
         $cached = $this->cache->load($key);
         $operations = is_string($cached) ? json_decode($cached, true) : null;
         if (!is_array($operations)) {
-            $xml = $this->processors->create(['theme' => $theme])->load([self::HANDLE])->asSimplexml();
+            // The processor caches every layout file of the theme under the key a page uses. Outside the admin
+            // area (the console) Magento's own file sources would fill that cache without the Hyvä Admin layout
+            // reset, and every admin page would then fail until the layout cache is cleaned.
+            $arguments = ['theme' => $theme];
+            if ($this->layoutFiles !== null && $this->pageLayoutFiles !== null) {
+                $arguments += ['fileSource' => $this->layoutFiles, 'pageLayoutFileSource' => $this->pageLayoutFiles];
+            }
+            $xml = $this->processors->create($arguments)->load([self::HANDLE])->asSimplexml();
             $operations = $xml instanceof SimpleXMLElement ? $this->parse($xml) : [];
             $this->cache->save((string) json_encode($operations), $key, [LayoutCache::CACHE_TAG]);
         }

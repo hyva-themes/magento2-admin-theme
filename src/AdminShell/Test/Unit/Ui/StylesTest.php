@@ -21,12 +21,15 @@ use Magento\Framework\App\CacheInterface;
 use Magento\Framework\App\State;
 use Magento\Framework\View\Design\Theme\ThemeProviderInterface;
 use Magento\Framework\View\Design\ThemeInterface;
+use Magento\Framework\View\File\CollectorInterface;
 use Magento\Framework\View\Layout\ProcessorFactory;
+use Magento\Framework\View\Model\Layout\Merge;
 use Magento\Framework\App\Cache\Type\Layout as LayoutCache;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use ReflectionClass;
+use SimpleXMLElement;
 
 #[AllowMockObjectsWithoutExpectations]
 class StylesTest extends TestCase
@@ -203,6 +206,31 @@ class StylesTest extends TestCase
             ['name' => 'button.primary', 'remove' => ['bg-action'], 'add' => ['bg-black', 'text-white']],
             ['name' => 'panel', 'reset' => true],
         ], $layoutStyles->parse($xml));
+    }
+
+    public function testTheStylesHandleIsMergedWithTheAdminLayoutResetInEveryArea(): void
+    {
+        $theme = $this->createStub(ThemeInterface::class);
+        $theme->method('getArea')->willReturn('adminhtml');
+        $theme->method('getId')->willReturn('8');
+        $layoutFiles = $this->createStub(CollectorInterface::class);
+        $pageLayoutFiles = $this->createStub(CollectorInterface::class);
+        $processor = $this->createMock(Merge::class);
+        $processor->method('load')->willReturnSelf();
+        $processor->method('asSimplexml')->willReturn(new SimpleXMLElement('<layout/>'));
+        $processors = $this->createMock(ProcessorFactory::class);
+        // The console has no admin-area DI: without these sources the shared layout cache would miss the reset.
+        $processors->expects($this->once())->method('create')->with([
+            'theme' => $theme,
+            'fileSource' => $layoutFiles,
+            'pageLayoutFileSource' => $pageLayoutFiles,
+        ])->willReturn($processor);
+        $cache = $this->createStub(LayoutCache::class);
+        $cache->method('load')->willReturn(false);
+
+        $layoutStyles = new LayoutStyles($processors, $cache, $this->logger(), $layoutFiles, $pageLayoutFiles);
+
+        $this->assertSame([], $layoutStyles->operations($theme));
     }
 
     private function styles(array $operations, string $mode = State::MODE_DEVELOPER): Styles

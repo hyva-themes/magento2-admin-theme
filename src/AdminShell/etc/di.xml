@@ -105,6 +105,12 @@
             </argument>
         </arguments>
     </type>
+    <type name="Hyva\AdminShell\Model\Styles\LayoutStyles">
+        <arguments>
+            <argument name="layoutFiles" xsi:type="object">HyvaAdminLayoutCollector</argument>
+            <argument name="pageLayoutFiles" xsi:type="object">HyvaAdminPageLayoutCollector</argument>
+        </arguments>
+    </type>
     <type name="Hyva\AdminShell\Console\Command\ListStyles">
         <arguments>
             <argument name="styles" xsi:type="object">Hyva\AdminShell\Ui\Styles\Proxy</argument>
