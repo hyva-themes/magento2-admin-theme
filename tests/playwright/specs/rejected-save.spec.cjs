@@ -1,10 +1,6 @@
-const { test, expect, openFromMenu, expectNative, expectMessage, uniqueValue } = require('../fixtures.cjs');
+const { test, expect, openFromMenu, expectNative, expectMessage, uniqueValue, productSaveButton } = require('../fixtures.cjs');
 
 const URL_KEY_TAKEN = 'The value specified in the URL Key field would generate a URL that already exists.';
-
-function saveButton(page) {
-    return page.getByRole('group', { name: 'Product editor controls' }).getByRole('button', { name: 'Save Product' });
-}
 
 function urlKeyField(page) {
     return page.getByRole('region', { name: 'SEO', exact: true }).getByRole('textbox', { name: 'URL key', exact: true });
@@ -30,7 +26,7 @@ test('a product save Magento rejects comes back with the unsaved edits, and save
     await name.fill(sku);
     await general.getByRole('textbox', { name: 'SKU', exact: true }).fill(sku);
     await price.fill('10');
-    await saveButton(page).click();
+    await productSaveButton(page).click();
     await expectMessage(page, 'You saved the product.');
     await expect(page).toHaveURL(/\/catalog\/product\/edit\/id\/\d+\//);
 
@@ -40,7 +36,7 @@ test('a product save Magento rejects comes back with the unsaved edits, and save
         await name.fill(`${sku} edited`);
         await price.fill('12.34');
         await urlKeyField(page).fill(takenUrlKey);
-        await saveButton(page).click();
+        await productSaveButton(page).click();
 
         // Magento's error (a toast, or a banner when it lists the clashing URLs), on the Hyvä page, with every edit
         // still in the form and the page marked as changed.
@@ -52,7 +48,7 @@ test('a product save Magento rejects comes back with the unsaved edits, and save
         await expect(page.getByRole('status').filter({ hasText: 'Unsaved changes' })).toBeAttached();
 
         await urlKeyField(page).fill(ownUrlKey);
-        await saveButton(page).click();
+        await productSaveButton(page).click();
         await expectMessage(page, 'You saved the product.');
         await page.reload({ waitUntil: 'domcontentloaded' });
         await expect(name).toHaveValue(`${sku} edited`);

@@ -10,24 +10,41 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Test\Unit\Ui;
 
 use Hyva\AdminCompatibility\Ui\ColourField;
+use Hyva\AdminCompatibility\Ui\DatePicker;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class ColourFieldTest extends TestCase
 {
-    public function testTheScriptGetsEveryClassAndWordItReads(): void
+    /**
+     * @dataProvider scripts
+     * @param class-string<ColourField|DatePicker> $class
+     * @param array<string, string> $placeholders
+     */
+    #[DataProvider('scripts')]
+    public function testTheScriptGetsEveryClassAndWordItReads(string $class, string $script, array $placeholders): void
     {
-        $config = ColourField::config();
+        $config = $class::config();
         // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Reads the script under test.
-        $script = (string) file_get_contents(__DIR__ . '/../../../view/adminhtml/web/js/ui-colour-field.js');
+        $source = (string) file_get_contents(__DIR__ . '/../../../view/adminhtml/web/js/' . $script);
 
-        preg_match_all('/\b(classes|texts)\.([a-zA-Z]+)/', $script, $used, PREG_SET_ORDER);
+        preg_match_all('/\b(classes|texts)\.([a-zA-Z]+)/', $source, $used, PREG_SET_ORDER);
         self::assertNotEmpty($used);
         foreach ($used as [, $group, $key]) {
-            self::assertArrayHasKey($key, $config[$group], $group . '.' . $key . ' is read by ui-colour-field.js');
+            self::assertArrayHasKey($key, $config[$group], $group . '.' . $key . ' is read by ' . $script);
             self::assertNotSame('', $config[$group][$key]);
         }
-        self::assertStringContainsString('%1', $config['texts']['invalid']);
-        self::assertStringContainsString('%2', $config['texts']['areaValue']);
+        foreach ($placeholders as $key => $placeholder) {
+            self::assertStringContainsString($placeholder, $config['texts'][$key]);
+        }
+    }
+
+    public static function scripts(): array
+    {
+        return [
+            'colour field' => [ColourField::class, 'ui-colour-field.js', ['invalid' => '%1', 'areaValue' => '%2']],
+            'date picker' => [DatePicker::class, 'ui-date-picker.js', ['noDate' => '%1']],
+        ];
     }
 
     public function testAConfigFieldWithTheSingleHexValidatorHoldsAColourWithItsHash(): void

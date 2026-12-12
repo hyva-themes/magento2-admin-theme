@@ -1,25 +1,12 @@
-const { test, expect, openFromMenu, expectNative } = require('../fixtures.cjs');
+const { test, expect, openFromMenu, expectNative, capturePost } = require('../fixtures.cjs');
 
 // The fields Adobe Commerce Visual Merchandiser adds to the category form.
 const MERCHANDISER_FIELDS = ['automatic_sorting', 'sort_order', 'is_smart_category', 'smart_category_rules', 'vm_category_products', 'position_cache_key'];
 
-/** Submits the category form and returns the posted field names, without letting the save reach Magento. */
-async function postedFields(page) {
-    const posted = new Promise(resolve => {
-        page.route(/\/catalog\/category\/save\//, async route => {
-            const body = route.request().postData() || '';
-            const type = route.request().headers()['content-type'] || '';
-            const names = type.includes('multipart')
-                ? [...body.matchAll(/name="([^"]+)"/g)].map(match => match[1])
-                : [...new URLSearchParams(body).keys()];
-            resolve(new Set(names));
-            await route.abort();
-        });
-    });
-    await page.locator('form#hyva-admin-category-edit').evaluate(form => form.requestSubmit());
-    const names = await posted;
-    await page.unroute(/\/catalog\/category\/save\//);
-    return names;
+/** Submits the category form and returns what it posted, without letting the save reach Magento. */
+function postedFields(page) {
+    return capturePost(page, /\/catalog\/category\/save\//,
+        () => page.locator('form#hyva-admin-category-edit').evaluate(form => form.requestSubmit()));
 }
 
 test('a category save posts the Visual Merchandiser fields only once the merchandiser was worked in', async ({ adminPage: page }) => {

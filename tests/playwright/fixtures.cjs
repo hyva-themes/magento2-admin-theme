@@ -371,6 +371,6 @@ async function accessibilityProblems(page, root = 'body') {
 
 module.exports = {
     test, expect, navigation, withAdminPage, openFromMenu, openFromMenuIfPresent, gotoLink, fallbackReport, expectNative, expectMessage,
-    uniqueValue, throwawayName, THROWAWAY_PREFIX, parseFormBody, capturePost, productSaveButton, captureProductSave,
+    uniqueValue, throwawayName, parseFormBody, capturePost, productSaveButton, captureProductSave,
     openNewProduct, openProductOfType, deleteProducts, accessibilityProblems,
 };

@@ -39,7 +39,18 @@ class EditorTest extends TestCase
             [JsonHelper::class, $this->createStub(JsonHelper::class)],
             [DirectoryHelper::class, $this->createStub(DirectoryHelper::class)],
         ]);
+        $instance = new \ReflectionProperty(AppObjectManager::class, '_instance');
+        $previous = $instance->getValue();
         AppObjectManager::setInstance($objects);
+        try {
+            $this->assertHelpIsRepaired();
+        } finally {
+            $instance->setValue(null, $previous);
+        }
+    }
+
+    private function assertHelpIsRepaired(): void
+    {
         $context = $this->createStub(Context::class);
         $context->method('getEscaper')->willReturn(new Escaper());
         $editor = new Editor(

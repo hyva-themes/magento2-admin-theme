@@ -46,7 +46,7 @@ async function addProducts(page, dialog, count) {
 
 /** Positions of a sortable list's rows as their accessible names, in order. */
 async function names(list, role = 'listitem') {
-    return list.getByRole(role).evaluateAll(rows => rows.map(row => row.querySelector('a, [data-product-name]')?.textContent.trim() ?? row.textContent.trim()));
+    return list.getByRole(role).evaluateAll(rows => rows.map(row => row.querySelector('a')?.textContent.trim() ?? row.textContent.trim()));
 }
 
 test('bundle: options with the option dialog, selections from Manage products, reorder and quantities are posted as Magento posts them', async ({ adminPage: page }) => {

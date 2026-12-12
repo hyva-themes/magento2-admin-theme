@@ -1,7 +1,7 @@
-const { test, expect, openFromMenu, expectNative, expectMessage, uniqueValue, capturePost } = require('../fixtures.cjs');
+const { test, expect, openFromMenu, expectNative, expectMessage, uniqueValue, capturePost, productSaveButton } = require('../fixtures.cjs');
 
 async function save(page) {
-    await page.getByRole('group', { name: 'Product editor controls' }).getByRole('button', { name: 'Save Product' }).click();
+    await productSaveButton(page).click();
     await expectMessage(page, 'You saved the product.');
     await expectNative(page);
 }
@@ -20,7 +20,7 @@ test('a product saves a changed field natively and keeps it after a reload', asy
         await expect(page.getByRole('region', { name: section, exact: true }).first()).toBeVisible();
     }
     // Clean, Save says there is nothing to save yet.
-    const saveButton = page.getByRole('group', { name: 'Product editor controls' }).getByRole('button', { name: 'Save Product' });
+    const saveButton = productSaveButton(page);
     await expect(saveButton).toHaveAttribute('aria-disabled', 'true');
 
     // Meta keywords is a plain store-view text field that nothing else in the admin depends on. It sits under SEO's
