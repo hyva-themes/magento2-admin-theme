@@ -65,6 +65,7 @@ In `app/etc/env.php`, `hyva_admin/styles/deploy_themes` lists the admin themes s
 | --- | --- |
 | `bin/magento hyva:admin:build [--theme Vendor/theme]` | Builds the admin stylesheet for `Hyva/admin` or the given child theme and prints any compile error in full. `hyva:admin:styles:build` is an alias. |
 | `bin/magento hyva:admin:layout:prewarm` | Writes the rewritten stock layout files for the `Hyva/admin-reset` theme. |
+| `bin/magento hyva:admin:styles:list ["<pattern>"]` | Lists the named styles a theme or module can override, with their classes. [Find a name](docs/theme-styles.md#find-a-name) |
 
 ## Troubleshooting
 
@@ -80,8 +81,8 @@ In `app/etc/env.php`, `hyva_admin/styles/deploy_themes` lists the admin themes s
 
 The package has two small suites, described in [tests/README.md](tests/README.md):
 
-- PHP unit tests in `src/<Module>/Test/Unit` (25 test files) for the translation, route, style build and shell decisions. They run with Magento's unit test bootstrap on PHP 8.1 or newer.
-- A Playwright suite of seven specs in `tests/playwright` for products, the product and customer editors, orders, Configuration and two deliberate fallbacks. It needs a developer-mode installation with sample data, because it reads the fallback report.
+- PHP unit tests in `src/<Module>/Test/Unit` for the translation, route, grid option, style build and shell decisions. They run with Magento's unit test bootstrap on PHP 8.1 or newer.
+- A Playwright suite in `tests/playwright` for the Products and Orders grids and their row menus, the product and customer editors, a rejected product save, orders and Create Order, Configuration with its scope switcher, and two deliberate fallbacks. It needs a developer-mode installation with sample data, because it reads the fallback report.
 
 The `tests` folder is left out of package archives, so run the browser suite from a checkout of the repository.
 
@@ -89,10 +90,14 @@ The `tests` folder is left out of package archives, so run the browser suite fro
 
 | Task | Guide |
 | --- | --- |
+| Start here as an agency or extension vendor | [Start here: third-party developers](docs/start-third-party.md) |
+| Start here as a maintainer of this repository | [Start here: maintainers](docs/start-maintainers.md) |
 | Understand route selection, translation and fallback | [How the admin stack works](docs/architecture.md) |
 | Make an extension's admin pages render natively with the least code | [Compatibility playbook](docs/compatibility-playbook.md) |
 | Check coverage on a particular installation | [Supported workflows](docs/supported-workflows.md) |
 | Brand the admin and override its templates | [Create a child theme](docs/child-theme.md) |
+| Change the classes of buttons, inputs, cards and other shared parts with layout XML | [Change the admin's look with layout XML](docs/theme-styles.md) |
+| Reuse a shared component, or set grid presentation options | [Shared UI components](docs/ui-components.md) |
 | Package support for an existing Magento extension | [Build a compatibility module](src/AdminShell/docs/compatibility-modules.md) |
 | Add custom form controls, validation or panels | [Extend a native form](docs/form-extensions.md) |
 | Extend the shell, Needs attention, Appearance, shortcuts and user settings | [Hyvä Admin Shell](src/AdminShell/README.md) |

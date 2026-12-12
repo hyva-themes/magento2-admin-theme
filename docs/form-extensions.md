@@ -411,11 +411,18 @@ The data comes from `hyva_admin_config/category/selector` (GET only; `mode=child
 A custom control that renders its own `<input type="file">` gets the native drop zone by adding the attribute that [FileField](../src/AdminCompatibility/Ui/FileField.php) prints. The input stays in your form and is what posts; a dropped file is assigned to it, so the request does not change. Keep any stored-value markup (Magento's `[delete]` checkbox and `[value]` hidden input) after the input.
 
 ```php
+<?php
+use Hyva\AdminCompatibility\Ui\FileField;
+/** @var \Hyva\AdminFoundation\Model\ViewModelRegistry $viewModels */
+$styles = $viewModels->require(\Hyva\AdminShell\Ui\Styles::class);
+?>
 <input type="file" name="<?= $escaper->escapeHtmlAttr($name) ?>" accept=".csv"
-    <?= /* @noEscape */ \Hyva\AdminCompatibility\Ui\FileField::attribute($escaper, ['maxSize' => 2097152]) ?>>
+    <?= /* @noEscape */ FileField::attribute($escaper, ['maxSize' => 2097152], $styles) ?>>
 ```
 
-Options: `image` shows a thumbnail of a chosen image and offers **Choose from Media Gallery** (when `accept` admits an image type, the admin user may open the Media Gallery and the store's media URL is on the admin's own origin; the page then renders the shared picker once): the chosen asset is fetched from its media URL and assigned to the input like a dropped file, so your controller still receives an upload, `hint` replaces the accepted-types line built from `accept`, `maxSize` refuses larger files, and `list: false` leaves the chosen file to your own markup (for AJAX uploads). Files outside `accept` are refused with a message, and `multiple` controls whether several can be dropped. `file-field.js` loads on every native page. To show a stored file under the drop zone, print `FileField::current($escaper, $path, $url, $caption, $control)`: its thumbnail when there is a URL, its file name, the caption and `$control`, your delete control as HTML.
+Always pass `$styles` as the last argument. Calling `attribute()` or `current()` without it is deprecated: the field then prints the default classes, which a theme's `hyva_admin_styles.xml` cannot reach.
+
+Options: `image` shows a thumbnail of a chosen image and offers **Choose from Media Gallery** (when `accept` admits an image type, the admin user may open the Media Gallery and the store's media URL is on the admin's own origin; the page then renders the shared picker once): the chosen asset is fetched from its media URL and assigned to the input like a dropped file, so your controller still receives an upload, `hint` replaces the accepted-types line built from `accept`, `maxSize` refuses larger files, and `list: false` leaves the chosen file to your own markup (for AJAX uploads), and `layout` (`zone` or `row`) overrides the default (the zone for images, the row for other files). Files outside `accept` are refused with a message, and `multiple` controls whether several can be dropped. `file-field.js` loads on every native page. To show a stored file under the drop zone, print `FileField::current($escaper, $path, $url, $caption, $control, $styles)`, where `$control` is your delete control as HTML. The stored-file row, its named styles (`image-upload.*`, `image-row.*`) and a combined sample are in [Image upload and image row](ui-components.md#image-upload-and-image-row).
 
 ## Show a stepped choice
 
@@ -426,8 +433,12 @@ A select whose options are steps of one scale (a width, a size, a level) can sho
 - `data-picker-meta="25%"` on an `<option>`, optional: a short value shown at the end of the option's row and, when the option is chosen, in the field in place of its name. The name stays in the field's accessible name ("Quarter, 25%").
 
 ```php
+<?php
+/** @var \Hyva\AdminFoundation\Model\ViewModelRegistry $viewModels */
+$styles = $viewModels->require(\Hyva\AdminShell\Ui\Styles::class);
+?>
 <label class="sr-only" for="vendor-width">Width of Email</label>
-<select id="vendor-width" name="item[width]" class="<?= $escaper->escapeHtmlAttr(\Hyva\AdminShell\Ui\ControlClasses::INPUT) ?>"
+<select id="vendor-width" name="item[width]" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
         data-config-picker data-picker-steps="4">
     <option value="0" data-picker-step="1" data-picker-meta="25%">Quarter</option>
     <option value="1" data-picker-step="2" data-picker-meta="50%" selected>Half</option>
@@ -442,7 +453,7 @@ In Configuration, a plain `select` field in `system.xml` needs no template: `<at
 
 ## Reorder rows
 
-Rows the merchant puts in order, dragged by a grip or moved from the keyboard. [SortableList](../src/AdminCompatibility/Ui/SortableList.php) prints the list's attribute and holds the classes of the design's rows; `sortable-list.js` loads on every Hyvä Admin page.
+Rows the merchant puts in order, dragged by a grip or moved from the keyboard. [SortableList](../src/AdminCompatibility/Ui/SortableList.php) prints the list's attribute; the classes of the design's rows are the named styles `sortable-list.*` (`frame`, `head`, `list`, `item`, `handle`, `position`). `sortable-list.js` loads on every Hyvä Admin page.
 
 - The list carries `SortableList::attribute($escaper)`, the announcements as JSON. Pass `['handle' => …, 'lifted' => …]` to replace any of them (`%1` name, `%2` position, `%3` count).
 - Each row is a direct child with `data-sortable-item="<name>"`, the name the announcements use.
@@ -452,16 +463,20 @@ Rows the merchant puts in order, dragged by a grip or moved from the keyboard. [
 Drag the grip: the row follows the pointer and the rows it passes slide aside (they jump with reduced motion), and Escape puts it back. From the keyboard: Space or Enter picks the row up, the arrow keys, Home and End move it, Space or Enter drops it, and Escape puts it back. A polite live region, added after the list, says what happened ("Postcode, position 9 of 18"). A row whose grip or order input is disabled does not move. The grip follows its order input, so a Configuration field that inherits its value cannot be reordered until it stops inheriting.
 
 ```php
-<?php use Hyva\AdminCompatibility\Ui\SortableList; ?>
+<?php
+use Hyva\AdminCompatibility\Ui\SortableList;
+/** @var \Hyva\AdminFoundation\Model\ViewModelRegistry $viewModels */
+$styles = $viewModels->require(\Hyva\AdminShell\Ui\Styles::class);
+?>
 <p id="vendor-order-help" class="sr-only">Drag a row by its grip, or press Space on it and use the arrow keys.</p>
-<ol class="<?= $escaper->escapeHtmlAttr(SortableList::LIST) ?>"<?= /* @noEscape */ SortableList::attribute($escaper) ?>>
+<ol class="<?= $escaper->escapeHtmlAttr($styles->get('sortable-list.list')) ?>"<?= /* @noEscape */ SortableList::attribute($escaper) ?>>
     <?php foreach ($items as $index => $item): ?>
-        <li class="<?= $escaper->escapeHtmlAttr(SortableList::ITEM) ?> flex items-center gap-3"
+        <li class="<?= $escaper->escapeHtmlAttr($styles->get('sortable-list.item')) ?> flex items-center gap-3"
             data-sortable-item="<?= $escaper->escapeHtmlAttr($item['name']) ?>">
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(SortableList::HANDLE) ?>" data-sortable-handle
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('sortable-list.handle')) ?>" data-sortable-handle
                     aria-label="<?= $escaper->escapeHtmlAttr(SortableList::handleLabel($item['name'], $index + 1)) ?>"
                     aria-describedby="vendor-order-help">⋮⋮</button>
-            <span class="<?= $escaper->escapeHtmlAttr(SortableList::POSITION) ?>" data-sortable-position><?= (int) $index + 1 ?></span>
+            <span class="<?= $escaper->escapeHtmlAttr($styles->get('sortable-list.position')) ?>" data-sortable-position><?= (int) $index + 1 ?></span>
             <input type="hidden" name="items[<?= (int) $item['id'] ?>][position]" value="<?= (int) $index + 1 ?>" data-sortable-order>
             <?= $escaper->escapeHtml($item['name']) ?>
         </li>
@@ -469,7 +484,7 @@ Drag the grip: the row follows the pointer and the rows it passes slide aside (t
 </ol>
 ```
 
-Wrap the list in `SortableList::FRAME` with a `SortableList::HEAD` row of column headings to get the data grid's frame. A list added after the page loaded works as soon as it is in the page; dispatch `hyva:admin-sortable:mount` on its container to number it and add its live region before the first use. Hyvä Checkout's address form fields in Configuration use both components.
+`SortableList::attribute()` and `handleLabel()` print no classes, so they take no `$styles`. Wrap the list in an element with `sortable-list.frame` and put a `sortable-list.head` row of column headings above it to get the data grid's frame. A list added after the page loaded works as soon as it is in the page; dispatch `hyva:admin-sortable:mount` on its container to number it and add its live region before the first use. Hyvä Checkout's address form fields in Configuration use both components.
 
 ## Own one fieldset of a discovered form
 
@@ -636,7 +651,7 @@ Rules for a kind:
 - Keep input names, values and `inputCount` as the translator made them; compare a save's POST before and after
   (intercept it, do not save sample products).
 - Print cards, not a section heading: the page shell prints the section frame and title
-  (`Hyva\AdminCompatibility\Ui\SectionFrame`, see [UI components](ui-components.md)).
+  (the `section-frame.*` named styles, see [Section frame](ui-components.md#section-frame)).
 - Unknown collections keep the generic rendering; a kind script that is missing must leave the section working.
 - To fill cards the frame holds directly, print them in the partial with `data-section-card` (the product editor then
   leaves out its own card) and return the card from `list()`: grouped prints its card with the count, and its script
