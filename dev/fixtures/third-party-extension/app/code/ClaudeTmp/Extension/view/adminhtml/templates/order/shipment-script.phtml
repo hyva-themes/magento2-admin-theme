@@ -6,5 +6,13 @@
     <?= $block->escapeHtml(__('Claude Tmp: shown by a script when a quantity changes.')) ?>
 </div>
 <?= /* @noEscape */ $secureRenderer->renderTag('script', [], "
-    document.querySelector('[data-claude-tmp-shipment-warning]').style.display = 'none';
+    (() => {
+        const warning = document.querySelector('[data-claude-tmp-shipment-warning]');
+        const fields = Array.from(document.querySelectorAll('.qty-item'));
+        const check = () => {
+            warning.style.display = fields.some(field => field.value != field.defaultValue) ? 'block' : 'none';
+        };
+        fields.forEach(field => field.addEventListener('change', check));
+        check();
+    })();
 ", false) ?>

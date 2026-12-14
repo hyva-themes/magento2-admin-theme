@@ -6,8 +6,10 @@
             <block class="ClaudeTmp\Extension\Block\Adminhtml\Info" name="claude_tmp_shipment_notice" template="ClaudeTmp_Extension::info.phtml">
                 <arguments><argument name="note" xsi:type="string">Shipment notice</argument></arguments>
             </block>
-            <!-- An inline script, like Mollie's partial shipment warning: the page keeps Magento's original. -->
-            <block class="ClaudeTmp\Extension\Block\Adminhtml\Info" name="claude_tmp_shipment_script" template="ClaudeTmp_Extension::order/shipment-script.phtml" ifconfig="claude_tmp/broken/submit_script"/>
+            <!-- A self-contained inline script, like Mollie's partial shipment warning: printed in place, allowed by hash. -->
+            <block class="ClaudeTmp\Extension\Block\Adminhtml\Info" name="claude_tmp_shipment_script" template="ClaudeTmp_Extension::order/shipment-script.phtml"/>
+            <!-- A script that needs RequireJS: the page keeps Magento's original. -->
+            <block class="ClaudeTmp\Extension\Block\Adminhtml\Info" name="claude_tmp_shipment_require" template="ClaudeTmp_Extension::order/shipment-require.phtml" ifconfig="claude_tmp/broken/submit_script"/>
         </referenceContainer>
     </body>
 </page>

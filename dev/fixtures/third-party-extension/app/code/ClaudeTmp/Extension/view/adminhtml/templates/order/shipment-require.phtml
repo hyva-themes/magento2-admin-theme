@@ -1,0 +1,12 @@
+<?php
+/** @var \ClaudeTmp\Extension\Block\Adminhtml\Info $block */
+/** @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer */
+?>
+<div class="claude-tmp-shipment-require message message-notice" data-claude-tmp-shipment-require>
+    <?= $block->escapeHtml(__('Claude Tmp: hidden by a RequireJS script.')) ?>
+</div>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], "
+    require(['jquery'], function ($) {
+        $('[data-claude-tmp-shipment-require]').hide();
+    });
+", false) ?>
