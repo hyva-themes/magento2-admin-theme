@@ -70,12 +70,15 @@ class ControlClasses
     // popover keeps the browser's display: none instead of sitting invisible (and clickable) in the page.
     public const VIEW_MENU = 'ha-pop fixed inset-auto m-0 hidden open:grid min-w-56 max-w-[calc(100vw-1rem)] gap-px'
         . ' rounded-panel border border-line bg-surface p-1.5 text-ink shadow-(--shadow-overlay)';
-    public const VIEW_MENU_ITEM = self::MENU_ITEM . ' w-full justify-start gap-2.5 px-2.5 text-start font-normal';
-    public const VIEW_MENU_LABEL = 'px-2.5 pt-1.5 pb-1 text-caption font-medium text-muted truncate';
+    // Menu rows: 36px (44px on touch), 8px inside with an 8px gap, radius-tile so they sit concentric in the panel.
+    private const MENU_ROW = 'min-h-(--size-control) rounded-tile py-1.5 text-body pointer-coarse:min-h-11';
+    public const VIEW_MENU_ITEM = self::BUTTON_FRAME . ' ' . self::MENU_ROW . ' ' . self::QUIET
+        . ' w-full justify-start px-2 text-start font-normal';
+    public const VIEW_MENU_LABEL = 'px-2 pt-2 pb-1 text-caption font-medium text-muted truncate';
     // A destructive entry (Delete, Cancel order…): red at rest, a red tint on hover and focus; it comes last, after a
     // VIEW_MENU_SEPARATOR. Pair the item's icon with MENU_ICON; the icon takes the item's colour.
-    public const VIEW_MENU_ITEM_DESTRUCTIVE = self::BUTTON_FRAME . ' ' . self::BUTTON_SIZE
-        . ' ha-button-quiet w-full justify-start gap-2.5 border-transparent bg-transparent px-2.5 text-start font-normal'
+    public const VIEW_MENU_ITEM_DESTRUCTIVE = self::BUTTON_FRAME . ' ' . self::MENU_ROW
+        . ' ha-button-quiet w-full justify-start border-transparent bg-transparent px-2 text-start font-normal'
         . ' text-danger hover:bg-danger-subtle focus-visible:bg-danger-subtle'
         . ' motion-safe:transition-colors motion-safe:duration-(--duration-fast)';
     // A full-bleed rule between groups of menu items (inside a VIEW_MENU).

@@ -106,9 +106,10 @@
             ? rect.left + rect.width / 2 < (rowLeft + rowRight) / 2
             : menu.dataset.menuAlign === 'start' && document.dir !== 'rtl';
         const start = fromLeft ? rect.left : rect.right - width;
-        const below = rect.bottom + 4;
+        // 6px from the trigger (Hum Backstage Menu), below it or, without room there, above it.
+        const below = rect.bottom + 6;
         menu.style.left = Math.max(8, Math.min(start, innerWidth - width - 8)) + 'px';
-        menu.style.top = (below + height <= innerHeight - 8 ? below : Math.max(8, rect.top - height - 4)) + 'px';
+        menu.style.top = (below + height <= innerHeight - 8 ? below : Math.max(8, rect.top - height - 6)) + 'px';
     }
 
     function release(menu) {
