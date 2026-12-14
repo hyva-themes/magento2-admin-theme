@@ -63,6 +63,28 @@ class LockedRowsTest extends TestCase
         $this->assertSame('Sunday, Monday +1', $rows[0]['value']);
     }
 
+    public function testAFieldWithoutALabelIsNoRow(): void
+    {
+        // Customer's Validate VAT Number: a button with only a button label, kept at the website.
+        $rows = $this->collect([
+            'validate' => ['type' => 'text', 'label' => '', 'showInWebsite' => 1,
+                'frontend_model' => 'Magento\Customer\Block\Adminhtml\System\Config\Validatevat'],
+            'vat' => ['type' => 'text', 'showInWebsite' => 1],
+        ], ['sales/group/vat' => 'BE0123']);
+
+        $this->assertSame(['sales_group_vat'], array_column($rows, 'id'));
+    }
+
+    public function testAnEmptySelectionReadsNotSetNotItsPlaceholder(): void
+    {
+        $rows = $this->collect([
+            'country' => ['type' => 'select', 'options' => ['' => '--Please Select--', 'BE' => 'Belgium']],
+            'region' => ['type' => 'select', 'options' => ['' => '--Please Select--', 'BRU' => 'Brussels']],
+        ], ['sales/group/region' => '']);
+
+        $this->assertSame(['', ''], array_column($rows, 'value'), 'Both read "Not set".');
+    }
+
     public function testDefaultScopeHasNoRows(): void
     {
         $this->assertSame([], $this->collect(['mode' => ['type' => 'text']], [], [], 'default'));
@@ -79,7 +101,7 @@ class LockedRowsTest extends TestCase
         $order = 0;
         foreach ($fields as $id => $field) {
             $children[$id] = $field + [
-                'id' => $id, 'path' => 'sales/group', 'label' => ucfirst($id), '_elementType' => 'field',
+                'id' => $id, 'path' => 'sales/group', 'label' => ucfirst((string) $id), '_elementType' => 'field',
                 'showInDefault' => 1, 'sortOrder' => ++$order,
             ];
         }

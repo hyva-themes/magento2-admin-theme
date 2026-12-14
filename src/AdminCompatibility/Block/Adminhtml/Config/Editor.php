@@ -132,8 +132,9 @@ class Editor extends Template
     }
 
     /**
-     * The settings a section form shows: every field but hidden inputs and headings, in nested groups too, whether or
-     * not its dependencies show it now.
+     * The settings a section form shows: every labelled field but hidden inputs, headings and actions, in nested groups
+     * too, whether or not its dependencies show it now. A button (Validate VAT Number) or a field without a label is
+     * not a setting.
      */
     public function countSettings(array $items): int
     {
@@ -141,7 +142,9 @@ class Editor extends Template
         foreach ($items as $item) {
             if (($item['kind'] ?? '') === 'group') {
                 $count += $this->countSettings($item['items']);
-            } elseif (!in_array($item['type'] ?? '', ['hidden', 'heading'], true)) {
+            } elseif (!in_array($item['type'] ?? '', ['hidden', 'heading', 'action'], true)
+                && trim((string) ($item['label'] ?? '')) !== ''
+            ) {
                 $count++;
             }
         }

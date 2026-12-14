@@ -254,7 +254,8 @@ class LockedRows
                 $labels[(string) $key] = (string) $option;
             } elseif (is_array($option['value'] ?? null)) {
                 $labels += $this->labels($option['value']);
-            } elseif (array_key_exists('value', $option) && is_scalar($option['value'] ?? '')) {
+            } elseif (is_scalar($option['value'] ?? null) && (string) $option['value'] !== '') {
+                // An option without a value ("--Please Select--") is no value: it reads "Not set".
                 $labels[(string) $option['value']] = trim(strip_tags((string) ($option['label'] ?? '')));
             }
         }
