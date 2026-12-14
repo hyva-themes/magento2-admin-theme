@@ -55,8 +55,8 @@ $order = $block->getData('order');
                             <?php endif; ?>
                             <time class="text-xs text-muted" datetime="<?= $escaper->escapeHtmlAttr($entry['dateIso'] ?? '') ?>" title="<?= $escaper->escapeHtmlAttr($entry['dateTitle'] ?? '') ?>"><?= $escaper->escapeHtml($entry['date']) ?></time>
                             <?php if (!empty($entry['editId'])): ?>
-                                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?>"
-                                        aria-label="<?= $escaper->escapeHtmlAttr(__('Edit comment')) ?>" data-admin-tooltip hidden
+                                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?> [@media(scripting:none)]:hidden"
+                                        aria-label="<?= $escaper->escapeHtmlAttr(__('Edit comment')) ?>" data-admin-tooltip
                                         data-document-comment-edit="<?= (int) $entry['editId'] ?>"
                                         data-document-comment-text="<?= $escaper->escapeHtmlAttr($entry['editValue']) ?>">
                                     <?= $icons->renderHtml('records/note-edit', 'size-4') ?>

@@ -109,7 +109,73 @@ class Form
             $groups[] = ['label' => (string) __('Store View Labels'), 'fields' => $storeLabels];
         }
 
+        $this->initialVisibility($groups, $typeHidden);
+
         return ['groups' => $groups, 'hidden' => $hidden, 'typeHidden' => $typeHidden];
+    }
+
+    /**
+     * Hide the fields, option lists and storefront fieldset that product-attribute-form.js hides for the current
+     * input type, so the form prints in the shape the script keeps (its synchronize() rules). Only visibility is
+     * printed: the script still sets which fields are disabled.
+     */
+    private function initialVisibility(array &$groups, array $typeHidden): void
+    {
+        $values = [];
+        foreach ($groups as $group) {
+            foreach ($group['fields'] as $field) {
+                if (isset($field['name'])) {
+                    $values[(string) $field['name']] = $field['value'] ?? null;
+                }
+            }
+        }
+        $current = (string) ($values['frontend_input'] ?? '') ?: 'text';
+        $swatch = in_array($current, ['swatch_text', 'swatch_visual'], true);
+        $hidden = $swatch ? [] : ($typeHidden[$current] ?? []);
+        $searchable = (string) ($values['is_searchable'] ?? '') === '1';
+        $hasDefault = !in_array('_default_value', $hidden, true);
+        $visible = [
+            'default_value_text' => $hasDefault && in_array($current, ['text', 'price', 'texteditor'], true),
+            'default_value_yesno' => $hasDefault && $current === 'boolean',
+            'default_value_date' => $hasDefault && $current === 'date',
+            'default_value_datetime' => $hasDefault && $current === 'datetime',
+            'default_value_textarea' => $hasDefault && $current === 'textarea',
+            'is_required' => $current !== 'media_image',
+            'is_unique' => $current !== 'media_image',
+            'is_global' => $current !== 'price' && !in_array('_scope', $hidden, true),
+            'frontend_class' => $current !== 'media_image' && !in_array('frontend_class', $hidden, true),
+            'is_html_allowed_on_front' => in_array($current, ['text', 'textarea', 'select', 'multiselect'], true),
+            'is_wysiwyg_enabled' => $current === 'textarea',
+            'update_product_preview_image' => $swatch,
+            'use_product_image_for_swatch' => $current === 'swatch_visual',
+            'is_filterable_in_search' => $searchable,
+            'is_visible_in_advanced_search' => $searchable,
+        ];
+        foreach ($hidden as $name) {
+            if (!str_starts_with((string) $name, '_') && $name !== 'frontend_class') {
+                $visible[(string) $name] = false;
+            }
+        }
+        $active = $current === 'multiselect' ? 'select' : $current;
+        foreach ($groups as &$group) {
+            foreach ($group['fields'] as &$field) {
+                if ($field['type'] === 'attribute_options') {
+                    $field['active'] = $field['mode'] === $active;
+                    continue;
+                }
+                $name = (string) ($field['name'] ?? '');
+                if (isset($field['apply'])) {
+                    $field['hidden'] = empty($field['value']);
+                } elseif (isset($visible[$name]) && !$visible[$name]) {
+                    $field['hidden'] = true;
+                }
+                if ($name === 'is_searchable') {
+                    $group['hidden'] = $current === 'media_image' || in_array('_front_fieldset', $hidden, true);
+                }
+            }
+            unset($field);
+        }
+        unset($group);
     }
 
     /**

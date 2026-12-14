@@ -16,7 +16,9 @@ use Magento\Framework\View\Element\Template;
  * a section. section-index.js builds the links from the form's [data-editor-find-section] sections, follows the
  * scroll and hides what does not match the search.
  *
- * Data: target (a selector for the form), label (the list's accessible name), id (unique on the page).
+ * Data: target (a selector for the form), label (the list's accessible name), id (unique on the page), sections
+ * (optional: the sections' ids and headings in order, so the list prints in its final shape; section-index.js keeps
+ * it when it matches the form and builds the list again when it does not).
  *
  * @var Template $block
  * @var Escaper $escaper
@@ -27,6 +29,10 @@ $icons = $viewModels->require(Icons::class);
 $target = (string) $block->getData('target');
 $id = (string) ($block->getData('id') ?: 'hyva-admin-editor-sections');
 $label = (string) ($block->getData('label') ?: __('Sections'));
+$sections = $block->getData('sections');
+$linkClass = 'ha-editor-section-link flex shrink-0 items-center rounded-control px-2.5 py-1.5 text-[.8125rem] font-medium
+              whitespace-nowrap text-muted hover:bg-control-hover hover:text-ink pointer-coarse:min-h-11
+              aria-[current=location]:bg-accent-subtle aria-[current=location]:font-semibold aria-[current=location]:text-ink';
 $sectionIndex = [
     'form' => $target,
     'section' => '[data-editor-find-section]',
@@ -58,11 +64,18 @@ $sectionIndex = [
     </label>
     <p id="<?= $escaper->escapeHtmlAttr($id) ?>-status" class="px-2 text-xs text-muted empty:sr-only" role="status"
        data-matches="<?= $escaper->escapeHtmlAttr(__('%1 matches')) ?>" data-one="<?= $escaper->escapeHtmlAttr(__('1 match')) ?>"></p>
-    <nav class="ha-editor-section-nav" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-editor-section-nav></nav>
+    <?php if (is_array($sections)): ?>
+        <nav class="ha-editor-section-nav" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-editor-section-nav
+             data-section-index-printed<?= count($sections) < $sectionIndex['min'] ? ' hidden' : '' ?>>
+            <?php foreach (array_values($sections) as $index => $section): ?>
+                <a class="<?= $escaper->escapeHtmlAttr($linkClass) ?>" href="#<?= $escaper->escapeHtmlAttr(rawurlencode((string) $section['id'])) ?>"
+                   data-section-index-link<?= $index === 0 ? ' aria-current="location"' : '' ?>><?= $escaper->escapeHtml($section['label']) ?></a>
+            <?php endforeach; ?>
+        </nav>
+    <?php else: ?>
+        <nav class="ha-editor-section-nav" aria-label="<?= $escaper->escapeHtmlAttr($label) ?>" data-editor-section-nav></nav>
+    <?php endif; ?>
     <template data-section-index-entry>
-        <a class="ha-editor-section-link flex shrink-0 items-center rounded-control px-2.5 py-1.5 text-[.8125rem] font-medium
-                  whitespace-nowrap text-muted hover:bg-control-hover hover:text-ink pointer-coarse:min-h-11
-                  aria-[current=location]:bg-accent-subtle aria-[current=location]:font-semibold aria-[current=location]:text-ink"
-           data-section-index-link></a>
+        <a class="<?= $escaper->escapeHtmlAttr($linkClass) ?>" data-section-index-link></a>
     </template>
 </aside>

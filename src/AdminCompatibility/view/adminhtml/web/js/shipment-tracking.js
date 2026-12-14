@@ -26,7 +26,6 @@
     function toggleControls(disabled) {
         for (const button of panel.querySelectorAll(`button[type="submit"], ${removeSelector}`)) {
             button.disabled = disabled;
-            button.hidden = false;
         }
     }
 
@@ -51,7 +50,6 @@
         carrier.addEventListener('change', () => {
             add.elements.namedItem('title').value = carrier.value === 'custom' ? '' : carrier.selectedOptions[0].text;
         });
-        add.hidden = false;
     }
     toggleControls(false);
 

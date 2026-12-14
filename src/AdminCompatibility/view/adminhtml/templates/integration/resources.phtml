@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -33,8 +34,11 @@ $mode = $data['mode'];
         <?php endif; ?>
     <?php else: ?>
         <div class="grid max-w-xs gap-1.5">
-            <label class="font-semibold" for="hyva-integration-resource-access"><?= $escaper->escapeHtml(__('Resource Access')) ?></label>
-            <select id="hyva-integration-resource-access" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
+            <?php $chips = PickerConfig::choices($data['options'], [(string) $mode]); ?>
+            <label class="font-semibold" for="hyva-integration-resource-access" id="hyva-integration-resource-access-picker-label-0"><?= $escaper->escapeHtml(__('Resource Access')) ?></label>
+            <?php if ($chips): ?><div class="<?= $escaper->escapeHtmlAttr($styles->get('picker.field')) ?>" data-picker-field><?php endif; ?>
+            <select id="hyva-integration-resource-access" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input') . ($chips ? ' ha-picker-source' : '')) ?>"
+                    <?= /* @noEscape */ $chips ? PickerConfig::sourceAttributes() : '' ?>
                     <?php if ($data['modeName']): ?>name="<?= $escaper->escapeHtmlAttr($data['modeName']) ?>"<?php endif; ?>
                     data-role-access-mode data-config-picker data-config-choices>
                 <?php foreach ($data['options'] as $option): ?>
@@ -43,6 +47,10 @@ $mode = $data['mode'];
                     </option>
                 <?php endforeach; ?>
             </select>
+            <?php if ($chips): ?><?= /* @noEscape */ PickerConfig::renderChoices($block, [
+                'id' => 'hyva-integration-resource-access', 'chips' => $chips,
+                'labelledby' => 'hyva-integration-resource-access-picker-label-0',
+            ]) ?></div><?php endif; ?>
             <input type="hidden" name="all_resources" value="<?= $mode === 'all' ? '1' : '0' ?>">
         </div>
         <?php if ($data['roleName']): ?>

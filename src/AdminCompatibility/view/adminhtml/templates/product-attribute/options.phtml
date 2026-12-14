@@ -21,7 +21,7 @@ $rowBlock = $block->getChildBlock('row')->setData('field', $field);
 $editable = !$field['readOnly'] && !$field['defaultOnly'];
 $swatch = $field['mode'] !== 'select';
 ?>
-<section class="grid min-w-0 gap-3 border-t border-line pt-4" data-attribute-options hidden
+<section class="grid min-w-0 gap-3 border-t border-line pt-4" data-attribute-options<?= empty($field['active']) ? ' hidden' : '' ?>
          data-mode="<?= $escaper->escapeHtmlAttr($field['mode']) ?>"
          data-read-only="<?= (int) $field['readOnly'] ?>" data-default-only="<?= (int) $field['defaultOnly'] ?>"
          data-reset-default="<?= (int) ($field['resetDefault'] ?? false) ?>"
@@ -45,7 +45,7 @@ $swatch = $field['mode'] !== 'select';
             <?= $rowBlock->setData('row', $row)->toHtml() ?>
         <?php endforeach; ?>
     </div>
-    <p class="text-sm text-muted" data-option-empty hidden><?= $escaper->escapeHtml(__('No options yet.')) ?></p>
+    <p class="text-sm text-muted" data-option-empty<?= $field['rows'] ? ' hidden' : '' ?>><?= $escaper->escapeHtml(__('No options yet.')) ?></p>
     <p class="sr-only" role="status" data-option-announcement></p>
     <?php if ($editable && $field['mode'] === 'swatch_visual' && $field['uploadUrl']): ?>
         <?php // The upload zone of a visual swatch's Image (ui-colour-field.js clones it into the picker; never posted). ?>

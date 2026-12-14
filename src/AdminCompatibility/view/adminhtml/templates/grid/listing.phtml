@@ -353,11 +353,11 @@ if ($export) {
                     <?= $block->getChildHtml('header_actions', false) ?>
                 <?php endif; ?>
                 <?php if ($columnChoices): ?>
-                    <?php /* Saved views moved to the views row; this opens the Columns dialog (grid-settings.js shows it). */ ?>
+                    <?php /* Saved views moved to the views row; this opens the Columns dialog (grid-settings.js attaches to it). */ ?>
                     <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?> text-secondary"
                             data-grid-open-settings="columns" aria-haspopup="dialog" data-grid-actions-trigger data-admin-tooltip
                             id="<?= $escaper->escapeHtmlAttr($id . '-columns-toggle') ?>"
-                            aria-label="<?= $escaper->escapeHtmlAttr(__('Columns')) ?>" hidden>
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('Columns')) ?>">
                         <?= $icons->renderHtml('compatibility/columns', 'size-4') ?>
                     </button>
                 <?php endif; ?>

@@ -18,8 +18,9 @@ $styles = $viewModels->require(Styles::class);
 $comment = $block->getData('comment');
 ?>
 <?php if ($comment['url']): ?>
-    <form class="mt-4 grid min-w-0 gap-3 border-b border-line pb-4" method="post"
-          action="<?= $escaper->escapeUrl($comment['url']) ?>" data-document-comment-form hidden>
+    <?php // document-comments.js sends it, so it shows only where scripts run, from the first paint. ?>
+    <form class="mt-4 grid min-w-0 gap-3 border-b border-line pb-4 [@media(scripting:none)]:hidden" method="post"
+          action="<?= $escaper->escapeUrl($comment['url']) ?>" data-document-comment-form>
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
         <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
             <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Comment Text')) ?></span>

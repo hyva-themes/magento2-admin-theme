@@ -48,6 +48,13 @@ if (!empty($data['scopeSwitcher'])) {
 // Three sections or more get the section list with field search beside them.
 $sectionsId = str_replace('.', '-', $block->getNameInLayout()) . '-sections';
 $withSections = count($data['groups']) >= 3;
+// The sections with a heading, as section-index.js lists them, so the list prints in its final shape.
+$sectionLinks = [];
+foreach ($data['groups'] as $index => $group) {
+    if (trim((string) $group['label']) !== '') {
+        $sectionLinks[] = ['id' => $sectionsId . '-' . $index, 'label' => trim((string) $group['label'])];
+    }
+}
 ?>
 <form action="<?= $escaper->escapeUrl($data['action']) ?>" method="post" data-legacy-form
     <?php if (!empty($data['multipart'])): ?>enctype="multipart/form-data"<?php endif; ?>
@@ -102,14 +109,16 @@ $withSections = count($data['groups']) >= 3;
     <?php if ($withSections): ?>
         <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
             ->setTemplate('Hyva_AdminCompatibility::editor/sections.phtml')
-            ->setData(['target' => '[data-legacy-sections="' . $sectionsId . '"]', 'id' => $sectionsId])
+            ->setData(['target' => '[data-legacy-sections="' . $sectionsId . '"]', 'id' => $sectionsId, 'sections' => $sectionLinks])
             ->toHtml() ?>
     <?php endif; ?>
     <div class="grid min-w-0 gap-5">
     <?= $block->getChildHtml('before_fields') ?>
-    <?php foreach ($data['groups'] as $group): ?>
+    <?php foreach ($data['groups'] as $index => $group): ?>
         <?php // Tinted cards with short fields two to a row, as on the product page; the floated legend sits inside. ?>
-        <fieldset class="@container m-0 min-w-0 scroll-mt-20 rounded-panel border-0 bg-subtle px-4.5 pt-4 pb-4.5" data-editor-find-section>
+        <fieldset class="@container m-0 min-w-0 scroll-mt-20 rounded-panel border-0 bg-subtle px-4.5 pt-4 pb-4.5" data-editor-find-section
+                  <?= $withSections && trim((string) $group['label']) !== '' ? 'id="' . $escaper->escapeHtmlAttr($sectionsId . '-' . $index) . '"' : '' ?>
+                  <?= !empty($group['hidden']) ? 'hidden' : '' ?>>
             <?php if ($group['label'] !== ''): ?>
                 <legend class="float-start w-full p-0 pb-1 text-[.9375rem] font-semibold text-ink"><?= $escaper->escapeHtml($group['label']) ?></legend>
             <?php endif; ?>

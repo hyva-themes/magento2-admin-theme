@@ -28,13 +28,11 @@
     function updateControls() {
         for (const form of [add, edit]) {
             if (!form) continue;
-            form.hidden = false;
             if (saving) form.setAttribute('aria-busy', 'true');
             else form.removeAttribute('aria-busy');
             form.querySelector('[type="submit"]').disabled = saving || uncertain;
         }
         for (const button of documentView.querySelectorAll(editSelector)) {
-            button.hidden = false;
             button.disabled = saving || uncertain;
         }
     }

@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -33,12 +34,20 @@ $data = $block->getParentBlock()->getData('view_model')->getPrepared();
         </div>
     <?php endif; ?>
     <div class="grid max-w-xs gap-1.5">
-        <label class="font-semibold" for="hyva-role-resource-access"><?= $escaper->escapeHtml(__('Resource Access')) ?></label>
-        <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" name="all" id="hyva-role-resource-access"
+        <?php $chips = PickerConfig::choices([
+            ['value' => '0', 'label' => __('Custom')], ['value' => '1', 'label' => __('All')],
+        ], [$data['all'] ? '1' : '0']); ?>
+        <label class="font-semibold" for="hyva-role-resource-access" id="hyva-role-resource-access-picker-label-0"><?= $escaper->escapeHtml(__('Resource Access')) ?></label>
+        <?php if ($chips): ?><div class="<?= $escaper->escapeHtmlAttr($styles->get('picker.field')) ?>" data-picker-field><?php endif; ?>
+        <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.input') . ($chips ? ' ha-picker-source' : '')) ?>" name="all" id="hyva-role-resource-access"
+                <?= /* @noEscape */ $chips ? PickerConfig::sourceAttributes() : '' ?>
                 data-role-access-mode data-config-picker data-config-choices>
             <option value="0" <?= !$data['all'] ? 'selected' : '' ?>><?= $escaper->escapeHtml(__('Custom')) ?></option>
             <option value="1" <?= $data['all'] ? 'selected' : '' ?>><?= $escaper->escapeHtml(__('All')) ?></option>
         </select>
+        <?php if ($chips): ?><?= /* @noEscape */ PickerConfig::renderChoices($block, [
+            'id' => 'hyva-role-resource-access', 'chips' => $chips, 'labelledby' => 'hyva-role-resource-access-picker-label-0',
+        ]) ?></div><?php endif; ?>
     </div>
     <div class="grid min-w-0 gap-3" data-role-tree <?= $data['all'] ? 'hidden' : '' ?>>
         <div class="flex flex-wrap gap-1.5">

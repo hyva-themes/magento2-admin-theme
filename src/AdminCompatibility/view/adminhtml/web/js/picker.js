@@ -175,15 +175,33 @@
             this.clear.addEventListener('click', () => this.setAll(false));
             document.body.append(this.dialog);
 
-            close.addEventListener('click', () => this.dialog.close());
-            this.done.addEventListener('click', () => this.dialog.close());
+            close.addEventListener('click', () => this.hide());
+            this.done.addEventListener('click', () => this.hide());
             this.search.addEventListener('input', () => this.filter());
             this.dialog.addEventListener('keydown', event => this.navigate(event));
-            this.dialog.addEventListener('close', () => {
-                this.control.trigger.setAttribute('aria-expanded', 'false');
-                this.control.trigger.focus({ preventScroll: true });
-                this.control = null;
+            this.dialog.addEventListener('close', () => this.closed());
+            this.dialog.addEventListener('toggle', event => event.newState === 'closed' && this.closed());
+            // Anchored to its field, the list is a manual popover, not a modal dialog: a modal makes the rest of the
+            // page inert, which restyles every element of the page on each open and close. So the dialog's own ways
+            // out are added here: Escape, a press outside it, and Tab leaving it.
+            this.dialog.addEventListener('keydown', event => {
+                // Tab closes the list and leaves the focus on its field, as Escape does (and as menus do).
+                if ((event.key === 'Escape' || event.key === 'Tab') && this.anchored) {
+                    event.preventDefault();
+                    this.hide();
+                }
             });
+            // Once focus has left (hiding it sooner would pull the focus back to the field).
+            this.dialog.addEventListener('focusout', ({ relatedTarget }) => {
+                if (!this.anchored || this.hiding || !(relatedTarget instanceof Node) || this.dialog.contains(relatedTarget)) return;
+                setTimeout(() => this.anchored && !this.dialog.contains(document.activeElement) && this.hide(false));
+            });
+            document.addEventListener('pointerdown', ({ target }) => {
+                if (!this.anchored || !(target instanceof Node) || this.dialog.contains(target)) return;
+                // A press on the field closes the list; the click that follows must not open it again.
+                if (this.control.trigger.contains(target)) this.reopenBlocked = this.control;
+                this.hide(false);
+            }, true);
             this.dialog.addEventListener('click', event => {
                 if (event.target !== this.dialog) {
                     return;
@@ -191,11 +209,11 @@
                 const rect = this.dialog.getBoundingClientRect();
                 if (event.clientX < rect.left || event.clientX > rect.right
                     || event.clientY < rect.top || event.clientY > rect.bottom) {
-                    this.dialog.close();
+                    this.hide();
                 }
             });
             window.addEventListener('resize', () => {
-                if (this.dialog.open) {
+                if (this.isOpen()) {
                     this.dialog.style.minHeight = '';
                     this.dialog.style.width = '';
                     this.position();
@@ -203,8 +221,43 @@
             });
         }
 
+        isOpen() {
+            return this.dialog.open || this.dialog.matches(':popover-open');
+        }
+
+        // Close the list; focus goes back to the field unless it already moved on (a press or Tab elsewhere).
+        hide(restoreFocus = true) {
+            this.restoreFocus = restoreFocus;
+            this.hiding = true;
+            try {
+                if (this.dialog.open) {
+                    this.dialog.close();
+                } else if (this.dialog.matches(':popover-open')) {
+                    this.dialog.hidePopover();
+                }
+            } finally {
+                this.hiding = false;
+            }
+        }
+
+        closed() {
+            if (!this.control) return;
+            this.anchored = false;
+            this.unfollow?.();
+            this.unfollow = null;
+            this.control.trigger.setAttribute('aria-expanded', 'false');
+            if (this.restoreFocus !== false) this.control.trigger.focus({ preventScroll: true });
+            this.restoreFocus = true;
+            this.control = null;
+        }
+
         open(control) {
-            if (this.dialog.open || this.control) {
+            if (this.reopenBlocked === control) {
+                this.reopenBlocked = null;
+                return;
+            }
+            this.reopenBlocked = null;
+            if (this.isOpen() || this.control) {
                 return;
             }
 
@@ -249,7 +302,16 @@
             this.dialog.style.width = '';
             this.filter();
             this.position();
-            this.dialog.showModal();
+            if (this.dialog.dataset.mode === 'popover') {
+                this.dialog.popover = 'manual';
+                this.dialog.showPopover();
+                this.anchored = true;
+                // It stays by its field while the page scrolls.
+                this.unfollow = window.hyvaAdminUtils?.follow(() => this.isOpen() && this.control && this.position());
+            } else {
+                this.dialog.removeAttribute('popover');
+                this.dialog.showModal();
+            }
             this.position();
             // Filtering hides rows; holding the opening size keeps the box (and a picker above its field) still.
             this.dialog.style.minHeight = this.dialog.offsetHeight + 'px';
@@ -312,7 +374,7 @@
                     this.setActive(button);
                     this.refreshSelection();
                 } else {
-                    this.dialog.close();
+                    this.hide();
                 }
             });
             container.append(button);
@@ -463,7 +525,7 @@
             const least = Math.min(viewport.clientWidth - margin * 2,
                 Math.max(rect.width, this.search.hidden ? 0 : 264, this.footer.hidden ? 0 : 320));
             this.dialog.style.setProperty('--picker-width', least + 'px');
-            const width = Math.max(least, this.dialog.open ? this.dialog.getBoundingClientRect().width : 0);
+            const width = Math.max(least, this.isOpen() ? this.dialog.getBoundingClientRect().width : 0);
             const rtl = getComputedStyle(trigger).direction === 'rtl';
             const left = Math.min(viewport.clientWidth - width - margin, Math.max(margin, rtl ? rect.right - width : rect.left));
             const below = viewport.clientHeight - rect.bottom - margin;
@@ -509,20 +571,37 @@
                 && options.every(option => option.parentElement === select
                     && (option.value || emptyChoice !== undefined) && isSelectable(option));
             const inline = select.classList.contains('ha-input-inline');
-            const wrapper = element('div', dialog.classes[inline ? 'fieldInline' : 'field']);
+            // The page may print the chips already (PickerConfig::choices()), inside the wrapper: then this only
+            // attaches to them. Chips that do not match the options (or no chips due) give way to built ones.
+            // A Yes/No select's switch is printed the same way (data-picker-switch).
+            const printed = select.parentElement?.matches('[data-picker-field]')
+                && select.nextElementSibling?.matches('[data-picker-choices], [data-picker-switch]') ? select.nextElementSibling : null;
+            const printedSwitch = printed?.matches('[data-picker-switch]') ? printed : null;
+            const printedButtons = printed && !printedSwitch ? [...printed.children].filter(child => child.tagName === 'BUTTON') : [];
+            const adopt = printedSwitch ? this.switch && Boolean(printedSwitch.querySelector('#' + CSS.escape(select.id + '-picker-value')))
+                : Boolean(printed) && inlineChoices && printedButtons.length === options.length
+                    && printedButtons.every((button, index) => button.dataset.pickerChoice === options[index].value);
+            if (printed && !adopt) {
+                if (printed.nextElementSibling?.id === select.id + '-picker-error') printed.nextElementSibling.remove();
+                printed.remove();
+            }
+            const wrapper = adopt ? select.parentElement : element('div', dialog.classes[inline ? 'fieldInline' : 'field']);
             this.wrapper = wrapper;
-            this.trigger = inlineChoices ? element('div', dialog.classes.chips) : element('button',
+            this.trigger = adopt ? printed : inlineChoices ? element('div', dialog.classes.chips) : element('button',
                 this.switch ? dialog.classes.switchTrigger
                     : dialog.classes.trigger + ' ' + dialog.classes[inline ? 'inline' : 'input']);
             this.trigger.id = select.id + '-trigger';
             // A multiselect shows what is chosen as value tokens on one line, then "+n" (design system Multi-select).
             this.tokens = select.multiple && !inlineChoices;
-            this.value = element('span', this.chips ? 'flex min-w-0 flex-wrap gap-1.5'
-                : (this.tokens ? 'flex min-w-0 flex-1 items-center gap-1 overflow-hidden' : 'min-w-0 truncate'));
+            this.value = adopt && this.switch ? printedSwitch.querySelector('#' + CSS.escape(select.id + '-picker-value'))
+                : element('span', this.chips ? 'flex min-w-0 flex-wrap gap-1.5'
+                    : (this.tokens ? 'flex min-w-0 flex-1 items-center gap-1 overflow-hidden' : 'min-w-0 truncate'));
             if (this.chips) this.trigger.classList.add('h-auto', 'min-h-(--size-control)', 'py-1.5');
-            if (this.tokens && !this.chips) this.trigger.classList.add('ps-1.5');
+            // Tokens sit inside the field's own height, so choosing the first value does not make the field taller.
+            if (this.tokens && !this.chips) this.trigger.classList.add('ps-1.5', 'py-0', 'h-(--size-field)');
             this.value.id = select.id + '-picker-value';
-            this.error = element('span', dialog.classes.error + ' mt-1');
+            this.error = adopt && printed.nextElementSibling?.id === select.id + '-picker-error'
+                ? printed.nextElementSibling : element('span', dialog.classes.error + ' mt-1');
             this.error.id = select.id + '-picker-error';
 
             const fieldLabels = [...select.labels];
@@ -542,16 +621,18 @@
             if (this.switch) {
                 this.trigger.setAttribute('role', 'switch');
                 this.value.setAttribute('aria-hidden', 'true');
-                const track = element('span', dialog.classes.track);
-                track.setAttribute('aria-hidden', 'true');
-                this.trigger.append(track);
+                if (!adopt) {
+                    const track = element('span', dialog.classes.track);
+                    track.setAttribute('aria-hidden', 'true');
+                    this.trigger.append(track);
+                }
             } else if (inlineChoices) {
                 this.trigger.setAttribute('role', select.multiple ? 'group' : 'radiogroup');
-                this.choices = options.map(option => {
-                    const button = element('button', dialog.classes.chip, option.label);
+                this.choices = options.map((option, index) => {
+                    const button = adopt ? printedButtons[index] : element('button', dialog.classes.chip, option.label);
                     if (!select.multiple) button.setAttribute('role', 'radio');
                     button.addEventListener('click', () => this.choose(option));
-                    this.trigger.append(button);
+                    if (!adopt) this.trigger.append(button);
 
                     return { option, button };
                 });
@@ -567,13 +648,17 @@
             } else {
                 this.trigger.setAttribute('aria-label', this.label);
             }
-            if (!inlineChoices) this.trigger.append(this.value);
+            if (!inlineChoices && !adopt) this.trigger.append(this.value);
             if (!inlineChoices && !this.switch) {
                 const chevron = dialog.icon('chevron');
                 if (chevron) this.trigger.append(chevron);
             }
-            select.before(wrapper);
-            wrapper.append(select, this.trigger, this.error);
+            if (!adopt) {
+                select.before(wrapper);
+                wrapper.append(select, this.trigger, this.error);
+            } else if (!this.error.isConnected) {
+                this.trigger.after(this.error);
+            }
             select.classList.add('ha-picker-source');
             select.tabIndex = -1;
             select.setAttribute('aria-hidden', 'true');
@@ -610,8 +695,8 @@
             this.observer.disconnect();
             this.resized?.disconnect();
             this.events.abort();
-            if (this.dialog.control === this && this.dialog.dialog.open) {
-                this.dialog.dialog.close();
+            if (this.dialog.control === this && this.dialog.isOpen()) {
+                this.dialog.hide(false);
             }
         }
 

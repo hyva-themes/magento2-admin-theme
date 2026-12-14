@@ -48,8 +48,6 @@
     });
 
     function bindHistory(sidebar) {
-        const comment = sidebar?.querySelector(commentSelector);
-        if (comment) comment.hidden = false;
         const timeline = sidebar?.querySelector(timelineSelector);
         if (!timeline) return;
         const status = timeline.querySelector('[data-order-timeline-status]');

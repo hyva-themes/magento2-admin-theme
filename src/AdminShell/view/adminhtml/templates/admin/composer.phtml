@@ -26,17 +26,21 @@ $macKeys = (bool) preg_match('/Mac|iPhone|iPad|iPod/i', (string) $block->getRequ
 ?>
 <?php /* 460px (560 while typing), 48px, white at 88% with a 14px blur and the Float shadow. Bottom right: 400 (480).
    As in the design, 12px before the mark, 6px after Send and 4px between the parts.
-   composer.js shows the bar only while open and the pill only while tucked, so each rises in as it appears.
+   composer.js shows the bar only while open and the pill only while tucked (both start hidden: the choice is kept in
+   the browser), so each rises in as it appears.
    The anchor has no height and sits between the content and the footer: the bar floats up out of it, so it never
    adds a strip below the copyright, and at the end of the page it rests in the gap above the footer. Because the
-   anchor has no height, the bar and the pill must not shrink, or they collapse onto their contents. */ ?>
-<div class="pointer-events-none sticky bottom-4 z-30 mt-16 flex h-0 flex-col items-center justify-end px-4 in-data-[composer=corner]:items-end"
-     data-admin-composer hidden>
+   anchor has no height, the bar and the pill must not shrink, or they collapse onto their contents.
+   appearance.js sets data-composer on the root in the head, so the anchor (and its 64px margin) is in place from the
+   first paint when the composer is on; composer.js only adds data-summoned when the shortcut opens it while off. */ ?>
+<div class="pointer-events-none sticky bottom-4 z-30 mt-16 flex h-0 flex-col items-center justify-end px-4 in-data-[composer=corner]:items-end
+            in-data-[composer=off]:not-data-summoned:hidden"
+     data-admin-composer>
     <form class="pointer-events-auto flex h-12 shrink-0 w-[min(28.75rem,100%)] items-center gap-1 rounded-panel ps-3 pe-1.5
                  bg-[color-mix(in_srgb,var(--color-surface)_88%,transparent)] shadow-(--shadow-float) backdrop-blur-[14px] focus-within:w-[min(35rem,100%)]
                  in-data-[composer=corner]:w-[min(25rem,100%)] in-data-[composer=corner]:focus-within:w-[min(30rem,100%)]
                  motion-safe:[transition:width_300ms_var(--ease-out)] motion-safe:animate-[ha-composer-in_var(--duration-slow)_var(--ease-out)]"
-          data-admin-composer-form role="search" aria-label="<?= $escaper->escapeHtmlAttr($fieldLabel) ?>">
+          data-admin-composer-form role="search" aria-label="<?= $escaper->escapeHtmlAttr($fieldLabel) ?>" hidden>
         <span class="grid size-6.5 flex-none place-items-center rounded-tile bg-action text-accent-ink" aria-hidden="true"><?= $icons->renderHtml('shell/search', 'size-4') ?></span>
         <input class="h-full min-w-0 grow border-0 bg-transparent px-1 text-body text-ink outline-none placeholder:text-hint max-md:text-large"
                type="text" name="q" autocomplete="off" maxlength="200"
@@ -62,7 +66,7 @@ $macKeys = (bool) preg_match('/Mac|iPhone|iPad|iPod/i', (string) $block->getRequ
     <button type="button" class="pointer-events-auto inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-pill ps-2 pe-3
                                  text-small font-medium text-ink bg-[color-mix(in_srgb,var(--color-surface)_88%,transparent)] shadow-(--shadow-float) backdrop-blur-[14px]
                                  focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:animate-[ha-composer-in_var(--duration-slow)_var(--ease-out)]"
-            data-admin-composer-pill data-admin-shortcut="global.composer" aria-keyshortcuts="Control+J">
+            data-admin-composer-pill data-admin-shortcut="global.composer" aria-keyshortcuts="Control+J" hidden>
         <span class="grid size-5.5 flex-none place-items-center rounded-tile bg-action text-accent-ink" aria-hidden="true"><?= $icons->renderHtml('shell/search', 'size-3.5') ?></span>
         <span><?= $escaper->escapeHtml($pillLabel) ?></span>
         <kbd class="rounded-check bg-kbd px-1 font-sans text-micro text-muted" aria-hidden="true" data-admin-shortcut-keys="global.composer"><?= $macKeys ? '⌘J' : 'Ctrl J' ?></kbd>

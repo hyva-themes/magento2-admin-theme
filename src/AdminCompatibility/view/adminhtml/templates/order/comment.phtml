@@ -14,8 +14,11 @@ use Magento\Framework\Escaper;
 $styles = $viewModels->require(Styles::class);
 $comment = $block->getData('comment');
 ?>
-<form method="post" action="<?= $escaper->escapeUrl($comment['url']) ?>" class="mt-4 grid min-w-0 gap-3 border-b border-line pb-4"
-      data-order-comment hidden data-return-url="<?= $escaper->escapeUrl($comment['returnUrl']) ?>"
+<?php // The form posts through order-view.js (Magento answers with JSON), so it shows only where scripts run: from the
+      // first paint there, so the timeline below it never moves down. ?>
+<form method="post" action="<?= $escaper->escapeUrl($comment['url']) ?>" class="mt-4 grid min-w-0 gap-3 border-b border-line pb-4
+      [@media(scripting:none)]:hidden"
+      data-order-comment data-return-url="<?= $escaper->escapeUrl($comment['returnUrl']) ?>"
       data-current-status="<?= $escaper->escapeHtmlAttr($comment['status']) ?>"
       data-invalid="<?= $escaper->escapeHtmlAttr(__('Add a comment or choose a different status.')) ?>"
       data-saving="<?= $escaper->escapeHtmlAttr(__('Updating order history…')) ?>"

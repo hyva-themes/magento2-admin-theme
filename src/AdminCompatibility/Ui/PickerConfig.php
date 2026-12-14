@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Ui;
 
 use Hyva\AdminShell\Ui\ControlClasses as Classes;
 use Hyva\AdminShell\Ui\Styles;
+use Magento\Framework\View\Element\Template;
 
 class PickerConfig
 {
@@ -135,6 +136,137 @@ class PickerConfig
             'track' => $get('control.switch-track', Classes::SWITCH_TRACK),
             'dialog' => $get('picker.dialog', self::DIALOG),
         ];
+    }
+
+    /** Choice chips for at most this many characters per label and in all (picker.js reads the same numbers). */
+    private const CHIP_LABEL_LENGTH = 18;
+
+    private const CHIPS_LENGTH = 48;
+
+    /**
+     * The choice chips picker.js shows for a single select with `data-config-choices`, or null when it keeps the
+     * select's list: two to five short, selectable options, none in a group. A template prints them with
+     * renderChoices(), so the page paints the field in its final shape and the script only attaches to it.
+     *
+     * @param array $options the select's options in order, each with `value`, `label` and optional `disabled`, all
+     *     of them in the '' heading of optionGroups(); any other heading means no chips
+     * @param string[] $selected the selected values (a single select takes the first that is an option)
+     * @param string|null $emptyChoice the select's `data-picker-empty-choice`, null without that attribute
+     * @return list<array{value: string, label: string, chosen: bool, disabled: bool, tabindex: int}>|null
+     */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- A pure helper for templates, like optionGroups().
+    public static function choices(array $options, array $selected, ?string $emptyChoice = null, bool $disabled = false): ?array
+    {
+        $emptyAs = (string) $emptyChoice;
+        $all = [];
+        foreach ($options as $option) {
+            if (!is_array($option) || !isset($option['value']) || !is_scalar($option['value'])) {
+                return null;
+            }
+            $all[] = [
+                'value' => (string) $option['value'],
+                // An option's label as the browser reads it: trimmed, inner white space collapsed.
+                'label' => trim((string) preg_replace('/\s+/u', ' ', (string) ($option['label'] ?? ''))),
+                'disabled' => !empty($option['disabled']),
+            ];
+        }
+        // The value a single select shows: its first selected option, else its first enabled one.
+        $current = null;
+        foreach ($all as $option) {
+            if (in_array($option['value'], $selected, true)) {
+                $current = $option['value'];
+                break;
+            }
+        }
+        if ($current === null) {
+            foreach ($all as $option) {
+                if (!$option['disabled']) {
+                    $current = $option['value'];
+                    break;
+                }
+            }
+        }
+        $chips = array_values(array_filter($all, static fn (array $option): bool
+            => !($emptyAs !== '' && $option['value'] === '')));
+        $length = 0;
+        foreach ($chips as $chip) {
+            $characters = mb_strlen($chip['label']);
+            $length += $characters;
+            if ($characters > self::CHIP_LABEL_LENGTH || $chip['disabled']
+                || ($chip['value'] === '' && $emptyChoice === null)) {
+                return null;
+            }
+        }
+        if (count($chips) < 2 || count($chips) > 5 || $length > self::CHIPS_LENGTH
+            || ($emptyAs !== '' && !in_array($emptyAs, array_column($chips, 'value'), true))) {
+            return null;
+        }
+        foreach ($chips as $index => $chip) {
+            $chips[$index]['chosen'] = $chip['value'] === $current
+                || ($emptyAs !== '' && $chip['value'] === $emptyAs && $current === '');
+            $chips[$index]['disabled'] = $disabled;
+        }
+        $none = !in_array(true, array_column($chips, 'chosen'), true);
+        foreach ($chips as $index => $chip) {
+            $chips[$index]['tabindex'] = $chip['chosen'] || ($none && $index === 0) ? 0 : -1;
+        }
+
+        return $chips;
+    }
+
+    /**
+     * The switch picker.js makes of a Yes/No select (two options, "1" and "0"), as it first shows it: on when the
+     * select's value is "1", and the chosen option's label beside the track.
+     *
+     * @param array<int, array{value: mixed, label: mixed, disabled?: bool}> $options The select's options
+     * @param string[] $selected The selected values
+     * @param bool $disabled Whether the select is disabled
+     * @return array{checked: bool, label: string, disabled: bool}
+     */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Template data helper, like choices().
+    public static function switchChoice(array $options, array $selected, bool $disabled = false): array
+    {
+        $options = array_values(array_filter($options, 'is_array'));
+        $current = null;
+        foreach ($options as $option) {
+            if (in_array((string) ($option['value'] ?? ''), $selected, true)) {
+                $current = $option;
+                break;
+            }
+        }
+        $current ??= $options[0] ?? ['value' => '', 'label' => ''];
+        return [
+            'checked' => (string) $current['value'] === '1',
+            'label' => (string) $current['label'],
+            'disabled' => $disabled,
+        ];
+    }
+
+    /**
+     * Print the choice chips of a select (see choices()) and its error line, right after the select, inside a
+     * `picker.field` wrapper the template prints around both. The select itself takes sourceAttributes() and the
+     * `ha-picker-source` class.
+     *
+     * @param Template $block The template printing the select
+     * @param array{id: string, chips: array, switch?: ?array, labelledby?: string, describedby?: string} $data
+     *        `id` is the select's id; `switch` (switchChoice()) prints a Yes/No select's switch instead of chips
+     * @return string
+     */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- A renderer helper for templates, like ChoiceCards::render().
+    public static function renderChoices(Template $block, array $data): string
+    {
+        return Partial::render($block, 'Hyva_AdminCompatibility::ui/picker-choices.phtml', 'hyvaAdminPickerChoices', $data);
+    }
+
+    /**
+     * The attributes of a select whose chips the page prints: picker.js gives the same to every select it enhances.
+     *
+     * @return string
+     */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- A renderer helper for templates, like renderChoices().
+    public static function sourceAttributes(): string
+    {
+        return ' tabindex="-1" aria-hidden="true"';
     }
 
     /**

@@ -28,7 +28,8 @@ $image = [
     'template' => $editable && $field['uploadUrl'] ? 'hyva-swatch-upload' : '',
 ];
 ?>
-<div class="grid min-w-0 max-w-80 gap-1.5" data-visual-swatch>
+<?php // The second row keeps the colour field's height (ui-colour-field.js builds it there), so the row never grows. ?>
+<div class="grid min-w-0 max-w-80 grid-rows-[auto_var(--size-control)] gap-1.5" data-visual-swatch>
     <span class="text-xs font-medium text-muted" id="<?= $escaper->escapeHtmlAttr($labelId) ?>"><?= $escaper->escapeHtml(__('Swatch appearance')) ?></span>
     <input type="hidden" value="<?= $escaper->escapeHtmlAttr($value) ?>" data-swatch-value data-option-control
            aria-labelledby="<?= $escaper->escapeHtmlAttr($labelId) ?>"

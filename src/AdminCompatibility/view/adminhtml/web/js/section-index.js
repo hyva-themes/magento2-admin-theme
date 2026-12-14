@@ -121,6 +121,7 @@
             const sectionTemplate = find(o.build.section)?.content.firstElementChild;
             const cardTemplate = find(o.build.card)?.content.firstElementChild;
             if (!sectionTemplate || !nav) return;
+            nav.removeAttribute('data-section-index-printed');
             nav.replaceChildren();
             for (const section of sections) {
                 const group = sectionTemplate.cloneNode(true);
@@ -158,7 +159,11 @@
                 if (!element.id) element.id = 'hyva-admin-section-' + (++uid);
                 return [{ element, title, aside: Boolean(o.join?.aside && element.closest(o.join.aside)) }];
             });
-            if (o.build && !nav?.querySelector(o.link)) build();
+            // A list the server printed stays when it names these sections in this order.
+            const printed = nav?.hasAttribute('data-section-index-printed') ? [...nav.querySelectorAll(o.link)] : null;
+            const fits = printed ? printed.length === sections.length
+                && printed.every((link, index) => idOf(link.hash) === sections[index].element.id) : Boolean(nav?.querySelector(o.link));
+            if (o.build && !fits) build();
             links = linkSelector ? [...root.querySelectorAll(linkSelector)] : [];
             cards = new Map();
             for (const link of links) {

@@ -59,10 +59,10 @@ $trackDetails = fn (string $kind, array $params): string => $block->getUrl(Track
                             <span class="min-w-0 wrap-anywhere font-semibold tabular-nums"><?= $escaper->escapeHtml($track['number']) ?></span>
                         <?php endif; ?>
                         <?php if ($track['removeUrl']): ?>
-                            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?>"
+                            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?> [@media(scripting:none)]:hidden"
                                     data-shipment-track-remove="<?= $escaper->escapeUrl($track['removeUrl']) ?>"
                                     aria-label="<?= $escaper->escapeHtmlAttr(__('Remove tracking number %1', $track['number'])) ?>"
-                                    data-admin-tooltip hidden>
+                                    data-admin-tooltip>
                                 <?= $icons->xHtml('size-4') ?>
                             </button>
                         <?php endif; ?>
@@ -72,8 +72,9 @@ $trackDetails = fn (string $kind, array $params): string => $block->getUrl(Track
         <?php endif; ?>
     </div>
     <?php if ($canAdd): ?>
-        <form class="mt-4 grid min-w-0 items-end gap-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto]" method="post"
-              action="<?= $escaper->escapeUrl($document['trackingAddUrl']) ?>" data-shipment-track-add hidden
+        <?php // shipment-tracking.js sends these, so they show only where scripts run, from the first paint. ?>
+        <form class="mt-4 grid min-w-0 items-end gap-3 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto] [@media(scripting:none)]:hidden" method="post"
+              action="<?= $escaper->escapeUrl($document['trackingAddUrl']) ?>" data-shipment-track-add
               data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
               data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">

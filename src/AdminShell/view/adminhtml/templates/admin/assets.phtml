@@ -71,5 +71,6 @@ $adminStylesheet = $styles->getStylesheetUrl($compatibility);
 <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/notices.js')) ?>"></script>
 <template id="hyva-admin-toast-labels" data-region="<?= $escaper->escapeHtmlAttr(__('Notifications')) ?>"
           data-dismiss="<?= $escaper->escapeHtmlAttr(__('Dismiss')) ?>" data-clear="<?= $escaper->escapeHtmlAttr(__('Clear all')) ?>"></template>
-<script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/toasts.js')) ?>"></script>
+<?php // The composer shows its bar or pill first, so the toast region starts where it stays (above it). ?>
 <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/composer.js')) ?>"></script>
+<script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/toasts.js')) ?>"></script>

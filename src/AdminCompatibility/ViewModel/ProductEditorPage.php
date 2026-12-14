@@ -397,6 +397,20 @@ class ProductEditorPage implements ArgumentInterface
                 $dormant[$section['id']] = $offer + ['section' => $section['id']];
             }
         }
+        // Free previews print as product-collection-downloadable.js shows them: out of sight while Files' switch is
+        // off (or the product has weight, which turns it off), so the section list does not close up at load.
+        foreach ($mainSections as $section) {
+            $files = $section['id'] === 'downloads' ? ($sectionData($section)['downloadable'] ?? null) : null;
+            if (is_array($files) && isset($files['control'])
+                && ((string) ($files['control']['value'] ?? '0') !== '1' || !empty($files['hasWeight']))
+            ) {
+                foreach ($mainSections as $previewIndex => $preview) {
+                    if ($preview['id'] === 'previews') {
+                        $mainSections[$previewIndex]['switchedOff'] = true;
+                    }
+                }
+            }
+        }
         // The stock card (design: Stock status) reads out the quantity in big numbers with what is salable and from how
         // many sources; the quantity itself is edited in Stock and shipping, so the card links there instead of posting
         // it twice.

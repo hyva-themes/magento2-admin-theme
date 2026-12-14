@@ -77,10 +77,10 @@ $joinedAway = (array) ($hyvaProductIndex['joinedAway'] ?? []);
                             <a class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.item')) ?>"
                                href="#<?= $escaper->escapeHtmlAttr($sectionId($section)) ?>" data-product-section-link
                                <?= $section['id'] === $current ? 'aria-current="location"' : '' ?>
-                               <?= !empty($section['dormant']) ? 'hidden' : '' ?>>
+                               <?= !empty($section['dormant']) || !empty($section['switchedOff']) ? 'hidden' : '' ?>>
                                 <span class="min-w-0 flex-1"><?= $escaper->escapeHtml($section['label']) ?></span>
                                 <span class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.dot')) ?>" data-product-index-dot></span>
-                                <span class="sr-only hidden group-data-dirty/index-item:inline"><?= $escaper->escapeHtml(__('(unsaved changes)')) ?></span>
+                                <span class="sr-only hidden [[data-dirty]>&]:inline"><?= $escaper->escapeHtml(__('(unsaved changes)')) ?></span>
                             </a>
                             <?php
                             // The side column's cards that join this section when there is no room for the column

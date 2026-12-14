@@ -59,14 +59,16 @@
     // Rise 12px above the composer (or its pill) and line up with it, wherever the shell puts it;
     // without a composer, 16px from the bottom of the window.
     function place() {
-        const composer = document.querySelector('[data-admin-composer]:not([hidden])');
-        const anchor = composer && [...composer.children].find(child => !child.hidden);
+        const composer = document.querySelector('[data-admin-composer]');
+        const anchor = composer?.checkVisibility() && [...composer.children].find(child => !child.hidden);
         if (!anchor) {
             ['left', 'width', 'padding-bottom'].forEach(name => region.style.removeProperty(name));
             return;
         }
         const area = composer.getBoundingClientRect();
-        const top = anchor.getBoundingClientRect().top;
+        // The bar or pill ends at the bottom of its zero-height anchor. Its own box would be read mid rise-in
+        // (translated and scaled), and the region would then move again once the animation ends.
+        const top = area.bottom - anchor.offsetHeight;
         region.style.setProperty('left', area.left + 'px');
         region.style.setProperty('width', area.width + 'px');
         region.style.setProperty('padding-bottom', Math.max(16, window.innerHeight - top + 12) + 'px');
