@@ -136,6 +136,8 @@ foreach ($ordered as $key => $column) {
                 <?php foreach ($ordered as $key => $column): ?>
                     <?php
                     $active = $sortField === $key;
+                    // A money column's label sits at its end edge, beside the grip, over its end-aligned values.
+                    $labelEnd = empty($column['numeric']) ? '' : ' ms-auto';
                     $pinned = match (true) {
                         $key === $primary => 'start',
                         isset($actions[$key]) => 'end',
@@ -154,7 +156,7 @@ foreach ($ordered as $key => $column) {
                                 </label>
                             <?php endif; ?>
                             <?php if ($column['sortable']): ?>
-                                <a class="min-w-0 items-center gap-1.5 rounded-control hover:text-accent"
+                                <a class="min-w-0 items-center gap-1.5 rounded-control hover:text-accent<?= $escaper->escapeHtmlAttr($labelEnd) ?>"
                                    href="<?= $escaper->escapeUrl($sortUrl($key)) ?>" data-grid-request data-grid-sort-link>
                                     <span data-grid-clip data-admin-tooltip-text><?= $escaper->escapeHtml($column['label']) ?></span>
                                     <?php // Sorted: an accent arrow. Sortable: a faint one, so it's clear the header sorts. ?>
@@ -168,10 +170,10 @@ foreach ($ordered as $key => $column) {
                             <?php elseif (isset($actions[$key])): ?>
                                 <span class="sr-only"><?= $escaper->escapeHtml($column['label']) ?></span>
                             <?php else: ?>
-                                <span data-grid-clip data-admin-tooltip-text><?= $escaper->escapeHtml($column['label']) ?></span>
+                                <span class="<?= $escaper->escapeHtmlAttr($labelEnd) ?>" data-grid-clip data-admin-tooltip-text><?= $escaper->escapeHtml($column['label']) ?></span>
                             <?php endif; ?>
                             <?php if (!$pinned): ?>
-                                <button type="button" class="ha-grid-column-grip ms-auto size-6 shrink-0 cursor-grab rounded-control text-muted hover:bg-surface"
+                                <button type="button" class="ha-grid-column-grip <?= $labelEnd === '' ? 'ms-auto' : 'ms-0' ?> size-6 shrink-0 cursor-grab rounded-control text-muted hover:bg-surface"
                                         draggable="true" data-grid-column-move
                                         aria-label="<?= $escaper->escapeHtmlAttr(__('Reorder %1', $column['label'])) ?>"
                                         aria-description="<?= $escaper->escapeHtmlAttr(__('Use the left and right arrow keys.')) ?>">
