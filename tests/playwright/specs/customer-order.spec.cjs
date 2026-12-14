@@ -94,10 +94,11 @@ test('an order has a tab for each kind of document, each opening its list on the
     const orderUrl = page.url();
 
     const tabs = page.locator('nav[data-order-tab-row]');
-    await expect(tabs.getByRole('link', { name: 'Information', exact: true })).toHaveAttribute('aria-current', 'true');
-    await expect(tabs.getByRole('tab'), 'tabs that may leave the page are links').toHaveCount(0);
+    // On the order the row is a tab list: its panels open in place.
+    await expect(tabs).toHaveRole('tablist');
+    await expect(tabs.getByRole('tab', { name: 'Information', exact: true })).toHaveAttribute('aria-selected', 'true');
     for (const [tab, kind, hash] of [['Invoices', 'Invoice', 'invoices'], ['Credit memos', 'Credit memo', 'credit-memos'], ['Shipments', 'Shipment', 'shipments']]) {
-        const documentTab = tabs.getByRole('link', { name: new RegExp(`^${tab}\\b`) });
+        const documentTab = tabs.getByRole('tab', { name: new RegExp(`^${tab}\\b`) });
         await expect(documentTab, `${tab}: a panel of the order, also with none`).toHaveAttribute('href', `#${hash}`);
         // The tab counts what its panel lists, and shows no number for none.
         const count = Number((await documentTab.innerText()).replace(/\D+/g, '') || 0);
@@ -109,7 +110,7 @@ test('an order has a tab for each kind of document, each opening its list on the
     }
 
     // An invoice's page shows the same row with Invoices current; Information returns to the order.
-    await tabs.getByRole('link', { name: /^Invoices\b/ }).click();
+    await tabs.getByRole('tab', { name: /^Invoices\b/ }).click();
     await page.locator('#invoices[data-order-panel]').getByRole('link', { name: /^Invoice / }).first().click();
     await expect(page).toHaveURL(/\/order_invoice\/view\/invoice_id\/\d+\//);
     await expectNative(page);

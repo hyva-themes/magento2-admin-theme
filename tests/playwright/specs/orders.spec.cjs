@@ -42,7 +42,7 @@ for (const [path, table, tab, url] of [
         await expectNative(page);
         await expect(orderTabs(page)).toHaveAccessibleName(`Order ${order}`);
         // Back on the order the same tab opens the order's own list of them.
-        await expect(orderTabs(page).getByRole('link', { name: new RegExp(`^${tab}\\b`) })).toHaveAttribute('href', /^#/);
+        await expect(orderTabs(page).getByRole('tab', { name: new RegExp(`^${tab}\\b`) })).toHaveAttribute('href', /^#/);
         expect(page.url()).not.toMatch(url);
     });
 }
@@ -60,7 +60,7 @@ test('an order\'s Comments history tab is a panel of the same page, and Informat
     await expect(page).toHaveURL(/\/sales\/order\/view\/order_id\/\d+\//);
     await expectNative(page);
     const tabs = orderTabs(page);
-    const comments = tabs.getByRole('link', { name: /^Comments\b/ });
+    const comments = tabs.getByRole('tab', { name: /^Comments\b/ });
     test.skip(!(await comments.count()), 'This order has no comments tab');
     await expect(comments).toHaveAttribute('href', '#comments');
     const items = page.getByRole('region', { name: 'Items', exact: true });
@@ -72,18 +72,28 @@ test('an order\'s Comments history tab is a panel of the same page, and Informat
     const panel = page.locator('#comments[data-order-panel]');
     await expect(panel.getByRole('heading', { name: 'Comments history', level: 2 })).toBeVisible();
     await expect(items).toBeHidden();
-    await expect(comments).toHaveAttribute('aria-current', 'true');
-    await expect(tabs.getByRole('link', { name: 'Information', exact: true })).not.toHaveAttribute('aria-current', 'true');
+    await expect(comments).toHaveAttribute('aria-selected', 'true');
+    await expect(tabs.getByRole('tab', { name: 'Information', exact: true })).toHaveAttribute('aria-selected', 'false');
+    await expect(panel).toHaveRole('tabpanel');
     // The number on the tab counts the written notes; the history lists at least that many entries.
     const count = Number((await comments.innerText()).replace(/\D+/g, '') || 0);
     if (count) await expect(panel.getByRole('listitem').nth(count - 1)).toBeVisible();
 
     // Information is a panel of the same document too: nothing is reloaded.
     await page.evaluate(() => { window.hyvaAdminTestMarker = true; });
-    await tabs.getByRole('link', { name: 'Information', exact: true }).click();
+    await tabs.getByRole('tab', { name: 'Information', exact: true }).click();
     await expect(items).toBeVisible();
     await expect(panel).toBeHidden();
     expect(await page.evaluate(() => window.hyvaAdminTestMarker)).toBe(true);
+
+    // The arrow keys move along the tabs and open each panel; End reaches the last tab, Home the first.
+    await tabs.getByRole('tab', { selected: true }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(tabs.getByRole('tab', { selected: true })).toBeFocused();
+    await expect(items).toBeHidden();
+    await page.keyboard.press('Home');
+    await expect(tabs.getByRole('tab', { name: 'Information', exact: true })).toBeFocused();
+    await expect(items).toBeVisible();
     expect(page.url().replace(/#.*$/, '')).toBe(before.replace(/#.*$/, ''));
 
     // A link to the panel opens on it (from another page, so the document loads again).
@@ -128,7 +138,7 @@ test('Sales > Orders row menus offer what each order\'s state allows', async ({ 
         const link = region.getByRole('rowheader').getByRole('link', { name: row.order, exact: true });
         await gotoLink(page, await link.getAttribute('href'));
         await expectNative(page);
-        await expect(orderTabs(page).getByRole('link', { name: /^Shipments\b/ }), `${row.order}: shipments`)
+        await expect(orderTabs(page).getByRole('tab', { name: /^Shipments\b/ }), `${row.order}: shipments`)
             .toHaveAccessibleName(shipped ? /^Shipments\s*[1-9]\d*$/ : 'Shipments');
         await page.goBack();
         await expectNative(page);
