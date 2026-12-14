@@ -124,8 +124,11 @@ uses it in `product/toolbar/frame.phtml`; see also [Category page header](#categ
 | `tabs`, `tab`, `tab-count` | the last row of underline tabs, as links; the current one has `aria-current` (`"true"` for a panel on the page, `"page"` for the page itself); the row scrolls sideways and fades at a hidden end while it has `data-scroll-start` / `data-scroll-end` |
 
 **Script and events.** The page wrapper is `group/editor`. The slim bar shows while it has `data-product-slim`, the
-unsaved parts while it has `data-product-dirty`. Wrap a button that hides with the state in a `hidden …:contents` span
-(a button's own `inline-flex` would win over `hidden`).
+unsaved parts while it has `data-product-dirty`. Style an element for a state with the `editor-slim:`, `editor-dirty:`,
+`editor-saving:`, `editor-submitting:` and `editor-edited:` variants (`hidden editor-dirty:block`), not
+`group-data-[…]/editor`: that form makes the browser restyle the whole editor each time the state flips, these only
+the elements that use them. Wrap a button that hides with the state in a `hidden …:contents` span (a button's own
+`inline-flex` would win over `hidden`).
 
 `back-links.js` fills the record navigation: mark it `[data-admin-record-nav][data-record-id]` with
 `data-count="%1 of %2"` and `data-label`, with two `[data-admin-record-step="-1|1"]` links, a
@@ -923,8 +926,8 @@ usual (a switched-on section with an empty required field stays visible).
 
 **Script and events.** `category.js` moves the actions (`[data-category-actions]`) between
 `[data-category-actions-slot="header"]` and `"slim"`, as `product-savebar.js` does. The editor root carries
-`group/editor`, `data-product-slim` and `data-product-dirty`, so the same `group-data-[…]/editor` variants work on both
-pages.
+`group/editor`, `data-product-slim` and `data-product-dirty`, so the same `editor-slim:` and `editor-dirty:` variants work
+on both pages.
 
 ### Category products summary
 
