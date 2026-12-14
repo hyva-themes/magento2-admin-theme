@@ -288,12 +288,13 @@ category a token with its path as a quiet key ("Living › Seating"), and a summ
     </div>
 </template>
 <template data-category-field-token>
-    <li class="relative z-1 inline-flex h-6 max-w-full min-w-0 items-center gap-0.5 rounded-[.375rem] bg-muted-surface ps-2 pe-0.5
+    <?php // A click on a token's name opens the picker like the rest of the box (design: the whole field opens it). ?>
+    <li class="pointer-events-none relative z-1 inline-flex h-6 max-w-full min-w-0 items-center gap-0.5 rounded-[.375rem] bg-muted-surface ps-2 pe-0.5
                text-small leading-none font-medium whitespace-nowrap text-ink data-[inactive=true]:text-muted">
         <span class="me-1 flex-none font-normal text-muted" data-category-chip-key hidden></span>
         <span class="min-w-0 truncate" data-category-chip-name></span>
         <span class="sr-only" data-category-chip-state></span>
-        <button type="button" class="grid size-5 flex-none cursor-pointer place-items-center rounded-[.25rem] border-0 bg-transparent p-0
+        <button type="button" class="pointer-events-auto grid size-5 flex-none cursor-pointer place-items-center rounded-[.25rem] border-0 bg-transparent p-0
                        text-muted hover:bg-control-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
                 data-category-chip-remove>
             <?= $icons->xHtml('size-3', ['stroke-width' => '2']) ?>
