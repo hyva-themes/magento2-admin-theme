@@ -25,6 +25,8 @@
     const wide = (window.hyvaAdminPageQuery?.('52rem') ?? window.matchMedia('(min-width: 68rem)'));
     let timer;
     let request;
+    // Enter pressed while the results are still on their way opens the first one when they arrive.
+    let openFirst = false;
 
     function setStatus(message, hasResults = false) {
         status.textContent = message;
@@ -80,6 +82,10 @@
                 hasResults ||= items.length > 0;
             }
             setStatus(hasResults ? widget.dataset.searchReady : widget.dataset.searchEmpty, hasResults);
+            if (openFirst && hasResults && document.activeElement === search) {
+                results.querySelector('a')?.click();
+            }
+            openFirst = false;
         } catch {
             if (!currentRequest.signal.aborted) {
                 setStatus(widget.dataset.searchError);
@@ -93,6 +99,7 @@
     }
 
     function findSettings() {
+        openFirst = false;
         clearResults();
         const query = search.value.trim();
         const isSearchable = [...query].length >= 2;
@@ -164,6 +171,10 @@
 
         const links = [...results.querySelectorAll('a')];
         if (!links.length) {
+            if (event.key === 'Enter' && active === search && results.hasAttribute('aria-busy')) {
+                event.preventDefault();
+                openFirst = true;
+            }
             return;
         }
         if (event.key === 'Enter' && active === search) {

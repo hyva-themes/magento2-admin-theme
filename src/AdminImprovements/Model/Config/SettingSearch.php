@@ -60,10 +60,9 @@ class SettingSearch
         ?ResolverInterface $locale = null,
         ?ScopeDefiner $scopeDefiner = null
     ) {
-        $objects = ObjectManager::getInstance();
-        $this->cache = $cache ?? $objects->get(ConfigCache::class);
-        $this->locale = $locale ?? $objects->get(ResolverInterface::class);
-        $this->scopeDefiner = $scopeDefiner ?? $objects->get(ScopeDefiner::class);
+        $this->cache = $cache ?? ObjectManager::getInstance()->get(ConfigCache::class);
+        $this->locale = $locale ?? ObjectManager::getInstance()->get(ResolverInterface::class);
+        $this->scopeDefiner = $scopeDefiner ?? ObjectManager::getInstance()->get(ScopeDefiner::class);
     }
 
     public function find(
@@ -108,14 +107,19 @@ class SettingSearch
                 }
                 $score = $this->score($heading, $context, $path, $comment, $query, $terms, $deep);
                 if ($score !== 0) {
-                    $matches[] = $record + ['score' => $score];
+                    $at = mb_strpos($heading, $query);
+                    $matches[] = $record + ['score' => $score, 'at' => $at === false ? PHP_INT_MAX : $at,
+                        'length' => mb_strlen($heading)];
                 }
             }
         }
 
         $this->saveRecords();
 
-        usort($matches, static fn (array $first, array $second): int => $second['score'] <=> $first['score']);
+        // Among equal scores the title naming it earliest, then the shortest, comes first ("guest": Allow Guest
+        // Checkout before Credit Memo Comment Email Template for Guest).
+        usort($matches, static fn (array $first, array $second): int => [$second['score'], $first['at'] ?? 0,
+            $first['length'] ?? 0] <=> [$first['score'], $second['at'] ?? 0, $second['length'] ?? 0]);
 
         return array_map(
             fn (array $match): array => $this->getResult($match, $scope, $paymentParameters),
@@ -257,13 +261,7 @@ class SettingSearch
         bool $deep
     ): int {
         if (!$deep) {
-            return match (true) {
-                $heading === $query => 100,
-                str_starts_with($heading, $query) => 80,
-                str_contains($heading, $query) => 70,
-                str_contains($context, $query) => 50,
-                default => 0,
-            };
+            return $this->headingScore($heading, $query) ?? (str_contains($context, $query) ? 50 : 0);
         }
 
         $labels = trim($context . ' ' . $heading);
@@ -274,12 +272,25 @@ class SettingSearch
             }
         }
 
+        return $this->headingScore($heading, $query) ?? (str_contains($labels, $query) ? 50 : 30);
+    }
+
+    /**
+     * How well the title matches: whole words and the starts of words before a match inside a word ("guest" finds
+     * Allow Guest Checkout before Guestbook Size and Requests limit per guest before Nonguest Pricing).
+     * Both strings are normalised: lower case, words separated by single spaces.
+     */
+    private function headingScore(string $heading, string $query): ?int
+    {
+        $padded = ' ' . $heading . ' ';
         return match (true) {
             $heading === $query => 100,
+            str_starts_with($padded, ' ' . $query . ' ') => 90,
+            str_contains($padded, ' ' . $query . ' ') => 85,
             str_starts_with($heading, $query) => 80,
-            str_contains($heading, $query) => 70,
-            str_contains($labels, $query) => 50,
-            default => 30,
+            str_contains($padded, ' ' . $query) => 75,
+            str_contains($heading, $query) => 60,
+            default => null,
         };
     }
 
@@ -297,12 +308,20 @@ class SettingSearch
         }
 
         return [
-            'title' => $record['t'],
-            'context' => $record['x'],
+            'title' => $this->plain($record['t']),
+            'context' => array_map(fn (string $label): string => $this->plain($label), $record['x']),
             'pinId' => $record['p'],
             'kind' => $record['f'] ? 'field' : 'section',
             'url' => $this->backendUrl->getUrl('adminhtml/system_config/edit', $params),
         ];
+    }
+
+    /** Some labels carry markup or entities for Magento's own page (PayPal's "&nbsp;<i>…</i>"); results show text. */
+    private function plain(string $value): string
+    {
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Labels are shown as text.
+        $value = html_entity_decode(strip_tags($value), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        return trim(preg_replace('/[\s\x{00A0}]+/u', ' ', $value) ?? $value);
     }
 
     private function normalise(string $value): string
