@@ -25,14 +25,18 @@ $fields = $shipment ? [] : [
     'discount' => __('Discount'), 'total' => __('Row total'),
 ];
 ?>
-<section class="min-w-0 rounded-panel border border-line bg-surface p-4 sm:p-5" aria-labelledby="hyva-draft-items">
-    <h2 id="hyva-draft-items" class="font-semibold text-ink">
-        <?= $escaper->escapeHtml($title) ?>
-    </h2>
+<?php // The order page's Items section: a frame with the items in one white card, a row each. ?>
+<section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.frame')) ?>" aria-labelledby="hyva-draft-items">
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.band')) ?>">
+        <h2 id="hyva-draft-items" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?>">
+            <?= $escaper->escapeHtml($title) ?>
+        </h2>
+    </div>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.cards')) ?>">
     <?php if (!$draft['items']): ?>
-        <p class="mt-3 text-sm text-muted"><?= $escaper->escapeHtml(__('There are no items.')) ?></p>
+        <p class="m-0 px-5 py-4 text-body text-muted"><?= $escaper->escapeHtml(__('There are no items.')) ?></p>
     <?php else: ?>
-        <ul class="mt-3 divide-y divide-line" role="list">
+        <ul class="m-0 list-none divide-y divide-line p-0 px-5" role="list">
             <?php foreach ($draft['items'] as $item): ?>
                 <?php
                 $key = $draft['type'] . '[items][' . $item['orderItemId'] . ']';
@@ -127,4 +131,5 @@ $fields = $shipment ? [] : [
             <?php endforeach; ?>
         </ul>
     <?php endif; ?>
+    </div>
 </section>

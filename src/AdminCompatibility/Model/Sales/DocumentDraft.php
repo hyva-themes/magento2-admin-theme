@@ -187,12 +187,12 @@ class DocumentDraft
             return null;
         }
 
-        $orderLabel = (string) __('Order #%1', $order->getIncrementId());
+        $orderLabel = (string) __('Order %1', $order->getIncrementId());
         $context = $this->orders->context($order, $info);
         $orderUrl = $this->authorization->isAllowed(View::ADMIN_RESOURCE) ? $info->getViewUrl($order->getId()) : '';
         $data = [
             'type' => $invoice ? 'invoice' : 'creditmemo',
-            'title' => $invoice ? __('New Invoice') : __('New Credit Memo'),
+            'title' => $invoice ? __('New invoice') : __('New credit memo'),
             'orderLabel' => $orderLabel,
             'backUrl' => $orderUrl,
             'saveUrl' => $form->getSaveUrl(),
@@ -312,8 +312,8 @@ class DocumentDraft
 
         return [
             'type' => 'shipment',
-            'title' => __('New Shipment'),
-            'orderLabel' => __('Order #%1', $order->getIncrementId()),
+            'title' => __('New shipment'),
+            'orderLabel' => __('Order %1', $order->getIncrementId()),
             'backUrl' => $changeSource || $this->authorization->isAllowed(View::ADMIN_RESOURCE) ? $back : '',
             'backLabel' => $changeSource ? __('Change source') : '',
             'saveUrl' => $form->getSaveUrl(),

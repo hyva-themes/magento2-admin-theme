@@ -6,6 +6,7 @@
  */
 
 use Hyva\AdminCompatibility\Model\Sales\DocumentFormDraft;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -13,6 +14,7 @@ use Magento\Framework\Escaper;
 /** @var Template $block */
 /** @var Escaper $escaper */
 $styles = $viewModels->require(Styles::class);
+$icons = $viewModels->require(Icons::class);
 $draft = $block->getData('view_model')->getPrepared();
 if ($draft === null) {
     return;
@@ -27,13 +29,14 @@ $packaging = $shipment ? $draft['packaging'] : [];
     'shipment' => [__('Shipment comments'), __('Email copy of shipment')],
     default => [__('Credit memo comments'), __('Email copy of credit memo')],
 };
-$panel = 'min-w-0 rounded-panel border border-line bg-surface p-4 sm:p-5';
+// The order page's language: a record header, the order's Details, the items, then the comments beside the totals.
+$panel = $styles->get('section-frame.panel') . ' p-4 sm:p-5';
 // A block with a script: its card hides while the script keeps all of its content hidden, as Mollie's warning is.
 $scriptedBlock = "[&:not(:has(>:not(script,[hidden],[style*='display:_none'])))]:hidden";
 $prefix = $escaper->escapeHtmlAttr($type);
 $requirePreview = !empty($draft['requirePreview']);
 ?>
-<form id="edit_form" class="grid min-w-0 gap-4" method="post" action="<?= $escaper->escapeUrl($draft['saveUrl']) ?>"
+<form id="edit_form" class="grid min-w-0 gap-5 sm:gap-6" method="post" action="<?= $escaper->escapeUrl($draft['saveUrl']) ?>"
       data-sales-draft="<?= /* @noEscape */ $prefix ?>" data-preview-url="<?= $escaper->escapeUrl($draft['updateUrl'] ?? '') ?>"
       <?= $requirePreview ? 'data-draft-needs-preview' : '' ?>
       data-preview-required="<?= $escaper->escapeHtmlAttr(__('Update the totals before submitting.')) ?>"
@@ -44,30 +47,39 @@ $requirePreview = !empty($draft['requirePreview']);
     <?php if (!empty($draft['sourceCode'])): ?>
         <input type="hidden" name="sourceCode" value="<?= $escaper->escapeHtmlAttr($draft['sourceCode']) ?>">
     <?php endif; ?>
-    <header class="flex min-w-0 flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
-        <div class="min-w-0">
-            <h1 class="text-2xl font-semibold text-ink"><?= $escaper->escapeHtml($draft['title']) ?></h1>
-            <?php if (!empty($draft['backLabel'])): ?>
-                <p class="text-sm text-muted"><?= $escaper->escapeHtml($draft['orderLabel']) ?></p>
-                <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.text-link')) ?>"
-                   href="<?= $escaper->escapeUrl($draft['backUrl']) ?>"><?= $escaper->escapeHtml($draft['backLabel']) ?></a>
-            <?php elseif ($draft['backUrl']): ?>
-                <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.text-link')) ?>"
-                   href="<?= $escaper->escapeUrl($draft['backUrl']) ?>"><?= $escaper->escapeHtml($draft['orderLabel']) ?></a>
-            <?php else: ?>
-                <p class="text-sm text-muted"><?= $escaper->escapeHtml($draft['orderLabel']) ?></p>
+    <header class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.header')) ?> border-b border-line pb-5">
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.left')) ?>">
+            <?php // Back to the order (or, after choosing a source, to choosing it again). ?>
+            <?php if ($draft['backUrl']): ?>
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.lead')) ?>">
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.back')) ?>" href="<?= $escaper->escapeUrl($draft['backUrl']) ?>">
+                        <?= $icons->arrowLeftHtml('size-3.5 flex-none rtl:rotate-180') ?>
+                        <span><?= $escaper->escapeHtml(!empty($draft['backLabel']) ? $draft['backLabel'] : $draft['orderLabel']) ?></span>
+                    </a>
+                </div>
             <?php endif; ?>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.title-row')) ?>">
+                <h1 class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.title')) ?>"><?= $escaper->escapeHtml($draft['title']) ?></h1>
+            </div>
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.meta')) ?>">
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.fact')) ?>"><?= $escaper->escapeHtml($draft['orderLabel']) ?></span>
+                <?php if (!empty($draft['sourceName'])): ?>
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.fact')) ?>"><?= $escaper->escapeHtml(__('Source: %1', $draft['sourceName'])) ?></span>
+                <?php endif; ?>
+            </p>
         </div>
     </header>
 
     <?= $block->getChildBlock('context')->setData('order', $draft)->toHtml() ?>
-    <?php if (!empty($draft['sourceName'])): ?>
-        <p class="text-sm text-muted"><?= $escaper->escapeHtml(__('Source: %1', $draft['sourceName'])) ?></p>
-    <?php endif; ?>
     <?= $block->getChildBlock('items')->setData('draft', $draft)->toHtml() ?>
 
-    <div class="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,31rem)]">
-        <section class="<?= $escaper->escapeHtmlAttr($panel) ?> grid gap-4" aria-label="<?= $escaper->escapeHtmlAttr($comments) ?>">
+    <div class="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,31rem)]">
+        <section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.frame')) ?>" aria-labelledby="hyva-draft-comments">
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.band')) ?>">
+            <h2 id="hyva-draft-comments" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?>"><?= $escaper->escapeHtml(__('Comments')) ?></h2>
+        </div>
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.cards')) ?>">
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?> grid gap-4 px-5 py-4">
             <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
                 <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml($comments) ?></span>
                 <textarea class="<?= $escaper->escapeHtmlAttr($styles->get('control.textarea')) ?>"
@@ -108,9 +120,11 @@ $requirePreview = !empty($draft['requirePreview']);
                     <?= $block->getChildBlock('tracking')->setData('draft', $draft)->toHtml() ?>
                 </div>
             <?php endif; ?>
+        </div>
+        </div>
         </section>
 
-        <div class="grid min-w-0 gap-4 <?= $shipment ? '' : 'max-xl:row-start-1' ?>">
+        <div class="grid min-w-0 gap-5 <?= $shipment ? '' : 'max-xl:row-start-1' ?>">
             <?php if (!empty($draft['adjustments'])): ?>
                 <fieldset class="<?= $escaper->escapeHtmlAttr($panel) ?> grid gap-3" aria-labelledby="hyva-draft-adjustments">
                     <h2 id="hyva-draft-adjustments" class="font-semibold text-ink"><?= $escaper->escapeHtml(__('Refund adjustments')) ?></h2>
