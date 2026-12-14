@@ -20,6 +20,9 @@ $icons = $viewModels->require(Icons::class);
 $fieldLabel = $block->getData('field_label') ?: __('Search or jump to');
 $placeholder = $block->getData('placeholder') ?: __('Search this admin or jump to a page…');
 $pillLabel = $block->getData('pill_label') ?: __('Search');
+// The keys as shortcuts.js writes them for this platform (⌘K on a Mac, Ctrl K elsewhere), so the label never
+// changes width once the script runs.
+$macKeys = (bool) preg_match('/Mac|iPhone|iPad|iPod/i', (string) $block->getRequest()->getHeader('User-Agent'));
 ?>
 <?php /* 460px (560 while typing), 48px, white at 88% with a 14px blur and the Float shadow. Bottom right: 400 (480).
    As in the design, 12px before the mark, 6px after Send and 4px between the parts.
@@ -62,6 +65,6 @@ $pillLabel = $block->getData('pill_label') ?: __('Search');
             data-admin-composer-pill data-admin-shortcut="global.composer" aria-keyshortcuts="Control+J">
         <span class="grid size-5.5 flex-none place-items-center rounded-tile bg-action text-accent-ink" aria-hidden="true"><?= $icons->renderHtml('shell/search', 'size-3.5') ?></span>
         <span><?= $escaper->escapeHtml($pillLabel) ?></span>
-        <kbd class="rounded-check bg-kbd px-1 font-sans text-micro text-muted" aria-hidden="true" data-admin-shortcut-keys="global.composer">Ctrl J</kbd>
+        <kbd class="rounded-check bg-kbd px-1 font-sans text-micro text-muted" aria-hidden="true" data-admin-shortcut-keys="global.composer"><?= $macKeys ? '⌘J' : 'Ctrl J' ?></kbd>
     </button>
 </div>

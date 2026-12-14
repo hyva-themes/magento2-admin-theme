@@ -36,6 +36,9 @@ $iconNames = [
     'star' => 'search/star',
 ];
 $kbd = static fn (string $text): string => '<kbd>' . $text . '</kbd>';
+// The keys as shortcuts.js writes them for this platform (⌘K on a Mac, Ctrl K elsewhere), so the label never
+// changes width once the script runs.
+$macKeys = (bool) preg_match('/Mac|iPhone|iPad|iPod/i', (string) $block->getRequest()->getHeader('User-Agent'));
 ?>
 <button type="button" class="ha-side-row ha-menu-find" data-admin-menu-find hidden
         aria-label="<?= $escaper->escapeHtmlAttr(__('Search or jump to')) ?>"
@@ -43,7 +46,7 @@ $kbd = static fn (string $text): string => '<kbd>' . $text . '</kbd>';
         data-quick-search-palette="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminImprovements::js/quick-search-palette.js')) ?>">
     <?= $icons->renderHtml('search/search', $styles->get('control.side-icon')) ?>
     <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.side-label')) ?>"><?= $escaper->escapeHtml(__('Search…')) ?></span>
-    <kbd class="<?= $escaper->escapeHtmlAttr($styles->get('control.side-kbd')) ?>" data-admin-menu-find-key data-admin-shortcut-keys="global.search" aria-hidden="true">Ctrl K</kbd>
+    <kbd class="<?= $escaper->escapeHtmlAttr($styles->get('control.side-kbd')) ?>" data-admin-menu-find-key data-admin-shortcut-keys="global.search" aria-hidden="true"><?= $macKeys ? '⌘K' : 'Ctrl K' ?></kbd>
 </button>
 <template data-quick-search-template>
     <dialog class="ha-menu-dialog ha-quick-search" data-quick-search
