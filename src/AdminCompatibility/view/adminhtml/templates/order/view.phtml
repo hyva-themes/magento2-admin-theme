@@ -21,51 +21,101 @@ $order = $block->getData('view_model')->getPrepared();
 if (!$order) {
     return;
 }
+// The record page's header (Record preset): the order's status as its one badge, the facts, a status line that says
+// where the order stands, the next step as the main action, and Magento's tabs as the header's last row.
 $tone = match ($order['state']) {
+    'processing' => 'info',
     'complete' => 'success',
-    'canceled', 'closed' => 'danger',
-    'payment_review', 'pending_payment', 'holded' => 'warning',
-    default => 'neutral',
+    'canceled', 'closed' => 'neutral',
+    default => 'warning',
 };
-?>
-<?php
-$primaryUrl = '';
-foreach (['/order_shipment/', '/order_invoice/'] as $route) {
-    foreach ($order['actions'] as $action) {
-        if (empty($action['post']) && !isset($action['message']) && !isset($action['assistance'])
-            && str_contains((string) ($action['url'] ?? ''), $route)) {
-            $primaryUrl = $action['url'];
-            break 2;
-        }
-    }
-}
-// "<date> · <customer> · [store] <store view>": the store field lists website, store and store view on separate
-// lines; only the store view is shown.
-$storeLines = preg_split('/\s*\R\s*/', trim((string) ($order['store'] ?? ''))) ?: [];
-$storeView = trim((string) end($storeLines));
-$meta = array_values(array_filter([
-    (string) ($order['placed'] ?? $order['date']),
-    (string) ($order['customer'] ?? ''),
-], static fn (string $value): bool => trim($value) !== ''));
+$badge = StatusPill::render($block, $order['status'], $tone, data: ['order-status' => null]);
+$title = (string) __('Order %1', $order['number']);
+// The store field lists website, store and store view on separate lines; the meta names the store view.
+$storeLines = array_values(array_filter(
+    array_map('trim', preg_split('/\R/', trim((string) ($order['store'] ?? ''))) ?: []),
+    static fn (string $line): bool => $line !== ''
+));
+$storeView = (string) end($storeLines);
 $tabs = $order['tabs'] ?? [];
 $hasTab = static fn (string $kind): bool => in_array($kind, array_column($tabs, 'kind'), true);
-// Payment and fulfilment; the order status adds to these only when it is out of the ordinary (on hold, canceled…).
-$pills = '';
-if (!empty($order['paymentStatus']) && ($order['paymentStatus']['header'] ?? true)) {
-    $pills .= StatusPill::render($block, $order['paymentStatus']['label'], $order['paymentStatus']['tone']);
+
+// Actions. The next step is the main button: Invoice while there is something to invoice (Ship beside it), else
+// Ship; with neither, Create credit memo is the one secondary action. Everything else is under "⋯".
+$plain = static fn (array $action): bool => empty($action['post']) && !isset($action['message']) && !isset($action['assistance']);
+$find = static function (string $key, string $route) use ($order, $plain): ?array {
+    foreach ($order['actions'] as $action) {
+        if ($plain($action) && (($action['key'] ?? '') === $key || str_contains((string) ($action['url'] ?? ''), $route))) {
+            return $action;
+        }
+    }
+    return null;
+};
+$invoice = $find('order_invoice', '/order_invoice/');
+$ship = $find('order_ship', '/order_shipment/');
+$creditmemo = $find('order_creditmemo', '/order_creditmemo/');
+$primary = $invoice ? ['action' => $invoice, 'label' => __('Invoice'), 'icon' => 'records/file-text']
+    : ($ship ? ['action' => $ship, 'label' => __('Ship'), 'icon' => 'records/truck'] : null);
+$secondary = $invoice && $ship ? ['action' => $ship, 'label' => __('Ship'), 'icon' => 'records/truck']
+    : (!$invoice && !$ship && $creditmemo
+        ? ['action' => $creditmemo, 'label' => __('Create credit memo'), 'icon' => 'records/refund'] : null);
+$taken = array_filter([$primary['action']['url'] ?? null, $secondary['action']['url'] ?? null]);
+$assistance = array_filter($order['actions'], static fn (array $action): bool => isset($action['assistance']));
+$destructive = static fn (array $action): bool => isset($action['message']) && !empty($action['post']) && empty($action['neutral']);
+// The menu in three groups: changes to the order (edit, credit memo, hold), the rest (email, reorder, log in as the
+// customer, other modules' actions), then Cancel order… and other confirmed changes, red, last.
+$first = ['order_edit', 'order_creditmemo', 'order-view-hold-button', 'order_hold', 'order-view-unhold-button', 'order_unhold'];
+$early = ['send_notification', 'order_reorder', 'login_as_customer'];
+$groups = [[], [], []];
+foreach ($order['actions'] as $action) {
+    if (isset($action['assistance']) || ($plain($action) && in_array($action['url'], $taken, true))) {
+        continue;
+    }
+    $key = (string) ($action['key'] ?? '');
+    $group = $destructive($action) ? 2 : (in_array($key, $first, true) ? 0 : 1);
+    $groups[$group][] = $action;
 }
-if (!empty($order['fulfilment'])) {
-    $pills .= StatusPill::render($block, $order['fulfilment']['label'], $order['fulfilment']['tone']);
-}
-if ((empty($order['paymentStatus']) || !in_array($order['state'], ['new', 'processing', 'complete', 'pending_payment'], true))
-    && strcasecmp((string) ($order['paymentStatus']['label'] ?? ''), (string) $order['status']) !== 0
-) {
-    $pills .= StatusPill::render($block, $order['status'], $tone, data: ['order-status' => null]);
-}
+usort($groups[0], static fn (array $a, array $b): int => array_search($a['key'] ?? '', $first, true) <=> array_search($b['key'] ?? '', $first, true));
+usort($groups[1], static fn (array $a, array $b): int => (array_search($a['key'] ?? '', $early, true) === false ? 9 : array_search($a['key'] ?? '', $early, true))
+    <=> (array_search($b['key'] ?? '', $early, true) === false ? 9 : array_search($b['key'] ?? '', $early, true)));
+$menuItem = $styles->get('control.view-menu-item') . ' group/item';
+$menuIcon = static fn (?string $icon, bool $red = false): string => $icon
+    ? $icons->renderHtml($icon, $styles->get($red ? 'control.menu-icon-destructive' : 'control.menu-icon')) : '';
+// One action as a control: a link, a form that posts it, or a button that asks first (grid-actions.js).
+$control = function (array $action, string $class, string $content, string $attributes = '') use ($escaper, $block, $destructive): string {
+    if (isset($action['message'])) {
+        return '<button type="button" ' . $attributes . ' class="' . $escaper->escapeHtmlAttr($class) . '" '
+            . ($action['post'] ? 'data-grid-action-post' : 'data-grid-action-get') . '="' . $escaper->escapeUrl($action['url']) . '" '
+            . (!empty($action['neutral']) ? 'data-grid-action-neutral ' : '')
+            . 'data-grid-action-title="' . $escaper->escapeHtmlAttr($action['label']) . '" '
+            . 'data-grid-action-message="' . $escaper->escapeHtmlAttr($action['message']) . '">' . $content
+            . ($destructive($action) ? '…' : '') . '</button>';
+    }
+    if (!empty($action['post'])) {
+        return '<form method="post" action="' . $escaper->escapeUrl($action['url']) . '" class="contents" data-order-action>'
+            . '<input type="hidden" name="form_key" value="' . $escaper->escapeHtmlAttr($block->getFormKey()) . '">'
+            . '<button type="submit" ' . $attributes . ' class="' . $escaper->escapeHtmlAttr($class) . '">' . $content . '</button></form>';
+    }
+
+    return '<a ' . $attributes . ' class="' . $escaper->escapeHtmlAttr($class) . '" href="' . $escaper->escapeUrl($action['url']) . '">' . $content . '</a>';
+};
+$labelOf = static fn (array $action): string => match ($action['key'] ?? '') {
+    'order_edit' => (string) __('Edit order'),
+    'order_creditmemo' => (string) __('Create credit memo'),
+    'order-view-hold-button', 'order_hold' => (string) __('Hold'),
+    'order-view-unhold-button', 'order_unhold' => (string) __('Release hold'),
+    default => (string) $action['label'],
+};
+$unhold = array_values(array_filter(
+    $order['actions'],
+    static fn (array $action): bool => in_array($action['key'] ?? '', ['order-view-unhold-button', 'order_unhold'], true)
+))[0] ?? null;
+$statusLine = $order['statusLine'] ?? null;
 ?>
 <article class="group/editor flex min-w-0 flex-col gap-5 sm:gap-6" aria-labelledby="hyva-order-title"
          data-order-detail data-slim-header data-order-id="<?= (int) $order['id'] ?>"
          data-admin-store-scope="<?= (int) ($order['storeId'] ?? 0) ?: '' ?>">
+    <p class="sr-only" role="status" data-order-copy-status></p>
     <?php // Once the header has scrolled away a slim bar slides in with the order, its status and the actions. ?>
     <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slimbar')) ?>" data-order-slimbar>
         <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slim')) ?>">
@@ -74,12 +124,13 @@ if ((empty($order['paymentStatus']) || !in_array($order['state'], ['new', 'proce
                aria-label="<?= $escaper->escapeHtmlAttr(__('Back to Orders')) ?>" data-admin-tooltip>
                 <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
             </a>
-            <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slim-title')) ?> flex-none"><?= $escaper->escapeHtml(__('Order #%1', $order['number'])) ?></p>
-            <span class="flex min-w-0 items-center gap-1.5 overflow-hidden max-[40rem]:hidden" data-order-slim-status><?= /* @noEscape */ $pills ?></span>
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slim-title')) ?> flex-none"><?= $escaper->escapeHtml($title) ?></p>
+            <span class="flex min-w-0 items-center gap-1.5 overflow-hidden max-[40rem]:hidden" data-order-slim-status><?= /* @noEscape */ $badge ?></span>
             <div class="ms-auto flex min-w-0 flex-1 items-center justify-end" data-order-actions-slot="slim" data-slim-slot="slim"></div>
         </div>
     </div>
-    <header class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.header')) ?>" data-order-toolbar data-slim-watch>
+    <?php // The status line's Release asks first (when Magento does) with the actions' dialog: one scope for both. ?>
+    <header class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.header')) ?>" data-order-toolbar data-slim-watch data-grid-action-scope>
         <?php $neighbours = $block->getData('neighbours')?->get((int) $order['id']) ?? ['previous' => null, 'next' => null]; ?>
         <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.top')) ?>">
             <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.left')) ?>">
@@ -119,62 +170,74 @@ if ((empty($order['paymentStatus']) || !in_array($order['state'], ['new', 'proce
                     <?php endif; ?>
                 </div>
                 <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.title-row')) ?>">
-                    <h1 id="hyva-order-title" class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.title')) ?>">
-                        <?= $escaper->escapeHtml(__('Order #%1', $order['number'])) ?>
-                    </h1>
-                    <?= /* @noEscape */ $pills ?>
+                    <h1 id="hyva-order-title" class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.title')) ?>"><?= $escaper->escapeHtml($title) ?></h1>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.copy')) ?>"
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('Copy the order number')) ?>" data-admin-tooltip
+                            data-order-copy="<?= $escaper->escapeHtmlAttr($order['number']) ?>"
+                            data-copied-label="<?= $escaper->escapeHtmlAttr(__('Order number copied')) ?>">
+                        <?= $icons->renderHtml('records/copy', 'size-3.5') ?>
+                    </button>
+                    <?= /* @noEscape */ $badge ?>
                 </div>
-                <?php if ($meta || $storeView !== ''): ?>
-                    <?php // Each fact draws the dot before it, which the line hides where a fact starts a line. ?>
-                    <?php $factClass = $styles->get('record-header.fact'); ?>
-                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.meta')) ?>" data-order-meta>
-                        <?php foreach ($meta as $index => $fact): ?>
-                            <?php if ($index === 0 && !empty($order['dateIso']) && $fact === ($order['placed'] ?? null)): ?>
-                                <time class="<?= $escaper->escapeHtmlAttr($factClass) ?>" datetime="<?= $escaper->escapeHtmlAttr($order['dateIso']) ?>" title="<?= $escaper->escapeHtmlAttr($order['dateTitle']) ?>"><?= $escaper->escapeHtml($fact) ?></time>
-                            <?php else: ?>
-                                <span class="<?= $escaper->escapeHtmlAttr($factClass) ?>"><?= $escaper->escapeHtml($fact) ?></span>
-                            <?php endif; ?>
-                        <?php endforeach; ?>
-                        <?php if ($storeView !== ''): ?>
-                            <span class="<?= $escaper->escapeHtmlAttr($factClass) ?> inline-flex items-center gap-1">
-                                <?= $icons->renderHtml('store', 'size-3.5 flex-none text-muted') ?>
-                                <?= $escaper->escapeHtml($storeView) ?>
+                <?php // Each fact draws the dot before it, which the line hides where a fact starts a line. ?>
+                <?php $factClass = $styles->get('record-header.fact'); ?>
+                <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.meta')) ?>" data-order-meta>
+                    <time class="<?= $escaper->escapeHtmlAttr($factClass) ?>" datetime="<?= $escaper->escapeHtmlAttr($order['dateIso'] ?? '') ?>"
+                          title="<?= $escaper->escapeHtmlAttr($order['dateTitle'] ?? '') ?>"><?= $escaper->escapeHtml(__('Placed %1', $order['placed'] ?? $order['date'])) ?></time>
+                    <?php if ($storeView !== ''): ?>
+                        <?php // The store view, with a toggletip that names its website and store and what it decides. ?>
+                        <span class="<?= $escaper->escapeHtmlAttr($factClass) ?> inline-flex items-center gap-1">
+                            <?= $escaper->escapeHtml($storeView) ?>
+                            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.copy')) ?>"
+                                    popovertarget="hyva-order-store-tip" aria-label="<?= $escaper->escapeHtmlAttr(__('About the store view')) ?>">
+                                <?= $icons->renderHtml('content/info', 'size-3.5') ?>
+                            </button>
+                            <span id="hyva-order-store-tip" popover="auto" role="note"
+                                  class="ha-pop ha-toggletip fixed inset-auto m-0 hidden w-72 max-w-[calc(100vw-1rem)] gap-1.5 rounded-panel border border-line
+                                         bg-surface p-3.5 text-small font-normal text-secondary shadow-(--shadow-overlay) open:grid">
+                                <b class="font-semibold text-ink"><?= $escaper->escapeHtml(implode(' › ', $storeLines)) ?></b>
+                                <span><?= $escaper->escapeHtml(__('Where the order was placed. Its prices, tax and emails follow this store view.')) ?></span>
+                                <?php if (($order['storeUrl'] ?? '') !== ''): ?>
+                                    <a class="inline-flex w-fit items-center gap-1 rounded-control font-medium text-accent-strong underline-offset-3 hover:underline focus-visible:outline-2 focus-visible:outline-focus"
+                                       href="<?= $escaper->escapeUrl($order['storeUrl']) ?>">
+                                        <?= $escaper->escapeHtml(__('Go to store view')) ?>
+                                        <?= $icons->renderHtml('menu/arrow-right', 'size-3.5 rtl:rotate-180') ?>
+                                    </a>
+                                <?php endif; ?>
                             </span>
-                        <?php endif; ?>
-                    </p>
-                <?php endif; ?>
+                        </span>
+                    <?php endif; ?>
+                    <?php if (($order['customer'] ?? '') !== ''): ?>
+                        <span class="<?= $escaper->escapeHtmlAttr($factClass) ?>"><?= $escaper->escapeHtml($order['customer']) ?></span>
+                    <?php endif; ?>
+                    <?php if (($order['grandTotal'] ?? '') !== ''): ?>
+                        <span class="<?= $escaper->escapeHtmlAttr($factClass) ?> tabular-nums"><?= $escaper->escapeHtml($order['grandTotal']) ?></span>
+                    <?php endif; ?>
+                </p>
             </div>
-        <?php
-        // Actions: everything but the next steps under "More", one secondary action (refund) and the next step (ship,
-        // else invoice) as the primary button.
-        $plain = static fn (array $action): bool => empty($action['post']) && !isset($action['message']) && !isset($action['assistance']);
-        $secondaryUrl = '';
-        foreach (['/order_creditmemo/', ''] as $route) {
-            foreach ($order['actions'] as $action) {
-                if ($plain($action) && $action['url'] !== $primaryUrl && str_contains((string) $action['url'], $route)) {
-                    $secondaryUrl = $action['url'];
-                    break 2;
-                }
-            }
-        }
-        $more = array_filter($order['actions'], static fn (array $action): bool => !isset($action['assistance'])
-            && !($plain($action) && in_array($action['url'], [$primaryUrl, $secondaryUrl], true)));
-        // Cancel, Hold… (a confirmed post that is not marked neutral) come last, red, after a rule.
-        $destructive = static fn (array $action): bool => isset($action['message']) && !empty($action['post']) && empty($action['neutral']);
-        $more = [...array_filter($more, static fn (array $action): bool => !$destructive($action)),
-            ...array_filter($more, $destructive)];
-        $assistance = array_filter($order['actions'], static fn (array $action): bool => isset($action['assistance']));
-        $byUrl = static fn (string $url): ?array => array_values(array_filter(
-            $order['actions'],
-            static fn (array $action): bool => $plain($action) && $action['url'] === $url
-        ))[0] ?? null;
-        $menuItem = $styles->get('control.view-menu-item') . ' group/item';
-        // The action's icon (ActionIcons: by button key; a module can name one for its own button), else none.
-        $menuIcon = static fn (array $action, bool $destructive = false): string => !empty($action['icon'])
-            ? $icons->renderHtml($action['icon'], $styles->get($destructive ? 'control.menu-icon-destructive' : 'control.menu-icon'))
-            : '';
-        $separated = false;
-        ?>
+            <?php if ($statusLine): ?>
+                <?php
+                // Its own row under the title side and the actions, as on the product and category pages.
+                $item = $styles->get('record-header.status-item');
+                ?>
+                <?php // A div: Release may be a form that posts. ?>
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status') . ' ' . $styles->get('record-header.status-row')) ?>
+                            @max-[35rem]/header:order-none" data-order-status-line>
+                    <span class="<?= $escaper->escapeHtmlAttr($item) ?>">
+                        <?= $icons->renderHtml($statusLine['icon'], 'size-3.5 flex-none text-secondary') ?>
+                        <b class="font-semibold text-ink"><?= $escaper->escapeHtml($statusLine['label']) ?></b>
+                    </span>
+                    <?php foreach ($statusLine['parts'] as $index => $part): ?>
+                        <?php // The details wrap rather than cut off ("nothing can be invoiced or shipped until you release it"). ?>
+                        <span class="<?= $escaper->escapeHtmlAttr($item . ' ' . $factClass) ?> whitespace-normal! [&>span]:whitespace-normal!">
+                            <span><?= $escaper->escapeHtml($part) ?></span>
+                            <?php if ($index === count($statusLine['parts']) - 1 && $statusLine['release'] && $unhold): ?>
+                                <?= /* @noEscape */ $control($unhold, $styles->get('record-header.status-link'), $escaper->escapeHtml(__('Release'))) ?>
+                            <?php endif; ?>
+                        </span>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
             <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.actions-slot')) ?>" data-order-actions-slot="header" data-slim-slot="header">
             <nav class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.actions')) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Order actions')) ?>"
                  data-admin-grid data-order-actions data-slim-actions>
@@ -182,67 +245,63 @@ if ((empty($order['paymentStatus']) || !in_array($order['state'], ['new', 'proce
                 <?php foreach ($assistance as $action): ?>
                     <?= $block->getChildBlock('assistance')->setData('assistance', $action['assistance'])->setData('standalone', false)->toHtml() ?>
                 <?php endforeach; ?>
-                <?php if ($more): ?>
+                <?php if ($groups[0] || $groups[1] || $groups[2] || $secondary): ?>
                     <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'secondary', true)) ?>"
-                            aria-label="<?= $escaper->escapeHtmlAttr(__('More actions for order #%1', $order['number'])) ?>"
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('More actions')) ?>"
                             aria-haspopup="menu" popovertarget="hyva-order-more" data-grid-actions-trigger data-admin-tooltip>
                         <?= $icons->ellipsisHtml('size-4') ?>
                     </button>
                     <div id="hyva-order-more" popover="auto" role="menu" data-grid-actions-menu
-                         aria-label="<?= $escaper->escapeHtmlAttr(__('More actions for order #%1', $order['number'])) ?>"
-                         class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu')) ?> text-start">
-                        <?php foreach ($more as $action): ?>
-                            <?php if ($destructive($action) && !$separated && ($separated = true) && count($more) > 1): ?>
-                                <hr class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-separator')) ?>">
+                         aria-label="<?= $escaper->escapeHtmlAttr(__('More actions for order %1', $order['number'])) ?>"
+                         class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu')) ?> min-w-60 text-start">
+                        <?php
+                        // Where the header is narrow (and in the slim bar) the secondary action moves in here, first.
+                        $narrowOnly = '@min-[35rem]/header:hidden editor-slim:inline-flex!';
+                        $separator = '<hr class="' . $escaper->escapeHtmlAttr($styles->get('control.view-menu-separator')) . '">';
+                        ?>
+                        <?php if ($secondary): ?>
+                            <?= /* @noEscape */ $control(
+                                $secondary['action'],
+                                $menuItem . ' ' . $narrowOnly,
+                                $menuIcon($secondary['icon']) . $escaper->escapeHtml($secondary['label']),
+                                'role="menuitem"'
+                            ) ?>
+                            <?php if (!$groups[0] && ($groups[1] || $groups[2])): ?>
+                                <hr class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-separator')) ?> @min-[35rem]/header:hidden editor-slim:block!">
                             <?php endif; ?>
-                            <?php if (isset($action['message'])): ?>
-                                <button type="button" role="menuitem"
-                                        class="<?= $escaper->escapeHtmlAttr($destructive($action) ? $styles->get('control.view-menu-item-destructive') : $menuItem) ?>"
-                                        <?= $action['post'] ? 'data-grid-action-post' : 'data-grid-action-get' ?>="<?= $escaper->escapeUrl($action['url']) ?>"
-                                        <?= !empty($action['neutral']) ? 'data-grid-action-neutral' : '' ?>
-                                        data-grid-action-title="<?= $escaper->escapeHtmlAttr($action['label']) ?>"
-                                        data-grid-action-message="<?= $escaper->escapeHtmlAttr($action['message']) ?>">
-                                    <?= /* @noEscape */ $menuIcon($action, $destructive($action)) ?>
-                                    <?= $escaper->escapeHtml($action['label']) ?><?= $destructive($action) ? '…' : '' ?>
-                                </button>
-                            <?php elseif (!empty($action['post'])): ?>
-                                <form method="post" action="<?= $escaper->escapeUrl($action['url']) ?>" class="contents" data-order-action>
-                                    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-                                    <button type="submit" role="menuitem" class="<?= $escaper->escapeHtmlAttr($menuItem) ?>">
-                                        <?= /* @noEscape */ $menuIcon($action) ?>
-                                        <?= $escaper->escapeHtml($action['label']) ?>
-                                    </button>
-                                </form>
-                            <?php else: ?>
-                                <a class="<?= $escaper->escapeHtmlAttr($menuItem) ?>" role="menuitem" href="<?= $escaper->escapeUrl($action['url']) ?>">
-                                    <?= /* @noEscape */ $menuIcon($action) ?>
-                                    <?= $escaper->escapeHtml($action['label']) ?>
-                                </a>
+                        <?php endif; ?>
+                        <?php foreach ($groups as $index => $group): ?>
+                            <?php if ($group && $index > 0 && array_filter(array_slice($groups, 0, $index))): ?>
+                                <?= /* @noEscape */ $separator ?>
                             <?php endif; ?>
+                            <?php foreach ($group as $action): ?>
+                                <?php $red = $destructive($action); ?>
+                                <?= /* @noEscape */ $control(
+                                    $action,
+                                    $red ? $styles->get('control.view-menu-item-destructive') : $menuItem,
+                                    $menuIcon($action['icon'] ?? null, $red) . $escaper->escapeHtml($labelOf($action)),
+                                    'role="menuitem"'
+                                ) ?>
+                            <?php endforeach; ?>
                         <?php endforeach; ?>
                     </div>
                 <?php endif; ?>
-                <?php if ($secondaryUrl !== '' && ($secondary = $byUrl($secondaryUrl))): ?>
-                    <?php // The slim bar keeps the menu and the next step. ?>
-                    <span class="contents editor-slim:hidden">
-                        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" href="<?= $escaper->escapeUrl($secondary['url']) ?>">
-                            <?= $escaper->escapeHtml(str_contains((string) $secondaryUrl, '/order_creditmemo/') ? __('Refund') : $secondary['label']) ?>
-                        </a>
+                <?php if ($secondary): ?>
+                    <?php // The slim bar and a narrow header keep the menu and the next step. ?>
+                    <span class="contents @max-[35rem]/header:hidden editor-slim:hidden">
+                        <?= /* @noEscape */ $control(
+                            $secondary['action'],
+                            $styles->get('control.button') . ' gap-2',
+                            $icons->renderHtml($secondary['icon'], 'size-4') . $escaper->escapeHtml($secondary['label'])
+                        ) ?>
                     </span>
                 <?php endif; ?>
-                <?php if ($primaryUrl !== '' && ($primary = $byUrl($primaryUrl))): ?>
-                    <?php
-                    $shipping = str_contains((string) $primaryUrl, '/order_shipment/');
-                    $toShip = count(array_filter($order['lines'] ?? [], static fn (array $line): bool => $line['needsShipping'] && !$line['shippedAll']));
-                    $primaryLabel = match (true) {
-                        $shipping && $toShip > 0 => $toShip === 1 ? __('Fulfil 1 item') : __('Fulfil %1 items', $toShip),
-                        $shipping => __('Ship'),
-                        default => __('Create invoice'),
-                    }; ?>
-                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?> gap-2" href="<?= $escaper->escapeUrl($primary['url']) ?>">
-                        <?= $icons->renderHtml($shipping ? 'records/truck' : 'records/file-text', 'size-4') ?>
-                        <?= $escaper->escapeHtml($primaryLabel) ?>
-                    </a>
+                <?php if ($primary): ?>
+                    <?= /* @noEscape */ $control(
+                        $primary['action'],
+                        $styles->get('control.primary-button') . ' gap-2',
+                        $icons->renderHtml($primary['icon'], 'size-4') . $escaper->escapeHtml($primary['label'])
+                    ) ?>
                 <?php endif; ?>
                 <?php if (array_filter($order['actions'], static fn (array $action): bool => isset($action['message']))): ?>
                     <?= $block->getChildHtml('confirm') ?>
@@ -263,132 +322,68 @@ if ((empty($order['paymentStatus']) || !in_array($order['state'], ['new', 'proce
     <?php
     // One panel per tab. Without scripts they are sections one after another, reached by the tab links; order-tabs.js
     // shows one at a time (#invoices opens Invoices).
-    $panelClass = 'grid min-w-0 scroll-mt-18 gap-4';
+    $panelClass = 'grid min-w-0 scroll-mt-18 gap-5';
     $information = $tabs[0]['slug'] ?? 'information';
+    $activity = $block->getChildBlock('activity')->setData('order', $order);
     ?>
-    <div class="grid min-w-0 gap-5" data-order-panels>
+    <div class="@container/order grid min-w-0 gap-5" data-order-panels>
     <section id="<?= $escaper->escapeHtmlAttr($information) ?>" class="<?= $escaper->escapeHtmlAttr($panelClass) ?>"
              data-order-panel="<?= $escaper->escapeHtmlAttr($information) ?>" aria-labelledby="hyva-order-tab-<?= $escaper->escapeHtmlAttr($information) ?>">
-        <?php if (!empty($order['next'])): ?>
-            <p class="m-0 flex items-start gap-2.5 rounded-panel bg-accent-subtle px-4 py-3 text-body text-accent-strong" data-order-next>
-                <?= $icons->renderHtml('records/information', 'mt-0.5 size-4 flex-none') ?>
-                <span><b class="font-semibold"><?= $escaper->escapeHtml(__('Next:')) ?></b> <?= $escaper->escapeHtml($order['next']) ?></span>
-            </p>
-        <?php endif; ?>
-        <?php /* One column on small screens; from xl, items with activity under them, beside the order information. */ ?>
-        <div class="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] xl:grid-rows-[auto_1fr]">
-            <div class="grid min-w-0 gap-4">
-                <section class="ha-card" aria-labelledby="hyva-order-items" data-order-summary>
-                    <div class="ha-card-head">
-                        <h2 id="hyva-order-items" class="ha-card-title"><?= $escaper->escapeHtml(__('Items')) ?></h2>
-                        <?php if (!empty($order['shippedSummary']) && !empty($order['fulfilment'])): ?>
-                            <?= /* @noEscape */ StatusPill::render($block, $order['shippedSummary'], $order['fulfilment']['tone']) ?>
-                        <?php endif; ?>
-                    </div>
-                    <ul class="m-0 grid list-none gap-0 px-4.5 pt-1 pb-2" data-order-items>
-                        <?php foreach ($order['lines'] as $line): ?>
-                            <li class="grid min-w-0 grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-line py-3 last:border-b-0
-                                       md:grid-cols-[2.75rem_minmax(0,1fr)_auto_auto_minmax(5rem,auto)]" data-order-item>
-                                <span class="row-span-2 size-11 overflow-hidden rounded-[.625rem] bg-subtle md:row-span-1" aria-hidden="true">
-                                    <?php if ($line['image'] !== ''): ?>
-                                        <img class="size-full object-cover" src="<?= $escaper->escapeUrl($line['image']) ?>" alt="" width="44" height="44" loading="lazy">
-                                    <?php endif; ?>
-                                </span>
-                                <div class="grid min-w-0 gap-0.5">
-                                    <?php if ($line['url'] !== ''): ?>
-                                        <a class="w-fit wrap-anywhere text-[.84375rem] font-medium text-ink underline-offset-3 hover:text-accent hover:underline"
-                                           href="<?= $escaper->escapeUrl($line['url']) ?>"><?= $escaper->escapeHtml($line['name']) ?></a>
-                                    <?php else: ?>
-                                        <span class="wrap-anywhere text-[.84375rem] font-medium text-ink"><?= $escaper->escapeHtml($line['name']) ?></span>
-                                    <?php endif; ?>
-                                    <?php if ($line['detail'] !== ''): ?>
-                                        <span class="wrap-anywhere text-xs text-muted"><?= $escaper->escapeHtml($line['detail']) ?></span>
-                                    <?php endif; ?>
-                                </div>
-                                <span class="text-end text-[.8125rem] text-muted tabular-nums whitespace-nowrap max-md:col-start-2 max-md:row-start-2 max-md:text-start">
-                                    <?= $escaper->escapeHtml($line['quantity']) ?>
-                                </span>
-                                <span class="justify-self-end max-md:col-start-3 max-md:row-start-2">
-                                    <?= /* @noEscape */ StatusPill::render($block, $line['status']['label'], $line['status']['tone']) ?>
-                                </span>
-                                <span class="text-end text-[.84375rem] font-medium text-ink tabular-nums whitespace-nowrap max-md:col-start-3 max-md:row-start-1">
-                                    <?= $escaper->escapeHtml($line['total']) ?>
-                                </span>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                    <?php
-                    // Subtotal, shipping with its method, any discount and tax, then the total; Paid always, Refunded
-                    // and Due only when there is something to say.
-                    $totals = [];
-                    foreach ($order['totals'] as $total) {
-                        $code = $total['code'] ?? '';
-                        if (in_array($code, ['refunded', 'due'], true) && abs((float) ($total['amount'] ?? 0)) < 0.005) {
-                            continue;
-                        }
-                        $total['label'] = match ($code) {
-                            'shipping' => ($order['shippingMethod'] ?? '') !== ''
-                                ? (string) __('Shipping, %1', $order['shippingMethod']) : (string) __('Shipping'),
-                            'grand_total' => (string) __('Total'),
-                            'paid' => (string) __('Paid'),
-                            'refunded' => (string) __('Refunded'),
-                            'due' => (string) __('Due'),
-                            'canceled' => (string) __('Canceled'),
-                            default => $total['label'],
-                        };
-                        $total['strong'] = $code === 'grand_total' || ($code === '' && $total['strong']);
-                        $total['emphasis'] = $code === 'grand_total';
-                        $totals[] = $total;
-                    }
-                    ?>
-                    <?= $block->getChildBlock('totals')->setData('order', ['totals' => $totals] + $order)->setData('embedded', true)->toHtml() ?>
-                </section>
+        <?php // The items with their totals; the details beside them where there is room, under them where not. ?>
+        <div class="grid min-w-0 items-start gap-5 @min-[65rem]/order:grid-cols-[minmax(0,1fr)_21rem]">
+            <div class="grid min-w-0 gap-5">
+                <?= $block->getChildBlock('items_card')->setData('order', $order)->toHtml() ?>
 
                 <?php if ($order['gifts'] && ($gifts = $block->getChildBlock('gifts'))): ?>
                     <?= $gifts->setData('order', $order)->toHtml() ?>
                 <?php endif; ?>
 
                 <?php if (!empty($order['giftWrapping'])): ?>
-                    <section id="hyva-order-gift-wrapping" class="min-w-0 scroll-mt-18 rounded-panel border border-line bg-surface"
+                    <section id="hyva-order-gift-wrapping" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.frame')) ?>"
                              aria-labelledby="hyva-order-gift-wrapping-title">
-                        <h2 id="hyva-order-gift-wrapping-title" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.panel-title')) ?>">
-                            <?= $escaper->escapeHtml(__('Gift Wrapping for the Entire Order')) ?>
-                        </h2>
-                        <dl class="m-0 grid gap-2 border-t border-line p-4 text-sm">
-                            <?php foreach ($order['giftWrapping'] as $line): ?>
-                                <div class="flex flex-wrap justify-between gap-x-3">
-                                    <dt class="text-muted"><?= $escaper->escapeHtml($line['label']) ?></dt>
-                                    <dd class="m-0 wrap-anywhere tabular-nums"><?= $escaper->escapeHtml($line['value']) ?></dd>
-                                </div>
-                            <?php endforeach; ?>
-                        </dl>
+                        <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.band')) ?>">
+                            <h2 id="hyva-order-gift-wrapping-title" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?>">
+                                <?= $escaper->escapeHtml(__('Gift Wrapping for the Entire Order')) ?>
+                            </h2>
+                        </div>
+                        <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.cards')) ?>">
+                            <dl class="m-0 grid gap-2 px-5 py-4 text-body">
+                                <?php foreach ($order['giftWrapping'] as $line): ?>
+                                    <div class="flex flex-wrap justify-between gap-x-3">
+                                        <dt class="text-secondary"><?= $escaper->escapeHtml($line['label']) ?></dt>
+                                        <dd class="m-0 wrap-anywhere tabular-nums"><?= $escaper->escapeHtml($line['value']) ?></dd>
+                                    </div>
+                                <?php endforeach; ?>
+                            </dl>
+                        </div>
                     </section>
                 <?php endif; ?>
 
+                <?php // Without a Comments history tab (the admin may not see it) the activity stays here. ?>
+                <?php if (!$hasTab('comments')): ?>
+                    <?= $activity->toHtml() ?>
+                <?php endif; ?>
             </div>
-            <div class="min-w-0 xl:col-start-1 xl:row-start-2">
-                <?= $block->getChildBlock('activity')->setData('order', $order)->setData('comments_tab', $hasTab('comments'))->toHtml() ?>
-            </div>
-            <div class="min-w-0 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+            <div class="min-w-0">
                 <?= $block->getChildBlock('overview_side')->setData('order', $order)
-                    ->setData('assistance_label', ($first = reset($assistance)) ? ($first['assistance']['label'] ?? null) : null)
+                    ->setData('assistance_label', ($firstAssistance = reset($assistance)) ? ($firstAssistance['assistance']['label'] ?? null) : null)
                     ->toHtml() ?>
             </div>
         </div>
     </section>
-    <?php // A tab with one record links to its page and has no panel. ?>
+    <?php // A tab with one record links to its page and has no panel (another module's tab that needs Magento's page). ?>
     <?php foreach (array_filter(array_slice($tabs, 1), static fn (array $tab): bool => !isset($tab['href'])) as $tab): ?>
         <section id="<?= $escaper->escapeHtmlAttr($tab['slug']) ?>" class="<?= $escaper->escapeHtmlAttr($panelClass) ?>"
                  data-order-panel="<?= $escaper->escapeHtmlAttr($tab['slug']) ?>" aria-labelledby="hyva-order-tab-<?= $escaper->escapeHtmlAttr($tab['slug']) ?>">
             <?php if (in_array($tab['kind'], ['invoice', 'shipment', 'creditmemo'], true)): ?>
-                <?= $block->getChildBlock('tab_documents')->setData('order', $order)->setData('tab', $tab)->toHtml() ?>
+                <?= $block->getChildBlock('tab_documents')->setData('order', $order)->setData('tab', $tab)
+                    ->setData('create', match ($tab['kind']) {
+                        'invoice' => $invoice,
+                        'shipment' => $ship,
+                        default => $creditmemo,
+                    })->toHtml() ?>
             <?php elseif ($tab['kind'] === 'comments'): ?>
-                <section class="ha-card" aria-labelledby="hyva-order-comments-title">
-                    <div class="ha-card-head">
-                        <h2 id="hyva-order-comments-title" class="ha-card-title"><?= $escaper->escapeHtml($tab['label']) ?></h2>
-                    </div>
-                    <div class="ha-card-body pt-0"><?= /* @noEscape */ $tab['html'] ?? '' ?></div>
-                </section>
+                <?= $activity->setData('title', $tab['label'])->toHtml() ?>
             <?php elseif ($tab['kind'] === 'transactions'): ?>
                 <h2 id="hyva-order-transactions-title" class="sr-only"><?= $escaper->escapeHtml($tab['label']) ?></h2>
                 <?= $block->getChildHtml('transactions') ?>

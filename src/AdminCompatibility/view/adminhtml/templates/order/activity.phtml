@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\StatusPill;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
@@ -16,25 +17,35 @@ use Magento\Framework\Escaper;
 /** @var ViewModelRegistry $viewModels */
 $styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
-// Order page Activity: a note composer (the same form order-view.js submits) above one timeline of notes,
-// status changes, documents and the order being placed. "Notes" narrows the timeline to written notes.
+// The order's activity (the Comments history tab): the note form on top (order-view.js submits it), then everything
+// that happened, newest first: notes on the order and its documents, status changes, documents, the order placed.
 $order = $block->getData('order');
 $comment = $order['comment'] ?? null;
 $entries = $order['activity'] ?? [];
-$filter = 'hyva-order-activity-' . (int) $order['id'];
+$title = (string) ($block->getData('title') ?: __('Activity'));
+$eventIcons = [
+    'note' => 'records/message',
+    'invoice' => 'records/file-text',
+    'shipment' => 'records/truck',
+    'creditmemo' => 'records/refund',
+    'placed' => 'records/shopping-bag',
+];
+$switch = static fn (string $name, string $label) => '<label class="inline-flex min-h-7 cursor-pointer items-center gap-2">'
+    . '<span class="' . $escaper->escapeHtmlAttr($styles->get('control.switch-label')) . '">'
+    . '<input type="checkbox" role="switch" class="' . $escaper->escapeHtmlAttr($styles->get('control.switch-input')) . '"'
+    . ' name="' . $escaper->escapeHtmlAttr($name) . '" value="1">'
+    . '<span class="' . $escaper->escapeHtmlAttr($styles->get('control.switch-track')) . '" aria-hidden="true"></span></span>'
+    . '<span>' . $escaper->escapeHtml($label) . '</span></label>';
 ?>
-<section class="ha-card ha-order-activity" aria-labelledby="hyva-order-history" data-order-history-sidebar>
-    <div class="ha-card-head">
-        <h2 id="hyva-order-history" class="ha-card-title" tabindex="-1"><?= $escaper->escapeHtml(__('Activity')) ?></h2>
-        <div class="ha-segmented" role="radiogroup" aria-label="<?= $escaper->escapeHtmlAttr(__('Show')) ?>">
-            <label><input type="radio" name="<?= $escaper->escapeHtmlAttr($filter) ?>" value="all" checked><span><?= $escaper->escapeHtml(__('All')) ?></span></label>
-            <label><input type="radio" name="<?= $escaper->escapeHtmlAttr($filter) ?>" value="notes" data-order-activity-notes><span><?= $escaper->escapeHtml(__('Notes')) ?></span></label>
-        </div>
+<section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.frame')) ?>" aria-labelledby="hyva-order-history" data-order-history-sidebar>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.band')) ?>">
+        <h2 id="hyva-order-history" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?>" tabindex="-1"><?= $escaper->escapeHtml($title) ?></h2>
     </div>
-    <div class="ha-card-body">
-        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.status-text')) ?>" role="status" data-order-history-status></p>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.cards')) ?>">
+        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.status-text')) ?> px-5 pt-3" role="status" data-order-history-status></p>
         <?php if ($comment): ?>
-            <form method="post" action="<?= $escaper->escapeUrl($comment['url']) ?>" class="ha-order-compose"
+            <form method="post" action="<?= $escaper->escapeUrl($comment['url']) ?>"
+                  class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?> grid gap-2 px-5 py-4"
                   data-order-comment hidden data-return-url="<?= $escaper->escapeUrl($comment['returnUrl']) ?>"
                   data-current-status="<?= $escaper->escapeHtmlAttr($comment['status']) ?>"
                   data-invalid="<?= $escaper->escapeHtmlAttr(__('Write a note or choose a different status.')) ?>"
@@ -43,91 +54,94 @@ $filter = 'hyva-order-activity-' . (int) $order['id'];
                   data-refresh-error="<?= $escaper->escapeHtmlAttr(__('The note was added. Reload the order to see it.')) ?>"
                   data-error="<?= $escaper->escapeHtmlAttr(__('Could not confirm the note was added. Reload the order to check before trying again.')) ?>">
                 <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-                <label class="sr-only" for="hyva-order-comment"><?= $escaper->escapeHtml(__('Note')) ?></label>
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?> text-ink" for="hyva-order-comment"><?= $escaper->escapeHtml(__('Add a note')) ?></label>
                 <textarea id="hyva-order-comment" name="history[comment]" rows="2"
-                          class="<?= $escaper->escapeHtmlAttr($styles->get('control.textarea')) ?> min-h-16 resize-y"
-                          placeholder="<?= $escaper->escapeHtmlAttr(__('Add a note for your team')) ?>"></textarea>
-                <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[.8125rem]">
+                          class="<?= $escaper->escapeHtmlAttr($styles->get('control.textarea')) ?> min-h-16!"
+                          placeholder="<?= $escaper->escapeHtmlAttr(__('For the team, or for the customer')) ?>"></textarea>
+                <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-body">
                     <?php if ($comment['canNotify']): ?>
-                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>">
-                            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" name="history[is_customer_notified]" value="1">
-                            <span><?= $escaper->escapeHtml(__('Also email the customer')) ?></span>
+                        <?= /* @noEscape */ $switch('history[is_customer_notified]', (string) __('Notify the customer')) ?>
+                    <?php endif; ?>
+                    <?= /* @noEscape */ $switch('history[is_visible_on_front]', (string) __('Show on the storefront')) ?>
+                    <?php if (count($comment['statuses']) > 1): ?>
+                        <?php // Magento's comment form also changes the order's status; the current one is chosen. ?>
+                        <label class="flex items-center gap-2" for="hyva-order-comment-status">
+                            <span class="text-secondary"><?= $escaper->escapeHtml(__('Status')) ?></span>
+                            <select id="hyva-order-comment-status" name="history[status]"
+                                    class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> h-8 min-h-8 w-auto py-0 text-small">
+                                <?php foreach ($comment['statuses'] as $code => $label): ?>
+                                    <option value="<?= $escaper->escapeHtmlAttr($code) ?>" <?= $code === $comment['status'] ? 'selected' : '' ?>>
+                                        <?= $escaper->escapeHtml($label) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
                         </label>
+                    <?php else: ?>
+                        <input type="hidden" name="history[status]" value="<?= $escaper->escapeHtmlAttr($comment['status']) ?>">
                     <?php endif; ?>
                     <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary')) ?> ms-auto">
                         <?= $escaper->escapeHtml(__('Add note')) ?>
                     </button>
                 </div>
-                <?php // Less common choices stay in the form, a click away: storefront visibility and a status change. ?>
-                <details class="text-[.8125rem]">
-                    <summary class="<?= $escaper->escapeHtmlAttr($styles->get('control.disclosure')) ?> w-fit rounded-control text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus">
-                        <?= $icons->renderHtml('chevron-down', $styles->get('control.disclosure-chevron')) ?>
-                        <?= $escaper->escapeHtml(__('More options')) ?>
-                    </summary>
-                    <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>">
-                            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" name="history[is_visible_on_front]" value="1">
-                            <span><?= $escaper->escapeHtml(__('Show on storefront')) ?></span>
-                        </label>
-                        <?php if (count($comment['statuses']) > 1): ?>
-                            <label class="flex items-center gap-2" for="hyva-order-comment-status">
-                                <span class="text-muted"><?= $escaper->escapeHtml(__('Set status')) ?></span>
-                                <select id="hyva-order-comment-status" name="history[status]"
-                                        class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> h-8 min-h-8 w-auto py-0 text-[.8125rem]">
-                                    <?php foreach ($comment['statuses'] as $code => $label): ?>
-                                        <option value="<?= $escaper->escapeHtmlAttr($code) ?>" <?= $code === $comment['status'] ? 'selected' : '' ?>>
-                                            <?= $escaper->escapeHtml($label) ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </label>
-                        <?php endif; ?>
-                    </div>
-                </details>
-                <?php if (count($comment['statuses']) <= 1): ?>
-                    <input type="hidden" name="history[status]" value="<?= $escaper->escapeHtmlAttr($comment['status']) ?>">
-                <?php endif; ?>
                 <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help-error')) ?>" role="alert" tabindex="-1" data-order-comment-error hidden></p>
                 <a class="w-fit text-sm text-accent underline underline-offset-4" href="<?= $escaper->escapeUrl($comment['returnUrl']) ?>"
                    data-order-comment-reload hidden><?= $escaper->escapeHtml(__('Reload order')) ?></a>
             </form>
         <?php endif; ?>
         <?php if ($entries): ?>
-            <ol class="ha-order-timeline" data-order-history>
-                <?php foreach ($entries as $entry): ?>
-                    <li <?= $entry['note'] ? 'data-note' : '' ?>>
-                        <span class="ha-order-timeline-dot" aria-hidden="true">
-                            <?php if ($entry['note']): ?>
-                                <?= $icons->renderHtml('records/message', 'size-3.5') ?>
-                            <?php endif; ?>
-                        </span>
-                        <div class="min-w-0">
-                            <p class="m-0 wrap-anywhere">
-                                <b class="font-semibold text-ink"><?= $escaper->escapeHtml($entry['title']) ?></b><?php if ($entry['detail'] !== ''): ?>
-                                    <span class="whitespace-pre-line text-muted"> · <?= $escaper->escapeHtml($entry['detail']) ?></span>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?> px-5 py-5">
+                <?php // A line joins the entries' icons, from under one icon to the next. ?>
+                <ol class="m-0 grid list-none gap-4 p-0 text-body" data-order-history>
+                    <?php foreach ($entries as $entry): ?>
+                        <li class="relative grid grid-cols-[1.5rem_minmax(0,1fr)] gap-3
+                                   not-last:before:absolute not-last:before:start-3 not-last:before:top-7 not-last:before:-bottom-3
+                                   not-last:before:w-px not-last:before:bg-line"
+                            <?= $entry['kind'] === 'note' ? 'data-note' : '' ?>>
+                            <span class="grid size-6 place-items-center rounded-full border border-line bg-subtle text-secondary" aria-hidden="true">
+                                <?php if (isset($eventIcons[$entry['kind']])): ?>
+                                    <?= $icons->renderHtml($eventIcons[$entry['kind']], 'size-3.5') ?>
+                                <?php else: ?>
+                                    <span class="size-1.5 rounded-full bg-line-strong"></span>
                                 <?php endif; ?>
-                            </p>
-                            <p class="m-0 text-xs text-muted">
-                                <time datetime="<?= $escaper->escapeHtmlAttr($entry['dateIso']) ?>" title="<?= $escaper->escapeHtmlAttr($entry['dateTitle']) ?>"><?= $escaper->escapeHtml($entry['date']) ?></time><?php foreach ($entry['meta'] as $meta): ?> · <?= $escaper->escapeHtml($meta) ?><?php endforeach; ?>
-                            </p>
-                        </div>
-                    </li>
-                <?php endforeach; ?>
-            </ol>
-            <p class="ha-order-timeline-empty m-0 text-sm text-muted"><?= $escaper->escapeHtml(__('No notes yet.')) ?></p>
+                            </span>
+                            <div class="grid min-w-0 gap-1 pt-0.5">
+                                <p class="m-0 flex flex-wrap gap-x-2 wrap-anywhere">
+                                    <b class="font-medium text-ink"><?= $escaper->escapeHtml($entry['title']) ?></b>
+                                    <?php if ($entry['detail'] !== ''): ?>
+                                        <span class="whitespace-pre-line text-secondary"><?= $escaper->escapeHtml($entry['detail']) ?></span>
+                                    <?php endif; ?>
+                                </p>
+                                <?php if ($entry['note'] !== ''): ?>
+                                    <?php // pre-line keeps the note's own line breaks, so nothing else may stand between the tags. ?>
+                                    <p class="m-0 rounded-control bg-subtle px-3 py-2 wrap-anywhere whitespace-pre-line text-ink"><?= $escaper->escapeHtml($entry['note']) ?></p>
+                                <?php endif; ?>
+                                <p class="m-0 flex flex-wrap items-center gap-1.5 text-small text-muted">
+                                    <time datetime="<?= $escaper->escapeHtmlAttr($entry['dateIso']) ?>" title="<?= $escaper->escapeHtmlAttr($entry['dateTitle']) ?>"><?= $escaper->escapeHtml($entry['date']) ?></time>
+                                    <?php foreach ($entry['meta'] as $meta): ?>
+                                        <span>· <?= $escaper->escapeHtml($meta) ?></span>
+                                    <?php endforeach; ?>
+                                    <?php foreach ($entry['badges'] as $badge): ?>
+                                        <?= /* @noEscape */ StatusPill::render($block, $badge, 'neutral', 'before:hidden') ?>
+                                    <?php endforeach; ?>
+                                </p>
+                            </div>
+                        </li>
+                    <?php endforeach; ?>
+                </ol>
+            </div>
         <?php endif; ?>
-        <?php // Magento's full history is the Comments tab when the order has one. ?>
-        <?php if (!empty($order['timeline']) && !$block->getData('comments_tab')): ?>
-            <details class="rounded-control bg-subtle" data-order-timeline
+        <?php // Magento's full history, loaded when opened, where the order has no Comments history tab. ?>
+        <?php if (!empty($order['timeline']) && !$block->getData('title')): ?>
+            <details class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?>" data-order-timeline
                      data-order-id="<?= (int) $order['id'] ?>"
                      data-timeline-url="<?= $escaper->escapeUrl($order['timeline']) ?>"
                      data-timeline-loading="<?= $escaper->escapeHtmlAttr(__('Loading order history…')) ?>"
                      data-timeline-error="<?= $escaper->escapeHtmlAttr(__('Could not load order history.')) ?>">
-                <summary class="<?= $escaper->escapeHtmlAttr($styles->get('control.disclosure')) ?> px-3 py-2.5 text-[.8125rem] font-semibold text-ink">
+                <summary class="<?= $escaper->escapeHtmlAttr($styles->get('control.disclosure')) ?> px-5 py-3 text-body font-semibold text-ink">
                     <?= $icons->renderHtml('chevron-down', $styles->get('control.disclosure-chevron')) ?>
                     <?= $escaper->escapeHtml(__('Full history')) ?>
                 </summary>
-                <div class="border-t border-line px-3 py-2">
+                <div class="border-t border-line px-5 py-2">
                     <p class="text-sm text-muted empty:sr-only" role="status" data-order-timeline-status></p>
                     <div data-order-timeline-content></div>
                     <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary')) ?> mt-2"

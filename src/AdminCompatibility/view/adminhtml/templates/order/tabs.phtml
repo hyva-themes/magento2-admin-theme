@@ -17,7 +17,9 @@ $styles = $viewModels->require(Styles::class);
 // The order's tabs, the header's last row, as links that look like tabs:
 // - on the order page a tab with a panel links to it (#invoices) and order-tabs.js shows one panel at a time, marking
 //   the open one aria-current="true"; without the script the panels follow one another;
-// - a tab with one record (one invoice…) links to that record's page (href), on every page;
+// - another module's tab that needs Magento's own page links to it (href), and on a document's page a tab with one
+//   record links to that record's page;
+// - a count shows only when there is something to count;
 // - on a document list (?active_tab=order_invoices, panels_url set) and on an invoice, shipment or credit memo page
 //   (each tab's href and current) the tabs lead back to the order, the current one aria-current="page".
 // A row that navigates is a navigation landmark, not a tab list: no role="tab" on links that leave the page.
@@ -30,7 +32,7 @@ if (count($tabs) < 2) {
 }
 ?>
 <nav class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.tabs')) ?>"
-     aria-label="<?= $escaper->escapeHtmlAttr(__('Order #%1', $order['number'])) ?>" data-order-tab-row
+     aria-label="<?= $escaper->escapeHtmlAttr(__('Order %1', $order['number'])) ?>" data-order-tab-row
      <?= $onOrder ? 'data-order-tabs' : '' ?>
      data-order-tabs-active="<?= $escaper->escapeHtmlAttr($order['activeTab'] ?? 'information') ?>">
     <?php foreach ($tabs as $tab): ?>
@@ -44,7 +46,7 @@ if (count($tabs) < 2) {
            <?php if ($onOrder && !$link): ?>data-order-tab="<?= $escaper->escapeHtmlAttr($tab['slug']) ?>"<?php endif; ?>
            <?php if ($current): ?>aria-current="page"<?php endif; ?>>
             <?= $escaper->escapeHtml($tab['label']) ?>
-            <?php if ($tab['count'] !== null): ?>
+            <?php if ((int) ($tab['count'] ?? 0) > 0): ?>
                 <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.tab-count')) ?>"><?= (int) $tab['count'] ?></span>
             <?php endif; ?>
         </a>

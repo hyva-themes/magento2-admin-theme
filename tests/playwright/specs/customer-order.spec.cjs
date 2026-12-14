@@ -10,13 +10,13 @@ test('an order opened from Sales > Orders shows its customer, items and totals n
     await expect(page).toHaveURL(/\/sales\/order\/view\/order_id\/\d+\//);
     await expectNative(page);
 
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Order #' + number);
-    const items = page.getByRole('region', { name: 'Items' });
-    await expect(items.getByRole('listitem').first()).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Order ' + number);
+    const items = page.getByRole('region', { name: 'Items', exact: true });
+    await expect(items.getByRole('table', { name: `Items in order ${number}` }).getByRole('rowheader').first()).toBeVisible();
     const totals = page.getByRole('region', { name: 'Order totals' });
-    await expect(totals.getByRole('term').filter({ hasText: /^Total$/ })).toBeVisible();
+    await expect(totals.getByRole('term').filter({ hasText: /^Grand total$/ })).toBeVisible();
     await expect(totals.getByRole('definition').last()).toHaveText(/\d/);
-    const customer = page.getByRole('complementary', { name: 'Order information' }).getByRole('region', { name: 'Customer' });
+    const customer = page.getByRole('region', { name: 'Details', exact: true }).getByRole('region', { name: 'Customer' });
     await expect(customer.getByRole('heading', { name: 'Customer' })).toBeVisible();
     await expect(customer).toContainText(/\S+@\S+/);
 });
@@ -81,52 +81,39 @@ test('Create Order for an existing customer reaches the native order screen with
 });
 
 // Read-only: the order is reached from its first invoice, so it has at least one document.
-test('an order shows a tab for each kind of document it has: one goes to its page, several to a list', async ({ adminPage: page }) => {
+test('an order has a tab for each kind of document, each opening its list on the order', async ({ adminPage: page }) => {
     await openFromMenu(page, 'sales/invoice/');
     await expectNative(page);
     const invoice = firstRecord(page, 'Invoices');
     await expect(invoice, 'Invoice at least one order').toBeVisible();
     await invoice.click();
     await expectNative(page);
-    await page.getByRole('link', { name: /^Order #/ }).first().click();
+    await page.getByRole('link', { name: /^Order \S/ }).first().click();
     await expect(page).toHaveURL(/\/sales\/order\/view\/order_id\/\d+\//);
     await expectNative(page);
     const orderUrl = page.url();
 
-    const tabs = page.getByRole('navigation', { name: /^Order #/ });
+    const tabs = page.locator('nav[data-order-tab-row]');
     await expect(tabs.getByRole('link', { name: 'Information', exact: true })).toHaveAttribute('aria-current', 'true');
     await expect(tabs.getByRole('tab'), 'tabs that may leave the page are links').toHaveCount(0);
-    const documents = page.getByRole('region', { name: 'Documents' });
-    for (const [tab, kind, hash] of [['Invoices', 'Invoice', 'invoices'], ['Shipments', 'Shipment', 'shipments'], ['Credit memos', 'Credit memo', 'credit-memos']]) {
-        const listed = documents.getByRole('link', { name: new RegExp(`^${kind} `) });
-        const count = await listed.count();
+    for (const [tab, kind, hash] of [['Invoices', 'Invoice', 'invoices'], ['Credit memos', 'Credit memo', 'credit-memos'], ['Shipments', 'Shipment', 'shipments']]) {
         const documentTab = tabs.getByRole('link', { name: new RegExp(`^${tab}\\b`) });
-        if (!count) {
-            await expect(documentTab, `no ${tab} tab without one`).toHaveCount(0);
-            continue;
-        }
-        await expect(documentTab, `${tab} tab for ${count} listed`).toHaveAccessibleName(new RegExp(`^${tab}\\s*${count}$`));
-        if (count === 1) {
-            await expect(documentTab, `one ${kind}: the tab is its page`).toHaveAttribute('href', await listed.getAttribute('href'));
-            await expect(page.locator(`#${hash}[data-order-panel]`)).toHaveCount(0);
-        } else {
-            await expect(documentTab, `several: the tab opens their list`).toHaveAttribute('href', `#${hash}`);
-        }
+        await expect(documentTab, `${tab}: a panel of the order, also with none`).toHaveAttribute('href', `#${hash}`);
+        // The tab counts what its panel lists, and shows no number for none.
+        const count = Number((await documentTab.innerText()).replace(/\D+/g, '') || 0);
+        await documentTab.click();
+        const panel = page.locator(`#${hash}[data-order-panel]`);
+        await expect(panel.getByRole('heading', { name: tab, level: 2 })).toBeVisible();
+        await expect(panel.getByRole('listitem')).toHaveCount(count);
+        await expect(panel.getByRole('link', { name: new RegExp(`^${kind} `) })).toHaveCount(count);
     }
 
-    // The invoice page shows the same row with Invoices current; Information returns to the order.
-    const invoices = tabs.getByRole('link', { name: /^Invoices\b/ });
-    if ((await invoices.getAttribute('href')) === '#invoices') {
-        await invoices.click();
-        await expect(page).toHaveURL(/#invoices$/);
-        await expect(page.locator('#invoices[data-order-panel]').getByRole('table', { name: 'Invoices' })).toBeVisible();
-        await expect(page.getByRole('region', { name: 'Items' })).toBeHidden();
-        return;
-    }
-    await invoices.click();
+    // An invoice's page shows the same row with Invoices current; Information returns to the order.
+    await tabs.getByRole('link', { name: /^Invoices\b/ }).click();
+    await page.locator('#invoices[data-order-panel]').getByRole('link', { name: /^Invoice / }).first().click();
     await expect(page).toHaveURL(/\/order_invoice\/view\/invoice_id\/\d+\//);
     await expectNative(page);
-    const row = page.getByRole('navigation', { name: /^Order #/ });
+    const row = page.locator('nav[data-order-tab-row]');
     await expect(row.getByRole('link', { name: /^Invoices\b/ })).toHaveAttribute('aria-current', 'page');
     await row.getByRole('link', { name: 'Information', exact: true }).click();
     await expect(page).toHaveURL(orderUrl.replace(/#.*$/, ''));

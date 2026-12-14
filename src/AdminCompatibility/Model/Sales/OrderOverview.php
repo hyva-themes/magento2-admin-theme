@@ -66,25 +66,23 @@ class OrderOverview
         $lines = $this->lines($order, $info, $giftCards);
         $shippable = array_filter($lines, static fn (array $line): bool => $line['needsShipping']);
         $shipped = array_filter($shippable, static fn (array $line): bool => $line['shippedAll']);
-        $started = array_filter($shippable, static fn (array $line): bool => $line['shippedAny']);
         $documents = $this->documents($order, $info);
 
         return [
             'paymentStatus' => $this->payment($order),
-            'fulfilment' => match (true) {
-                (bool) $order->getIsVirtual() || !$shippable => null,
-                count($shipped) === count($shippable) => ['label' => (string) __('Fulfilled'), 'tone' => 'success'],
-                $started !== [] => ['label' => (string) __('Partially fulfilled'), 'tone' => 'warning'],
-                default => ['label' => (string) __('Unfulfilled'), 'tone' => 'neutral'],
-            },
-            'shippedSummary' => $shippable ? (string) __('%1 of %2 shipped', count($shipped), count($shippable)) : '',
-            'next' => $this->next($order, count($shippable) - count($shipped), $documents),
+            'statusLine' => $this->statusLine($order, count($shippable), count($shippable) - count($shipped), $documents),
+            'grandTotal' => $order->formatPriceTxt((float) $order->getGrandTotal()),
+            'due' => (float) $order->getTotalDue() > 0.005 ? $order->formatPriceTxt((float) $order->getTotalDue()) : '',
+            'paid' => (float) $order->getTotalPaid() > 0.005 ? $order->formatPriceTxt((float) $order->getTotalPaid()) : '',
+            // The store view the order was placed in, for the header's "Go to store view".
+            'storeUrl' => $order->getStoreId() && $this->authorization->isAllowed('Magento_Backend::store')
+                ? $info->getUrl('adminhtml/system_store/editStore', ['store_id' => (int) $order->getStoreId()]) : '',
+            // Magento's order view says "The order confirmation email was not sent" on the same condition.
+            'emailSent' => (bool) $order->getEmailSent(),
             'lines' => $lines,
             'overviewDocuments' => $documents,
             'activity' => $this->activity($order, $info, $history, $documents),
             'customerOrders' => $this->customerOrders($order),
-            'captured' => $order->formatPriceTxt((float) $order->getTotalPaid()),
-            'refunded' => $order->formatPriceTxt((float) $order->getTotalRefunded()),
             'transaction' => (string) $order->getPayment()?->getLastTransId(),
         ];
     }
@@ -121,34 +119,88 @@ class OrderOverview
     }
 
     /**
-     * The next thing to do with the order, or null when nothing is left.
+     * The page header's status line: an icon, the state in bold and its details ("Not paid yet · $480.00 due",
+     * "Paid · not shipped yet", "Paid and shipped · on Dec 9, 2026", "Refunded in full · $74.95 on Dec 6, 2026").
+     *
+     * `release` marks the on-hold line, which offers the order's Release hold action.
      *
      * @param Order $order
-     * @param int $toShip The number of lines still to ship.
+     * @param int $shippable The number of lines that need shipping.
+     * @param int $toShip The number of those not shipped in full yet.
      * @param array<int,array<string,mixed>> $documents
-     * @return string|null
+     * @return array{icon:string,label:string,parts:list<string>,release:bool}
      */
-    private function next(Order $order, int $toShip, array $documents): ?string
+    private function statusLine(Order $order, int $shippable, int $toShip, array $documents): array
     {
+        $paid = (float) $order->getTotalPaid();
+        $refunded = (float) $order->getTotalRefunded();
         $due = (float) $order->getTotalDue();
+        $latest = function (string $kind) use ($documents): string {
+            $times = array_column(array_filter(
+                $documents,
+                static fn (array $document): bool => $document['kind'] === $kind
+            ), 'time');
+
+            return $times ? $this->dates->day(max($times)) : '';
+        };
+        $line = static fn (string $icon, $label, array $parts = [], bool $release = false): array => [
+            'icon' => $icon,
+            'label' => (string) $label,
+            'parts' => array_values(array_filter(array_map('strval', $parts), static fn (string $part): bool => $part !== '')),
+            'release' => $release,
+        ];
+        $dueText = $due > 0.005 ? (string) __('%1 due', $order->formatPriceTxt($due)) : '';
+
+        switch ($order->getState()) {
+            case Order::STATE_HOLDED:
+                return $line('compatibility/pause', __('On hold'), [
+                    __('nothing can be invoiced or shipped until you release it'),
+                ], true);
+            case Order::STATE_CANCELED:
+                return $line('menu/ban', __('Canceled'), [$paid > 0.005
+                    ? __('%1 was paid', $order->formatPriceTxt($paid))
+                    : __('nothing more can be invoiced or shipped')]);
+            case Order::STATE_PAYMENT_REVIEW:
+                return $line('compatibility/clock', __('Payment under review'), [
+                    __('accept or deny it before you continue'),
+                ]);
+            case Order::STATE_CLOSED:
+                $date = $latest('creditmemo');
+                return $refunded > 0.005
+                    ? $line('scope/rotate-ccw', __('Refunded in full'), [$date !== ''
+                        ? __('%1 on %2', $order->formatPriceTxt($refunded), $date)
+                        : $order->formatPriceTxt($refunded)])
+                    : $line('scope/rotate-ccw', __('Closed'));
+        }
+
+        $shippedAll = $shippable > 0 && $toShip === 0;
+        $shipping = match (true) {
+            $shippable === 0 || $shippedAll => '',
+            $toShip === $shippable => (string) __('not shipped yet'),
+            default => (string) ($toShip === 1 ? __('1 item left to ship') : __('%1 items left to ship', $toShip)),
+        };
+        if ($refunded > 0.005) {
+            return $line('scope/rotate-ccw', __('Partly refunded'), [
+                __('%1 refunded', $order->formatPriceTxt($refunded)),
+                $dueText,
+                $shipping,
+            ]);
+        }
+        if ($paid > 0.005 && $due <= 0.005) {
+            if ($shippedAll) {
+                $date = $latest('shipment');
+                return $line('files/circle-check', __('Paid and shipped'), [$date !== '' ? __('on %1', $date) : '']);
+            }
+
+            return $line($shipping === '' ? 'files/circle-check' : 'records/truck', __('Paid'), [$shipping]);
+        }
         $invoiced = array_filter($documents, static fn (array $document): bool => $document['kind'] === 'invoice');
 
-        return match (true) {
-            in_array($order->getState(), [Order::STATE_CANCELED, Order::STATE_CLOSED, Order::STATE_COMPLETE], true)
-                => null,
-            $order->getState() === Order::STATE_HOLDED
-                => (string) __('This order is on hold. Release the hold to invoice or ship it.'),
-            $order->getState() === Order::STATE_PAYMENT_REVIEW
-                => (string) __('The payment is under review. Accept or deny it before you continue.'),
-            $due > 0.005 && !$invoiced => (string) __(
-                'Waiting for payment of %1. Invoice the order once it is paid.',
-                $order->formatPriceTxt($due)
-            ),
-            $toShip > 0
-                => (string) ($toShip === 1 ? __('1 item left to ship.') : __('%1 items left to ship.', $toShip)),
-            $due > 0.005 => (string) __('%1 still to invoice.', $order->formatPriceTxt($due)),
-            default => null,
-        };
+        // Nothing paid or invoiced yet: invoicing comes first, so the line leaves shipping out until it has begun.
+        return $line('compatibility/clock', $paid > 0.005 ? __('Partly paid') : __('Not paid yet'), [
+            $dueText,
+            $paid > 0.005 || $invoiced || $toShip < $shippable ? ($shippedAll ? __('shipped') : $shipping) : '',
+        ]);
     }
 
     /**
@@ -173,19 +225,8 @@ class OrderOverview
             $shippedQty = (float) $item->getQtyShipped();
             $need = max(0.0, $ordered - $canceled - $refunded);
             $needsShipping = !$item->getIsVirtual() && $need > 0;
-            [$label, $tone] = match (true) {
-                // Canceled is an outcome, not an error.
-                $canceled >= $ordered => [__('Canceled'), 'neutral'],
-                $refunded >= $ordered => [__('Refunded'), 'neutral'],
-                (bool) $item->getIsVirtual() => (float) $item->getQtyInvoiced() >= $need
-                    ? [__('Invoiced'), 'success']
-                    : [__('Not invoiced'), 'neutral'],
-                $shippedQty >= $need => [__('Shipped'), 'success'],
-                $shippedQty > 0 => [__('%1 of %2 shipped', $this->qty($shippedQty), $this->qty($need)), 'warning'],
-                default => [__('Unfulfilled'), 'neutral'],
-            };
             $price = (float) ($inclTax ? ($item->getPriceInclTax() ?: $item->getPrice()) : $item->getPrice());
-            // Quantity × price, so the line adds up on its own; discounts show in the totals underneath.
+            // The row total at the same setting; an item's discount and tax have their own columns when there is some.
             $total = (float) ($inclTax ? ($item->getRowTotalInclTax() ?: $item->getRowTotal()) : $item->getRowTotal());
             $lines[] = [
                 'name' => (string) $item->getName(),
@@ -204,12 +245,22 @@ class OrderOverview
                 'url' => $editProducts && $item->getProductId()
                     ? $info->getUrl('catalog/product/edit', ['id' => (int) $item->getProductId()]) : '',
                 'image' => $this->image($item),
-                'quantity' => (string) __('%1 × %2', $this->qty($ordered), $order->formatPriceTxt($price)),
+                'price' => $order->formatPriceTxt($price),
+                'ordered' => $this->qty($ordered),
+                // Where the quantity is: "3 invoiced · 2 shipped · 1 refunded", each only when there is some.
+                'progress' => implode(' · ', array_filter([
+                    (float) $item->getQtyInvoiced() > 0
+                        ? (string) __('%1 invoiced', $this->qty((float) $item->getQtyInvoiced())) : '',
+                    $shippedQty > 0 ? (string) __('%1 shipped', $this->qty($shippedQty)) : '',
+                    $refunded > 0 ? (string) __('%1 refunded', $this->qty($refunded)) : '',
+                    $canceled > 0 ? (string) __('%1 canceled', $this->qty($canceled)) : '',
+                ])),
+                'tax' => (float) $item->getTaxAmount() > 0.005 ? $order->formatPriceTxt((float) $item->getTaxAmount()) : '',
+                'discount' => (float) $item->getDiscountAmount() > 0.005
+                    ? $order->formatPriceTxt(-(float) $item->getDiscountAmount()) : '',
                 'total' => $order->formatPriceTxt($total),
-                'status' => ['label' => (string) $label, 'tone' => $tone],
                 'needsShipping' => $needsShipping,
                 'shippedAll' => $needsShipping && $shippedQty >= $need,
-                'shippedAny' => $needsShipping && $shippedQty > 0,
             ];
         }
 
@@ -322,12 +373,53 @@ class OrderOverview
                         ? (string) ($quantity === 1.0 ? __('1 item') : __('%1 items', $this->qty($quantity)))
                         : $order->formatPriceTxt((float) $entity->getGrandTotal()),
                     'tracking' => $tracking,
+                    'comments' => $this->documentComments($entity),
                     'time' => (string) $entity->getCreatedAt(),
                 ] + $this->dates->fields($entity->getCreatedAt());
             }
         }
 
         return $documents;
+    }
+
+    /**
+     * The written comments of an invoice, shipment or credit memo, as Magento's Comments History lists them.
+     *
+     * @param mixed $entity
+     * @return list<array{text:string,notified:bool,visible:bool,time:string}>
+     */
+    private function documentComments(mixed $entity): array
+    {
+        if (!is_object($entity) || !method_exists($entity, 'getCommentsCollection')) {
+            return [];
+        }
+        $comments = [];
+        foreach ($entity->getCommentsCollection() as $comment) {
+            $text = $this->plain((string) $comment->getComment());
+            if ($text === '') {
+                continue;
+            }
+            $comments[] = [
+                'text' => $text,
+                'notified' => (bool) $comment->getIsCustomerNotified(),
+                'visible' => (bool) $comment->getIsVisibleOnFront(),
+                'time' => (string) $comment->getCreatedAt(),
+            ];
+        }
+
+        return $comments;
+    }
+
+    /**
+     * A comment as plain text: tags stripped, entities decoded.
+     *
+     * @param string $html
+     * @return string
+     */
+    private function plain(string $html): string
+    {
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode entities after strip_tags.
+        return trim(html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
 
     /**
@@ -342,51 +434,67 @@ class OrderOverview
     private function activity(Order $order, Info $info, History $history, array $documents): array
     {
         $entries = [];
+        $badges = static fn (bool $notified, bool $visible): array => array_values(array_filter([
+            $notified ? (string) __('Customer notified') : '',
+            $visible ? (string) __('On the storefront') : '',
+        ]));
         foreach ($order->getStatusHistoryCollection(true) as $entry) {
-            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode entities after strip_tags.
-            $comment = trim(html_entity_decode(
-                strip_tags((string) $entry->getComment()),
-                ENT_QUOTES | ENT_HTML5,
-                'UTF-8'
-            ));
+            $comment = $this->plain((string) $entry->getComment());
             $status = (string) $entry->getStatusLabel();
             $entries[] = [
-                'note' => $comment !== '',
+                'kind' => $comment !== '' ? 'note' : 'status',
                 'title' => (string) ($comment !== '' ? __('Note') : __('Status changed to %1', $status)),
-                'detail' => $comment,
-                'meta' => array_values(array_filter([
-                    $comment !== '' && $status !== '' ? $status : '',
-                    $history->isCustomerNotificationNotApplicable($entry) ? ''
-                        : (string) ($entry->getIsCustomerNotified() ? __('Customer notified') : ''),
-                    $entry->getIsVisibleOnFront() ? (string) __('Visible on storefront') : '',
-                ])),
+                'detail' => '',
+                'note' => $comment,
+                // A note also says which status the order had then.
+                'meta' => $comment !== '' && $status !== '' ? [$status] : [],
+                'badges' => $badges(
+                    !$history->isCustomerNotificationNotApplicable($entry) && (bool) $entry->getIsCustomerNotified(),
+                    (bool) $entry->getIsVisibleOnFront()
+                ),
                 'time' => (string) $entry->getCreatedAt(),
             ] + $this->dates->fields($entry->getCreatedAt());
         }
         foreach ($documents as $document) {
             $entries[] = [
-                'note' => false,
-                'title' => (string) match ($document['kind']) {
-                    'invoice' => __('%1 created', $document['label']),
-                    'shipment' => __('%1 sent', $document['label']),
-                    default => __('%1 issued', $document['label']),
-                },
-                'detail' => implode(' · ', [$document['detail'], ...$document['tracking']]),
+                'kind' => $document['kind'],
+                'title' => (string) __('%1 created', $document['label']),
+                'detail' => implode(' · ', array_filter([
+                    $document['detail'],
+                    $document['state']['label'] ?? '',
+                    ...$document['tracking'],
+                ])),
+                'note' => '',
                 'meta' => [],
+                'badges' => [],
                 'time' => $document['time'],
                 'date' => $document['date'],
                 'dateTitle' => $document['dateTitle'],
                 'dateIso' => $document['dateIso'],
             ];
+            // Comments written on the document, which Magento's Comments History lists with the order's own.
+            foreach ($document['comments'] ?? [] as $comment) {
+                $entries[] = [
+                    'kind' => 'note',
+                    'title' => (string) __('Note on %1', $document['label']),
+                    'detail' => '',
+                    'note' => $comment['text'],
+                    'meta' => [],
+                    'badges' => $badges($comment['notified'], $comment['visible']),
+                    'time' => $comment['time'],
+                ] + $this->dates->fields($comment['time']);
+            }
         }
         $entries[] = [
-            'note' => false,
+            'kind' => 'placed',
             'title' => (string) __('Order placed'),
             'detail' => implode(' / ', array_filter(array_map(
                 'trim',
                 preg_split('~<br\s*/?>|\R~i', strip_tags((string) $info->getOrderStoreName(), '<br>')) ?: []
             ))),
+            'note' => '',
             'meta' => [],
+            'badges' => [],
             'time' => (string) $order->getCreatedAt(),
         ] + $this->dates->fields($order->getCreatedAt());
         // Newest first; for equal times, keep the order they were added in (notes, then documents, then placed).

@@ -4,7 +4,7 @@ const { test, expect, openFromMenu, gotoLink, expectNative, fallbackReport } = r
 // needs in the store's own grids and skips when the store has none.
 
 function orderTabs(page) {
-    return page.getByRole('navigation', { name: /^Order #/ });
+    return page.locator('nav[data-order-tab-row]');
 }
 
 /** Opens the first document of a Sales grid (Invoices, Shipments, Credit Memos); false when there is none. */
@@ -36,18 +36,18 @@ for (const [path, table, tab, url] of [
         }
         // A document is listed under the order's tab only once it exists: its own tab counts at least one.
         await expect(own).toHaveAccessibleName(new RegExp(`^${tab}\\s*[1-9]\\d*$`));
-        const order = (await tabs.getAttribute('aria-label')).replace(/^Order #/, '');
+        const order = (await tabs.getAttribute('aria-label')).replace(/^Order /, '');
         await tabs.getByRole('link', { name: 'Information', exact: true }).click();
         await expect(page).toHaveURL(/\/sales\/order\/view\/order_id\/\d+\//);
         await expectNative(page);
-        await expect(orderTabs(page)).toHaveAccessibleName(`Order #${order}`);
-        // Back on the order the same tab goes to the document's page (one) or the order's own list (several).
-        await expect(orderTabs(page).getByRole('link', { name: new RegExp(`^${tab}\\b`) })).toHaveAttribute('href', /(#|\/view\/)/);
+        await expect(orderTabs(page)).toHaveAccessibleName(`Order ${order}`);
+        // Back on the order the same tab opens the order's own list of them.
+        await expect(orderTabs(page).getByRole('link', { name: new RegExp(`^${tab}\\b`) })).toHaveAttribute('href', /^#/);
         expect(page.url()).not.toMatch(url);
     });
 }
 
-test('an order\'s Comments tab is a panel of the same page, and Information returns to the order', async ({ adminPage: page }) => {
+test('an order\'s Comments history tab is a panel of the same page, and Information returns to the order', async ({ adminPage: page }) => {
     // An order with a credit memo has at least its history; start from there, else from the first order.
     if (!(await openFirstDocument(page, 'sales/creditmemo/', 'Credit Memos'))) {
         await openFromMenu(page, 'sales/order/');
@@ -63,20 +63,20 @@ test('an order\'s Comments tab is a panel of the same page, and Information retu
     const comments = tabs.getByRole('link', { name: /^Comments\b/ });
     test.skip(!(await comments.count()), 'This order has no comments tab');
     await expect(comments).toHaveAttribute('href', '#comments');
-    const items = page.getByRole('region', { name: 'Items' });
+    const items = page.getByRole('region', { name: 'Items', exact: true });
     await expect(items).toBeVisible();
     const before = page.url();
 
     await comments.click();
     await expect(page).toHaveURL(/#comments$/);
     const panel = page.locator('#comments[data-order-panel]');
-    await expect(panel.getByRole('heading', { name: 'Comments', level: 2 })).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'Comments history', level: 2 })).toBeVisible();
     await expect(items).toBeHidden();
     await expect(comments).toHaveAttribute('aria-current', 'true');
     await expect(tabs.getByRole('link', { name: 'Information', exact: true })).not.toHaveAttribute('aria-current', 'true');
-    // The number on the tab is the number of entries in the history.
+    // The number on the tab counts the written notes; the history lists at least that many entries.
     const count = Number((await comments.innerText()).replace(/\D+/g, '') || 0);
-    if (count) await expect(panel.getByRole('listitem').filter({ visible: true }).first()).toBeVisible();
+    if (count) await expect(panel.getByRole('listitem').nth(count - 1)).toBeVisible();
 
     // Information is a panel of the same document too: nothing is reloaded.
     await page.evaluate(() => { window.hyvaAdminTestMarker = true; });
@@ -89,7 +89,7 @@ test('an order\'s Comments tab is a panel of the same page, and Information retu
     // A link to the panel opens on it (from another page, so the document loads again).
     await page.goto('about:blank');
     await gotoLink(page, before.replace(/#.*$/, '') + '#comments');
-    await expect(panel.getByRole('heading', { name: 'Comments', level: 2 })).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'Comments history', level: 2 })).toBeVisible();
     await expect(items).toBeHidden();
 });
 
@@ -129,7 +129,7 @@ test('Sales > Orders row menus offer what each order\'s state allows', async ({ 
         await gotoLink(page, await link.getAttribute('href'));
         await expectNative(page);
         await expect(orderTabs(page).getByRole('link', { name: /^Shipments\b/ }), `${row.order}: shipments`)
-            .toHaveCount(shipped ? 1 : 0);
+            .toHaveAccessibleName(shipped ? /^Shipments\s*[1-9]\d*$/ : 'Shipments');
         await page.goBack();
         await expectNative(page);
     }

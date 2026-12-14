@@ -90,19 +90,21 @@
             throw new Error();
         }
 
-        // The Comments tab's panel (order-tabs.js) lists the new note too; an order's first note brings the panel.
-        const panels = order.querySelector('[data-order-panels]');
-        const comments = updated.querySelector('[data-order-panels] > [data-order-panel="comments"]');
-        if (panels && comments && !comments.querySelector('script, iframe, object, embed')) {
-            const previous = panels.querySelector(':scope > [data-order-panel="comments"]');
-            const after = comments.nextElementSibling?.dataset.orderPanel;
-            if (previous) previous.replaceWith(comments);
-            else panels.insertBefore(comments, after ? panels.querySelector(`:scope > [data-order-panel="${CSS.escape(after)}"]`) : null);
-        }
-
         const newTimeline = newSidebar.querySelector(timelineSelector);
         if (newTimeline) newTimeline.open = sidebar.querySelector(timelineSelector)?.open === true;
-        for (const [previous, next] of [[toolbar, newToolbar], [sidebar, newSidebar]]) {
+        // The activity is the Comments history tab's panel (order-tabs.js), or part of Information where the order has
+        // no such tab: replace the panel that holds it, or the activity alone.
+        const panels = order.querySelector('[data-order-panels]');
+        const comments = updated.querySelector('[data-order-panels] > [data-order-panel="comments"]');
+        const previousComments = panels?.querySelector(':scope > [data-order-panel="comments"]');
+        const regions = [[toolbar, newToolbar]];
+        if (comments?.contains(newSidebar) && previousComments?.contains(sidebar)) {
+            if (comments.querySelector('script, iframe, object, embed')) throw new Error();
+            regions.push([previousComments, comments]);
+        } else {
+            regions.push([sidebar, newSidebar]);
+        }
+        for (const [previous, next] of regions) {
             previous.dispatchEvent(new CustomEvent('hyva:admin-picker:unmounting', { bubbles: true }));
             previous.replaceWith(next);
             next.dispatchEvent(new CustomEvent('hyva:admin-picker:mounted', { bubbles: true }));
@@ -112,13 +114,35 @@
         return newSidebar;
     }
 
-    // The slim bar is slim-header.js's; after a refresh its status line copies the new header's facts.
+    // The slim bar is slim-header.js's; after a refresh it copies the new header's status badge.
     order.addEventListener('hyva:admin-order:toolbar-updated', () => {
-        const title = order.querySelector(`${toolbarSelector} h1`);
-        order.querySelector('[data-order-slim-status]')?.replaceChildren(
-            ...[...(title?.parentElement.children ?? [])].filter(node => node !== title).map(node => node.cloneNode(true))
-        );
+        const badge = order.querySelector(`${toolbarSelector} [data-order-status]`);
+        order.querySelector('[data-order-slim-status]')?.replaceChildren(...(badge ? [badge.cloneNode(true)] : []));
         order.dispatchEvent(new CustomEvent('hyva:admin-slim-header:refresh'));
+    });
+
+    // Copy buttons (the order number, the customer's email) copy their value and say so in their name.
+    order.addEventListener('click', async event => {
+        const button = event.target.closest('[data-order-copy]');
+        if (!button) return;
+        try {
+            await navigator.clipboard.writeText(button.dataset.orderCopy);
+        } catch {
+            return;
+        }
+        const label = button.dataset.label ??= button.getAttribute('aria-label');
+        button.setAttribute('aria-label', button.dataset.copiedLabel);
+        button.dataset.copied = '';
+        const status = order.querySelector('[data-order-copy-status]');
+        if (status) {
+            status.textContent = '';
+            requestAnimationFrame(() => { status.textContent = button.dataset.copiedLabel; });
+        }
+        clearTimeout(button.copyTimer);
+        button.copyTimer = setTimeout(() => {
+            button.setAttribute('aria-label', label);
+            delete button.dataset.copied;
+        }, 2000);
     });
 
     bindHistory(order.querySelector(sidebarSelector));

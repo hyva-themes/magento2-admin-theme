@@ -34,9 +34,10 @@ class OrderTabsTest extends TestCase
             'order_shipments' => new DataObject(['label' => 'Shipments']),
         ], ['order_invoices' => 1, 'order_shipments' => 2, 'order_creditmemos' => 0]);
 
-        self::assertSame(['information', 'invoices', 'shipments'], array_column($tabs, 'slug'));
-        self::assertSame(['Information', 'Invoices', 'Shipments'], array_column($tabs, 'label'));
-        self::assertSame([null, 1, 2], array_column($tabs, 'count'));
+        // Each kind has its tab, also with none yet (the tab says so); the tab row leaves out a count of 0.
+        self::assertSame(['information', 'invoices', 'credit-memos', 'shipments'], array_column($tabs, 'slug'));
+        self::assertSame(['Information', 'Invoices', 'Credit memos', 'Shipments'], array_column($tabs, 'label'));
+        self::assertSame([null, 1, 0, 2], array_column($tabs, 'count'));
     }
 
     public function testATabMagentoDoesNotShowIsLeftOut(): void
@@ -66,7 +67,7 @@ class OrderTabsTest extends TestCase
         );
     }
 
-    public function testCommentsCountsWrittenCommentsAndShowsMagentosHistory(): void
+    public function testCommentsHistoryCountsWrittenComments(): void
     {
         $history = $this->createPartialMock(
             History::class,
@@ -80,17 +81,18 @@ class OrderTabsTest extends TestCase
             ['title' => 'Invoice #1 created', 'comment' => ''],
             ['title' => 'Shipment #1 comment added', 'comment' => ' <br> Left at the door'],
         ]);
-        $history->method('toHtml')->willReturn('<ol>history</ol>');
+        // The panel is the page's own activity, not Magento's rendered history.
+        $history->expects(self::never())->method('toHtml');
 
         [, $comments] = $this->prepare(['order_history' => $history], []);
 
-        self::assertSame(['slug' => 'comments', 'label' => 'Comments', 'count' => 2, 'html' => '<ol>history</ol>'], [
+        self::assertSame(['slug' => 'comments', 'label' => 'Comments history', 'count' => 2], [
             'slug' => $comments['slug'], 'label' => $comments['label'], 'count' => $comments['count'],
-            'html' => $comments['html'],
         ]);
+        self::assertArrayNotHasKey('html', $comments);
     }
 
-    public function testCommentsWithoutWrittenCommentsHasNoTab(): void
+    public function testCommentsHistoryIsATabAlsoWithoutWrittenComments(): void
     {
         $history = $this->createPartialMock(
             History::class,
@@ -100,7 +102,10 @@ class OrderTabsTest extends TestCase
         $history->method('getTemplate')->willReturn(OrderHistoryFragment::STOCK_TEMPLATE);
         $history->method('getFullHistory')->willReturn([['title' => 'Pending', 'comment' => null]]);
 
-        self::assertSame(['information'], array_column($this->prepare(['order_history' => $history], []), 'slug'));
+        $tabs = $this->prepare(['order_history' => $history], []);
+
+        self::assertSame(['information', 'comments'], array_column($tabs, 'slug'));
+        self::assertSame(0, $tabs[1]['count']);
     }
 
     public function testOtherModulesTabsFollowWithMagentosContentInMagentosOrder(): void
@@ -165,32 +170,17 @@ class OrderTabsTest extends TestCase
         self::assertArrayNotHasKey('html', $tabs[1]);
     }
 
-    public function testATabWithOneRecordLinksToItsPageAndOneWithSeveralOpensItsPanel(): void
+    public function testEveryDocumentTabOpensItsPanelOnTheOrder(): void
     {
         $tabs = $this->prepare([
             'order_invoices' => new DataObject(['label' => 'Invoices']),
             'order_shipments' => new DataObject(['label' => 'Shipments']),
             'order_creditmemos' => new DataObject(['label' => 'Credit Memos']),
-        ], ['order_invoices' => 1, 'order_shipments' => 3, 'order_creditmemos' => 1], true, [
-            'order_invoices' => 'https://example.test/admin/sales/order_invoice/view/invoice_id/4/',
-            // A link for a tab listing several is not used: the tab opens the panel listing them.
-            'order_shipments' => 'https://example.test/admin/admin/order_shipment/view/shipment_id/5/',
-        ]);
+        ], ['order_invoices' => 1, 'order_shipments' => 3, 'order_creditmemos' => 1]);
 
-        self::assertSame(
-            [
-                'information' => null,
-                'invoices' => 'https://example.test/admin/sales/order_invoice/view/invoice_id/4/',
-                'shipments' => null,
-                // One the admin may not open has no link: it keeps its panel.
-                'credit-memos' => null,
-            ],
-            array_combine(
-                array_column($tabs, 'slug'),
-                array_map(static fn (array $tab): ?string => $tab['href'] ?? null, $tabs)
-            )
-        );
-        self::assertSame([null, 1, 3, 1], array_column($tabs, 'count'));
+        self::assertSame(['information', 'invoices', 'credit-memos', 'shipments'], array_column($tabs, 'slug'));
+        self::assertSame([], array_column($tabs, 'href'));
+        self::assertSame([null, 1, 1, 3], array_column($tabs, 'count'));
     }
 
     public function testADocumentPageShowsTheOrdersTabsAsLinksWithItsOwnCurrent(): void
@@ -220,6 +210,7 @@ class OrderTabsTest extends TestCase
             ['information', 'https://example.test/order/9', false, null],
             // Several invoices: the order's Invoices panel lists them.
             ['invoices', 'https://example.test/order/9#invoices', true, 2],
+            ['credit-memos', 'https://example.test/order/9#credit-memos', false, 0],
             ['shipments', 'https://example.test/shipment/7', false, 1],
             ['comments', 'https://example.test/order/9#comments', false, 1],
         ], array_map(
@@ -240,7 +231,7 @@ class OrderTabsTest extends TestCase
      * @param array<string, DataObject> $registered
      * @param array<string, int> $counts
      */
-    private function prepare(array $registered, array $counts, bool $content = true, array $links = []): array
+    private function prepare(array $registered, array $counts, bool $content = true): array
     {
         $tabs = $this->getMockBuilder(Tabs::class)->disableOriginalConstructor()->onlyMethods(['getUrl'])->getMock();
         $tabs->method('getUrl')->willReturnCallback(
@@ -255,7 +246,7 @@ class OrderTabsTest extends TestCase
         $order->method('getId')->willReturn(9);
 
         return (new OrderTabs($authorization, $this->createStub(Registry::class)))
-            ->prepare($layout, $order, $counts, $content, $links);
+            ->prepare($layout, $order, $counts, $content);
     }
 
     private function tab(array $data): Tab

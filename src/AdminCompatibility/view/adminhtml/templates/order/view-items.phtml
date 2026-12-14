@@ -1,0 +1,172 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\Styles;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
+$icons = $viewModels->require(Icons::class);
+// The order page's Items section: one table (Item, Price, Quantity, Row total; Discount and Tax only when an item has
+// some) whose Quantity says where the items are ("3 invoiced · 2 shipped"), then the totals under it.
+$order = $block->getData('order');
+$lines = $order['lines'] ?? [];
+$withDiscount = (bool) array_filter(array_column($lines, 'discount'));
+$withTax = (bool) array_filter(array_column($lines, 'tax'));
+$cell = $styles->get('data-table.cell') . ' align-top! py-3!';
+$num = $styles->get('data-table.cell') . ' ' . $styles->get('data-table.num') . ' align-top! pt-3.5! pb-3!';
+$head = $styles->get('data-table.head-cell');
+$headNum = $head . ' ' . $styles->get('data-table.num') . ' text-end!';
+$ordered = 0.0;
+foreach ($lines as $line) {
+    $ordered += (float) ($line['ordered'] ?? 0);
+}
+$ordered = rtrim(rtrim(number_format($ordered, 4, '.', ''), '0'), '.');
+
+// Subtotal with the number of items, shipping with its method, any discount, tax and other modules' totals, the
+// grand total, then Paid, Refunded (when there is some) and Due.
+$totals = [];
+foreach ($order['totals'] ?? [] as $total) {
+    $code = $total['code'] ?? '';
+    if ($code === 'refunded' && abs((float) ($total['amount'] ?? 0)) < 0.005) {
+        continue;
+    }
+    $total['note'] = match ($code) {
+        'subtotal' => $ordered === '1' ? (string) __('1 item') : (string) __('%1 items', $ordered),
+        'shipping' => (string) ($order['shippingMethod'] ?? ''),
+        default => '',
+    };
+    $total['label'] = match ($code) {
+        'subtotal' => (string) __('Subtotal'),
+        'shipping' => (string) __('Shipping'),
+        'grand_total' => (string) __('Grand total'),
+        'paid' => (string) __('Paid'),
+        'refunded' => (string) __('Refunded'),
+        'due' => (string) __('Due'),
+        'canceled' => (string) __('Canceled'),
+        default => (string) $total['label'],
+    };
+    $total['value'] = $code === 'refunded' ? '− ' . $total['value'] : $total['value'];
+    $total['tone'] = match (true) {
+        $code === 'grand_total' => 'total',
+        $code === 'due' => abs((float) ($total['amount'] ?? 0)) >= 0.005 ? 'due' : 'quiet',
+        $code === '' && !empty($total['strong']) => 'due',
+        default => '',
+    };
+    $totals[] = $total;
+}
+?>
+<section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.frame')) ?>" aria-labelledby="hyva-order-items" data-order-summary>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.band')) ?>">
+        <h2 id="hyva-order-items" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?>"><?= $escaper->escapeHtml(__('Items')) ?></h2>
+    </div>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.cards')) ?> overflow-hidden">
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?>">
+            <?php // A wide table scrolls inside its card instead of widening the page. ?>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.scroll')) ?>">
+                <table class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.table')) ?>" data-order-items>
+                    <caption class="sr-only"><?= $escaper->escapeHtml(__('Items in order %1', $order['number'])) ?></caption>
+                    <thead>
+                        <tr>
+                            <th scope="col" class="<?= $escaper->escapeHtmlAttr($head) ?> w-full"><?= $escaper->escapeHtml(__('Item')) ?></th>
+                            <th scope="col" class="<?= $escaper->escapeHtmlAttr($headNum) ?>"><?= $escaper->escapeHtml(__('Price')) ?></th>
+                            <th scope="col" class="<?= $escaper->escapeHtmlAttr($headNum) ?>"><?= $escaper->escapeHtml(__('Quantity')) ?></th>
+                            <?php if ($withDiscount): ?>
+                                <th scope="col" class="<?= $escaper->escapeHtmlAttr($headNum) ?>"><?= $escaper->escapeHtml(__('Discount')) ?></th>
+                            <?php endif; ?>
+                            <?php if ($withTax): ?>
+                                <th scope="col" class="<?= $escaper->escapeHtmlAttr($headNum) ?>"><?= $escaper->escapeHtml(__('Tax')) ?></th>
+                            <?php endif; ?>
+                            <th scope="col" class="<?= $escaper->escapeHtmlAttr($headNum) ?>"><?= $escaper->escapeHtml(__('Row total')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($lines as $line): ?>
+                            <tr class="last:[&>*]:border-b-0" data-order-item>
+                                <th scope="row" class="<?= $escaper->escapeHtmlAttr($cell) ?> text-start font-normal">
+                                    <span class="flex min-w-0 items-start gap-3">
+                                        <span class="grid size-10 flex-none place-items-center overflow-hidden rounded-tile bg-subtle text-muted" aria-hidden="true">
+                                            <?php if ($line['image'] !== ''): ?>
+                                                <img class="size-full object-cover" src="<?= $escaper->escapeUrl($line['image']) ?>" alt="" width="40" height="40" loading="lazy">
+                                            <?php else: ?>
+                                                <?= $icons->renderHtml('package', 'size-4') ?>
+                                            <?php endif; ?>
+                                        </span>
+                                        <span class="grid min-w-0 max-w-[32rem] gap-0.5 pt-0.5 whitespace-normal">
+                                            <?php if ($line['url'] !== ''): ?>
+                                                <a class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.name-link')) ?> w-fit"
+                                                   href="<?= $escaper->escapeUrl($line['url']) ?>"><?= $escaper->escapeHtml($line['name']) ?></a>
+                                            <?php else: ?>
+                                                <span class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.name')) ?>"><?= $escaper->escapeHtml($line['name']) ?></span>
+                                            <?php endif; ?>
+                                            <?php if ($line['detail'] !== ''): ?>
+                                                <span class="text-small wrap-anywhere text-muted"><?= $escaper->escapeHtml($line['detail']) ?></span>
+                                            <?php endif; ?>
+                                        </span>
+                                    </span>
+                                </th>
+                                <td class="<?= $escaper->escapeHtmlAttr($num) ?> text-secondary"><?= $escaper->escapeHtml($line['price']) ?></td>
+                                <td class="<?= $escaper->escapeHtmlAttr($num) ?>">
+                                    <span class="text-ink"><?= $escaper->escapeHtml($line['ordered']) ?></span>
+                                    <?php if ($line['progress'] !== ''): ?>
+                                        <span class="block text-small text-muted"><?= $escaper->escapeHtml($line['progress']) ?></span>
+                                    <?php endif; ?>
+                                </td>
+                                <?php if ($withDiscount): ?>
+                                    <td class="<?= $escaper->escapeHtmlAttr($num) ?> text-secondary"><?= $escaper->escapeHtml($line['discount'] ?: '—') ?></td>
+                                <?php endif; ?>
+                                <?php if ($withTax): ?>
+                                    <td class="<?= $escaper->escapeHtmlAttr($num) ?> text-secondary"><?= $escaper->escapeHtml($line['tax'] ?: '—') ?></td>
+                                <?php endif; ?>
+                                <td class="<?= $escaper->escapeHtmlAttr($num) ?> font-medium text-ink"><?= $escaper->escapeHtml($line['total']) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php // The totals sit under the amounts: the right 60% of the card, the whole width where it is narrow. ?>
+            <section class="border-t border-line py-4 pe-5 ps-[40%] @max-[40rem]/card:ps-5" aria-labelledby="hyva-order-totals" data-order-totals>
+                <h3 id="hyva-order-totals" class="sr-only"><?= $escaper->escapeHtml(__('Order totals')) ?></h3>
+                <dl class="m-0 grid gap-1.5 text-body tabular-nums">
+                    <?php foreach ($totals as $total): ?>
+                        <div class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-4
+                                    <?= $total['tone'] === 'total' ? 'my-1 border-t border-line pt-2 font-semibold text-ink' : '' ?>
+                                    <?= $total['tone'] === 'due' ? 'font-semibold text-ink' : '' ?>
+                                    <?= $total['tone'] === 'quiet' ? 'text-muted' : '' ?>">
+                            <dt class="wrap-anywhere whitespace-pre-line <?= $total['tone'] === '' ? 'text-secondary' : '' ?>"><?= $escaper->escapeHtml($total['label']) ?><?php if ($total['note'] !== ''): ?>
+                                <span class="ms-1 text-small font-normal text-muted"><?= $escaper->escapeHtml($total['note']) ?></span><?php endif; ?></dt>
+                            <dd class="m-0 text-end whitespace-pre-line tabular-nums"><?= $escaper->escapeHtml($total['value']) ?></dd>
+                            <?php if (!empty($total['details'])): ?>
+                                <dd class="col-span-full m-0 mt-1 text-small text-secondary">
+                                    <details>
+                                        <summary class="<?= $escaper->escapeHtmlAttr($styles->get('control.disclosure')) ?> w-fit rounded-control hover:text-ink focus-visible:outline-2 focus-visible:outline-focus">
+                                            <?= $icons->renderHtml('chevron-down', $styles->get('control.disclosure-chevron')) ?>
+                                            <?= $escaper->escapeHtml(__('Tax breakdown')) ?>
+                                        </summary>
+                                        <dl class="mt-2 grid gap-1 ps-3">
+                                            <?php foreach ($total['details'] as $detail): ?>
+                                                <div class="flex justify-between gap-2">
+                                                    <dt><?= $escaper->escapeHtml($detail['label']) ?></dt>
+                                                    <dd class="m-0 whitespace-pre-line tabular-nums"><?= $escaper->escapeHtml($detail['value']) ?></dd>
+                                                </div>
+                                            <?php endforeach; ?>
+                                        </dl>
+                                    </details>
+                                </dd>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                </dl>
+            </section>
+        </div>
+    </div>
+</section>

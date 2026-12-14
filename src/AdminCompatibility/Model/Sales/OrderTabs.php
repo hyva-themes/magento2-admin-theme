@@ -26,14 +26,13 @@ use Magento\Sales\Model\Order;
  * The order page's tabs, read from the tabs Magento registers for the order view (sales_order_tabs in
  * sales_order_view.xml and every module's additions).
  *
- * Information always comes first. Magento's own tabs follow in the order of the design (Invoices, Shipments,
- * Credit memos, Comments, Transactions), each only when the order has something to list there. Any other tab a
- * module registers follows in Magento's order whenever Magento would show it: its content is Magento's own (the tab's
- * block, or its AJAX URL loaded into the panel), with a link to the original page for controls that need Magento's
- * scripts.
+ * Information always comes first. Magento's own tabs follow in Magento's order (Invoices, Credit memos, Shipments,
+ * Comments history), each with its count, even when it has nothing to list yet (its panel says so and offers the
+ * next step); Transactions follows only when the payment has some. Any other tab a module registers follows in
+ * Magento's order whenever Magento would show it: its content is Magento's own (the tab's block, or its AJAX URL
+ * loaded into the panel), with a link to the original page for controls that need Magento's scripts.
  *
- * A document tab with exactly one record (one invoice, one shipment…) is a link to that record's page instead of a
- * panel. The invoice, shipment and credit memo pages show the same row (forDocument()) with their own tab current.
+ * The invoice, shipment and credit memo pages show the same row (forDocument()) with their own tab current.
  */
 class OrderTabs
 {
@@ -46,8 +45,14 @@ class OrderTabs
         'order_history' => ['comments', 'comments'],
         'order_transactions' => ['transactions', 'transactions'],
     ];
+    /** The ACL resource that lists a document tab's records: without it the tab is left out. */
+    private const LIST_RESOURCES = [
+        'order_invoices' => 'Magento_Sales::sales_invoice',
+        'order_shipments' => 'Magento_Sales::shipment',
+        'order_creditmemos' => 'Magento_Sales::sales_creditmemo',
+        'order_history' => CommentsHistory::ADMIN_RESOURCE,
+    ];
     private const TABS_BLOCK = 'sales_order_tabs';
-    private const COMMENTS_TEMPLATE = 'Hyva_AdminCompatibility::order/comments-history.phtml';
 
     /**
      * Takes the ACL check for the Comments tab and the registry its block reads the order from.
@@ -62,15 +67,13 @@ class OrderTabs
     }
 
     /**
-     * The order page's tabs: Information, Magento's own tabs with something to list, then other modules' tabs.
+     * The order page's tabs: Information, Magento's own tabs with their counts, then other modules' tabs.
      *
      * @param LayoutInterface $layout
      * @param Order $order
      * @param array<string,int> $counts What Magento's own tabs list for this order, by tab ID: invoices, shipments,
      *     credit memos and transactions the admin may see.
      * @param bool $content Whether to render the panels' content (the order overview), or only the tab row.
-     * @param array<string,string> $links By tab ID, the page of a tab's only record (OrderDocumentLinks): the tab
-     *     links there (href) and has no panel.
      * @return list<array<string,mixed>> Each with id, slug, label, kind and count (int or null), and optionally
      *     html, url, original and href.
      */
@@ -78,8 +81,7 @@ class OrderTabs
         LayoutInterface $layout,
         Order $order,
         array $counts,
-        bool $content = true,
-        array $links = []
+        bool $content = true
     ): array {
         $registered = $this->registered($layout);
         $tabs = [
@@ -88,13 +90,13 @@ class OrderTabs
         ];
         foreach ($this->labels() as $id => $label) {
             $tab = $registered[$id] ?? null;
-            if ($tab === null || !$this->visible($tab)) {
+            if ($tab === null || !$this->visible($tab) || !$this->listable($id)) {
                 continue;
             }
             [$slug, $kind] = self::STOCK[$id];
             $entry = ['id' => $id, 'slug' => $slug, 'label' => (string) $label, 'kind' => $kind];
             if ($id === 'order_history') {
-                $comments = $this->comments($tab, $content);
+                $comments = $this->comments($tab);
                 if ($comments === null) {
                     continue;
                 }
@@ -102,9 +104,8 @@ class OrderTabs
                 continue;
             }
             $count = (int) ($counts[$id] ?? 0);
-            if ($count > 0) {
-                $tabs[$id] = $entry + ['count' => $count]
-                    + ($count === 1 && isset($links[$id]) ? ['href' => $links[$id]] : []);
+            if ($count > 0 || $id !== 'order_transactions') {
+                $tabs[$id] = $entry + ['count' => $count];
             }
         }
 
@@ -172,13 +173,19 @@ class OrderTabs
         ]];
         foreach ($this->labels() as $id => $label) {
             [$slug, $kind] = self::STOCK[$id];
-            $count = $id === 'order_history' ? $this->writtenComments($layout, $order) : (int) ($counts[$id] ?? 0);
-            if ($count < 1 && $id !== $current) {
+            if (!$this->listable($id) && $id !== $current) {
                 continue;
+            }
+            $count = $id === 'order_history' ? $this->writtenComments($layout, $order) : (int) ($counts[$id] ?? 0);
+            if ($count < 1 && $id === 'order_transactions') {
+                continue;
+            }
+            if ($id === $current) {
+                $count = max(1, $count);
             }
             $tabs[] = [
                 'id' => $id, 'slug' => $slug, 'label' => (string) $label, 'kind' => $kind,
-                'count' => max(1, $count),
+                'count' => $count,
                 'href' => $count === 1 && isset($links[$id]) ? $links[$id] : $orderUrl . '#' . $slug,
                 'current' => $id === $current,
             ];
@@ -196,9 +203,9 @@ class OrderTabs
     {
         return [
             'order_invoices' => __('Invoices'),
-            'order_shipments' => __('Shipments'),
             'order_creditmemos' => __('Credit memos'),
-            'order_history' => __('Comments'),
+            'order_shipments' => __('Shipments'),
+            'order_history' => __('Comments history'),
             'order_transactions' => __('Transactions'),
         ];
     }
@@ -306,6 +313,17 @@ class OrderTabs
     }
 
     /**
+     * Whether the admin may list what a tab of Magento's lists (transactions: whether the payment has some).
+     *
+     * @param string $id
+     * @return bool
+     */
+    private function listable(string $id): bool
+    {
+        return !isset(self::LIST_RESOURCES[$id]) || $this->authorization->isAllowed(self::LIST_RESOURCES[$id]);
+    }
+
+    /**
      * Whether Magento would show the tab.
      *
      * @param DataObject $tab
@@ -317,28 +335,21 @@ class OrderTabs
     }
 
     /**
-     * Magento's Comments History: the count of written comments (on the order and its documents), and its list.
+     * Magento's Comments History: the count of written comments (on the order and its documents). Its panel on the
+     * order page is the order's activity: the note form and every event, notes on the documents included.
      *
      * @param DataObject $tab
-     * @param bool $content Whether to render the list as well.
-     * @return array{count:int,html?:string}|null Null when there is nothing written, or the tab is not Magento's own.
+     * @return array{count:int}|null Null when the admin may not see it, or the tab is not Magento's own.
      */
-    private function comments(DataObject $tab, bool $content): ?array
+    private function comments(DataObject $tab): ?array
     {
         if (!$tab instanceof History || !$this->authorization->isAllowed(CommentsHistory::ADMIN_RESOURCE)
             || $tab->getTemplate() !== OrderHistoryFragment::STOCK_TEMPLATE
         ) {
             return null;
         }
-        $count = $this->countWritten((array) $tab->getFullHistory());
-        if ($count === 0) {
-            return null;
-        }
-        if (!$content) {
-            return ['count' => $count];
-        }
 
-        return ['count' => $count, 'html' => (string) $tab->setTemplate(self::COMMENTS_TEMPLATE)->toHtml()];
+        return ['count' => $this->countWritten((array) $tab->getFullHistory())];
     }
 
     /**

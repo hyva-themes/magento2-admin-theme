@@ -59,6 +59,27 @@ class OrderDate
     }
 
     /**
+     * The day of a stored UTC date in the admin's locale and timezone, without the time ("Dec 9, 2026").
+     *
+     * @param mixed $utc A date as the database stores it (UTC)
+     * @return string
+     */
+    public function day(mixed $utc): string
+    {
+        $value = trim((string) $utc);
+        if ($value === '') {
+            return '';
+        }
+        try {
+            $instant = new \DateTimeImmutable($value, new \DateTimeZone('UTC'));
+        } catch (\Exception) {
+            return $value;
+        }
+
+        return $this->timezone->formatDateTime($instant, \IntlDateFormatter::MEDIUM, \IntlDateFormatter::NONE);
+    }
+
+    /**
      * The stamp as fields of a row: date, dateTitle and dateIso.
      *
      * @param mixed $utc A date as the database stores it (UTC)

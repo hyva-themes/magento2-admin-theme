@@ -219,8 +219,7 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
                         $layout,
                         $order,
                         $this->documentLinks->counts($order),
-                        $overview,
-                        $this->documentLinks->links($order)
+                        $overview
                     );
                     $this->prepared = $details + $documents + [
                         'transactions' => $transactions,

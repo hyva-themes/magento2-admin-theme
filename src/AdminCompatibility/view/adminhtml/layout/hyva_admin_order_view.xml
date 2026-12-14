@@ -48,6 +48,12 @@
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.order.activity" as="activity" template="Hyva_AdminCompatibility::order/activity.phtml"/>
                 <block name="hyva.admin.order.overview.side" as="overview_side" template="Hyva_AdminCompatibility::order/overview-side.phtml">
                     <container name="hyva.admin.order.payment.extensions" as="payment_extensions"/>
+                    <block class="Magento\Backend\Block\Template" name="hyva.admin.order.customer.confirm" as="confirm"
+                           template="Hyva_AdminCompatibility::grid/action-confirm.phtml">
+                        <arguments>
+                            <argument name="grid_id" xsi:type="string">hyva-admin-order-customer</argument>
+                        </arguments>
+                    </block>
                 </block>
                 <block name="hyva.admin.order.assistance" as="assistance" template="Hyva_AdminCompatibility::customer/assistance.phtml">
                     <arguments>
@@ -67,6 +73,7 @@
                            template="Hyva_AdminCompatibility::order/comment.phtml"/>
                 </block>
                 <block name="hyva.admin.order.totals" as="totals" template="Hyva_AdminCompatibility::order/totals.phtml"/>
+                <block name="hyva.admin.order.items.card" as="items_card" template="Hyva_AdminCompatibility::order/view-items.phtml"/>
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.order.tabs" as="tabs"
                        template="Hyva_AdminCompatibility::order/tabs.phtml"/>
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.order.tab.documents" as="tab_documents"
