@@ -26,7 +26,8 @@ $icons = $viewModels->require(Icons::class);
             @min-[64rem]/category:top-[calc(var(--ha-category-toolbar-height,7rem)+.75rem)] @min-[64rem]/category:col-start-2
             @min-[64rem]/category:my-0 @min-[64rem]/category:bg-transparent @min-[64rem]/category:pt-1 @min-[64rem]/category:pb-0"
      data-category-index>
-    <details class="group/category-sections relative min-w-0" data-category-section-menu open hidden>
+    <?php // Shown from the first paint: the editor always has sections, and section-index.js would show it at once. ?>
+    <details class="group/category-sections relative min-w-0" data-category-section-menu open>
         <summary class="flex min-h-(--size-control) cursor-pointer list-none items-center justify-between gap-2 rounded-control
                         border border-line-strong bg-surface px-3 text-start text-small font-medium text-ink shadow-(--shadow-control)
                         hover:border-line-hover pointer-coarse:min-h-11 @min-[64rem]/category:hidden [&::-webkit-details-marker]:hidden">

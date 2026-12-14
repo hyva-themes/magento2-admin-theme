@@ -24,7 +24,8 @@ $link = 'group/index-item flex items-center gap-1.5 rounded-control px-2.5 py-1.
     . ' aria-[current=location]:text-ink aria-[current=location]:shadow-navigation-selected data-error:text-danger';
 $search = __('Find a field or value');
 ?>
-<aside class="min-w-0 page-lg:sticky page-lg:top-[calc(var(--ha-cms-toolbar-height,4rem)+1rem)]
+<?php // On narrow pages section-index.js moves the list into the header picker and hides this; max-page-lg:hidden does it from the first paint. ?>
+<aside class="min-w-0 max-page-lg:hidden page-lg:sticky page-lg:top-[calc(var(--ha-cms-toolbar-height,4rem)+1rem)]
               page-lg:max-h-[calc(100dvh-var(--size-topbar)-var(--ha-cms-toolbar-height,4rem)-2rem)] page-lg:overflow-y-auto page-lg:overscroll-contain"
        data-cms-sidebar>
     <div class="grid min-w-0 gap-2" data-cms-navigation>
