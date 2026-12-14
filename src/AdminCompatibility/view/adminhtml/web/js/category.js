@@ -410,7 +410,7 @@
         // Everything on a category not created yet is new: no "Unsaved changes" there, only "Saving…".
         dirtyNotice.hidden = (!dirty || save?.hasAttribute('data-category-save-always')) && !saving;
         editor.toggleAttribute('data-product-dirty', dirty && !save?.hasAttribute('data-category-save-always'));
-        dirtyLabel.textContent = saving ? dirtyNotice.dataset.saving : dirtyNotice.dataset.unsaved;
+        window.hyvaAdminUtils.setText(dirtyLabel, saving ? dirtyNotice.dataset.saving : dirtyNotice.dataset.unsaved);
         // A category not created yet can be created once it has a name (D-050).
         const unnamed = save?.hasAttribute('data-category-needs-name')
             && form.elements.namedItem('name')?.value.trim() === '';

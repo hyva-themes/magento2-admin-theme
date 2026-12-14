@@ -58,7 +58,7 @@ $dirtyNote = static fn (string $key = 'dirty'): string => '<span class="' . $esc
                 </a>
             <?php endif; ?>
             <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slim-title')) ?>" data-admin-tooltip-overflow><?= $escaper->escapeHtml($title) ?></p>
-            <span class="hidden min-w-0 group-data-[product-dirty]/editor:contents">
+            <span class="hidden min-w-0 editor-dirty:contents">
                 <?= /* @noEscape */ $dirtyNote('slim-dirty') ?>
             </span>
             <div class="ms-auto flex min-w-0 flex-1 items-center justify-end" data-product-actions-slot="slim" data-slim-slot="slim"></div>
@@ -121,10 +121,19 @@ $dirtyNote = static fn (string $key = 'dirty'): string => '<span class="' . $esc
                     <?php foreach ($facts as $factText): ?>
                         <span class="<?= $escaper->escapeHtmlAttr($fact) ?>"><?= $escaper->escapeHtml($factText) ?></span>
                     <?php endforeach; ?>
-                    <span class="<?= $escaper->escapeHtmlAttr($fact) ?> hidden items-center gap-1.5 text-secondary" data-product-overridden
+                    <?php
+                    // Printed as product-savebar.js keeps it, so the line does not change at load.
+                    $overridden = (int) ($presentation['overridden'] ?? 0);
+                    $overriddenText = (string) match (true) {
+                        $overridden === 0 => '',
+                        $overridden === 1 => __('1 field overridden'),
+                        default => __('%1 fields overridden', $overridden),
+                    };
+                    ?>
+                    <span class="<?= $escaper->escapeHtmlAttr($fact . ($overridden ? ' inline-flex' : ' hidden')) ?> items-center gap-1.5 text-secondary" data-product-overridden
                           data-one="<?= $escaper->escapeHtmlAttr(__('1 field overridden')) ?>"
-                          data-many="<?= $escaper->escapeHtmlAttr(__('%1 fields overridden')) ?>"></span>
-                    <span class="<?= $escaper->escapeHtmlAttr($fact) ?> hidden items-center gap-1.5 group-data-[product-dirty]/editor:inline-flex">
+                          data-many="<?= $escaper->escapeHtmlAttr(__('%1 fields overridden')) ?>"><?= $escaper->escapeHtml($overriddenText) ?></span>
+                    <span class="<?= $escaper->escapeHtmlAttr($fact) ?> hidden items-center gap-1.5 editor-dirty:inline-flex">
                         <?= /* @noEscape */ $dirtyNote() ?>
                     </span>
                 </p>

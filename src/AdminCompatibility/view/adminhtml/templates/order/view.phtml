@@ -224,7 +224,7 @@ if ((empty($order['paymentStatus']) || !in_array($order['state'], ['new', 'proce
                 <?php endif; ?>
                 <?php if ($secondaryUrl !== '' && ($secondary = $byUrl($secondaryUrl))): ?>
                     <?php // The slim bar keeps the menu and the next step. ?>
-                    <span class="contents group-data-[product-slim]/editor:hidden">
+                    <span class="contents editor-slim:hidden">
                         <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" href="<?= $escaper->escapeUrl($secondary['url']) ?>">
                             <?= $escaper->escapeHtml(str_contains((string) $secondaryUrl, '/order_creditmemo/') ? __('Refund') : $secondary['label']) ?>
                         </a>

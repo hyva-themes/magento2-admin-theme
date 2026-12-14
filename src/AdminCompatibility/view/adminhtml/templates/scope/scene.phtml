@@ -151,7 +151,7 @@ $context = [
                         <span class="inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5 text-micro font-semibold text-secondary
                                      tabular-nums group-aria-checked:bg-accent-subtle group-aria-checked:text-accent-strong
                                      motion-safe:[&.is-roll]:animate-[ha-scope-roll_var(--duration-roll,280ms)_var(--ease-admin)]"
-                              data-scene-count>0</span>
+                              data-scene-count><?= (int) $block->getData('overridden') ?></span>
                     </button>
                 <?php endif; ?>
                 <button type="button" class="group" role="radio" aria-checked="false" data-scene-filter="changed">
@@ -174,7 +174,7 @@ $context = [
                 <button type="button" class="inline-flex min-h-(--size-control-sm) cursor-pointer items-center gap-1.5 rounded-control-sm border-0 bg-transparent px-2.5
                                text-small font-[560] text-accent-strong hover:bg-accent-muted focus-visible:outline-2 focus-visible:outline-offset-2
                                focus-visible:outline-focus pointer-coarse:min-h-11"
-                        data-scene-reset hidden>
+                        data-scene-reset<?= (int) $block->getData('overridden') > 0 ? '' : ' hidden' ?>>
                     <?= $icons->renderHtml('scope/rotate-ccw', 'size-3.5') ?><?= $escaper->escapeHtml(__('Reset all')) ?>
                 </button>
                 <button type="button" class="inline-flex min-h-(--size-control-sm) cursor-pointer items-center gap-1.5 rounded-control-sm border-0 bg-transparent px-2.5

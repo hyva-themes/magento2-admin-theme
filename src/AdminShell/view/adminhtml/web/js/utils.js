@@ -251,8 +251,23 @@
     }
 
     /** Show `message` in a status line (an element under a control or form): red for an error, muted otherwise. */
+    /**
+     * Put `value` in `element` as its only text, rewriting its text node in place when it has one. Setting
+     * textContent replaces the node, and inserting or removing a node makes the browser recheck every :has() rule
+     * on the element's ancestors up to the root (tens of milliseconds on a long form), where a text change does not.
+     */
+    function setText(element, value) {
+        const text = String(value ?? '');
+        const node = element.firstChild;
+        if (node && node.nodeType === Node.TEXT_NODE && !node.nextSibling) {
+            if (node.data !== text) node.data = text;
+        } else if (element.textContent !== text) {
+            element.textContent = text;
+        }
+    }
+
     function setStatus(element, message, error = false) {
-        element.textContent = message;
+        setText(element, message);
         element.classList.toggle('text-danger', error);
         element.classList.toggle('text-muted', !error);
     }
@@ -456,6 +471,14 @@
         }
     }
 
+    // The safety net: a panel shows within a second whatever happens (a placer that failed to load or threw, or a
+    // tab in the background, where animation frames wait). It is placed first when its placer is there.
+    function release(panel) {
+        const placer = concealed.has(panel) && popoverOpen(panel) ? placerFor(panel) : null;
+        if (placer) runPlacer(panel, placer);
+        reveal(panel);
+    }
+
     function settle(panel) {
         const state = concealed.get(panel);
         if (!state) return;
@@ -502,8 +525,7 @@
             toggled: false,
             opacity: panel.style.getPropertyValue('opacity'),
             priority: panel.style.getPropertyPriority('opacity'),
-            // Never left see-through: a placer that failed to load or threw still lets the panel show.
-            timer: setTimeout(() => reveal(panel), 1000),
+            timer: setTimeout(() => release(panel), 1000),
         });
         panel.style.setProperty('opacity', '0', 'important');
         requestAnimationFrame(() => settle(panel));
@@ -536,6 +558,11 @@
         for (const panel of concealed.keys()) {
             if (placerFor(panel) === placer) settle(panel);
         }
+        // One that showed without it (its script came late) moves to its spot now.
+        const open = typeof target === 'string' ? document.querySelectorAll(target) : [target];
+        for (const panel of open) {
+            if (!concealed.has(panel) && popoverOpen(panel) && placerFor(panel) === placer) runPlacer(panel, placer);
+        }
     }
 
     /** Popovers matching `selector` stay see-through, once opened, until a script gives them a placer. */
@@ -545,6 +572,6 @@
 
     window.hyvaAdminUtils = Object.freeze({
         json, parse, formKey, post, get, announce, place, follow, debounce, throttle, element, styled, fill, formatNumber,
-        formatSize, webUrl, loadScript, importModule, reducedMotion, setStatus, treeKey, placeOnOpen, awaitPlacer,
+        formatSize, webUrl, loadScript, importModule, reducedMotion, setText, setStatus, treeKey, placeOnOpen, awaitPlacer,
     });
 })();

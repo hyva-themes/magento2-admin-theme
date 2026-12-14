@@ -36,10 +36,10 @@ $quiet = ' aria-disabled:cursor-default aria-disabled:opacity-100 aria-disabled:
             aria-label="<?= $escaper->escapeHtmlAttr(__('Save Product')) ?>" data-product-save
             data-admin-save aria-keyshortcuts="Meta+S Control+S">
         <span class="grid place-items-center" aria-hidden="true">
-            <span class="col-start-1 row-start-1 group-data-[product-saving]/editor:invisible">
+            <span class="col-start-1 row-start-1 editor-saving:invisible">
                 <?= $escaper->escapeHtml(__('Save')) ?>
             </span>
-            <span class="invisible col-start-1 row-start-1 group-data-[product-saving]/editor:visible">
+            <span class="invisible col-start-1 row-start-1 editor-saving:visible">
                 <?= $escaper->escapeHtml(__('Saving…')) ?>
             </span>
         </span>

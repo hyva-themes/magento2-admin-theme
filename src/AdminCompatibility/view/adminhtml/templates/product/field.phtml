@@ -11,6 +11,7 @@ use Hyva\AdminCompatibility\Ui\Partial;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminCompatibility\ViewModel\CategorySelector;
 use Hyva\AdminCompatibility\ViewModel\FieldAddons;
+use Hyva\AdminCompatibility\ViewModel\ScopeContext;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
@@ -129,8 +130,26 @@ if (isset($field['nativePattern'])) {
 // never depends on how many lines the label takes. Switches, segmented choices, lists and custom controls keep it at
 // the end of the label row, next to the control.
 $aside = '';
+$asideState = null;
 if ($field['scopeLabel'] && ($hint = $block->getChildBlock('scopeHint'))) {
-    $aside = trim($hint->addData(['scope_label' => $field['scopeLabel'], 'path' => $field['scope'], 'id' => $id . '-scope'])->toHtml());
+    // The tag prints in the state scope.js gives it (ScopeContext), so it keeps its size when the script runs.
+    $asideInherit = $field['asideInherit'] ?? ($inherit && !$inventory ? [
+        'label' => (string) $inherit['label'], 'name' => (string) $inherit['name'],
+        'checked' => (bool) $inherit['checked'], 'disabled' => false,
+    ] : null);
+    // scope.js reads the field's inherit checkbox (the category editor prints it around the field and passes it as
+    // asideInherit); the stock fields' own checkbox is not one of those.
+    $asideState = $asideInherit ? $viewModels->require(ScopeContext::class)->asideState(
+        $asideInherit['label'],
+        $asideInherit['name'],
+        $asideInherit['checked'],
+        $asideInherit['disabled']
+    ) : null;
+    $aside = trim($hint->addData([
+        'scope_label' => $field['scopeLabel'], 'path' => $field['scope'], 'id' => $id . '-scope',
+        'state' => $asideState,
+        'rank_state' => !$asideInherit,
+    ])->toHtml());
 }
 $asideIn = false;
 if ($aside !== '' && empty($field['displayText']) && !isset($field['nativeTemplate'])) {
@@ -173,8 +192,11 @@ $asideInClass = match ($asideIn) {
 $asideIcon = '@max-[20rem]/field:[&_.ha-aside.is-icon_.ha-aside-word]:hidden @max-[20rem]/field:[&_.ha-aside.is-locked_.ha-aside-word]:hidden'
     . ' @max-[20rem]/field:[&_.ha-aside.is-icon]:bg-transparent @max-[20rem]/field:[&_.ha-aside.is-icon]:px-1'
     . ' @max-[20rem]/field:[&_.ha-aside.is-locked]:px-1';
-// The label's line makes room for such a word at the end, where the tag moves up to.
-$asideWordRoom = ' @max-[20rem]/field:[*:has(.ha-aside:not(.is-icon):not(.is-locked))>&]:pe-22';
+// The label's line makes room for such a word at the end, where the tag moves up to. Whether the tag shows a word is
+// known here: an inherited or overridden value keeps one while it switches between the two, and scope.js never turns
+// one into an icon. (A :has() test on the field made every keystroke restyle the whole form.)
+$asideWord = in_array($asideState['state'] ?? null, ['own', 'inherited'], true);
+$asideWordRoom = $asideWord ? ' @max-[20rem]/field:pe-22' : '';
 $asideUp = $asideIn && empty($field['labelHidden']);
 if ($asideIn) {
     $asideInClass .= ' ' . $asideIcon . ($asideUp
@@ -198,12 +220,11 @@ if ($optional && $type === 'select') {
 $controlBox = match ($asideIn) {
     'select' => 'relative grid min-w-0 @min-[20rem]/field:[&_select.ha-input]:pe-44'
         . ' @min-[20rem]/field:[&_button.ha-input>span:first-child]:me-32 [&_.ha-aside]:max-w-30'
-        . ($asideUp ? '' : ' @max-[20rem]/field:[&_select.ha-input]:pe-16 @max-[20rem]/field:[&_button.ha-input>span:first-child]:me-6'
-            . ' @max-[20rem]/field:has-[.ha-aside:not(.is-icon):not(.is-locked)]:[&_select.ha-input]:pe-28'
-            . ' @max-[20rem]/field:has-[.ha-aside:not(.is-icon):not(.is-locked)]:[&_button.ha-input>span:first-child]:me-18'),
+        . ($asideUp ? '' : ($asideWord
+            ? ' @max-[20rem]/field:[&_select.ha-input]:pe-28 @max-[20rem]/field:[&_button.ha-input>span:first-child]:me-18'
+            : ' @max-[20rem]/field:[&_select.ha-input]:pe-16 @max-[20rem]/field:[&_button.ha-input>span:first-child]:me-6')),
     'top', 'input' => 'relative grid min-w-0 @min-[20rem]/field:[&_.ha-input]:pe-36 [&_.ha-aside]:max-w-30'
-        . ($asideUp ? '' : ' @max-[20rem]/field:[&_.ha-input]:pe-10'
-            . ' @max-[20rem]/field:has-[.ha-aside:not(.is-icon):not(.is-locked)]:[&_.ha-input]:pe-24'),
+        . ($asideUp ? '' : ($asideWord ? ' @max-[20rem]/field:[&_.ha-input]:pe-24' : ' @max-[20rem]/field:[&_.ha-input]:pe-10')),
     default => '',
 };
 // The URL key's redirect switch hangs under the URL key as one control (I-03), in the design's words.
@@ -266,7 +287,7 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
         . ($asideUp ? ' @max-[20rem]/field:min-h-5 @max-[20rem]/field:pe-7' . $asideWordRoom : '')
         . ($asideBeside ? ' @max-[20rem]/field:relative' : '')
         . ($asideLone ? ' absolute end-0 top-0 h-(--size-field)' : '')) ?>">
-        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-label') . (empty($field['labelHidden']) ? '' : ' sr-only') . ($asideBeside ? ' @max-[20rem]/field:pe-7 @max-[20rem]/field:[*:has(.ha-aside:not(.is-icon):not(.is-locked))>&]:pe-22' : '')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"
+        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-label') . (empty($field['labelHidden']) ? '' : ' sr-only') . ($asideBeside ? ($asideWord ? ' @max-[20rem]/field:pe-22' : ' @max-[20rem]/field:pe-7') : '')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"
                for="<?= $escaper->escapeHtmlAttr($id) ?>">
             <?= $escaper->escapeHtml($field['label']) ?>
             <?php if ($optional): ?>
@@ -390,10 +411,33 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
             }
         }
         ?>
+        <?php
+        // Choice chips are printed with the select (inside picker.js's wrapper), so the field paints in its final
+        // shape; the script attaches to them.
+        $chips = $choices && !$switch && $type !== 'multiselect' && !$categories && empty($field['choiceCards'])
+            && empty($field['toggles'])
+            ? PickerConfig::choices($options[''] ?? [], $selected, isset($field['emptyChoice'])
+                ? (string) $field['emptyChoice'] : null, $field['disabled']
+                || (isset($field['disabledBy']) && $field['initiallyDisabledBy']))
+            : null;
+        // A Yes/No select is printed with its switch the same way.
+        $switchChoice = $switch && !$categories && empty($field['choiceCards'])
+            ? PickerConfig::switchChoice($options[''] ?? [], $selected, $field['disabled']
+                || (isset($field['disabledBy']) && $field['initiallyDisabledBy']))
+            : null;
+        if ($switchChoice) {
+            $chips = ['switch' => $switchChoice];
+        }
+        ?>
         <?php if ($type === 'multiselect' && empty($field['omitEmptySentinel'])): ?>
             <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value=""<?= /* @noEscape */ $disabled ?>>
         <?php endif; ?>
-        <select class="<?= $escaper->escapeHtmlAttr($type === 'multiselect' ? $styles->get('control.multiselect') : $styles->get('control.input')) ?>"
+        <?php if ($chips): ?><div class="<?= $escaper->escapeHtmlAttr($styles->get('picker.field')) ?>" data-picker-field><?php endif; ?>
+        <?php // A multiselect that picker.js turns into a one-line trigger has the trigger's height from the start
+              // (as on Configuration), so the form does not move up when the script runs. ?>
+        <?php $oneLine = $type === 'multiselect' && !$categories && empty($field['chips']) && empty($field['choiceCards']); ?>
+        <select class="<?= $escaper->escapeHtmlAttr(($type === 'multiselect' ? $styles->get('control.multiselect') . ($oneLine ? ' h-(--size-field)! min-h-(--size-field)!' : '') : $styles->get('control.input')) . ($chips ? ' ha-picker-source' : '')) ?>"
+                <?= /* @noEscape */ $chips ? PickerConfig::sourceAttributes() : '' ?>
                 <?php if (!$inventory): ?>
                     name="<?= $escaper->escapeHtmlAttr($type === 'multiselect' ? $name . '[]' : $name) ?>"
                 <?php endif; ?>
@@ -443,7 +487,10 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
                 <?php endforeach; ?>
                 <?php if ($group !== ''): ?></optgroup><?php endif; ?>
             <?php endforeach; ?>
-        </select><?php if ($categoryTokens): ?><?= /* @noEscape */ Partial::render(
+        </select><?php if ($chips): ?><?= /* @noEscape */ PickerConfig::renderChoices($block, [
+            'id' => $id, 'chips' => $switchChoice ? [] : $chips, 'switch' => $switchChoice,
+            'labelledby' => $id . '-label', 'describedby' => implode(' ', $describedBy),
+        ]) ?></div><?php endif; ?><?php if ($categoryTokens): ?><?= /* @noEscape */ Partial::render(
             $block,
             'Hyva_AdminCompatibility::category/field-tokens.phtml',
             'hyvaCategoryTokens',
@@ -606,7 +653,7 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
             </dl>
         <?php endif; ?>
         </fieldset>
-        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> text-xs text-muted<?= $inventory ? '' : ' ha-scope-inherit' ?>">
+        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> text-xs text-muted<?= $inventory ? '' : ' ha-scope-inherit' ?><?= !$inventory && $viewModels->require(ScopeContext::class)->scenePrinted() ? ' hidden!' : '' ?>">
             <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" type="checkbox"
                    <?php if ($inventory): ?>
                        data-product-stock-inherit="<?= $escaper->escapeHtmlAttr($id) ?>" disabled

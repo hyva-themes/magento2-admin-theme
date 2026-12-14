@@ -7,6 +7,7 @@
 
 use Hyva\AdminCompatibility\Model\Category\ProductsSummary;
 use Hyva\AdminCompatibility\Ui\ImageRow;
+use Hyva\AdminCompatibility\ViewModel\ScopeContext;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
@@ -85,7 +86,16 @@ $thumbButton = 'grid aspect-square w-full max-w-20 cursor-pointer place-items-ce
     <div class="flex items-center gap-1.5">
         <span id="category-image-label" class="sr-only"><?= $escaper->escapeHtml($field['label']) ?></span>
         <?php if ($field['scopeLabel'] && ($hint = $block->getChildBlock('scopeHint'))): ?>
-            <?= $hint->addData(['scope_label' => $field['scopeLabel'], 'path' => $field['name'], 'id' => 'category-image-scope'])->toHtml() ?>
+            <?php // In the state scope.js gives it from the inherit checkbox below, so the tag keeps its size. ?>
+            <?= $hint->addData([
+                'scope_label' => $field['scopeLabel'], 'path' => $field['name'], 'id' => 'category-image-scope',
+                'state' => $field['scoped'] ? $viewModels->require(ScopeContext::class)->asideState(
+                    (string) __('Use Default Value'),
+                    'use_default[' . $field['name'] . ']',
+                    (bool) $field['inherited'],
+                    (bool) $field['inheritDisabled']
+                ) : null,
+            ])->toHtml() ?>
         <?php endif; ?>
     </div>
     <fieldset id="category-image-controls" aria-labelledby="category-image-label"
@@ -193,7 +203,7 @@ $thumbButton = 'grid aspect-square w-full max-w-20 cursor-pointer place-items-ce
         </div>
     </fieldset>
     <?php if ($field['scoped']): ?>
-        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> text-[.8125rem] text-muted ha-scope-inherit">
+        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> text-[.8125rem] text-muted ha-scope-inherit<?= $viewModels->require(ScopeContext::class)->scenePrinted() ? ' hidden!' : '' ?>">
             <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>"
                    name="use_default[<?= $escaper->escapeHtmlAttr($field['name']) ?>]" value="1"
                    aria-describedby="category-image-label" aria-controls="category-image-controls"

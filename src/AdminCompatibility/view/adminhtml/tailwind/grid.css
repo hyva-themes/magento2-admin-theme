@@ -314,9 +314,11 @@
 
 @media (width >= 64rem) {
     /* Carry the space between the page header and footer through Magento's layout containers. The grid's own
-       divs are left out first, so they never have to look inside themselves. */
-    .ha-main-content:has([data-grid-fill]),
-    .ha-main-content div:not([data-grid-fill] *):has([data-grid-fill]),
+       divs are left out first, so they never have to look inside themselves. Each container looks a few levels
+       down rather than through its whole subtree (the grid sits three containers below the content): an unbounded
+       :has() here was matched against every div of every page, and each check walked the div's whole subtree. */
+    .ha-main-content:has(> [data-grid-fill], > * > [data-grid-fill], > * > * > [data-grid-fill], > * > * > * > [data-grid-fill], > * > * > * > * > [data-grid-fill], > * > * > * > * > * > [data-grid-fill]),
+    .ha-main-content div:not([data-grid-fill] *):has(> [data-grid-fill], > * > [data-grid-fill], > * > * > [data-grid-fill], > * > * > * > [data-grid-fill], > * > * > * > * > [data-grid-fill]),
     .ha-main-content [data-grid-fill],
     .ha-main-content [data-grid-fill] > [data-grid-card] {
         display: flex;
@@ -332,8 +334,8 @@
     /* A customer tab that lists records (orders, cart, reviews…) fills the rest of the page the same way, so its
        table scrolls under its own sticky header instead of lengthening the page. Form tabs keep their own height,
        and the toolbar and tab list stay where they are when switching. */
-    .ha-main-content:has([data-customer-fill]:not([hidden])),
-    .ha-main-content div:not([data-customer-editor] *):has([data-customer-fill]:not([hidden])),
+    .ha-main-content:has(> * > * > * > [data-customer-fill]:not([hidden]), > * > * > * > * > [data-customer-fill]:not([hidden]), > * > * > * > * > * > [data-customer-fill]:not([hidden]), > * > * > * > * > * > * > [data-customer-fill]:not([hidden]), > * > * > * > * > * > * > * > [data-customer-fill]:not([hidden])),
+    .ha-main-content div:not([data-customer-editor] *):has(> * > * > [data-customer-fill]:not([hidden]), > * > * > * > [data-customer-fill]:not([hidden]), > * > * > * > * > [data-customer-fill]:not([hidden]), > * > * > * > * > * > [data-customer-fill]:not([hidden]), > * > * > * > * > * > * > [data-customer-fill]:not([hidden])),
     [data-customer-panels]:has(> [data-customer-fill]:not([hidden])),
     [data-customer-fill]:not([hidden]),
     [data-customer-fill]:not([hidden]) > section,
@@ -344,7 +346,7 @@
         flex-direction: column;
     }
 
-    [data-customer-layout]:has([data-customer-fill]:not([hidden])) {
+    [data-customer-layout]:has(> [data-customer-fill]:not([hidden]), > * > [data-customer-fill]:not([hidden]), > * > * > [data-customer-fill]:not([hidden])) {
         flex: 1 0 auto;
     }
 

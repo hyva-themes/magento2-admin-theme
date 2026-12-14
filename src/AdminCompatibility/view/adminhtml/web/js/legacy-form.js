@@ -133,7 +133,7 @@
         let dirty = false;
 
         const syncState = () => {
-            if (state) state.textContent = submitting ? state.dataset.saving : (dirty ? state.dataset.unsaved : '');
+            if (state) window.hyvaAdminUtils.setText(state, submitting ? state.dataset.saving : (dirty ? state.dataset.unsaved : ''));
         };
         const trackChange = event => {
             // The field search sits in the form; looking for a field is not an edit.

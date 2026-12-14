@@ -33,7 +33,10 @@
         overflow-anchor: none;
     }
 
-    .ha-main-content:has(:is([data-product-editor], [data-editor-toolbar])) .ha-notices:has(.message) {
+    /* The notices ask about the editor after them (a :has() on .ha-main-content with a descendant after it restyled
+       the whole page for every node a script added). */
+    .ha-notices:has(.message):has(~ :is([data-product-editor], [data-editor-toolbar]),
+        ~ * :is([data-product-editor], [data-editor-toolbar])) {
         @apply pt-4;
     }
 
@@ -446,7 +449,7 @@
     padding: 0;
 }
 
-.ha-main-content:has([data-category-editor]) > .ha-notices:has(.message) {
+.ha-main-content > .ha-notices:has(.message):has(~ [data-category-editor], ~ * [data-category-editor]) {
     padding: 1rem var(--page-gutter) 0;
 }
 

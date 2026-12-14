@@ -123,7 +123,8 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
                     <?= $escaper->escapeHtml($field['label']) ?>
                 </span>
             <?php else: ?>
-                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>" for="<?= $escaper->escapeHtmlAttr($id) ?>">
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>" for="<?= $escaper->escapeHtmlAttr($id) ?>"
+                       id="<?= $escaper->escapeHtmlAttr($id . '-picker-label-0') ?>">
                     <span data-config-label><?= $escaper->escapeHtml($field['label']) ?></span>
                     <?php if ($field['required']): ?><span aria-hidden="true">*</span><?php endif; ?>
                 </label>
@@ -164,18 +165,31 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
                     </span>
                 <?php endif; ?>
             <?php elseif ($type === 'select' || $isMultiselect): ?>
+                <?php
+                // Choice chips are printed with the select (inside picker.js's wrapper), so the field paints in its
+                // final shape; the script attaches to them.
+                $optionGroups = PickerConfig::optionGroups($options);
+                $chips = !$isMultiselect && !$isYesNo && !$steps && count($optionGroups) === 1
+                    ? PickerConfig::choices($optionGroups[''] ?? [], $selected, null, $isControlDisabled) : null;
+                ?>
+                <?php if ($chips): ?><div class="<?= $escaper->escapeHtmlAttr($styles->get('picker.field')) ?>" data-picker-field><?php endif; ?>
                 <?php /* picker.js turns a multiselect into a one-line trigger: take its height before then, not eight rows. */ ?>
-                <select class="<?= $escaper->escapeHtmlAttr($isMultiselect ? $styles->get('control.multiselect') . ' h-(--size-field)! min-h-(--size-field)!' : $styles->get('control.input')) ?>"
+                <select class="<?= $escaper->escapeHtmlAttr(($isMultiselect ? $styles->get('control.multiselect') . ' h-(--size-field)! min-h-(--size-field)!' : $styles->get('control.input')) . ($chips ? ' ha-picker-source' : '')) ?>"
+                        <?= /* @noEscape */ $chips ? PickerConfig::sourceAttributes() : '' ?>
                         data-config-picker <?= /* @noEscape */ $control . $multiple ?>
                         <?= $isYesNo ? 'data-config-yesno' : (!$isMultiselect ? 'data-config-choices' : '') ?>
                         <?php if ($steps): ?>data-picker-steps="<?= (int) count($steps) ?>"<?php endif; ?>
                         <?php if ($isMultiselect): ?>size="<?= (int) max(3, min(8, count($options))) ?>"<?php endif; ?>>
-                    <?php foreach (PickerConfig::optionGroups($options) as $heading => $group): ?>
+                    <?php foreach ($optionGroups as $heading => $group): ?>
                         <?php if ($heading !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($heading) ?>"><?php endif; ?>
                         <?php foreach ($group as $option): ?><?php $renderOption($option); ?><?php endforeach; ?>
                         <?php if ($heading !== ''): ?></optgroup><?php endif; ?>
                     <?php endforeach; ?>
                 </select>
+                <?php if ($chips): ?><?= /* @noEscape */ PickerConfig::renderChoices($block, [
+                    'id' => $id, 'chips' => $chips, 'labelledby' => $id . '-picker-label-0',
+                    'describedby' => $description !== '' ? $id . '-help' : '',
+                ]) ?></div><?php endif; ?>
             <?php elseif ($type === 'textarea'): ?>
                 <textarea class="<?= $escaper->escapeHtmlAttr($styles->get('control.textarea')) ?>" <?= /* @noEscape */ $control ?> rows="4"><?= $escaper->escapeHtml((string) $value) ?></textarea>
             <?php else: ?>
@@ -187,7 +201,7 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
                        <?php if ($type === 'text' && ($colourFormat = ColourField::configFormat($field)) !== null): ?>data-colour-field data-colour-field-format="<?= $escaper->escapeHtmlAttr($colourFormat) ?>"<?php endif; ?>>
             <?php endif; ?>
             <?php if ($type !== 'action' && $field['canInherit']): ?>
-                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> ha-config-inherit ha-scope-inherit min-h-(--size-control) items-center text-[.8125rem] text-muted">
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> ha-config-inherit ha-scope-inherit min-h-(--size-control) items-center text-[.8125rem] text-muted<?= $viewModels->require(ScopeContext::class)->scenePrinted() ? ' hidden!' : '' ?>">
                     <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" type="checkbox" data-config-inherit value="1"
                            name="<?= $escaper->escapeHtmlAttr($field['inheritName']) ?>"
                         <?= $field['inherit'] ? 'checked' : '' ?><?= $field['inheritDisabled'] ? ' disabled data-config-locked' : '' ?>>

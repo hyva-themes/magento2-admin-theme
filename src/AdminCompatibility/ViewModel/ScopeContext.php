@@ -32,6 +32,9 @@ class ScopeContext implements ArgumentInterface
     public const GROUP = 'group';
     public const VIEW = 'view';
 
+    /** Whether this response has built a Scene, which carries the scope context scope.js reads. */
+    private bool $scenePrinted = false;
+
     public function __construct(
         private readonly StoreManagerInterface $storeManager,
         private readonly RequestInterface $request,
@@ -79,6 +82,35 @@ class ScopeContext implements ArgumentInterface
         $config = preg_match('/(^|[[_])use_config[[_]/', $inheritName) === 1 || $has([__('Use Config Settings')]);
 
         return ['state' => 'inherited', 'word' => (string) ($config ? __('Configuration') : $words[$from])];
+    }
+
+    /**
+     * The Aside's state for a field without an inherit checkbox on a page whose values fall straight back to the
+     * default (products and categories), as scope.js renders it: locked where the field's scope is wider than the
+     * store view being edited ("Global", "Website"), otherwise null (the tag keeps naming the field's scope).
+     *
+     * @param string $kind The field's scope: global, website, store or view (scope/hint.phtml).
+     * @return array{state: string, word: string}|null
+     */
+    public function rankState(string $kind): ?array
+    {
+        if ($this->storeManager->isSingleStoreMode() || !$this->currentStore()) {
+            return null;
+        }
+        return match ($kind) {
+            'global' => ['state' => 'locked', 'word' => (string) __('Global')],
+            'website' => ['state' => 'locked', 'word' => (string) __('Website')],
+            default => null,
+        };
+    }
+
+    /**
+     * Whether a Scene was printed earlier in this response (editors print it above their fields). Its fields then
+     * print their inherit checkbox hidden, as scope.js leaves it: the field's scope tag takes its place.
+     */
+    public function scenePrinted(): bool
+    {
+        return $this->scenePrinted;
     }
 
     /**
@@ -135,6 +167,7 @@ class ScopeContext implements ArgumentInterface
         }
 
         $current = end($chain);
+        $this->scenePrinted = true;
 
         return [
             'level' => $level,

@@ -47,5 +47,5 @@ class SectionIndex
         . ' focus-visible:outline-2 focus-visible:outline-focus data-on:text-ink data-error:text-danger';
 
     /** Unsaved changes in the entry's section: shown while the entry has data-dirty. */
-    public const DOT = 'ms-auto hidden size-1.5 flex-none rounded-full bg-warning group-data-dirty/index-item:block';
+    public const DOT = 'ms-auto hidden size-1.5 flex-none rounded-full bg-warning [[data-dirty]>&]:block';
 }

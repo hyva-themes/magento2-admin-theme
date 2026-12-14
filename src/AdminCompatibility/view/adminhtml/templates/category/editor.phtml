@@ -10,6 +10,7 @@ use Hyva\AdminCompatibility\Model\Category\Placement;
 use Hyva\AdminCompatibility\Model\Staging\RecordSchedule;
 use Hyva\AdminCompatibility\Ui\AdvancedCard;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminCompatibility\ViewModel\ScopeContext;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
@@ -92,11 +93,28 @@ $scheduleRenderer = $block->getChildBlock('scheduleDate');
 $hasWidgetField = false;
 // One field, with its "Use Default Value" or "Use Config Settings" box (scope.js shows it as the field's tag) and the
 // URL key's redirect switch, which stays off until the URL key changes.
-$renderField = static function (array $field) use ($styles, $fieldBlock, $scheduleRenderer, $escaper, &$hasWidgetField): string {
+$scopeContext = $viewModels->require(ScopeContext::class);
+$renderField = static function (array $field) use (
+    $styles,
+    $fieldBlock,
+    $scheduleRenderer,
+    $escaper,
+    $scopeContext,
+    &$hasWidgetField
+): string {
     $hasWidgetField = $hasWidgetField || !empty($field['pageBuilder'])
         || (!empty($field['visualMode']) && !empty($field['allowWidgets']));
     $inherit = $field['inherit'] ?? null;
     unset($field['inherit']);
+    if ($inherit) {
+        // The field's scope tag prints in the state scope.js gives it from the checkbox below.
+        $field['asideInherit'] = [
+            'label' => (string) $inherit['label'],
+            'name' => (string) $inherit['name'],
+            'checked' => !empty($inherit['checked']),
+            'disabled' => !empty($inherit['disabled']) || !empty($inherit['parentDisabled']),
+        ];
+    }
     $renderer = isset($field['localizedDate']) ? $scheduleRenderer : $fieldBlock;
     $redirect = !empty($field['redirectWhenChanged']);
     if ($field['type'] === 'hidden' || (!$inherit && !$redirect)) {
@@ -116,7 +134,7 @@ $renderField = static function (array $field) use ($styles, $fieldBlock, $schedu
             <?= $renderer->setData('field', $field)->toHtml() ?>
         </fieldset>
         <?php if ($inherit): ?>
-            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> text-[.8125rem] text-muted ha-scope-inherit">
+            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> text-[.8125rem] text-muted ha-scope-inherit<?= $scopeContext->scenePrinted() ? ' hidden!' : '' ?>">
                 <?php // Magento's box posts its "off" value too (use_default 0, use_config false). ?>
                 <input type="hidden" name="<?= $escaper->escapeHtmlAttr($inherit['name']) ?>"
                        value="<?= $escaper->escapeHtmlAttr($inherit['offValue'] ?? '0') ?>">

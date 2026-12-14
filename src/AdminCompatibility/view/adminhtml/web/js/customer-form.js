@@ -21,7 +21,7 @@
     function syncState() {
         const dirty = Boolean(editor.querySelector('[data-customer-form][data-customer-dirty]'));
         editor.toggleAttribute('data-customer-dirty', dirty);
-        if (state) state.textContent = submitting ? state.dataset.saving : (dirty ? state.dataset.unsaved : '');
+        if (state) window.hyvaAdminUtils.setText(state, submitting ? state.dataset.saving : (dirty ? state.dataset.unsaved : ''));
     }
 
     function bind(form) {

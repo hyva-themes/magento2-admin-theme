@@ -44,10 +44,10 @@ $editUrl = $primaryBack === null ? preg_replace('/(?=\?|#|$)/', 'back/edit', (st
             aria-describedby="hyva-admin-cms-status" aria-label="<?= $escaper->escapeHtmlAttr($save['label']) ?>" data-cms-save
             data-admin-save aria-keyshortcuts="Meta+S Control+S">
         <span class="grid place-items-center" aria-hidden="true">
-            <span class="col-start-1 row-start-1 group-data-[cms-submitting]/editor:invisible">
+            <span class="col-start-1 row-start-1 editor-submitting:invisible">
                 <?= $escaper->escapeHtml($save['label']) ?>
             </span>
-            <span class="invisible col-start-1 row-start-1 group-data-[cms-submitting]/editor:visible">
+            <span class="invisible col-start-1 row-start-1 editor-submitting:visible">
                 <?= $escaper->escapeHtml(__('Saving…')) ?>
             </span>
         </span>

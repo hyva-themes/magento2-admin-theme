@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\ViewModel\ScopeContext;
 use Hyva\AdminCompatibility\ViewModel\SharedTemplates;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
@@ -55,6 +56,11 @@ $kind = match (mb_strtoupper(trim($scopeText, '[] '))) {
 // the tag paints in its final size; scope.js still sets its titles and keeps it current.
 $state = $block->getData('state');
 $state = is_array($state) ? $state : null;
+// rank_state: a field without an inherit checkbox on a product or category store view is locked when its scope is
+// wider than the store view (ScopeContext::rankState), as scope.js shows it.
+if ($state === null && $block->getData('rank_state')) {
+    $state = $viewModels->require(ScopeContext::class)->rankState($kind);
+}
 $triggerClass = match ($state['state'] ?? null) {
     'own' => 'ha-aside is-own',
     'locked' => 'ha-aside is-locked',

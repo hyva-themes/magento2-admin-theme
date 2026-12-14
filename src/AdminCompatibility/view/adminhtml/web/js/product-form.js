@@ -286,7 +286,7 @@
     function markDirty() {
         if (editor.hasAttribute('data-product-dirty')) return;
         editor.dataset.productDirty = '';
-        if (status) status.textContent = status.dataset.unsaved;
+        if (status) window.hyvaAdminUtils.setText(status, status.dataset.unsaved);
     }
 
     function setSaving(saving, submitter = null) {
@@ -302,9 +302,9 @@
         }
         editor.toggleAttribute('data-product-saving', saving);
         if (status) {
-            status.textContent = saving
+            window.hyvaAdminUtils.setText(status, saving
                 ? status.dataset.saving
-                : (editor.hasAttribute('data-product-dirty') ? status.dataset.unsaved : '');
+                : (editor.hasAttribute('data-product-dirty') ? status.dataset.unsaved : ''));
         }
     }
 

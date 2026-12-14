@@ -130,8 +130,8 @@ class RecordHeader
         . ' min-h-14 min-w-0 -translate-y-full items-center gap-x-3 border-b border-line bg-surface/85'
         . ' px-[max(1rem,var(--ha-product-bleed,0px))] py-2 opacity-0 backdrop-blur-md backdrop-saturate-150'
         . ' transition-[translate,opacity,visibility] duration-200 ease-out motion-reduce:transition-none'
-        . ' group-data-[product-slim]/editor:visible group-data-[product-slim]/editor:translate-y-0'
-        . ' group-data-[product-slim]/editor:opacity-100';
+        . ' editor-slim:visible editor-slim:translate-y-0'
+        . ' editor-slim:opacity-100';
 
     public const SLIM_BACK = '-ms-1.5 inline-grid size-8 flex-none place-items-center rounded-control text-secondary'
         . ' hover:bg-control-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-focus';

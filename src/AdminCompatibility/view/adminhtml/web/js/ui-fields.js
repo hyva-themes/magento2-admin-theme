@@ -60,6 +60,8 @@
     };
     const slug = (text) => text.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
         .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    // Runs on every keystroke, so the text changes in place (hyvaAdminUtils.setText).
+    const { setText } = window.hyvaAdminUtils;
     const preview = (root) => {
         const form = root.closest('form') || document;
         const title = fieldValue(form, root.dataset.previewTitle);
@@ -67,9 +69,9 @@
         const key = fieldValue(form, root.dataset.previewKey) || slug(fieldValue(form, 'name title'));
         const url = root.querySelector('[data-preview-url]');
         const description = root.querySelector('[data-preview-description]');
-        url.textContent = [url.dataset.previewBase, key].filter(Boolean).join(' › ');
-        root.querySelector('[data-preview-heading]').textContent = title;
-        description.textContent = text || description.dataset.previewEmpty || '';
+        setText(url, [url.dataset.previewBase, key].filter(Boolean).join(' › '));
+        setText(root.querySelector('[data-preview-heading]'), title);
+        setText(description, text || description.dataset.previewEmpty || '');
         description.classList.toggle('italic', !text);
     };
     const refresh = (event) => {

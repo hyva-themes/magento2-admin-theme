@@ -57,7 +57,7 @@ $actionsClass = str_replace('@max-[35rem]/header:flex-nowrap', '@max-[35rem]/hea
 <div class="<?= $escaper->escapeHtmlAttr($actionsClass) ?>" role="group" data-product-actions data-slim-actions data-grid-action-scope
      aria-label="<?= $escaper->escapeHtmlAttr($presentation['label'] ?? __('Product editor controls')) ?>">
     <?php if ($storefront): ?>
-        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.icon-button')) ?> text-secondary @max-[35rem]/header:hidden group-data-[product-slim]/editor:hidden"
+        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.icon-button')) ?> text-secondary @max-[35rem]/header:hidden editor-slim:hidden"
            href="<?= $escaper->escapeUrl($storefront) ?>" target="_blank" rel="noopener noreferrer"
            aria-label="<?= $escaper->escapeHtmlAttr(__('View on storefront (opens in a new tab)')) ?>" data-admin-tooltip>
             <?= $icons->renderHtml('records/square-arrow-out-up-right', 'size-4') ?>
@@ -146,7 +146,7 @@ $actionsClass = str_replace('@max-[35rem]/header:flex-nowrap', '@max-[35rem]/hea
             ->setData('grid_id', 'hyva-admin-product')->toHtml() ?>
     <?php endif; ?>
     <?php // A wrapper shows and hides Discard: the button's own display would win over hidden. ?>
-    <span class="hidden group-data-[product-dirty]/editor:contents group-data-[product-saving]/editor:hidden">
+    <span class="hidden editor-dirty:contents editor-saving:hidden">
         <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" href="" data-discard-changes><?= $escaper->escapeHtml(__('Discard')) ?></a>
     </span>
     <span class="sr-only" role="status" id="hyva-admin-product-status" data-product-status

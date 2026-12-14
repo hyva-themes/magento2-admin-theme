@@ -46,7 +46,7 @@ $search = __('Find a field or value');
                    href="#<?= $escaper->escapeHtmlAttr($group['id']) ?>" data-cms-section-link>
                     <span class="min-w-0 flex-1"><?= $escaper->escapeHtml($group['label']) ?></span>
                     <span class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.dot')) ?>"></span>
-                    <span class="sr-only hidden group-data-dirty/index-item:inline"><?= $escaper->escapeHtml(__('(unsaved changes)')) ?></span>
+                    <span class="sr-only hidden [[data-dirty]>&]:inline"><?= $escaper->escapeHtml(__('(unsaved changes)')) ?></span>
                 </a>
             <?php endforeach; ?>
         </nav>

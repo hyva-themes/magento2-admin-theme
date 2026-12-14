@@ -20,6 +20,15 @@
 @custom-variant page-lg (@container ha-page (width >= 47rem));
 @custom-variant max-page-lg (@container ha-page (width < 47rem));
 
+/* A record editor's states (the group/editor wrapper's attributes), for the few elements that show them. Written as
+   descendant selectors: group-data-[…]/editor compiles to :is(… *), which makes the browser restyle the whole editor
+   each time the attribute flips (the first keystroke, the slim header on scroll), not only these elements. */
+@custom-variant editor-dirty (:where(.group\/editor[data-product-dirty]) &);
+@custom-variant editor-saving (:where(.group\/editor[data-product-saving]) &);
+@custom-variant editor-slim (:where(.group\/editor[data-product-slim]) &);
+@custom-variant editor-submitting (:where(.group\/editor[data-cms-submitting]) &);
+@custom-variant editor-edited (:where(.group\/editor[data-cms-edited]) &);
+
 /* motion-safe and motion-reduce follow the Appearance motion setting as well as the system's: the system setting
    unless Appearance says Full, or Appearance says Reduced (data-motion on the root, motion.css). */
 @custom-variant motion-safe {
@@ -85,8 +94,11 @@
     }
 
     /* The page title (page-heading.phtml) heads the content on wide screens when the page has no heading of its own:
-       a heading from ControlClasses::HEADING carries ha-heading. */
-    .ha-main-content:has(:is(h1, .ha-heading):not(.ha-page-heading), [data-editor-toolbar]) .ha-page-heading-row {
+       a heading from ControlClasses::HEADING carries ha-heading. The row asks about the content after it rather than
+       the content asking about itself: a :has() on .ha-main-content followed by a descendant made every node a script
+       added restyle the whole page. */
+    .ha-page-heading-row:has(~ :is(h1, .ha-heading, [data-editor-toolbar]):not(.ha-page-heading),
+        ~ * :is(h1, .ha-heading):not(.ha-page-heading), ~ * [data-editor-toolbar]) {
         display: none;
     }
 
@@ -274,7 +286,7 @@ dialog::backdrop {
 /* Every dialog, whether a template or a script made it, opens and closes the same way without script: it fades in
    rising 4px (a drawer slides up) and its scrim fades in; closing plays it back, quicker. @starting-style gives the
    first frame; display and overlay transition discretely so the dialog stays in the top layer until it has gone.
-   Variants only change the custom properties. */
+   Variants only change the custom properties. A dialog shown as a popover (the anchored select picker) moves alike. */
 dialog {
     --ha-dialog-from: translateY(0.25rem);
     --ha-dialog-fade: 0;
@@ -286,7 +298,7 @@ dialog {
         overlay var(--ha-dialog-out) allow-discrete, display var(--ha-dialog-out) allow-discrete;
 }
 
-dialog[open] {
+dialog:is([open], :popover-open) {
     opacity: 1;
     transform: none;
     transition-duration: var(--ha-dialog-in);
@@ -299,19 +311,19 @@ dialog::backdrop {
         display var(--duration-base) allow-discrete;
 }
 
-dialog[open]::backdrop {
+dialog:is([open], :popover-open)::backdrop {
     opacity: 1;
     transition-duration: var(--duration-slow);
     transition-timing-function: var(--ease-out);
 }
 
 @starting-style {
-    dialog[open] {
+    dialog:is([open], :popover-open) {
         opacity: var(--ha-dialog-fade);
         transform: var(--ha-dialog-from);
     }
 
-    dialog[open]::backdrop {
+    dialog:is([open], :popover-open)::backdrop {
         opacity: 0;
     }
 }

@@ -625,9 +625,10 @@
     }
 }
 
-/* During streaming the sidebar can paint while its markup is still arriving. */
+/* During streaming the sidebar can paint while its markup is still arriving. The sidebar asks for the top bar after
+   it: a :has() on the shell itself made every :has() change anywhere in the page restyle the whole shell. */
 @media (scripting: enabled) {
-    .ha-shell:not([data-navigation-viewport]):not(:has(> .ha-topbar)) > .ha-sidebar {
+    .ha-shell:not([data-navigation-viewport]) > .ha-sidebar:not(:has(~ .ha-topbar)) {
         visibility: hidden;
     }
 }
