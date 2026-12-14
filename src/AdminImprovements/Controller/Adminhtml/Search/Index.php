@@ -56,7 +56,7 @@ class Index extends Action implements HttpPostActionInterface
             return $result->setHttpResponseCode(400)->setData(['results' => []]);
         }
 
-        return $result->setData(['results' => $this->search->find($query, $scope, $payment)]);
+        return $result->setData(['results' => $this->search->find($query, $scope, $payment, values: true)]);
     }
 
     private function getScope(): array

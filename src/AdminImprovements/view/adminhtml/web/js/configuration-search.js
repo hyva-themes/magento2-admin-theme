@@ -43,7 +43,7 @@
         }
     }
 
-    function getLink({ title, context, url }) {
+    function getLink({ title, context, url, value }) {
         const href = new URL(url, window.location.href);
         if (href.origin !== window.location.origin || href.username || href.password) {
             return null;
@@ -61,6 +61,13 @@
         label.textContent = title;
         path.textContent = context.join(' / ');
         link.append(label, path);
+        // A match by the setting's value here shows that value.
+        if (typeof value === 'string') {
+            const matched = document.createElement('span');
+            matched.className = 'text-xs text-secondary';
+            matched.textContent = widget.dataset.searchValue.replace('%1', value);
+            link.append(matched);
+        }
         item.append(link);
         return item;
     }

@@ -15,7 +15,9 @@ use Magento\Config\Model\Config\ScopeDefiner;
 use Magento\Config\Model\Config\Structure;
 use Magento\Config\Model\Config\Structure\Element\Section;
 use Magento\Config\Model\Config\Structure\Element\Tab;
+use Magento\Config\Model\Config\TypePool;
 use Magento\Framework\App\Cache\Type\Config as ConfigCache;
+use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Locale\ResolverInterface;
 use PHPUnit\Framework\TestCase;
 
@@ -51,14 +53,40 @@ class SettingSearchTest extends TestCase
         $this->assertSame(['Sales', 'Other PayPal'], $result['context']);
     }
 
-    /** A search over one cached section whose fields have these titles. */
-    private function search(array $titles, array $context = ['Sales', 'Checkout']): SettingSearch
+    public function testValuesHereMatchBelowLabelsAndSecretsAreNeverRead(): void
     {
+        $read = [];
+        $search = $this->search(['Grid Size', 'List Mode', 'Store Name', 'API Secret'], ['Catalog', 'Storefront'], [
+            1 => ['catalog/frontend/list_mode', 's', ['grid' => 'Grid Only', 'list' => 'List Only']],
+            2 => ['general/store_information/name', 't', []],
+            // An obscured setting carries no value entry, so its value is never read.
+        ], ['catalog/frontend/list_mode' => 'grid', 'general/store_information/name' => 'Grid & Co',
+            'catalog/frontend/secret' => 'grid'], $read);
+
+        $results = $search->find('grid', ['store' => '3'], values: true);
+
+        $this->assertSame(['Grid Size', 'List Mode', 'Store Name'], array_column($results, 'title'));
+        $this->assertArrayNotHasKey('value', $results[0]);
+        $this->assertSame('Grid Only', $results[1]['value']);
+        $this->assertSame('Grid & Co', $results[2]['value']);
+        $this->assertSame([['catalog/frontend/list_mode', 'stores', '3'], ['general/store_information/name', 'stores', '3']], $read);
+        $this->assertSame(['Grid Size'], array_column($search->find('grid', []), 'title'), 'Values only when asked.');
+    }
+
+    /** A search over one cached section whose fields have these titles. */
+    private function search(
+        array $titles,
+        array $context = ['Sales', 'Checkout'],
+        array $valueEntries = [],
+        array $values = [],
+        array &$read = []
+    ): SettingSearch {
         $normalise = static fn (string $value): string => trim((string) preg_replace('/[^\pL\pN]+/u', ' ',
             mb_strtolower(strip_tags(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8')))));
         $records = [];
         foreach ($titles as $index => $title) {
-            $records[] = [$title, $normalise($title), 'group/field' . $index, 1, 0, ''];
+            $records[] = [$title, $normalise($title), 'group/field' . $index, 1, 0, '',
+                ...(isset($valueEntries[$index]) ? [$valueEntries[$index]] : [])];
         }
         $cache = $this->createStub(ConfigCache::class);
         $cache->method('load')->willReturn(json_encode(['checkout' => [
@@ -82,6 +110,12 @@ class SettingSearchTest extends TestCase
         $url = $this->createStub(UrlInterface::class);
         $url->method('getUrl')->willReturn('https://example.test/admin/system_config/edit/');
 
-        return new SettingSearch($structure, $url, $cache, $locale, $scope);
+        $config = $this->createStub(ScopeConfigInterface::class);
+        $config->method('getValue')->willReturnCallback(static function (string $path, string $type, ?string $id) use ($values, &$read) {
+            $read[] = [$path, $type, $id];
+            return $values[$path] ?? null;
+        });
+
+        return new SettingSearch($structure, $url, $cache, $locale, $scope, $config, $this->createStub(TypePool::class));
     }
 }

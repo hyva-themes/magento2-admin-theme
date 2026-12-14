@@ -31,7 +31,8 @@ if ($url === null) {
      data-search-loading="<?= $escaper->escapeHtmlAttr(__('Searching configuration…')) ?>"
      data-search-empty="<?= $escaper->escapeHtmlAttr(__('No matching sections or settings.')) ?>"
      data-search-ready="<?= $escaper->escapeHtmlAttr(__('Search results are available.')) ?>"
-     data-search-error="<?= $escaper->escapeHtmlAttr(__('Configuration search is unavailable.')) ?>">
+     data-search-error="<?= $escaper->escapeHtmlAttr(__('Configuration search is unavailable.')) ?>"
+     data-search-value="<?= $escaper->escapeHtmlAttr(__('Value: %1')) ?>">
     <label class="relative mb-1.5 block">
         <span class="sr-only"><?= $escaper->escapeHtml(__('Search configuration')) ?></span>
         <?= $icons->renderHtml(
