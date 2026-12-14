@@ -206,7 +206,7 @@ class Editor extends Template
     public function getDraftDiscardUrl(array $query): string
     {
         return $this->getUrl(self::EDIT, ['section' => $this->getSectionId(), '_query' => $query]
-            + $this->getScopeParameters());
+            + $this->getScopeParameters() + $this->getCountryParameters());
     }
 
     /**
