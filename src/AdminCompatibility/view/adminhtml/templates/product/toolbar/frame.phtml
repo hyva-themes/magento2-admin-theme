@@ -42,9 +42,16 @@ $dirtyNote = static fn (string $key = 'dirty'): string => '<span class="' . $esc
 ?>
 <?php if ($native): ?>
     <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slimbar')) ?>" data-product-slimbar>
+        <?php
+        // On a phone the actions wrap (the scope's row, then More and Save): the back link sits at the start of the
+        // first row, out of the flow, so the row under it has the bar's whole width (actions.phtml, context.phtml).
+        $slimBack = $styles->get('record-header.slim-back')
+            . ' @max-[35rem]/header:absolute @max-[35rem]/header:top-[calc(.5rem+(var(--size-control)-2rem)/2)]'
+            . ' @max-[35rem]/header:start-[max(1rem,var(--ha-product-bleed,0px))]';
+        ?>
         <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slim')) ?>" data-product-slim data-product-toolbar>
             <?php if ($back): ?>
-                <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slim-back')) ?>" href="<?= $escaper->escapeUrl($back['url']) ?>"
+                <a class="<?= $escaper->escapeHtmlAttr($slimBack) ?>" href="<?= $escaper->escapeUrl($back['url']) ?>"
                    data-admin-back data-admin-back-label="<?= $escaper->escapeHtmlAttr(__('Back to %1')) ?>"
                    aria-label="<?= $escaper->escapeHtmlAttr($back['label']) ?>" data-admin-tooltip>
                     <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>

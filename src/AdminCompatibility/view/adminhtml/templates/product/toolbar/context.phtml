@@ -43,7 +43,8 @@ foreach ($stores as $options) {
 }
 // The switcher's own trigger becomes the value part of one bordered control; its hit area covers the whole control.
 $scope = 'relative inline-flex h-(--size-control) min-w-0 max-w-full items-center gap-1.5 rounded-control border border-line'
-    . ' @max-[35rem]/header:basis-full [[data-product-slim]_&]:basis-auto'
+    . ' @max-[35rem]/header:basis-full @max-[35rem]/header:[[data-product-slim]_&]:ms-9'
+    . ' @max-[35rem]/header:[[data-product-slim]_&]:basis-[calc(100%-2.25rem)]'
     . ' bg-surface ps-3 pe-2 text-body text-secondary shadow-(--shadow-control) hover:border-line-strong'
     . ' has-[[data-sv-trigger]:focus-visible]:outline-2 has-[[data-sv-trigger]:focus-visible]:outline-focus'
     . ' [&_[data-sv-trigger]]:static [&_[data-sv-trigger]]:m-0 [&_[data-sv-trigger]]:gap-1.5 [&_[data-sv-trigger]]:p-0'

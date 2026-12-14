@@ -47,10 +47,12 @@ if (!$native) {
 }
 ?>
 <?php
-// On a phone the scope takes a row of its own and More and Save the next (design, 390px); in the slim bar they stay on
-// one line, as the shared header's do.
+// On a phone the scope takes a row of its own and More and Save the next (design, 390px), in the slim bar too: with the
+// split Save there is no room for one line there. Wider, the slim bar keeps them on one line, as the shared header's do.
 $actionsClass = str_replace('@max-[35rem]/header:flex-nowrap', '@max-[35rem]/header:flex-wrap', $styles->get('record-header.actions'))
-    . ' [[data-product-slim]_&]:flex-nowrap';
+    . ' @min-[35rem]/header:[[data-product-slim]_&]:flex-nowrap'
+    // Without a scope the first row starts beside the slim bar's back link, and what wraps lines up under it.
+    . ' @max-[35rem]/header:[[data-product-slim]_&:not(:has([data-product-scope]))]:ps-9';
 ?>
 <div class="<?= $escaper->escapeHtmlAttr($actionsClass) ?>" role="group" data-product-actions data-slim-actions data-grid-action-scope
      aria-label="<?= $escaper->escapeHtmlAttr($presentation['label'] ?? __('Product editor controls')) ?>">
