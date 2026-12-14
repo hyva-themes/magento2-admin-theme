@@ -58,7 +58,9 @@ foreach ($order['totals'] ?? [] as $total) {
     $total['value'] = $code === 'refunded' ? '− ' . $total['value'] : $total['value'];
     $total['tone'] = match (true) {
         $code === 'grand_total' => 'total',
-        $code === 'due' => abs((float) ($total['amount'] ?? 0)) >= 0.005 ? 'due' : 'quiet',
+        // Nothing is owed on a canceled order, whatever Magento's Total Due still says.
+        $code === 'due' => abs((float) ($total['amount'] ?? 0)) >= 0.005 && ($order['state'] ?? '') !== 'canceled'
+            ? 'due' : 'quiet',
         $code === '' && !empty($total['strong']) => 'due',
         default => '',
     };

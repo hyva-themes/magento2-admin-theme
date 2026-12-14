@@ -72,7 +72,9 @@ class OrderOverview
             'paymentStatus' => $this->payment($order),
             'statusLine' => $this->statusLine($order, count($shippable), count($shippable) - count($shipped), $documents),
             'grandTotal' => $order->formatPriceTxt((float) $order->getGrandTotal()),
-            'due' => (float) $order->getTotalDue() > 0.005 ? $order->formatPriceTxt((float) $order->getTotalDue()) : '',
+            // A canceled order owes nothing, though Magento still counts its unpaid total as due.
+            'due' => (float) $order->getTotalDue() > 0.005 && $order->getState() !== Order::STATE_CANCELED
+                ? $order->formatPriceTxt((float) $order->getTotalDue()) : '',
             'paid' => (float) $order->getTotalPaid() > 0.005 ? $order->formatPriceTxt((float) $order->getTotalPaid()) : '',
             // The store view the order was placed in, for the header's "Go to store view".
             'storeUrl' => $order->getStoreId() && $this->authorization->isAllowed('Magento_Backend::store')
