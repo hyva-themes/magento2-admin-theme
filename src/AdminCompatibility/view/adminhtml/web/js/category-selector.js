@@ -662,7 +662,11 @@
             update();
         }
 
-        searchInput.addEventListener('input', () => {
+        // Looking for a category is not an edit: the inline picker sits inside the record's form, whose input and change
+        // listeners would otherwise mark the record unsaved and the field changed.
+        searchInput.addEventListener('change', event => event.stopPropagation());
+        searchInput.addEventListener('input', event => {
+            event.stopPropagation();
             if (reviewing()) {
                 renderReview();
                 return;
