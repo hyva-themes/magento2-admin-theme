@@ -92,6 +92,9 @@
         } : null;
     }
 
+    // Placed before it first paints, and again when its text changes its size (utils.js).
+    window.hyvaAdminUtils?.placeOnOpen(tooltip, position);
+
     function schedulePosition() {
         cancelAnimationFrame(frame);
         frame = requestAnimationFrame(position);
@@ -229,10 +232,9 @@
     window.visualViewport?.addEventListener('resize', () => active && schedulePosition());
     window.visualViewport?.addEventListener('scroll', () => active && schedulePosition());
 
-    // Toggletips: place an open .ha-toggletip popover under its button, or above it when there's no room.
-    document.addEventListener('toggle', event => {
-        const tip = event.target;
-        if (!(tip instanceof HTMLElement) || !tip.classList.contains('ha-toggletip') || event.newState !== 'open') return;
+    // Toggletips: place an open .ha-toggletip popover under its button, or above it when there's no room, before it
+    // first paints (utils.js).
+    window.hyvaAdminUtils?.placeOnOpen('.ha-toggletip', tip => {
         const button = document.querySelector('[popovertarget="' + CSS.escape(tip.id) + '"]');
         if (!button) return;
         const anchor = button.getBoundingClientRect();
@@ -243,5 +245,5 @@
         const left = Math.min(Math.max(margin, anchor.left + anchor.width / 2 - box.width / 2), window.innerWidth - box.width - margin);
         tip.style.setProperty('top', Math.max(margin, top) + 'px');
         tip.style.setProperty('left', left + 'px');
-    }, true);
+    });
 })();

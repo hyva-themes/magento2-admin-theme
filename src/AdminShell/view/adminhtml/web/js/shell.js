@@ -454,6 +454,8 @@
             // Flex's panel can tuck under it, never covers them.
             for (const details of pops) {
                 const pop = details.querySelector('.ha-side-pop');
+                // Placed before it first paints, and again when its content changes its height (utils.js).
+                if (pop) window.hyvaAdminUtils?.placeOnOpen(pop, () => place(details));
                 details.addEventListener('toggle', () => {
                     if (!details.open) {
                         // Asked only where popovers exist: elsewhere the selector itself throws.

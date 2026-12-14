@@ -688,6 +688,7 @@
             utils.place(panel, field);
         };
         if (!inline) {
+            utils.placeOnOpen(panel, place);
             for (const opener of [swatch, toggle]) {
                 opener.popoverTargetElement = panel;
                 opener.addEventListener('click', () => { state.opener = opener; });

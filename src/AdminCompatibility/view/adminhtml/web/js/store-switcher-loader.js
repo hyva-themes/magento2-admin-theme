@@ -13,6 +13,8 @@
     'use strict';
 
     const ROOT = '[data-scope-switcher][data-sv-script]';
+    // A menu opened before store-switcher.js ran stays see-through until that script places it.
+    window.hyvaAdminUtils.awaitPlacer('[data-sv-menu]');
 
     // Resolves once store-switcher.js runs; a failed load resolves too, and the next use tries again.
     function load(root) {

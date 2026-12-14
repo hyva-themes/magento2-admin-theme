@@ -878,6 +878,7 @@
             }
             utils.place(panel, field);
         }
+        utils.placeOnOpen(panel, place);
 
         panel.addEventListener('beforetoggle', event => {
             if (event.newState !== 'open') return;

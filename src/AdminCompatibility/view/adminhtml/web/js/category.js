@@ -323,6 +323,7 @@
 
     if (menu) {
         menu.style.position = 'fixed';
+        utils.placeOnOpen(menu, placeMenu);
         tree?.addEventListener('click', event => {
             const trigger = event.target.closest('[data-category-row-menu]');
             if (!trigger) return;

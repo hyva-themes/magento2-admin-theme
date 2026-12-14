@@ -411,8 +411,140 @@
         }
     });
 
+    /*
+     * Popovers never paint before they are placed (docs/scripts.md#popover-placement). showPopover() (or a
+     * popovertarget click) shows a panel at once, but its toggle event, where scripts used to place it, comes in a
+     * later task: the browser could paint the panel in between, at its last or default spot (a fixed `inset-auto`
+     * panel sits at the top-left corner), while its open animation already ran on the compositor. So from
+     * beforetoggle every popover a script places is see-through (opacity 0; focus still works) until it is placed:
+     *  - a panel with a placer (placeOnOpen) is placed in the next animation frame, which comes before the first paint,
+     *    and again whenever its size changes while open (content that arrives later), before that paint too;
+     *  - a panel whose placer comes with an on-demand script (awaitPlacer) waits for it;
+     *  - any other panel a script places (one with a left or top of its own, or without any inset) shows once it
+     *    moved, or in the first frame after its toggle event, by when its own toggle listeners have placed it.
+     * Panels the stylesheet places (dialogs, drawers, toasts) are left alone.
+     */
+    const placers = [];
+    const ownPlacers = new WeakMap();
+    const awaited = new Set();
+    const concealed = new Map();
+    const popoverOpen = panel => {
+        try {
+            return panel.matches(':popover-open');
+        } catch {
+            return false;
+        }
+    };
+    const placerFor = panel => ownPlacers.get(panel) ?? placers.find(([selector]) => panel.matches(selector))?.[1];
+    const isAwaited = panel => [...awaited].some(selector => panel.matches(selector));
+    const spot = panel => panel.style.left + ' ' + panel.style.top;
+
+    function reveal(panel) {
+        const state = concealed.get(panel);
+        if (!state) return;
+        concealed.delete(panel);
+        clearTimeout(state.timer);
+        if (state.opacity) panel.style.setProperty('opacity', state.opacity, state.priority);
+        else panel.style.removeProperty('opacity');
+    }
+
+    function runPlacer(panel, placer) {
+        try {
+            placer(panel);
+        } catch (error) {
+            console.error(error);
+        }
+    }
+
+    function settle(panel) {
+        const state = concealed.get(panel);
+        if (!state) return;
+        if (!popoverOpen(panel)) {
+            reveal(panel);
+            return;
+        }
+        const placer = placerFor(panel);
+        if (placer) {
+            runPlacer(panel, placer);
+            reveal(panel);
+        } else if (!isAwaited(panel) && (state.toggled || spot(panel) !== state.spot)) {
+            reveal(panel);
+        }
+    }
+
+    const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(entries => {
+        for (const { target } of entries) {
+            if (concealed.has(target)) settle(target);
+            else if (popoverOpen(target)) {
+                const placer = placerFor(target);
+                if (placer) runPlacer(target, placer);
+            }
+        }
+    }) : null;
+
+    function placedByScript(panel) {
+        if (placerFor(panel) || isAwaited(panel) || panel.style.left || panel.style.top) return true;
+        const style = getComputedStyle(panel);
+        return style.position === 'fixed' && ['top', 'right', 'bottom', 'left'].every(side => style[side] === 'auto');
+    }
+
+    document.addEventListener('beforetoggle', event => {
+        const panel = event.target;
+        if (!(panel instanceof HTMLElement) || !panel.hasAttribute('popover')) return;
+        if (event.newState !== 'open') {
+            sizes?.unobserve(panel);
+            reveal(panel);
+            return;
+        }
+        if (concealed.has(panel) || !placedByScript(panel)) return;
+        concealed.set(panel, {
+            spot: spot(panel),
+            toggled: false,
+            opacity: panel.style.getPropertyValue('opacity'),
+            priority: panel.style.getPropertyPriority('opacity'),
+            // Never left see-through: a placer that failed to load or threw still lets the panel show.
+            timer: setTimeout(() => reveal(panel), 1000),
+        });
+        panel.style.setProperty('opacity', '0', 'important');
+        requestAnimationFrame(() => settle(panel));
+        sizes?.observe(panel);
+    }, true);
+
+    // This file runs first, so this listener runs before every other toggle listener on the document or the panel.
+    document.addEventListener('toggle', event => {
+        const state = concealed.get(event.target);
+        if (!state || event.newState !== 'open') return;
+        state.toggled = true;
+        requestAnimationFrame(() => settle(event.target));
+    }, true);
+
+    /**
+     * Place a popover (an element, or every popover matching a selector) with `place(panel)` before it first paints
+     * and whenever its size changes while open. `place` reads the panel's size and sets its left and top, as place()
+     * above does. A popover open when its placer arrives is placed at once.
+     *
+     * @param {string|HTMLElement} target
+     * @param {(panel: HTMLElement) => void} placer
+     */
+    function placeOnOpen(target, placer) {
+        if (typeof target === 'string') {
+            placers.unshift([target, placer]);
+            awaited.delete(target);
+        } else {
+            ownPlacers.set(target, placer);
+        }
+        for (const panel of concealed.keys()) {
+            if (placerFor(panel) === placer) settle(panel);
+        }
+    }
+
+    /** Popovers matching `selector` stay see-through, once opened, until a script gives them a placer. */
+    function awaitPlacer(selector) {
+        if (!placers.some(([target]) => target === selector)) awaited.add(selector);
+    }
+
     window.hyvaAdminUtils = Object.freeze({
         json, parse, formKey, post, get, announce, place, follow, debounce, throttle, element, styled, fill, formatNumber,
-        formatSize, webUrl, loadScript, importModule, reducedMotion, setStatus, treeKey,
+        formatSize, webUrl, loadScript, importModule, reducedMotion, setStatus, treeKey, placeOnOpen, awaitPlacer,
     });
 })();

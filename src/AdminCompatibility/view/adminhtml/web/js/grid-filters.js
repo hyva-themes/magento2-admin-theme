@@ -212,6 +212,10 @@
             noFilters.textContent = none ? noFilters.dataset.message.replace('%1', search?.value.trim() ?? '') : '';
         }
 
+        window.hyvaAdminUtils.placeOnOpen(menu, () => {
+            place(menu, add);
+            menu.setAttribute('data-positioned', '');
+        });
         menu.addEventListener('toggle', event => {
             if (event.newState !== 'open') {
                 menu.removeAttribute('data-positioned');

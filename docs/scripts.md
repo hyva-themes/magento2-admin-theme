@@ -138,6 +138,19 @@ Positions a fixed-position panel (a popover or menu) beside `anchor` (an element
 place(panel, button, { gap: 4, align: 'end' });
 ```
 
+### Popover placement
+
+A popover must never paint before it is placed. `showPopover()` (or a `popovertarget` click) shows the panel at once, but its `toggle` event comes in a later task, after the browser may already have painted the panel at its last spot or at the corner a fixed `inset-auto` panel falls back to. So do not place a popover in its `toggle` event alone: give it a placer.
+
+- `placeOnOpen(target, place)`: `target` is a popover element or a selector. From `beforetoggle` the panel is see-through (opacity 0, focus still works); `place(panel)` runs in the next animation frame, before the first paint, and again whenever the panel's size changes while open (content that arrives later), then the panel shows. A popover already open when its placer arrives is placed at once.
+- `awaitPlacer(selector)`: for a placer that comes with an on-demand script (the store view switcher's loader calls it). Such popovers stay see-through until the placer arrives (at most a second).
+
+Popovers without a placer that a script still places (they have a `left` or `top` of their own, or no inset at all) show once they moved, or in the first frame after their `toggle` event. Popovers the stylesheet places (dialogs, drawers, toasts) are left alone.
+
+```js
+utils.placeOnOpen(panel, () => utils.place(panel, field));
+```
+
 ### follow(update)
 
 Calls `update` while the page scrolls (any scroller) or resizes, at most once a frame. Returns a function that stops it. Call that function when the panel closes.

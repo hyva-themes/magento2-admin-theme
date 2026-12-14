@@ -112,6 +112,14 @@
         menu.style.top = (below + height <= innerHeight - 8 ? below : Math.max(8, rect.top - height - 6)) + 'px';
     }
 
+    // Placed before the menu first paints (utils.js); the toggle event below comes after a paint.
+    window.hyvaAdminUtils.placeOnOpen(MENU, menu => {
+        const anchor = menu.previousElementSibling;
+        if (context?.menu === menu || !anchor?.matches(TRIGGER)) return;
+        place(menu, anchor);
+        menu.dataset.positioned = '';
+    });
+
     function release(menu) {
         if (open?.menu === menu) {
             open.observer.disconnect();
