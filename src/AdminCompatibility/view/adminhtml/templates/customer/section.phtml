@@ -51,13 +51,20 @@ $activityId = 'hyva-customer-activity-' . $form['view'];
 // A tab that is a listing fills the rest of the page on wide screens (grid.css), so its table scrolls in place.
 $listing = $activityTitle !== null && $form['view'] !== Form::OVERVIEW && !$itemConfiguration
     && empty($form['tabs'][$form['view']]['nativeSection']) && !$legacySection;
+// The toolbar prints the first tab's buttons (customer/toolbar/actions.phtml): 'part' asks for them alone, and
+// 'actions_printed' leaves them out of the tab.
+$part = $block->getData('part');
+$printActions = $part === 'actions' || !$block->getData('actions_printed');
 ?>
+<?php if ($part !== 'actions'): ?>
 <div class="grid min-w-0 gap-5" data-customer-section="<?= $escaper->escapeHtmlAttr($form['view']) ?>"
      <?= $listing ? 'data-customer-fill' : '' ?>
      <?php if ($form['tabs']): ?>
      id="hyva-customer-panel-<?= $escaper->escapeHtmlAttr($form['view']) ?>" role="tabpanel" tabindex="0"
      aria-labelledby="hyva-customer-tab-<?= $escaper->escapeHtmlAttr($form['view']) ?>"
      <?php endif; ?>>
+<?php endif; ?>
+    <?php if ($printActions): ?>
     <div class="contents" data-customer-section-actions>
         <?php if ($creating): ?>
             <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>"
@@ -88,6 +95,10 @@ $listing = $activityTitle !== null && $form['view'] !== Form::OVERVIEW && !$item
             </button>
         <?php endif; ?>
     </div>
+    <?php endif; ?>
+    <?php if ($part === 'actions') {
+        return;
+    } ?>
     <?php if ($editable && !$legacySection): ?>
     <div class="grid min-w-0 items-start gap-x-10 gap-y-5<?= $creating
         ? ' w-full max-w-4xl' : ($newsletter ? '' : ' @min-[46rem]:grid-cols-[minmax(0,1fr)_minmax(15rem,20rem)]') ?>">

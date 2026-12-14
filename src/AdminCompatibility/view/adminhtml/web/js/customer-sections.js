@@ -13,7 +13,9 @@
 
     const controls = new WeakMap();
     function mount(panel) {
-        const buttons = panel.querySelector('[data-customer-section-actions]');
+        // The first tab's buttons come printed in the toolbar (customer/toolbar/actions.phtml).
+        const buttons = panel.querySelector('[data-customer-section-actions]')
+            ?? (panel === current ? actions?.querySelector(':scope > [data-customer-section-actions]') : null);
         if (buttons && actions) {
             buttons.hidden = panel !== current;
             actions.append(buttons);
