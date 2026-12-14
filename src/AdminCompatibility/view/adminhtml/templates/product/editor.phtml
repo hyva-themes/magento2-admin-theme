@@ -52,6 +52,20 @@ $page = $viewModels->require(ProductEditorPage::class)->prepare($block, $form, $
     'firstSection' => $firstSection,
 ] = $page;
 $classes = (array) $block->getData('classes');
+// Without room for the side column its frames' cards join a main section (section-index.js). The page renders them
+// where the script last left them (its cookie; joined by default, as on most screens), so the first paint is the
+// final layout and the script only moves them when the width changed since.
+$page['joining'] = [];
+$page['joinedAway'] = [];
+if ($native && $block->getRequest()->getCookie('hyva_admin_product_joined', '1') !== '0') {
+    $mainIds = array_column($mainSections, 'id');
+    foreach ($asideSections as $side) {
+        if ((string) ($side['join'] ?? '') !== '' && in_array($side['join'], $mainIds, true) && $side['cards']) {
+            $page['joining'][$side['join']][] = $side;
+            $page['joinedAway'][$side['id']] = true;
+        }
+    }
+}
 // The section index and its search (section-index.js): the product page switches every option on.
 $sectionIndex = [
     'form' => '[data-product-form]',
@@ -223,6 +237,7 @@ $renderSection = static fn (array $section, string $column): string => Partial::
                 </div>
                 <?php $asideAdditions = $block->getChildHtml('asideCards'); ?>
                 <aside class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.frames')) ?> empty:hidden data-product-aside-empty:hidden" data-product-aside
+                       <?= $asideAdditions === '' && $asideSections && count($page['joinedAway']) === count($asideSections) ? 'data-product-aside-empty' : '' ?>
                        aria-label="<?= $escaper->escapeHtmlAttr(__('Availability and stock')) ?>"><?php foreach ($asideSections as $section): ?>
                         <?= /* @noEscape */ $renderSection($section, ProductSections::ASIDE) ?>
                     <?php endforeach; ?><?php if ($asideAdditions !== ''): ?>

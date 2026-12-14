@@ -28,6 +28,15 @@ $icons = $viewModels->require(Icons::class);
 ] = $hyvaProductIndex;
 $sectionId = static fn (array $section): string => 'product-section-' . $section['id'];
 $classes = (array) $block->getData('classes');
+// The page opens on its first section: it is the current one, with its cards listed, as section-index.js marks it.
+$current = null;
+foreach ($mainSections as $section) {
+    if (empty($section['dormant'])) {
+        $current = $section['id'];
+        break;
+    }
+}
+$joinedAway = (array) ($hyvaProductIndex['joinedAway'] ?? []);
 ?>
             <aside class="<?= $escaper->escapeHtmlAttr($classes['sidebar'] ?? '') ?> max-page-lg:hidden" data-product-sidebar
                    aria-labelledby="hyva-admin-product-index-title">
@@ -67,6 +76,7 @@ $classes = (array) $block->getData('classes');
                         <?php foreach ($mainSections as $section): ?>
                             <a class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.item')) ?>"
                                href="#<?= $escaper->escapeHtmlAttr($sectionId($section)) ?>" data-product-section-link
+                               <?= $section['id'] === $current ? 'aria-current="location"' : '' ?>
                                <?= !empty($section['dormant']) ? 'hidden' : '' ?>>
                                 <span class="min-w-0 flex-1"><?= $escaper->escapeHtml($section['label']) ?></span>
                                 <span class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.dot')) ?>" data-product-index-dot></span>
@@ -94,13 +104,17 @@ $classes = (array) $block->getData('classes');
                                 array_splice($entries, ($side['joinAt'] ?? '') === 'start' ? 0 : min(1, count($entries)), 0, $joining);
                             }
                             ?>
+                            <?php $listed = array_filter($entries, static fn (array $entry): bool
+                                => $entry['joins'] === '' || isset($joinedAway[$entry['section']['id']])); ?>
                             <?php if (count($entries) > 1): ?>
                                 <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.sub-list')) ?>" data-product-index-cards
-                                     data-for="<?= $escaper->escapeHtmlAttr($sectionId($section)) ?>" hidden>
+                                     data-for="<?= $escaper->escapeHtmlAttr($sectionId($section)) ?>"
+                                     <?= $section['id'] === $current && count($listed) > 1 ? '' : 'hidden' ?>>
                                     <?php foreach ($entries as $entry): ?>
                                         <a class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.sub-item')) ?>"
                                            href="#<?= $escaper->escapeHtmlAttr('product-card-' . $entry['section']['id'] . '-' . $entry['card']['id']) ?>" data-product-card-link
-                                           <?= $entry['joins'] !== '' ? 'data-product-join-entry="' . $escaper->escapeHtmlAttr($entry['joins']) . '" hidden' : '' ?>>
+                                           <?= $entry['joins'] !== '' ? 'data-product-join-entry="' . $escaper->escapeHtmlAttr($entry['joins']) . '"'
+                                               . (isset($joinedAway[$entry['section']['id']]) ? '' : ' hidden') : '' ?>>
                                             <span class="min-w-0 flex-1"><?= $escaper->escapeHtml($entry['card']['label']) ?></span>
                                             <span class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.dot')) ?>"></span>
                                         </a>

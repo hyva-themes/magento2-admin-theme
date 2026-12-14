@@ -588,6 +588,12 @@
             if (!aside || !frames || !workspace) return;
             const rem = parseFloat(getComputedStyle(document.documentElement).fontSize || '16');
             const together = workspace.clientWidth < width * rem;
+            // The page renders the cards where they were last (editor.phtml reads this), so the next load paints them
+            // in place.
+            const remembered = `${o.join.cookie ?? 'hyva_admin_product_joined'}=${together ? 1 : 0}`;
+            if (!document.cookie.split('; ').includes(remembered)) {
+                document.cookie = `${remembered}; path=/; max-age=31536000; SameSite=Lax`;
+            }
             for (const side of aside.querySelectorAll(':scope > [data-product-section][data-product-join]')) {
                 const target = frames.querySelector(`:scope > [data-product-node="${CSS.escape(side.dataset.productJoin)}"]`);
                 const own = side.querySelector('[data-product-cards]');

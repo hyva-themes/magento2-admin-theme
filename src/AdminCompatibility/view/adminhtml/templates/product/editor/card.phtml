@@ -21,7 +21,7 @@ use Magento\Framework\Escaper;
  * @var Editor $block
  * @var Escaper $escaper
  * @var ViewModelRegistry $viewModels
- * @var array{section: array, card: array, form: array, page: array} $hyvaProductCard
+ * @var array{section: array, card: array, form: array, page: array, joined?: string} $hyvaProductCard
  */
 $styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
@@ -72,6 +72,7 @@ $id = 'product-card-' . $section['id'] . '-' . $card['id'];
 ?>
     <section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
              data-product-card data-product-node="<?= $escaper->escapeHtmlAttr($key) ?>"
+             <?= ($hyvaProductCard['joined'] ?? '') !== '' ? 'data-product-joined="' . $escaper->escapeHtmlAttr($hyvaProductCard['joined']) . '"' : '' ?>
              <?= (string) $card['label'] !== '' ? 'aria-labelledby="' . $escaper->escapeHtmlAttr($id . '-title') . '"' : '' ?>>
         <?php if ((string) $card['label'] !== ''): ?>
             <header class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-head')) ?>">

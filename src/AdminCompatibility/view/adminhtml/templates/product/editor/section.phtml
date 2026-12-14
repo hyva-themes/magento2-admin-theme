@@ -24,6 +24,20 @@ use Magento\Framework\Escaper;
 $styles = $viewModels->require(Styles::class);
 ['section' => $section, 'column' => $column, 'form' => $form, 'page' => $page] = $hyvaProductSection;
 $id = 'product-section-' . $section['id'];
+// Side frames already joined to this section (editor.phtml): their cards render here, with their own ids.
+$joinedAway = $column === ProductSections::ASIDE && isset($page['joinedAway'][$section['id']]);
+$cards = [];
+foreach ($section['cards'] as $card) {
+    $cards[] = ['section' => $section, 'card' => $card, 'joined' => ''];
+}
+if ($column === ProductSections::MAIN) {
+    foreach ($page['joining'][$section['id']] ?? [] as $side) {
+        $joining = array_map(static fn (array $card): array => [
+            'section' => $side, 'card' => $card, 'joined' => 'product-section-' . $side['id'],
+        ], $side['cards']);
+        array_splice($cards, ($side['joinAt'] ?? '') === 'start' ? 0 : min(1, count($cards)), 0, $joining);
+    }
+}
 ?>
     <section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.frame')) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
              aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" data-product-section
@@ -31,7 +45,8 @@ $id = 'product-section-' . $section['id'];
              <?= $column === ProductSections::ASIDE && $section['join'] !== ''
                  ? 'data-product-join="' . $escaper->escapeHtmlAttr($section['join']) . '"' : '' ?>
              <?= $column === ProductSections::ASIDE && ($section['joinAt'] ?? '') === 'start' ? 'data-product-join-at="start"' : '' ?>
-             <?= !empty($section['dormant']) ? 'data-product-dormant hidden' : '' ?>>
+             <?= !empty($section['dormant']) ? 'data-product-dormant hidden' : '' ?>
+             <?= $joinedAway ? 'data-product-joined-away hidden' : '' ?>>
         <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.band')) ?>">
             <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?>"
                 data-product-section-title tabindex="-1"><?= $escaper->escapeHtml($section['label']) ?></h2>
@@ -40,9 +55,10 @@ $id = 'product-section-' . $section['id'];
             <?php endif; ?>
         </div>
         <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.cards')) ?>" data-product-cards>
-            <?php foreach ($section['cards'] as $card): ?>
+            <?php foreach ($joinedAway ? [] : $cards as $entry): ?>
                 <?= /* @noEscape */ Partial::render($block, 'Hyva_AdminCompatibility::product/editor/card.phtml', 'hyvaProductCard', [
-                    'section' => $section, 'card' => $card, 'form' => $form, 'page' => $page,
+                    'section' => $entry['section'], 'card' => $entry['card'], 'form' => $form, 'page' => $page,
+                    'joined' => $entry['joined'],
                 ]) ?>
             <?php endforeach; ?>
         </div>
