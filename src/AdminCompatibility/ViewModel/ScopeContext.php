@@ -183,7 +183,8 @@ class ScopeContext implements ArgumentInterface
                     $row['title'] = $label !== '' ? $label : (string) __('All store views');
                     $row['sub'] = (string) __('Every website and store view');
                 } elseif ($level === self::DEFAULT) {
-                    $row['title'] = $label !== '' ? $label : (string) __('Default configuration');
+                    // Magento's "All Store Views" or "Default Config": the design system's one name on scoped pages.
+                    $row['title'] = (string) __('Default configuration');
                     $row['sub'] = (string) __('The starting point for every store view');
                 } else {
                     $views++;

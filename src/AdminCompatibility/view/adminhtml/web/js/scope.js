@@ -159,7 +159,7 @@
             trigger.classList.add('is-own');
             title = format(words.ownTitle, hereWord());
         } else if (info.state === 'inherited') {
-            // "Use Config Settings" follows Stores › Configuration: the tag says Settings, as in the design.
+            // "Use Config Settings" follows Stores › Configuration: the tag says Configuration, Magento's name for that place (design system Aside, 10 Dec).
             text = (fromConfig(aside.checkbox, words) ? words.config : null) ?? words[info.from] ?? words.default;
             title = format(words.inheritedTitle, levelSentence(info.from));
         } else if (info.state === 'locked') {
