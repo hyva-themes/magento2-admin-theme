@@ -17,6 +17,6 @@ Support depends on the active modules, role, store scope and prepared controls o
 
 Supported versions and editions are in the [README requirements](../README.md#requirements).
 
-Adobe Commerce features such as Returns, gift wrapping, store credit and reward points are translated only where Magento's own modules are installed. Individual Commerce, Mage-OS and third-party modules can change a page's prepared UI and permissions. Hyvä Commerce features need the separate `hyva-themes/commerce-admin-theme-compat` package, which also supports Hyvä Checkout 3.
+Adobe Commerce features such as Returns, gift wrapping, store credit and reward points are translated only where Magento's own modules are installed. Individual Commerce and third-party modules can change a page's prepared UI and permissions. Hyvä Commerce features need the separate `hyva-themes/commerce-admin-theme-compat` package, which also supports Hyvä Checkout 3.
 
 To check an installation, choose a representative record in each store and role that will use it. Compare native and original pages with the same bookmark or scope. Exercise filtering and paging on a listing, a successful and rejected save on a disposable form record, and one excluded store or denied action. This checks the extension's behavior with the actual data providers, validators and permissions installed at the merchant.

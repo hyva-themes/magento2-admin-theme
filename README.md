@@ -15,7 +15,7 @@ Hyvä Commerce merchants also install the separate `hyva-themes/commerce-admin-t
 ## Requirements
 
 - PHP 8.1 or newer.
-- Magento Open Source or Adobe Commerce 2.4.6-p15 or newer, or Mage-OS. Development and testing happen on the 2.4.8 line and Mage-OS. 2.4.6 is a supported target: the code is checked by static analysis and unit tests on PHP 8.1 against a 2.4.6-p15 code base, but it has not yet been exercised end to end on a 2.4.6 installation.
+- Magento Open Source or Adobe Commerce 2.4.6-p15 or newer. Development and testing happen on the 2.4.8 line. 2.4.6 is a supported target: the code is checked by static analysis and unit tests on PHP 8.1 against a 2.4.6-p15 code base, but it has not yet been exercised end to end on a 2.4.6 installation.
 - No Node.js. The admin stylesheet is compiled in PHP.
 - The standalone Media Gallery needs Magento's Enhanced Media Gallery.
 
