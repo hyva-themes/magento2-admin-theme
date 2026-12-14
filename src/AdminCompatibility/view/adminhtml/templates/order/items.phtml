@@ -29,7 +29,7 @@ $label = $order['itemsLabel'] ?? __('Items ordered');
         <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?>">
             <div class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.scroll')) ?> focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
                  role="region" aria-labelledby="hyva-order-items" tabindex="0">
-                <table class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.table')) ?>">
+                <table class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.table')) ?> min-w-0!">
                     <caption class="sr-only"><?= $escaper->escapeHtml($label) ?></caption>
                     <thead>
                         <tr>

@@ -73,7 +73,7 @@ foreach ($order['totals'] ?? [] as $total) {
         <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?>">
             <?php // A wide table scrolls inside its card instead of widening the page. ?>
             <div class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.scroll')) ?>">
-                <table class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.table')) ?>" data-order-items>
+                <table class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.table')) ?> min-w-0!" data-order-items>
                     <caption class="sr-only"><?= $escaper->escapeHtml(__('Items in order %1', $order['number'])) ?></caption>
                     <thead>
                         <tr>
@@ -93,7 +93,7 @@ foreach ($order['totals'] ?? [] as $total) {
                         <?php foreach ($lines as $line): ?>
                             <tr class="last:[&>*]:border-b-0" data-order-item>
                                 <th scope="row" class="<?= $escaper->escapeHtmlAttr($cell) ?> text-start font-normal">
-                                    <span class="flex min-w-0 items-start gap-3">
+                                    <span class="flex min-w-56 items-start gap-3">
                                         <span class="grid size-10 flex-none place-items-center overflow-hidden rounded-tile bg-subtle text-muted" aria-hidden="true">
                                             <?php if ($line['image'] !== ''): ?>
                                                 <img class="size-full object-cover" src="<?= $escaper->escapeUrl($line['image']) ?>" alt="" width="40" height="40" loading="lazy">

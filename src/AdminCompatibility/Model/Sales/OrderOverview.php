@@ -161,9 +161,10 @@ class OrderOverview
                     ? __('%1 was paid', $order->formatPriceTxt($paid))
                     : __('nothing more can be invoiced or shipped')]);
             case Order::STATE_PAYMENT_REVIEW:
-                return $line('compatibility/clock', __('Payment under review'), [
-                    __('accept or deny it before you continue'),
-                ]);
+                // Accept and Deny are there only where the payment method reviews payments itself.
+                return $line('compatibility/clock', __('Payment under review'), [$order->canReviewPayment()
+                    ? __('accept or deny it before you continue')
+                    : __('waiting for the payment provider')]);
             case Order::STATE_CLOSED:
                 $date = $latest('creditmemo');
                 return $refunded > 0.005
