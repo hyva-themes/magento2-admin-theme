@@ -19,9 +19,13 @@
     let saving = false;
     let uncertain = false;
 
+    // Magento's own comments block carries inline styles, which the page's Content Security Policy reports as
+    // blocked even in a template; only the markup is read, so they go first.
     function parse(html) {
         const fragment = document.createElement('template');
-        fragment.innerHTML = html;
+        fragment.innerHTML = html
+            .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
+            .replace(/\sstyle\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
         return fragment.content;
     }
 
