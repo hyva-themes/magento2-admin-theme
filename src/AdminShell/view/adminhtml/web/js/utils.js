@@ -250,7 +250,6 @@
         return element(tag, window.hyvaAdminStyles?.get(style) ?? '', text);
     }
 
-    /** Show `message` in a status line (an element under a control or form): red for an error, muted otherwise. */
     /**
      * Put `value` in `element` as its only text, rewriting its text node in place when it has one. Setting
      * textContent replaces the node, and inserting or removing a node makes the browser recheck every :has() rule
@@ -266,6 +265,7 @@
         }
     }
 
+    /** Show `message` in a status line (an element under a control or form): red for an error, muted otherwise. */
     function setStatus(element, message, error = false) {
         setText(element, message);
         element.classList.toggle('text-danger', error);
