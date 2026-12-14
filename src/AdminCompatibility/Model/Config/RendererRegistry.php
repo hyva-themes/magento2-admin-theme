@@ -40,8 +40,7 @@ class RendererRegistry
 
     /** Output hooks a subclass must inherit unchanged before its parent's adapter can stand in for it. */
     private const PARENT_OUTPUT_METHODS = [
-        'render', '_toHtml', '_getElementHtml', '_renderValue', '_decorateRowHtml', 'renderCellTemplate',
-        'getArrayRows', 'getColumns', 'getTemplate', 'fetchView',
+        'render', '_toHtml', '_getElementHtml', '_renderValue', '_decorateRowHtml', 'getTemplate', 'fetchView',
     ];
 
     private const VALIDATOR_ALIASES = [
@@ -119,7 +118,12 @@ class RendererRegistry
         }
         if ($model !== '' && ($model !== FieldRenderer::class || isset($this->frontendModels[$model]))) {
             if (isset($this->frontendModels[$model])) {
-                return $this->frontendModels[$model];
+                // An explicit entry wins over parent detection; `false` keeps the original form for that frontend model.
+                if ($this->frontendModels[$model] instanceof FieldRendererInterface) {
+                    return $this->frontendModels[$model];
+                }
+                $this->diagnostics->record('config-unsupported-frontend-model', ['path' => $path, 'frontendModel' => $model]);
+                return null;
             }
             $parent = $this->getParentRenderer($model);
             if ($parent !== null) {
@@ -183,12 +187,28 @@ class RendererRegistry
         return array_values($rules);
     }
 
+    /**
+     * Whether the editor's client validation implements a Magento validation class (after aliasing).
+     */
+    public static function isSupportedRule(string $rule): bool
+    {
+        return in_array(self::VALIDATOR_ALIASES[$rule] ?? $rule, self::VALIDATORS, true)
+            || preg_match('/\A(?:(?:digits-range|range)-(-?\d+)?-(-?\d+)?'
+                . '|number-range-(-?[\d.,]+)?-(-?[\d.,]+)?|(?:minimum|maximum)-length-\d+)\z/', $rule) === 1;
+    }
+
+    /**
+     * The client name of a Magento validation class.
+     */
+    public static function normaliseRule(string $rule): string
+    {
+        return self::VALIDATOR_ALIASES[$rule] ?? $rule;
+    }
+
     private function getUnsupportedValidator(array $configuration): ?string
     {
-        foreach (array_diff($this->getValidationRules($configuration), self::VALIDATORS) as $rule) {
-            if (!preg_match('/\A(?:(?:digits-range|range)-(-?\d+)?-(-?\d+)?'
-                . '|number-range-(-?[\d.,]+)?-(-?[\d.,]+)?|(?:minimum|maximum)-length-\d+)\z/', $rule)
-            ) {
+        foreach ($this->getValidationRules($configuration) as $rule) {
+            if (!self::isSupportedRule($rule)) {
                 return $rule;
             }
         }
@@ -199,8 +219,9 @@ class RendererRegistry
     /**
      * Adapt a frontend model that only configures a known Magento base block, such as a field array.
      *
-     * A subclass with its own template or output method keeps the original form. The adapter still inspects the
-     * prepared element and returns null when the subclass adds unsupported parts, such as a custom column renderer.
+     * A subclass with its own template or output method keeps the original form. Hooks whose result the adapter reads
+     * itself (a field array's columns, cell templates and rows) may be overridden: the adapter inspects what they return
+     * and returns null when it cannot reproduce it faithfully, such as a cell that is not one text input or select.
      */
     private function getParentRenderer(string $model): ?FieldRendererInterface
     {
