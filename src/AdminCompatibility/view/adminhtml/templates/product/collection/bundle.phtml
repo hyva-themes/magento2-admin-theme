@@ -81,13 +81,16 @@ $classes = [
     'removeOption' => $styles->button('small', 'quiet', true) . ' ' . $styles->get('product-list.remove'),
     // Items: grip, item (default star, thumbnail, name and SKU), price (or what it adds), default quantity, can
     // change: the item takes the rest (minmax(0,1fr)), the others keep fixed widths. Open product and Remove show on
-    // a plate at the end of the item on hover or focus (always on touch screens). Under 38rem of card width, where
-    // the item would get less than about 12rem, the columns wrap under the item and their labels show.
+    // a plate on hover or focus (always on touch screens): from 42rem of card width in a column of their own at the
+    // end of the row (design), narrower at the end of the item, where they cover no control. Under 38rem of card
+    // width, where the item would get less than about 12rem, the columns wrap under the item and their labels show.
     'items' => 'm-0 grid min-w-0 list-none p-0',
     'itemsHead' => 'hidden min-h-10 items-center gap-x-3 border-t border-line px-3 py-1.5 text-small/4 font-medium'
         . ' text-secondary @min-[38rem]/card:grid',
-    'columnsDynamic' => $columns . ' @min-[38rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_5.5rem_6.75rem_6rem]',
-    'columnsFixed' => $columns . ' @min-[38rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_8.5rem_6.75rem_6rem]',
+    'columnsDynamic' => $columns . ' @min-[38rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_5.5rem_6.75rem_6rem]'
+        . ' @min-[42rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_5.5rem_6.75rem_6rem_4.75rem]',
+    'columnsFixed' => $columns . ' @min-[38rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_8.5rem_6.75rem_6rem]'
+        . ' @min-[42rem]/card:grid-cols-[1.75rem_minmax(0,1fr)_8.5rem_6.75rem_6rem_4.75rem]',
     'item' => 'group/row relative grid min-h-13 items-center gap-x-3 gap-y-1.5 border-t border-line bg-surface px-3 py-2'
         . ' hover:bg-subtle focus-within:bg-subtle data-off:[&_[data-row-text]]:text-muted data-off:[&_img]:opacity-55'
         . ' motion-safe:transition-[background-color,opacity] motion-safe:duration-150'
@@ -100,7 +103,7 @@ $classes = [
     // A heading wider than its column (Default quantity) overflows towards the item, not over the next column.
     'headEnd' => 'justify-self-end whitespace-nowrap text-end',
     'headCell' => 'flex min-w-0 items-center gap-1 whitespace-nowrap',
-    'identity' => $styles->get('product-list.identity') . ' relative gap-2',
+    'identity' => $styles->get('product-list.identity') . ' relative gap-2 @min-[42rem]/card:static',
     'identityText' => $styles->get('product-list.identity-text'),
     'thumbnail' => $styles->get('product-list.thumb-sm'),
     'nameLink' => $styles->get('data-table.name-link'),

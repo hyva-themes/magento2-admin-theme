@@ -632,7 +632,8 @@
                 return wrapper;
             }
 
-            // Open product and Remove, on a plate at the end of the item (ProductList::ROW_ACTIONS).
+            // Open product and Remove, on a plate at the end of the row, or of the item on a narrow card
+            // (ProductList::ROW_ACTIONS).
             const rowActions = (row, name) => api.productActions(row, name, readonly ? {} : {
                 removeLabel: labels.removeFrom.replace('%1', name).replace('%2', optionName),
                 remove: () => removeItem(row),
