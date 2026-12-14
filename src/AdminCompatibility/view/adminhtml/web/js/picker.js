@@ -48,6 +48,31 @@
         return observer;
     }
 
+    // Value tokens a multiselect's field builds at most: more never fit on its one line.
+    const maxTokens = 48;
+
+    // Fit token fields in three passes (show, measure, apply), so a batch of them costs one layout, not one each.
+    function fitTokens(fits) {
+        fits.forEach(fit => fit.show());
+        fits.map(fit => fit.measure()).forEach((shown, index) => fits[index].apply(shown));
+    }
+
+    // Pickers refreshed in one go (the page building them, a form script disabling fields) fit together once the
+    // current script is done; a resize waits for the next frame.
+    const fitQueue = new Set();
+    let fitScheduled = false;
+    function queueFit(fit, schedule = queueMicrotask) {
+        fitQueue.add(fit);
+        if (fitScheduled) return;
+        fitScheduled = true;
+        schedule(() => {
+            fitScheduled = false;
+            const fits = [...fitQueue];
+            fitQueue.clear();
+            fitTokens(fits);
+        });
+    }
+
     function isSelectable(option) {
         return !option.disabled && !(option.parentElement?.tagName === 'OPTGROUP' && option.parentElement.disabled);
     }
@@ -574,7 +599,7 @@
             });
             this.observer = watchAttributes(select, ['disabled', 'aria-invalid'], () => this.refresh());
             if (this.tokens && typeof ResizeObserver !== 'undefined') {
-                this.resized = new ResizeObserver(() => this.fitTokens?.());
+                this.resized = new ResizeObserver(() => this.tokenFit && queueFit(this.tokenFit, requestAnimationFrame));
                 this.resized.observe(this.trigger);
             }
 
@@ -673,43 +698,48 @@
         }
 
         // Tokens that fit on the field's line, then "+n" for the rest; the full list is one click away. The labels
-        // stay readable as one sentence for assistive technology.
+        // stay readable as one sentence for assistive technology. A line holds a few dozen tokens at most, so only
+        // those are built, however many options are chosen (Allow Countries can hold hundreds).
         showTokens(labels) {
-            const tokens = labels.map(label => element('span', this.dialog.classes.token, label));
+            const tokens = labels.slice(0, maxTokens).map(label => element('span', this.dialog.classes.token, label));
             const more = element('span', this.dialog.classes.tokenMore);
             const spoken = element('span', 'sr-only', labels.join(', '));
             tokens.forEach(token => token.setAttribute('aria-hidden', 'true'));
             more.setAttribute('aria-hidden', 'true');
             this.value.replaceChildren(spoken, ...tokens, more);
-            const fit = () => {
-                if (!this.value.isConnected) return;
-                tokens.forEach(token => { token.hidden = false; });
-                more.hidden = true;
-                const room = this.value.clientWidth;
-                if (!room || this.value.scrollWidth <= room) return;
-                // Every check below forces a layout and a multiselect can hold hundreds of chosen options (Allow
-                // Countries), so estimate the count from one reading of the tokens' ends, then correct it.
-                more.textContent = '+' + (tokens.length - 1);
-                more.hidden = false;
-                const style = getComputedStyle(this.value);
-                const box = this.value.getBoundingClientRect();
-                const reserve = more.getBoundingClientRect().width + (parseFloat(style.columnGap) || 0);
-                const ends = tokens.map(token => {
-                    const rect = token.getBoundingClientRect();
-                    return style.direction === 'rtl' ? box.right - rect.left : rect.right - box.left;
-                });
-                const overflows = count => {
-                    tokens.forEach((token, index) => { token.hidden = index >= count; });
-                    more.textContent = '+' + (tokens.length - count);
-                    return this.value.scrollWidth > room;
-                };
-                let shown = Math.min(tokens.length - 1, Math.max(1, ends.filter(end => end + reserve <= room).length));
-                while (shown < tokens.length - 1 && !overflows(shown + 1)) shown += 1;
-                while (shown > 1 && overflows(shown)) shown -= 1;
-                overflows(shown);
+            const total = labels.length;
+            // Fitting is three steps, so that the pickers of a page read their sizes in one layout (fitTokens):
+            // show every token and the widest "+n", read where the tokens end, then hide what does not fit.
+            const fit = {
+                show: () => {
+                    tokens.forEach(token => { token.hidden = false; });
+                    more.textContent = '+' + (total - 1);
+                    more.hidden = total === 1;
+                },
+                measure: () => {
+                    // A refresh since this fit was queued has replaced its tokens.
+                    const room = more.isConnected ? this.value.clientWidth : 0;
+                    if (!room) return null;
+                    const style = getComputedStyle(this.value);
+                    const box = this.value.getBoundingClientRect();
+                    const ends = tokens.map(token => {
+                        const rect = token.getBoundingClientRect();
+                        return style.direction === 'rtl' ? box.right - rect.left : rect.right - box.left;
+                    });
+                    if (total === tokens.length && ends.at(-1) <= room) return total;
+                    const reserve = more.getBoundingClientRect().width + (parseFloat(style.columnGap) || 0);
+                    const fitting = ends.filter(end => end + reserve <= room).length;
+                    return Math.max(1, Math.min(fitting, tokens.length, total - 1));
+                },
+                apply: shown => {
+                    if (shown === null) return;
+                    tokens.forEach((token, index) => { token.hidden = index >= shown; });
+                    more.textContent = '+' + (total - shown);
+                    more.hidden = shown >= total;
+                },
             };
-            fit();
-            this.fitTokens = fit;
+            this.tokenFit = fit;
+            queueFit(fit);
         }
 
         // The field shows the option's short value (data-picker-meta) and its meter before the chevron; the name
