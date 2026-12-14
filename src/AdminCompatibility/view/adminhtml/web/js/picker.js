@@ -411,7 +411,10 @@
         }
 
         position() {
-            const mode = popover.matches ? 'popover' : 'sheet';
+            // A short plain list stays anchored to its field on phones too (design system Select: only more than
+            // about eight options open as a bottom drawer there), so it never grows a head.
+            const short = this.searchArea.hidden && this.rows.filter(row => !row.option.disabled).length <= 8;
+            const mode = popover.matches || short ? 'popover' : 'sheet';
             this.dialog.dataset.mode = mode;
             this.header.hidden = mode === 'popover';
             if (mode !== 'popover') {
@@ -961,6 +964,8 @@
 
         refresh() {
             const locked = this.select.disabled || Boolean(this.select.closest('fieldset:disabled'));
+            if (this.wasLocked && !locked) this.adoptInherited();
+            this.wasLocked = locked;
             // While the field uses the configuration (its fieldset is off), show what that gives (config.inherited).
             const inherited = locked && this.config.inherited?.on?.length ? this.config.inherited : null;
             const isOn = key => (inherited ? inherited.on.includes(key) : this.isOn(key));
@@ -988,6 +993,19 @@
                     row.star.setAttribute('aria-label', isPreferred ? this.labels.isDefault : this.labels.makeDefault);
                     row.star.disabled = locked || this.preferred.disabled;
                 }
+            }
+        }
+
+        // Overriding the configuration starts from what it gave, so the default stays on and at least one option
+        // stays on (design system DefaultChoice) instead of an empty list.
+        adoptInherited() {
+            const inherited = this.config.inherited;
+            if (!this.preferred || !inherited?.on?.length || this.select.selectedOptions.length) return;
+            for (const option of this.select.options) option.selected = inherited.on.includes(option.value);
+            this.changed(this.select);
+            if (!this.preferred.value && inherited.default) {
+                this.preferred.value = inherited.default;
+                this.changed(this.preferred);
             }
         }
 
