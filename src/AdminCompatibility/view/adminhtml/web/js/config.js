@@ -258,6 +258,8 @@ document.addEventListener('alpine:init', () => {
         directoryWide: null,
 
         init() {
+            // A recovered draft is printed with unsaved changes.
+            this.dirty = this.$root.hasAttribute('data-dirty');
             wideDirectory.addEventListener('change', () => this.syncDirectoryMode());
             this.$nextTick(() => {
                 this.syncDirectoryMode();
@@ -357,9 +359,11 @@ document.addEventListener('alpine:init', () => {
                     return;
                 }
             }
-            this.dirty = true;
-            // leave-guard.js asks before the page is left with these changes.
-            this.$root.toggleAttribute('data-dirty', true);
+            // leave-guard.js asks before the page is left with these changes; the header and Discard read it too.
+            if (!this.dirty) {
+                this.dirty = true;
+                this.$root.toggleAttribute('data-dirty', true);
+            }
             this.refreshFields();
         },
 

@@ -111,7 +111,8 @@ $renderGroup = static function (array $group) use ($styles,
     <?php
 };
 ?>
-<div class="ha-config" data-leave-guard
+<?php // A recovered draft (a save Magento rejected) starts with unsaved changes. ?>
+<div class="ha-config" data-leave-guard<?= isset($section['discardQuery']) ? ' data-dirty' : '' ?>
      x-data="hyvaAdminConfig" @hashchange.window="openLinkedGroup" @pageshow.window="resetSaving"
      @resize.window.debounce="syncDirectoryMode"
      @hyva-admin-config-control-replaced="refreshFields" @hyva-admin-config-field-state="refreshFields"
@@ -132,6 +133,14 @@ $renderGroup = static function (array $group) use ($styles,
                         ? __('1 group') : __('%1 groups', $groupCount)) ?></span>
                     <span class="<?= $escaper->escapeHtmlAttr($fact) ?>"><?= $escaper->escapeHtml($settingCount === 1
                         ? __('1 setting') : __('%1 settings', $settingCount)) ?></span>
+                    <?php // Shown while the editor has unsaved changes (module.css reads data-dirty on .ha-config). ?>
+                    <span class="inline-flex" role="status">
+                        <span class="<?= $escaper->escapeHtmlAttr($fact . ' ' . $styles->get('record-header.dirty')) ?> ha-config-dirty-only"
+                              data-config-dirty-note>
+                            <?= $icons->renderHtml('compatibility/circle-alert', 'size-3.5 flex-none') ?>
+                            <?= $escaper->escapeHtml(__('Unsaved changes')) ?>
+                        </span>
+                    </span>
                 </p>
             <?php endif; ?>
         </header>
@@ -183,12 +192,13 @@ JS, false) ?>
                 <?= /* @noEscape */ $scope ?>
                 <div class="ms-auto flex items-center gap-x-[.8125rem]">
                     <?php if ($hasNativeForm): ?>
-                        <?php if (isset($section['discardQuery'])): ?>
-                            <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>"
-                               href="<?= $escaper->escapeUrl($block->getDraftDiscardUrl($section['discardQuery'])) ?>" data-discard-changes>
-                                <?= $escaper->escapeHtml(__('Discard draft')) ?>
-                            </a>
-                        <?php endif; ?>
+                        <?php // Only while there are unsaved changes: the section opened again as saved, at this scope. A
+                              // recovered draft is cleared by its discard token; data-discard-changes lets the page go
+                              // without the leave prompt. ?>
+                        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?> ha-config-dirty-only"
+                           href="<?= $escaper->escapeUrl($block->getDraftDiscardUrl($section['discardQuery'] ?? [])) ?>" data-discard-changes>
+                            <?= $escaper->escapeHtml(__('Discard changes')) ?>
+                        </a>
                         <button type="submit" form="config-edit-form" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>"
                                 id="save" x-bind:disabled="saving" data-admin-save aria-keyshortcuts="Meta+S Control+S">
                             <?= $escaper->escapeHtml(__('Save Config')) ?>

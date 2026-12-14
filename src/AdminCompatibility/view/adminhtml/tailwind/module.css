@@ -261,6 +261,12 @@
     }
 }
 
+/* Configuration: the unsaved note and Discard show while the editor has changes. Unlayered, so it wins over their
+   display utilities; an attribute on the editor's root, not a :has() on the page. */
+.ha-config:not([data-dirty]) .ha-config-dirty-only {
+    display: none;
+}
+
 /* Unlayered: other module fragments load later and ship their own `.hidden` utility. */
 [data-product-save-long] {
     display: none;

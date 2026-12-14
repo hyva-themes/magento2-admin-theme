@@ -25,7 +25,12 @@ test('Stores > Configuration posts a changed value natively', async ({ adminPage
     // Store Hours of Operation is shown on the storefront contact details only; an empty value is the default.
     const field = page.getByRole('textbox', { name: 'Store Hours of Operation', exact: true });
     const changed = uniqueValue('Hours');
+    const discard = page.getByRole('link', { name: 'Discard changes', exact: true });
+    await expect(discard).toBeHidden();
     await field.fill(changed);
+    // The header says so and offers Discard; Save is enabled either way.
+    await expect(page.locator('[data-config-header]').getByText('Unsaved changes')).toBeVisible();
+    await expect(discard).toBeVisible();
     const posted = await postedSection(page);
     expect(posted.get('groups[store_information][fields][hours][value]')).toBe(changed);
     expect(posted.repeated()).toEqual([]);
