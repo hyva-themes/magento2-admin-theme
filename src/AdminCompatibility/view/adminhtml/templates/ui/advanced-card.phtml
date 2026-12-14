@@ -12,7 +12,7 @@ use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
 /**
- * The "Advanced" card that ends a section (Ui\AdvancedCard::render()): a disclosure ("Show 9 fields") around fields
+ * The "Advanced" card that ends a section (Ui\AdvancedCard::render()): a disclosure ("Show 9 fields" / "Hide") around fields
  * few people change. The product and category pages print it.
  *
  * @var Escaper $escaper
@@ -29,10 +29,11 @@ $label = $card['label'] ?? '';
 <details class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card') . ' ' . $styles->get('advanced-card.details')) ?>"
          <?= $id !== '' ? 'id="' . $escaper->escapeHtmlAttr($id) . '"' : '' ?><?= /* @noEscape */ Partial::attributesHtml($escaper, $card['attributes'] ?? []) ?><?= !empty($card['open']) ? ' open' : '' ?>>
     <summary class="<?= $escaper->escapeHtmlAttr($styles->get('advanced-card.summary')) ?>"<?= /* @noEscape */ Partial::attributesHtml($escaper, $card['summaryAttributes'] ?? []) ?>>
-        <?= $viewModels->require(Icons::class)->renderHtml('compatibility/chevron-right', $styles->get('advanced-card.chevron')) ?>
         <span<?= $titleId !== '' ? ' id="' . $escaper->escapeHtmlAttr($titleId) . '"' : '' ?>><?= $escaper->escapeHtml((string) $label !== '' ? $label : __('Advanced')) ?></span>
         <span class="<?= $escaper->escapeHtmlAttr($styles->get('advanced-card.count')) ?>">
-            <?= $escaper->escapeHtml($count === 1 ? __('Show 1 field') : __('Show %1 fields', $count)) ?>
+            <span class="<?= $escaper->escapeHtmlAttr($styles->get('advanced-card.show')) ?>"><?= $escaper->escapeHtml($count === 1 ? __('Show 1 field') : __('Show %1 fields', $count)) ?></span>
+            <span class="<?= $escaper->escapeHtmlAttr($styles->get('advanced-card.hide')) ?>"><?= $escaper->escapeHtml(__('Hide')) ?></span>
+            <?= $viewModels->require(Icons::class)->renderHtml('compatibility/chevron-down', $styles->get('advanced-card.chevron')) ?>
         </span>
     </summary>
     <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-body') . ' ' . $styles->get('advanced-card.body')) ?>">

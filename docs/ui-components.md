@@ -162,9 +162,9 @@ narrower than 64rem, their cards move into that section after its first card, an
 the default (a setting off the configuration or default scope, text someone wrote).
 
 **Print it.** A native `<details>` with `section-frame.card` and `advanced-card.details`; a `<summary>` with
-`advanced-card.summary`, the `advanced-card.chevron` icon (`compatibility/chevron-right`), "Advanced" and
-`advanced-card.count` ("Show 9 fields", hidden while open); then the fields in `section-frame.card-body` and
-`advanced-card.body`.
+`advanced-card.summary`, "Advanced" and, at its end, `advanced-card.count` (the design's small tertiary button:
+`advanced-card.show` "Show 9 fields" or, while open, `advanced-card.hide` "Hide", then the `advanced-card.chevron`
+icon `compatibility/chevron-down`); then the fields in `section-frame.card-body` and `advanced-card.body`.
 `AdvancedCard::render($block, ['body' => $fieldsHtml, 'count' => 9])` prints it
 (`ui/advanced-card.phtml`), with `id`, `titleId`, `label`, `open`, `attributes` and `summaryAttributes`; the product and
 category pages both use it.
