@@ -219,12 +219,24 @@
             @apply grid-cols-[16rem_minmax(0,1fr)] gap-[clamp(1.5rem,3vw,3rem)];
         }
 
+        /* The section list stays in view beside the editor and scrolls on its own, as tall as the page pane allows
+           (the product sidebar's measure); its search stays at its top. */
         .ha-config-directory {
-            @apply border-0 bg-transparent;
+            @apply sticky top-0 max-h-[max(12rem,calc(100dvh-var(--size-topbar)-1rem))] overflow-y-auto overscroll-contain border-0
+                bg-transparent [scrollbar-width:thin];
+        }
+
+        :root:not([data-composer='off']) .ha-config-navigation {
+            @apply pb-16;
         }
 
         .ha-config-navigation {
             @apply p-[.1875rem];
+        }
+
+        .ha-config-navigation > [data-configuration-search] > label {
+            /* Its margin is painted too, so the list scrolls out of sight under it (sticky wins over the template's relative). */
+            @apply sticky! top-0 z-1 bg-canvas shadow-[0_.375rem_0_var(--color-canvas)];
         }
 
         .ha-config .ha-config-directory > summary {

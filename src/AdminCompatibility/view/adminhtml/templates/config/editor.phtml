@@ -11,10 +11,12 @@ use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
+use Magento\Framework\View\Helper\SecureHtmlRenderer;
 
 /** @var Editor $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+/** @var SecureHtmlRenderer $secureRenderer */
 $styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $section = $block->getSectionForm();
@@ -142,6 +144,16 @@ $renderGroup = static function (array $group) use ($styles,
                 <?php endforeach; ?>
             </div>
         </nav>
+        <?php // Beside the editor the list scrolls on its own: bring the current section into it before the first paint. ?>
+        <?= /* @noEscape */ $secureRenderer->renderTag('script', [], <<<'JS'
+(list => {
+    const link = list.querySelector('.ha-config-tab a[aria-current="page"]');
+    if (!link || list.scrollHeight <= list.clientHeight) return;
+    const box = list.getBoundingClientRect();
+    const item = link.getBoundingClientRect();
+    if (item.bottom > box.bottom - 72) list.scrollTop += item.top - box.top - box.height / 3;
+})(document.currentScript.parentElement);
+JS, false) ?>
     </details>
     <div class="ha-config-editor min-w-0 self-stretch">
         <?php if ($scope !== '' || $hasNativeForm || $frameUrl !== ''): ?>
