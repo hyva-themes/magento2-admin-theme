@@ -26,6 +26,14 @@
         <script src="Hyva_AdminCompatibility::js/on-demand.js" defer="defer"/>
     </head>
     <body>
+        <!-- The error line ui-fields.js puts under an invalid record field. -->
+        <referenceBlock name="hyva.admin.style.classes">
+            <arguments>
+                <argument name="names" xsi:type="array">
+                    <item name="help-error" xsi:type="string">control.help-error</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
         <!-- The media picker image file fields share; it renders only on pages with one (form/file-field-media.phtml). -->
         <referenceContainer name="before.body.end">
             <!-- Scripts on-demand.js loads once the page has an element for them; add an item to load your own. -->

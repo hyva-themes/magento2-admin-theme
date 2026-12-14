@@ -191,6 +191,74 @@
         if (event.target instanceof Element) unfold(event.target.closest('[data-card-summary-body]'), false);
     }, true);
 
+    // Errors on the field, not in the browser's bubble (design system Input): an invalid text field gets
+    // aria-invalid (its red edge) and the message in one line under it, linked with aria-describedby. Checked on
+    // save and when a changed field is left; the line goes as soon as the value is valid. On save the first
+    // invalid field takes focus. Controls that show their own message (the date picker, the colour field, file
+    // fields: an error element of their own, named in aria-errormessage once shown) are left to it.
+    const textControl = (control) => control instanceof HTMLElement && control.closest('.ha-field')
+        && (control instanceof HTMLTextAreaElement
+            || (control instanceof HTMLInputElement && !['checkbox', 'radio', 'hidden', 'file'].includes(control.type)))
+        && !control.hasAttribute('aria-errormessage')
+        && !control.closest('.ha-field').querySelector('[id$="-error"]:not([data-ui-error])');
+    const alertIcon = () => {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '1.75');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('class', 'mt-0.5 size-3.5 flex-none');
+        svg.innerHTML = '<circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/>';
+        return svg;
+    };
+    const showError = (control) => {
+        const id = (control.id || control.name.replace(/\W+/g, '-')) + '-ui-error';
+        let line = document.getElementById(id);
+        const valid = control.validity.valid;
+        if (valid) {
+            control.removeAttribute('aria-invalid');
+            line?.remove();
+        } else {
+            control.setAttribute('aria-invalid', 'true');
+            if (!line) {
+                line = document.createElement('p');
+                line.id = id;
+                line.className = (window.hyvaAdminStyles?.get('control.help-error') ?? 'ha-help ha-help-error')
+                    + ' flex items-start gap-1';
+                line.setAttribute('data-ui-error', '');
+                line.append(alertIcon(), document.createElement('span'));
+                const field = control.closest('.ha-field');
+                const row = [...field.children].find((child) => child.contains(control)) ?? control;
+                row.after(line);
+            }
+            line.lastElementChild.textContent = control.validationMessage;
+        }
+        const others = (control.getAttribute('aria-describedby') || '').split(/\s+/).filter((ref) => ref && ref !== id);
+        if (!valid) others.push(id);
+        if (others.length) control.setAttribute('aria-describedby', others.join(' '));
+        else control.removeAttribute('aria-describedby');
+    };
+    let focusedInvalid = false;
+    document.addEventListener('invalid', (event) => {
+        const control = event.target;
+        if (!textControl(control)) return;
+        event.preventDefault();
+        showError(control);
+        if (!focusedInvalid) {
+            focusedInvalid = true;
+            queueMicrotask(() => control.focus());
+            setTimeout(() => { focusedInvalid = false; });
+        }
+    }, true);
+    document.addEventListener('change', (event) => {
+        if (textControl(event.target)) showError(event.target);
+    });
+    document.addEventListener('input', (event) => {
+        if (textControl(event.target) && event.target.hasAttribute('aria-invalid')) showError(event.target);
+    });
+
     // Two fields side by side keep their controls on one line: when one label wraps to two lines, the label rows of
     // the fields beside it grow to the same height and their labels sit at the bottom, by their controls. Fields in a
     // grid (.ha-field: product/field.phtml and the forms sharing it); the label row is the field's first child, or the
