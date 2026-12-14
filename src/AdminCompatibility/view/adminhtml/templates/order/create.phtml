@@ -70,7 +70,7 @@ $requirePreview = !empty($draft['requirePreview']);
         </div>
     </header>
 
-    <?= $block->getChildBlock('context')->setData('order', $draft)->toHtml() ?>
+    <?php // As on the order: the items first, then the note, totals and Submit; the order's details last. ?>
     <?= $block->getChildBlock('items')->setData('draft', $draft)->toHtml() ?>
 
     <div class="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,31rem)]">
@@ -232,6 +232,8 @@ $requirePreview = !empty($draft['requirePreview']);
             </div>
         </div>
     </div>
+
+    <?= $block->getChildBlock('context')->setData('order', $draft)->toHtml() ?>
 </form>
 <?php if ($packaging): ?>
     <?= $block->getChildBlock('packaging')->setData('packaging', $packaging)->toHtml() ?>
