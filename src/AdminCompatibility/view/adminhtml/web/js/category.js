@@ -186,26 +186,45 @@
         try {
             const url = new URL(panel.dataset.categorySearchUrl, window.location.href);
             url.searchParams.set('q', term);
+            url.searchParams.set('tree', '1');
             const data = await get(url, null, {ajax: false, signal: request.signal});
             if (request.signal.aborted) return;
             const items = Array.isArray(data.items) ? data.items : [];
             const total = Number(data.total ?? items.length);
+            const all = Number(data.all ?? total);
+            const needle = term.toLocaleLowerCase();
             results.replaceChildren(...items.map(item => {
                 const entry = resultTemplate.cloneNode(true);
                 const link = entry.querySelector('[data-category-search-link]');
                 link.href = urlFor('edit', item.id);
                 if (String(item.id) === currentId) link.setAttribute('aria-current', 'page');
                 const name = entry.querySelector('[data-category-search-name]');
-                name.textContent = item.name;
-                name.toggleAttribute('data-disabled', !item.active);
-                entry.querySelector('[data-category-search-path]').textContent = (item.path || []).join(' › ');
+                // The matched part in bold, as the design's tree search does.
+                const at = item.name.toLocaleLowerCase().indexOf(needle);
+                if (at < 0) {
+                    name.textContent = item.name;
+                } else {
+                    const hit = document.createElement('b');
+                    hit.className = 'font-semibold text-accent-strong';
+                    hit.textContent = item.name.slice(at, at + term.length);
+                    name.replaceChildren(item.name.slice(0, at), hit, item.name.slice(at + term.length));
+                }
+                link.toggleAttribute('data-disabled', !item.active);
+                // The path under the catalogue; a catalogue's own top level names the catalogue.
+                const path = item.path || [];
+                entry.querySelector('[data-category-search-path]').textContent = (path.length > 1 ? path.slice(1) : path).join(' › ');
+                const count = entry.querySelector('[data-category-search-count]');
+                if (count && Number(item.count) > 0) {
+                    count.querySelector('[data-category-search-number]').textContent = String(item.count);
+                    count.hidden = false;
+                }
                 return entry;
             }));
             tree.hidden = true;
             results.hidden = false;
             searchStatus.textContent = !items.length ? format(panel.dataset.categorySearchNone, term)
-                : total > items.length ? format(panel.dataset.categorySearchMore, items.length, total)
-                    : total === 1 ? panel.dataset.categorySearchOne : format(panel.dataset.categorySearchCount, total);
+                : total > items.length ? format(panel.dataset.categorySearchMore, total, all, items.length)
+                    : format(panel.dataset.categorySearchCount, total, all);
         } catch {
             if (!request.signal.aborted) searchStatus.textContent = panel.dataset.categorySearchError;
         } finally {
@@ -316,7 +335,9 @@
             menuTrigger?.setAttribute('aria-expanded', 'false');
             if (menu.contains(document.activeElement) || document.activeElement === document.body) backToRow();
         });
-        const backToRow = () => menuTrigger?.closest('[data-category-row]')?.querySelector('[role="treeitem"]')?.focus({preventScroll: true});
+        // Back to the "⋯" that opened the menu (its row keeps it shown while it has focus), else to the row.
+        const backToRow = () => (menuTrigger?.isConnected ? menuTrigger
+            : menuTrigger?.closest('[data-category-row]')?.querySelector('[role="treeitem"]'))?.focus({preventScroll: true});
         menu.addEventListener('keydown', event => {
             if (event.key === 'Escape' || event.key === 'Tab') {
                 if (event.key === 'Escape') event.preventDefault();

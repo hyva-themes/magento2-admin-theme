@@ -15,7 +15,7 @@ use Magento\Store\Model\StoreManagerInterface;
 
 /**
  * What the category tree shows beside each name: a category's own product count, and which stores use a root
- * category (a catalogue).
+ * category (a catalogue); and for its search, the tree's size and each category's place among its siblings.
  *
  * Counts come from one grouped query over the categories a response renders (the initial tree or one branch), so a
  * large catalogue costs one indexed query per loaded branch, never one per category. They are the category's own
@@ -55,6 +55,41 @@ class TreeFacts implements ArgumentInterface
         }
 
         return $counts;
+    }
+
+    /**
+     * How many categories the tree holds (catalogues included, the hidden tree root not), for "6 of 62 categories".
+     */
+    public function total(): int
+    {
+        $connection = $this->resources->getConnection();
+
+        return (int) $connection->fetchOne($connection->select()
+            ->from($this->resources->getTableName('catalog_category_entity'), ['COUNT(*)'])
+            ->where('level > 0'));
+    }
+
+    /**
+     * Each category's position among its siblings, so search hits can be listed in the tree's own order.
+     *
+     * @param list<int> $ids
+     * @return array<int, int> category id => position
+     */
+    public function positions(array $ids): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn (int $id): bool => $id > 1)));
+        $connection = $this->resources->getConnection();
+        $positions = [];
+        foreach (array_chunk($ids, 1000) as $chunk) {
+            $select = $connection->select()
+                ->from($this->resources->getTableName('catalog_category_entity'), ['entity_id', 'position'])
+                ->where('entity_id IN (?)', $chunk);
+            foreach ($connection->fetchPairs($select) as $id => $position) {
+                $positions[(int) $id] = (int) $position;
+            }
+        }
+
+        return $positions;
     }
 
     /**

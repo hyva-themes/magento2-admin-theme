@@ -82,9 +82,8 @@ $iconButton = $styles->button('small', 'quiet', true);
        data-category-search-url="<?= $escaper->escapeUrl($block->getSearchUrl()) ?>"
        data-category-search-error="<?= $escaper->escapeHtmlAttr(__('Categories could not be searched. Try again.')) ?>"
        data-category-search-none="<?= $escaper->escapeHtmlAttr(__('No categories match “%1”.')) ?>"
-       data-category-search-count="<?= $escaper->escapeHtmlAttr(__('%1 categories')) ?>"
-       data-category-search-one="<?= $escaper->escapeHtmlAttr(__('1 category')) ?>"
-       data-category-search-more="<?= $escaper->escapeHtmlAttr(__('%1 of %2 categories')) ?>"
+       data-category-search-count="<?= $escaper->escapeHtmlAttr(__('%1 of %2 categories')) ?>"
+       data-category-search-more="<?= $escaper->escapeHtmlAttr(__('%1 of %2 categories, the first %3 shown')) ?>"
        data-category-copied="<?= $escaper->escapeHtmlAttr(__('Copied ID %1')) ?>"
     <?php if ($move): ?>
        data-category-move-url="<?= $escaper->escapeUrl($block->getMoveUrl()) ?>"
@@ -114,7 +113,7 @@ $iconButton = $styles->button('small', 'quiet', true);
                         data-admin-tooltip data-grid-actions-trigger>
                     <?= $icons->plusHtml('size-4') ?>
                 </button>
-                <div id="hyva-category-add-menu" popover="auto" role="menu" data-grid-actions-menu
+                <div id="hyva-category-add-menu" popover="auto" role="menu" data-grid-actions-menu data-menu-align="start"
                      aria-label="<?= $escaper->escapeHtmlAttr(__('Add a category')) ?>"
                      class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu')) ?> w-64">
                     <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-label')) ?> m-0" role="none">
@@ -167,11 +166,15 @@ $iconButton = $styles->button('small', 'quiet', true);
                 data-category-search-results hidden></ul>
             <template data-category-search-result>
                 <li class="min-w-0">
-                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('tree.row')) ?> grid! gap-0! px-2 py-1.5 no-underline outline-none hover:no-underline
-                              focus-visible:shadow-[inset_0_0_0_2px_var(--color-focus)] aria-[current=page]:bg-accent-subtle"
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('tree.row')) ?> min-h-9 gap-1! ps-2 no-underline outline-none hover:no-underline
+                              focus-visible:shadow-[inset_0_0_0_2px_var(--color-focus)] aria-[current=page]:bg-accent-subtle aria-[current=page]:text-accent-strong"
                        data-category-search-link>
-                        <span class="truncate text-body text-ink data-disabled:text-muted" data-category-search-name></span>
-                        <span class="truncate text-caption text-muted" data-category-search-path></span>
+                        <span class="grid min-w-0 flex-1">
+                            <span class="truncate text-body text-current in-data-disabled:text-muted" data-category-search-name></span>
+                            <span class="truncate text-caption font-normal text-muted" data-category-search-path></span>
+                        </span>
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('tree.count')) ?> me-1 in-aria-[current=page]:bg-accent-muted in-aria-[current=page]:text-accent-strong"
+                              data-category-search-count hidden><span class="sr-only"><?= $escaper->escapeHtml(__('Products:')) ?></span> <span data-category-search-number></span></span>
                     </a>
                 </li>
             </template>

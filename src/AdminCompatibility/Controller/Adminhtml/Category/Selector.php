@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Controller\Adminhtml\Category;
 
 use Hyva\AdminCompatibility\Model\Category\SelectorTree;
+use Hyva\AdminCompatibility\Model\Category\TreeFacts;
 use Magento\Backend\App\Action;
 use Magento\Catalog\Model\Category;
 use Magento\Framework\App\Action\HttpGetActionInterface;
@@ -21,6 +22,8 @@ use Magento\Store\Model\StoreManagerInterface;
 /**
  * The shared category selector's data: a branch (mode=children&parent=), a search (mode=search&q=), saved selections
  * (mode=lookup&ids=1,2) and everything inside a branch (mode=branch&parent=). Names come from the given store view.
+ * The Categories tree's own search adds tree=1: its hits then come in the tree's order, each with its product count,
+ * and with the number of categories in the tree ("6 of 62 categories").
  *
  * Category names are read wherever categories are chosen, so any of the resources in $resources (set in di.xml: the
  * category, product, rule, widget and URL rewrite pages) may read them; a page with its own resource adds it there.
@@ -37,6 +40,7 @@ class Selector extends Action implements HttpGetActionInterface
         private readonly SelectorTree $tree,
         private readonly JsonFactory $json,
         private readonly StoreManagerInterface $stores,
+        private readonly TreeFacts $facts,
         private readonly array $resources = []
     ) {
         parent::__construct($context);
@@ -59,7 +63,7 @@ class Selector extends Action implements HttpGetActionInterface
         $data = match ($request->getParam('mode')) {
             'children' => ($parent = $this->parent()) === null ? null
                 : ['items' => $this->tree->children($parent, $store)],
-            'search' => ($term = $this->term()) === null ? null : $this->tree->search($term, $store),
+            'search' => ($term = $this->term()) === null ? null : $this->inTreeOrder($this->tree->search($term, $store)),
             'lookup' => ($ids = $this->ids()) === null ? null : ['items' => $this->tree->lookup($ids, $store)],
             'branch' => ($parent = $this->parent(false)) === null ? null
                 : (($items = $this->tree->descendants($parent, $store)) === null
@@ -80,6 +84,46 @@ class Selector extends Action implements HttpGetActionInterface
         }
 
         return false;
+    }
+
+    /**
+     * For the Categories tree (tree=1): hits in the tree's own order, each with its product count, and the tree's size.
+     *
+     * @param array{items: list<array<string, mixed>>, total: int} $result
+     * @return array<string, mixed>
+     */
+    private function inTreeOrder(array $result): array
+    {
+        if ($this->getRequest()->getParam('tree') !== '1') {
+            return $result;
+        }
+        $ids = array_map(static fn (array $item): int => (int) $item['id'], $result['items']);
+        $counts = $this->facts->counts($ids);
+        $positions = $this->facts->positions(array_merge($ids, ...array_map(
+            static fn (array $item): array => array_map('intval', $item['parents']),
+            $result['items']
+        )));
+        $key = static fn (array $item): array => array_map(
+            static fn ($id): int => $positions[(int) $id] ?? 0,
+            [...$item['parents'], $item['id']]
+        );
+        $items = array_map(static fn (array $item): array => $item + ['count' => $counts[(int) $item['id']] ?? 0], $result['items']);
+        usort($items, static function (array $a, array $b) use ($key): int {
+            $left = $key($a);
+            $right = $key($b);
+            foreach ($left as $index => $position) {
+                if (!isset($right[$index])) {
+                    return 1;
+                }
+                if ($position !== $right[$index]) {
+                    return $position <=> $right[$index];
+                }
+            }
+
+            return count($left) <=> count($right);
+        });
+
+        return ['items' => $items, 'total' => $result['total'], 'all' => $this->facts->total()];
     }
 
     private function parent(bool $allowTreeRoot = true): ?int
