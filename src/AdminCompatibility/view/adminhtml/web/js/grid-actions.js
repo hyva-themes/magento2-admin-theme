@@ -188,6 +188,34 @@
         event.target.closest?.('[data-admin-grid][data-grid-keys]')?.removeAttribute('data-grid-keys');
     }, true);
 
+    // A right-click on a row (a long press on touch screens) opens the row's "⋯" menu, as DataGrid does. Links,
+    // fields and buttons keep the browser's own menu, and so does Shift with the right button. Where the browser fires
+    // contextmenu on press, the menu opens on release, so the release does not light-dismiss it at once.
+    let pressed = false;
+    document.addEventListener('pointerdown', event => {
+        pressed = event.button === 2 || event.pointerType === 'touch';
+    }, true);
+    for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, () => { pressed = false; }, true);
+    document.addEventListener('contextmenu', event => {
+        const target = event.target instanceof Element ? event.target : null;
+        const row = target?.closest('[data-admin-grid] [data-grid-row]');
+        if (!row || event.shiftKey && event.button === 2
+            || target.closest('a[href], button, input, select, textarea, label, [contenteditable]')) return;
+        const menu = row.querySelector('[data-grid-actions-trigger] + [data-grid-actions-menu]');
+        if (!menu) return;
+        event.preventDefault();
+        const show = () => menu.isConnected && !menu.matches(':popover-open') && menu.showPopover();
+        if (!pressed) {
+            show();
+            return;
+        }
+        const released = () => {
+            for (const type of ['pointerup', 'pointercancel']) document.removeEventListener(type, released, true);
+            setTimeout(show);
+        };
+        for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, released, true);
+    });
+
     document.addEventListener('hyva:admin-grid:updated', event => {
         bindMassActions(event.target, event.detail?.previous);
     });
