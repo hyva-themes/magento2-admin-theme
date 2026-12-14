@@ -173,7 +173,9 @@
             if (!triggered.matches(':popover-open')) triggered.showPopover();
             return;
         }
-        const menu = event.target.closest?.(`:is(${MENU})[role="menu"]`);
+        // A menu that has just opened may not have moved focus to its first item yet: Tab from its trigger closes it too.
+        const menu = event.target.closest?.(`:is(${MENU})[role="menu"]`)
+            ?? (event.key === 'Tab' && triggered?.matches(`:is(${MENU})[role="menu"]:popover-open`) ? triggered : null);
         if (!menu) return;
         if (event.key === 'Tab') {
             event.preventDefault();
