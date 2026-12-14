@@ -10,17 +10,14 @@ declare(strict_types=1);
 namespace Hyva\AdminImprovements\Model\Config;
 
 use Generator;
+use Hyva\AdminCompatibility\Model\Config\PlainValue;
 use Magento\Backend\Model\UrlInterface;
-use Magento\Config\Model\Config\Backend\Encrypted;
-use Magento\Config\Model\Config\Backend\File;
-use Magento\Config\Model\Config\Backend\Serialized;
 use Magento\Config\Model\Config\ScopeDefiner;
 use Magento\Config\Model\Config\Structure;
 use Magento\Config\Model\Config\Structure\AbstractElement;
 use Magento\Config\Model\Config\Structure\Element\AbstractComposite;
 use Magento\Config\Model\Config\Structure\Element\Field;
 use Magento\Config\Model\Config\Structure\Element\Section;
-use Magento\Config\Model\Config\TypePool;
 use Magento\Framework\App\Cache\Type\Config as ConfigCache;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\ObjectManager;
@@ -39,9 +36,9 @@ use Magento\Framework\Locale\ResolverInterface;
  * in the request, so it is never cached.
  *
  * With values on (the configuration page's own search), a setting also matches by the value it has at the scope being
- * edited: a text setting by its text, a select by its selected options' labels. Only plain settings take part: never
- * obscured, password, encrypted, serialized, file or sensitive ones, nor any drawn by its own renderer; their values
- * are not read at all. A select takes part only with options listed in system.xml or one of Magento's fixed source
+ * edited: a text setting by its text, a select by its selected options' labels. Only plain settings take part
+ * (PlainValue: never obscured, password or sensitive ones, any drawn by its own renderer, or any whose backend model
+ * changes the value when it loads); other values are not read at all. A select takes part only with options listed in system.xml or one of Magento's fixed source
  * models (VALUE_SOURCE_MODELS), so building the index never runs a source model that could query anything. Payment
  * Methods, built anew on every request, takes no part. A match by label always ranks
  * above a match by value, and a value match carries the value it matched.
@@ -71,7 +68,7 @@ class SettingSearch
     private readonly ResolverInterface $locale;
     private readonly ScopeDefiner $scopeDefiner;
     private readonly ScopeConfigInterface $scopeConfig;
-    private readonly TypePool $typePool;
+    private readonly PlainValue $plainValue;
     /**
      * Section entries by section ID for $recordsKey. An entry lists its distinct contexts as [labels, normalised
      * labels] under 'g', and its records under 'r' as [title, normalised title, path below the section, 1 for a
@@ -91,13 +88,13 @@ class SettingSearch
         ?ResolverInterface $locale = null,
         ?ScopeDefiner $scopeDefiner = null,
         ?ScopeConfigInterface $scopeConfig = null,
-        ?TypePool $typePool = null
+        ?PlainValue $plainValue = null
     ) {
         $this->cache = $cache ?? ObjectManager::getInstance()->get(ConfigCache::class);
         $this->locale = $locale ?? ObjectManager::getInstance()->get(ResolverInterface::class);
         $this->scopeDefiner = $scopeDefiner ?? ObjectManager::getInstance()->get(ScopeDefiner::class);
         $this->scopeConfig = $scopeConfig ?? ObjectManager::getInstance()->get(ScopeConfigInterface::class);
-        $this->typePool = $typePool ?? ObjectManager::getInstance()->get(TypePool::class);
+        $this->plainValue = $plainValue ?? ObjectManager::getInstance()->get(PlainValue::class);
     }
 
     public function find(
@@ -311,17 +308,17 @@ class SettingSearch
     {
         $type = (string) $field->getType();
         $kind = ['text' => 't', 'textarea' => 't', 'select' => 's', 'multiselect' => 'm'][$type] ?? null;
-        if ($kind === null || $field->getFrontendModel()) {
+        if ($kind === null) {
             return null;
         }
-        $backend = ltrim((string) $field->getAttribute('backend_model'), '\\');
-        foreach ([Encrypted::class, Serialized::class, File::class] as $unsafe) {
-            if ($backend !== '' && is_a($backend, $unsafe, true)) {
-                return null;
-            }
-        }
         $path = (string) ($field->getConfigPath() ?: $field->getPath());
-        if ($path === '' || $this->typePool->isPresent($path, TypePool::TYPE_SENSITIVE)) {
+        if (!$this->plainValue->isReadable(
+            $type,
+            (string) $field->getFrontendModel(),
+            (string) $field->getAttribute('backend_model'),
+            $path,
+            ['text', 'textarea', 'select', 'multiselect']
+        )) {
             return null;
         }
         if ($kind === 't') {

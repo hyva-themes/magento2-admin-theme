@@ -9,13 +9,13 @@ declare(strict_types=1);
 
 namespace Hyva\AdminImprovements\Test\Unit\Model\Config;
 
+use Hyva\AdminCompatibility\Model\Config\PlainValue;
 use Hyva\AdminImprovements\Model\Config\SettingSearch;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Config\Model\Config\ScopeDefiner;
 use Magento\Config\Model\Config\Structure;
 use Magento\Config\Model\Config\Structure\Element\Section;
 use Magento\Config\Model\Config\Structure\Element\Tab;
-use Magento\Config\Model\Config\TypePool;
 use Magento\Framework\App\Cache\Type\Config as ConfigCache;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Locale\ResolverInterface;
@@ -116,6 +116,6 @@ class SettingSearchTest extends TestCase
             return $values[$path] ?? null;
         });
 
-        return new SettingSearch($structure, $url, $cache, $locale, $scope, $config, $this->createStub(TypePool::class));
+        return new SettingSearch($structure, $url, $cache, $locale, $scope, $config, $this->createStub(PlainValue::class));
     }
 }

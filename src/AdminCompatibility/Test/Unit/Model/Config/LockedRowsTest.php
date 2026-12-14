@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Test\Unit\Model\Config;
 
 use Hyva\AdminCompatibility\Model\Config\LockedRows;
+use Hyva\AdminCompatibility\Model\Config\PlainValue;
 use Hyva\AdminCompatibility\Model\Config\PreparedForm;
 use Hyva\AdminCompatibility\Model\Routing\AdminGwsRole;
 use Magento\Config\Model\Config\Backend\Encrypted;
@@ -46,13 +47,15 @@ class LockedRowsTest extends TestCase
             'obscured' => ['type' => 'obscure'],
             'password' => ['type' => 'password'],
             'encrypted' => ['type' => 'text', 'backend_model' => Encrypted::class],
+            // Reads robots.txt when it loads: the stored value is not what Magento's form shows.
+            'decoded' => ['type' => 'text', 'backend_model' => \Magento\Config\Model\Config\Backend\Admin\Robots::class],
             'sensitive' => ['type' => 'text'],
             'custom' => ['type' => 'text', 'frontend_model' => 'Vendor\Module\Block\Field'],
             'file' => ['type' => 'image'],
         ], [], ['sales/group/sensitive']);
 
-        $this->assertCount(6, $rows);
-        $this->assertSame(array_fill(0, 6, null), array_column($rows, 'value'));
+        $this->assertCount(7, $rows);
+        $this->assertSame(array_fill(0, 7, null), array_column($rows, 'value'));
         $this->assertSame([], $this->read, 'No secret or custom value is read.');
     }
 
@@ -163,7 +166,7 @@ class LockedRowsTest extends TestCase
             || in_array($id, $allowed[$type] ?? [], true));
 
         // "name" is on the page.
-        $rows = (new LockedRows($factory, $config, $types, $stores, $gws))->collect($form, ['sales_group_name' => 'x']);
+        $rows = (new LockedRows($factory, $config, new PlainValue($types), $stores, $gws))->collect($form, ['sales_group_name' => 'x']);
 
         return $rows['sales_group'] ?? [];
     }

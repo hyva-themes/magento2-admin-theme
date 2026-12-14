@@ -11,13 +11,9 @@ namespace Hyva\AdminCompatibility\Model\Config;
 
 use Hyva\AdminCompatibility\Model\Routing\AdminGwsRole;
 use Magento\Config\Block\System\Config\Form\Field\Heading;
-use Magento\Config\Model\Config\Backend\Encrypted;
-use Magento\Config\Model\Config\Backend\File;
-use Magento\Config\Model\Config\Backend\Serialized;
 use Magento\Config\Model\Config\Structure\Element\Dependency\Field as Dependency;
 use Magento\Config\Model\Config\Structure\Element\Field;
 use Magento\Config\Model\Config\Structure\Element\FieldFactory;
-use Magento\Config\Model\Config\TypePool;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Store\Model\ScopeInterface;
 use Magento\Store\Model\StoreManagerInterface;
@@ -34,8 +30,8 @@ use Throwable;
  * page are kept for config.js. Groups Magento hides entirely at this scope are not added.
  *
  * The value shown is the one in effect at this scope, and only where it is safe and simple: a text field's text, a
- * select's option labels, nothing for anything else. Nothing is read for obscured, password, sensitive or encrypted
- * settings, or for fields drawn by their own renderer.
+ * select's option labels, nothing for anything else. Nothing is read for a field PlainValue does not allow: obscured,
+ * password, sensitive, drawn by its own renderer, or with a backend model that changes the value when it loads.
  *
  * An Adobe Commerce role limited to some websites sees neither the value nor the way to a scope it cannot open (the
  * default; a website it does not have explicitly): the row keeps its label and its scope tag, as text.
@@ -50,7 +46,7 @@ class LockedRows
     public function __construct(
         private readonly FieldFactory $fieldFactory,
         private readonly ScopeConfigInterface $scopeConfig,
-        private readonly TypePool $typePool,
+        private readonly PlainValue $plainValue,
         private readonly StoreManagerInterface $storeManager,
         private readonly AdminGwsRole $gwsRole
     ) {
@@ -211,16 +207,13 @@ class LockedRows
         string $scope,
         int $scopeId
     ): ?string {
-        if ($frontend !== '' || !in_array($type, ['text', 'select', 'multiselect'], true)) {
-            return null;
-        }
-        $backend = ltrim((string) ($data['backend_model'] ?? ''), '\\');
-        foreach ([Encrypted::class, Serialized::class, File::class] as $unsafe) {
-            if ($backend !== '' && is_a($backend, $unsafe, true)) {
-                return null;
-            }
-        }
-        if ($this->typePool->isPresent($path, TypePool::TYPE_SENSITIVE)) {
+        if (!$this->plainValue->isReadable(
+            $type,
+            $frontend,
+            (string) ($data['backend_model'] ?? ''),
+            $path,
+            ['text', 'select', 'multiselect']
+        )) {
             return null;
         }
         $value = $this->scopeConfig->getValue($path, $scope, $scopeId);
