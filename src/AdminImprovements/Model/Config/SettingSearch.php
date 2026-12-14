@@ -41,7 +41,9 @@ use Magento\Framework\Locale\ResolverInterface;
  * With values on (the configuration page's own search), a setting also matches by the value it has at the scope being
  * edited: a text setting by its text, a select by its selected options' labels. Only plain settings take part: never
  * obscured, password, encrypted, serialized, file or sensitive ones, nor any drawn by its own renderer; their values
- * are not read at all. Payment Methods, built anew on every request, takes no part. A match by label always ranks
+ * are not read at all. A select takes part only with options listed in system.xml or one of Magento's fixed source
+ * models (VALUE_SOURCE_MODELS), so building the index never runs a source model that could query anything. Payment
+ * Methods, built anew on every request, takes no part. A match by label always ranks
  * above a match by value, and a value match carries the value it matched.
  */
 class SettingSearch
@@ -50,6 +52,18 @@ class SettingSearch
     private const CACHE_PREFIX = 'hyva_admin_setting_search_v2_';
     /** A select's labels are kept for value search up to this many options. */
     private const VALUE_OPTIONS = 60;
+    /**
+     * The source models whose labels are read for value search: Magento's own fixed lists. Any other source model may
+     * query the database or a remote service, and Magento only calls one when its field is shown, so a select using
+     * one is not searched by value; a select with options listed in system.xml is.
+     */
+    private const VALUE_SOURCE_MODELS = [
+        'Magento\\Config\\Model\\Config\\Source\\Yesno',
+        'Magento\\Config\\Model\\Config\\Source\\Yesnocustom',
+        'Magento\\Config\\Model\\Config\\Source\\Enabledisable',
+        'Magento\\Config\\Model\\Config\\Source\\Nooptreq',
+        'Magento\\Catalog\\Model\\Config\\Source\\ListMode',
+    ];
     private const VALUE_LENGTH = 80;
     private const UNCACHED_SECTIONS = ['payment'];
 
@@ -274,7 +288,9 @@ class SettingSearch
                 'path' => explode('/', ltrim($element->getPath(), '/')),
                 'field' => $isField,
                 'comment' => is_string($comment) ? (string) __($comment) : '',
-                'value' => $isField ? $this->valueMeta($element) : null,
+                // Payment Methods is built anew for every search and takes no part in value search.
+                'value' => $isField && !in_array($sectionId, self::UNCACHED_SECTIONS, true)
+                    ? $this->valueMeta($element) : null,
             ];
         }
 
@@ -310,6 +326,10 @@ class SettingSearch
         }
         if ($kind === 't') {
             return [$path, $kind, []];
+        }
+        $source = ltrim((string) $field->getAttribute('source_model'), '\\');
+        if ($source !== '' ? !in_array($source, self::VALUE_SOURCE_MODELS, true) : !$field->getAttribute('options')) {
+            return null;
         }
 
         try {
