@@ -8,7 +8,7 @@ A Playwright suite for the workflows the theme must not break: grids and their r
 - A disposable Magento Open Source or Adobe Commerce 2.4.6+ installation in **developer mode** with this theme enabled, an English (en_US) admin locale and sample data. Developer mode matters: the theme prints its fallback report (`data-hyva-admin-fallback`) only there, and the specs use it to tell native pages from fallbacks.
 - A dedicated administrator with full access who signs in with a username and password (no two-factor prompt). Use an account nobody else is signed in with: the specs change and restore its grid state, and parallel sessions of one account can make Magento answer with errors.
 - Data the specs read: more than one page of products including at least one simple product, a category with subcategories, a customer with a default billing address listed first in Customers, and orders with an invoice, a shipment and a credit memo. The configurable product tests need an attribute set with at least two dropdown attributes usable for configurable products (they look for one and skip without it).
-- For the two fallback specs, a page and a configuration section of the installation that keep Magento's original screen (see [Why these fallbacks](#why-these-fallbacks)). Magento's own menu pages and configuration sections render natively, so the specs skip themselves until their environment variables name one.
+- Optionally, for the two fallback specs, a page and a configuration section that fall back on their own (see [Why these fallbacks](#why-these-fallbacks)). Without them the specs force Magento's original screen on stock pages.
 
 ## Run
 
@@ -29,9 +29,9 @@ npm test
 | `HYVA_ADMIN_USER`, `HYVA_ADMIN_PASSWORD` | The dedicated test administrator |
 | `PLAYWRIGHT_IGNORE_HTTPS_ERRORS` | Optional. `1` for a local certificate the browser does not trust |
 | `PLAYWRIGHT_CHANNEL` | Optional. `chrome` uses an installed Google Chrome instead of Playwright's Chromium |
-| `HYVA_FALLBACK_PAGE` | Optional. Admin path of a Magento UI listing that falls back to the compatibility shell, as the menu links it (for example `vendor_module/records/`); `fallback-page.spec.cjs` skips without it |
-| `HYVA_FALLBACK_PAGE_SEARCH_COLUMN` | Optional. Header of a column in that listing that its keyword search matches; without it the spec does not search |
-| `HYVA_FALLBACK_CONFIG_SECTION`, `HYVA_FALLBACK_CONFIG_FIELD` | Optional. Id of a Stores > Configuration section that is embedded as Magento's original form, and the posted name of a text field in it (for example `groups[general][fields][label][value]`); `fallback-configuration.spec.cjs` skips without them |
+| `HYVA_FALLBACK_PAGE` | Optional. Admin path of a Magento UI listing that falls back to the compatibility shell on its own, as the menu links it (for example `vendor_module/records/`). Replaces the default, Content > Pages opened in the compatibility shell |
+| `HYVA_FALLBACK_PAGE_SEARCH_COLUMN` | Optional. Header of a column in the listing that its keyword search matches (`Title` for the default page); without it an override page is checked without the search |
+| `HYVA_FALLBACK_CONFIG_SECTION`, `HYVA_FALLBACK_CONFIG_FIELD` | Optional. Id of a Stores > Configuration section that is embedded as Magento's original form, and the posted name of a text field in it (for example `groups[general][fields][label][value]`). Replaces the default, General opened in the compatibility shell, and checks the `embedded` fallback |
 
 Run one spec with `npm test -- grid` (any part of the file name: `npm test -- product-types`), one test with `npm test -- -g "Move to"`, and list the tests with `npm run test:list`. The suite takes about five and a half minutes; tests run one at a time and each takes under a minute. The admin signs in once per worker and the session is reused. A test fails on any uncaught script error on the pages it visits. Failure screenshots and the HTML report go to `test-artifacts/` (ignored by git); open the report with `npx playwright show-report test-artifacts/report`. Screenshots show admin data. Traces are off because they would record the typed password; add `--trace on` when you need one on a private machine.
 
@@ -55,8 +55,8 @@ Run one spec with `npm test -- grid` (any part of the file name: `npm test -- pr
 | `shared-components.spec.cjs` | The colour field (typed hex code, picker by keyboard, Escape, the posted swatch value), the date picker (a range chosen by keyboard and posted, a typed impossible date explained), the file field (row with name, type and size; Remove), dialog focus (starts inside, stays inside on Tab and Shift+Tab, returns to the opener), sortable lists (Space, arrows, Escape, the posted order) and the width list box of Hyvä Checkout's address fields (skips without Hyvä Checkout). Every save is intercepted. |
 | `layout-stability.spec.cjs` | Read-only. The first product, the category page and Stores > Configuration load without a layout shift (CLS under 0.01, shifts after input excluded), and the product's scope switcher menu shows under its trigger in every painted frame from the first. |
 | `theme-styles.spec.cjs` | `window.hyvaAdminStyles` resolves every named style the page prints, an element carries one, and an unknown name falls back and warns once. |
-| `fallback-page.spec.cjs` | The `HYVA_FALLBACK_PAGE` listing reports the `compatibility-shell` fallback, keeps the Hyvä navigation around it, and Magento's own listing loads its rows and, with `HYVA_FALLBACK_PAGE_SEARCH_COLUMN`, answers a keyword search (cleared afterwards). Skips without the variable. |
-| `fallback-configuration.spec.cjs` | The `HYVA_FALLBACK_CONFIG_SECTION` section reports the `embedded` fallback, shows Magento's original section form in a frame, and posts a changed `HYVA_FALLBACK_CONFIG_FIELD` value through Magento's save (intercepted, nothing is stored). Skips without the variables. |
+| `fallback-page.spec.cjs` | Content > Pages opened with `hyva_admin_compatibility=1` (or the `HYVA_FALLBACK_PAGE` listing) reports the `compatibility-shell` fallback, keeps the Hyvä navigation around it, and Magento's own listing loads its rows and answers a keyword search (cleared afterwards). |
+| `fallback-configuration.spec.cjs` | Stores > Configuration > General opened with `hyva_admin_compatibility=1` reports the `compatibility-shell` fallback and posts a changed Store Name through Magento's original form and save; with `HYVA_FALLBACK_CONFIG_SECTION`, that section reports the `embedded` fallback, shows Magento's original section form in a frame, and posts a changed `HYVA_FALLBACK_CONFIG_FIELD` value. The save is intercepted, nothing is stored. |
 | `category-merchandiser.spec.cjs` | Adobe Commerce Visual Merchandiser: a category save posts the merchandiser fields only once the merchandiser was worked in (skips without it). |
 
 ## What the specs may change
@@ -75,7 +75,9 @@ Restoring an empty configuration value leaves an empty row in `core_config_data`
 
 ## Why these fallbacks
 
-Both fallbacks follow from the design rule that the translation layer only renders what it can reproduce, and otherwise keeps Magento's screen. Magento's own menu pages and configuration sections render natively, so the targets come from other modules installed on the test installation:
+Both specs guard what a merchant gets when the translation layer does not render a screen: Magento's original page, working inside the Hyvä shell. Magento's own menu pages and configuration sections render natively, so by default the specs force the original screen with `hyva_admin_compatibility=1`. A native page uses that same address to hand a workflow over to Magento's page (`OriginalPage::getCompatibilityUrl()`): the theme then selects Magento's page inside the compatibility shell and reports `compatibility-page-requested` or the reason the page would not render. That runs on every installation, but it does not exercise the automatic decision to fall back.
+
+The theme has no address that embeds a configuration section it can render, so the `embedded` fallback (Magento's section form in a frame inside the Hyvä configuration page) is checked only with an override. For an automatic fallback, set the environment variables to targets from other modules installed on the test installation:
 
 - A page: a Magento UI listing with something the layer does not read and no adapter declares, such as a toolbar button that posts through its own button configuration. It stays in the compatibility shell.
 - A section: one with a custom field renderer that has its own markup and posted rows. A renderer like that needs a declared adapter, so the section stays embedded.
