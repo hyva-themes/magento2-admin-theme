@@ -16,7 +16,7 @@ if (!$block->getParentBlock()->getData('view_model')->getPrepared()['saveAndActi
     return;
 }
 ?>
-<button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>"
+<button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-item')) ?>"
         data-integration-save-review hidden>
     <?= $escaper->escapeHtml(__('Save & Activate')) ?>
 </button>

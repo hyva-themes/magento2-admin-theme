@@ -12,8 +12,10 @@
     const toolbar = editor.querySelector('[data-cms-toolbar]');
     const save = toolbar.querySelector('[data-cms-save]');
     const submitButtons = toolbar.querySelectorAll('[data-cms-save], [data-cms-save-option]');
+    // The Save options: a shared menu (menus.js), a popover after its toggle.
     const options = toolbar.querySelector('[data-cms-save-options]');
-    const optionsToggle = options?.querySelector('summary');
+    const optionsToggle = toolbar.querySelector('[data-cms-save-toggle]');
+    const closeOptions = () => { if (options?.matches(':popover-open')) options.hidePopover(); };
     const deleteTrigger = toolbar.querySelector('[data-cms-delete]');
     const deleteDialog = deleteTrigger && document.getElementById(deleteTrigger.getAttribute('aria-controls'));
     const deleteButton = deleteDialog?.querySelector('button[type=submit]');
@@ -49,7 +51,7 @@
         if (options) {
             if (value) {
                 optionsToggle.setAttribute('aria-disabled', 'true');
-                options.open = false;
+                closeOptions();
             } else {
                 optionsToggle.removeAttribute('aria-disabled');
             }
@@ -81,19 +83,10 @@
     }
 
     if (options) {
-        document.addEventListener('click', ({ target }) => {
-            if (options.open && !options.contains(target)) options.open = false;
+        options.addEventListener('beforetoggle', event => {
+            if (submitting && event.newState === 'open') event.preventDefault();
         });
-        optionsToggle.addEventListener('click', event => {
-            if (submitting) event.preventDefault();
-        });
-        options.addEventListener('keydown', event => {
-            if (event.key !== 'Escape' || !options.open) return;
-            options.open = false;
-            optionsToggle.focus({ preventScroll: true });
-            event.stopPropagation();
-        });
-        form.addEventListener('invalid', () => { options.open = false; }, true);
+        form.addEventListener('invalid', closeOptions, true);
     }
 
     const { cmsEditorField, cmsPreviewField } = form.dataset;

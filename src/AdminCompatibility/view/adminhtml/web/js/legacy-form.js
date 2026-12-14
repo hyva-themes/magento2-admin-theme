@@ -221,18 +221,11 @@
 })();
 
 (() => {
-    // The toolbar's More menu closes on a click elsewhere, after choosing an entry, or with Escape.
+    // The toolbar's More menu (a shared popover menu, menus.js) closes once an entry is chosen.
     document.addEventListener('click', event => {
-        for (const menu of document.querySelectorAll('details[data-toolbar-more][open]')) {
-            if (!menu.contains(event.target) || event.target.closest('[role="menuitem"]')) menu.open = false;
-        }
-    });
-    document.addEventListener('keydown', event => {
-        if (event.key !== 'Escape') return;
-        const menu = document.querySelector('details[data-toolbar-more][open]');
-        if (!menu) return;
-        menu.open = false;
-        menu.querySelector('summary').focus();
+        const item = event.target instanceof Element ? event.target.closest('[role="menuitem"]') : null;
+        const menu = item?.closest('#hyva-admin-toolbar-more');
+        if (menu?.matches(':popover-open')) menu.hidePopover();
     });
 })();
 

@@ -42,8 +42,10 @@
     const originalAttributeSet = attributeSetInput?.value;
     const attributeActions = editor.querySelectorAll('[data-product-attributes-open]');
     const saveButtons = editor.querySelectorAll('[data-product-save], [data-product-save-option]');
+    // The Save options: a shared menu (menus.js), a popover after its toggle.
     const saveMenu = editor.querySelector('[data-product-save-options]');
-    const saveToggle = saveMenu?.querySelector('summary');
+    const saveToggle = editor.querySelector('[data-product-save-toggle]');
+    const closeSaveMenu = () => { if (saveMenu?.matches(':popover-open')) saveMenu.hidePopover(); };
     const error = editor.querySelector('[data-product-submit-error]');
     const status = editor.querySelector('[data-product-status][data-unsaved]');
     const inputLimit = Number(form.dataset.productInputLimit);
@@ -51,19 +53,10 @@
     let prepared = false;
     let loadingSet = false;
     if (saveMenu) {
-        document.addEventListener('click', ({ target }) => {
-            if (saveMenu.open && !saveMenu.contains(target)) saveMenu.open = false;
+        saveMenu.addEventListener('beforetoggle', event => {
+            if (submitting && event.newState === 'open') event.preventDefault();
         });
-        saveToggle.addEventListener('click', event => {
-            if (submitting) event.preventDefault();
-        });
-        saveMenu.addEventListener('keydown', event => {
-            if (event.key !== 'Escape' || !saveMenu.open) return;
-            saveMenu.open = false;
-            saveToggle.focus({ preventScroll: true });
-            event.stopPropagation();
-        });
-        form.addEventListener('invalid', () => { saveMenu.open = false; }, true);
+        form.addEventListener('invalid', closeSaveMenu, true);
     }
     const urlKey = form.elements.namedItem('product[url_key]');
     const redirect = form.querySelector('[data-product-url-redirect] input[type="checkbox"]');
@@ -301,7 +294,7 @@
         saveButtons.forEach(button => { button.disabled = saving && button !== submitter; });
         if (attributeSet) attributeSet.disabled = saving || form.hasAttribute('data-product-conversion-pending');
         if (saveMenu) {
-            if (saving) saveMenu.open = false;
+            if (saving) closeSaveMenu();
             // Clean, an existing product keeps Save looking disabled (product-savebar.js).
             const clean = editor.hasAttribute('data-product-save-needs-changes') && !editor.hasAttribute('data-product-dirty');
             if (saving || clean) saveToggle.setAttribute('aria-disabled', 'true');

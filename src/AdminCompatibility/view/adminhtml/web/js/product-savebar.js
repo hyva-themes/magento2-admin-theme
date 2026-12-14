@@ -20,7 +20,7 @@
 
     // Save only once there is something to save
     if (form && editor.hasAttribute('data-product-save-needs-changes')) {
-        const controls = () => editor.querySelectorAll('[data-product-save], [data-product-save-options] > summary');
+        const controls = () => editor.querySelectorAll('[data-product-save], [data-product-save-toggle]');
         const message = editor.querySelector('[data-product-save-hint]');
         const clean = () => !editor.hasAttribute('data-product-dirty') && !editor.hasAttribute('data-product-saving');
         const sync = () => {
@@ -43,10 +43,10 @@
                 if (message) editor.querySelector('[data-product-status]')?.replaceChildren(message.textContent.trim());
             }
         }, true);
-        editor.addEventListener('click', event => {
-            const summary = event.target instanceof Element ? event.target.closest('[data-product-save-options] > summary') : null;
-            if (summary && clean()) event.preventDefault();
-        }, true);
+        // Nothing to save: the options menu stays closed (a click, or the arrow keys menus.js opens it with).
+        editor.querySelector('[data-product-save-options]')?.addEventListener('beforetoggle', event => {
+            if (event.newState === 'open' && clean()) event.preventDefault();
+        });
     }
 
     // Copy SKU

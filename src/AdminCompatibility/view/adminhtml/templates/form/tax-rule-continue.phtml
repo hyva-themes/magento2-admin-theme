@@ -16,7 +16,7 @@ $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 ?>
 <?php if (!empty($data['continueUrl'])): ?>
 <button type="submit" formaction="<?= $escaper->escapeUrl($data['continueUrl']) ?>"
-        class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>">
+        role="menuitem" class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-item')) ?>">
     <?= $escaper->escapeHtml($data['continueLabel'] ?? __('Save and Continue')) ?>
 </button>
 <?php endif; ?>

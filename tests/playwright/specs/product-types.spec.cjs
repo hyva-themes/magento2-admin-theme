@@ -480,7 +480,7 @@ async function deleteAttribute(page, id) {
     allowWrites(page, new RegExp(`/catalog/product_attribute/delete/attribute_id/${id}/`));
     const any = await firstRecord(page, 'Product Attributes').getAttribute('href');
     await gotoLink(page, any.replace(/attribute_id\/\d+/, `attribute_id/${id}`));
-    await page.getByRole('region', { name: 'Editor controls' }).locator('summary[aria-label="More actions"]').click();
+    await page.getByRole('region', { name: 'Editor controls' }).getByRole('button', { name: 'More actions', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Delete Attribute' }).click();
     await page.getByRole('alertdialog', { name: 'Delete this product attribute?' }).getByRole('button', { name: 'Delete Attribute' }).click();
     await expectMessage(page, /deleted/i);
