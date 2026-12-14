@@ -132,11 +132,12 @@ $tabRow = $document['tabs'] ? $block->getChildBlock('order_tabs')?->setData('ord
             <?php if ($document['actions']): ?>
                 <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.actions-slot')) ?>">
                 <nav class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.actions')) ?>"
-                     aria-label="<?= $escaper->escapeHtmlAttr(__('Document actions')) ?>" data-admin-grid>
+                     aria-label="<?= $escaper->escapeHtmlAttr(__('Document actions')) ?>" data-admin-grid data-grid-action-scope>
+                    <?php // Log in as the customer opens from "⋯", as on the order; only its dialog lives here. ?>
                     <?php foreach ($assistance as $action): ?>
-                        <?= $block->getChildBlock('assistance')->setData('assistance', $action['assistance'])->toHtml() ?>
+                        <?= $block->getChildBlock('assistance')->setData('assistance', $action['assistance'])->setData('standalone', false)->toHtml() ?>
                     <?php endforeach; ?>
-                    <?php if ($menu[0] || $menu[1]): ?>
+                    <?php if ($menu[0] || $menu[1] || $assistance): ?>
                         <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'secondary', true)) ?>"
                                 aria-label="<?= $escaper->escapeHtmlAttr(__('More actions')) ?>"
                                 aria-haspopup="menu" popovertarget="hyva-document-more" data-grid-actions-trigger data-admin-tooltip>
@@ -148,7 +149,13 @@ $tabRow = $document['tabs'] ? $block->getChildBlock('order_tabs')?->setData('ord
                             <?php foreach ($menu[0] as $action): ?>
                                 <?= /* @noEscape */ $control($action, $styles->get('control.view-menu-item'), $escaper->escapeHtml($action['label']), 'role="menuitem"') ?>
                             <?php endforeach; ?>
-                            <?php if ($menu[0] && $menu[1]): ?>
+                            <?php foreach ($assistance as $action): ?>
+                                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-item')) ?>" role="menuitem"
+                                        data-customer-assistance-open aria-haspopup="dialog" aria-controls="hyva-admin-customer-assistance">
+                                    <?= $escaper->escapeHtml($action['assistance']['label'] ?? __('Login as Customer')) ?>
+                                </button>
+                            <?php endforeach; ?>
+                            <?php if (($menu[0] || $assistance) && $menu[1]): ?>
                                 <hr class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-separator')) ?>">
                             <?php endif; ?>
                             <?php foreach ($menu[1] as $action): ?>

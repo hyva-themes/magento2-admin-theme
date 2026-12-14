@@ -206,7 +206,8 @@ $statusLine = $order['statusLine'] ?? null;
                         <?php // The store view, with a toggletip that names its website and store and what it decides. ?>
                         <span class="<?= $escaper->escapeHtmlAttr($factClass) ?> inline-flex items-center gap-1">
                             <?= $escaper->escapeHtml($storeView) ?>
-                            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.copy')) ?>"
+                            <?php // Pulled in at the end so the dot after it sits as far off as the others. ?>
+                            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.copy')) ?> -me-1.5"
                                     popovertarget="hyva-order-store-tip" aria-label="<?= $escaper->escapeHtmlAttr(__('About the store view')) ?>">
                                 <?= $icons->renderHtml('content/info', 'size-3.5') ?>
                             </button>
