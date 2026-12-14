@@ -63,7 +63,8 @@ class Normaliser
 
     /**
      * Empty product values Magento's form posts and the browser leaves out (an empty multiselect), and fields its
-     * form does not have.
+     * form does not have. A null value has no field (a field's starting value is never null: UiFormSubmission), and
+     * Magento's form leaves it out of the request, as ProviderRemainder does.
      *
      * @param array $post
      * @param array $stored
@@ -73,7 +74,7 @@ class Normaliser
     private function product(array &$post, array $stored, string $type): void
     {
         foreach ($stored as $key => $value) {
-            if (($value === '' || $value === null) && !array_key_exists($key, $post['product'])
+            if ($value === '' && !array_key_exists($key, $post['product'])
                 && !in_array($key, ['media_gallery', ...self::IMAGE_ROLES], true)
             ) {
                 $post['product'][$key] = '';

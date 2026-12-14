@@ -75,6 +75,17 @@ class NormaliserTest extends TestCase
         self::assertSame($native, $post);
     }
 
+    public function testLeavesANullProviderValueOutAndPostsAnEmptyString(): void
+    {
+        // Magento's form posts a module's empty string and leaves its null out of the request.
+        $record = ['product' => ['name' => 'Chair', 'vendor_empty' => '', 'vendor_null' => null]];
+        $native = ['product' => ['name' => 'Chair']];
+
+        $post = (new Normaliser())->normalise($native, ['record' => $record, 'useDefault' => []], false, 'virtual');
+
+        self::assertSame(['product' => ['name' => 'Chair', 'vendor_empty' => '']], $post);
+    }
+
     public function testAddsTheBookkeepingOfBundleRowsAndTheColumnsTheEditorLeftOut(): void
     {
         $record = [
