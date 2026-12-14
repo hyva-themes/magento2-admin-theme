@@ -138,8 +138,11 @@ test('Sales > Orders row menus offer what each order\'s state allows', async ({ 
         const link = region.getByRole('rowheader').getByRole('link', { name: row.order, exact: true });
         await gotoLink(page, await link.getAttribute('href'));
         await expectNative(page);
-        await expect(orderTabs(page).getByRole('tab', { name: /^Shipments\b/ }), `${row.order}: shipments`)
-            .toHaveAccessibleName(shipped ? /^Shipments\s*[1-9]\d*$/ : 'Shipments');
+        const shipments = orderTabs(page).getByRole('tab', { name: /^Shipments\b/ });
+        // An order with nothing to ship (only virtual items) has no Shipments tab.
+        if (shipped || await shipments.count()) {
+            await expect(shipments, `${row.order}: shipments`).toHaveAccessibleName(shipped ? /^Shipments\s*[1-9]\d*$/ : 'Shipments');
+        }
         await page.goBack();
         await expectNative(page);
     }
