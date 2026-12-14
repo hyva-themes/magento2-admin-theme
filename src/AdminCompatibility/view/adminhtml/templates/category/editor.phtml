@@ -225,7 +225,8 @@ $sectionIndex = [
     <div class="grid min-w-0 items-start gap-x-2 gap-y-4
                 @min-[64rem]/category:grid-cols-[minmax(0,1fr)_minmax(11rem,13rem)]
                 @min-[64rem]/category:gap-x-6 @min-[80rem]/category:gap-x-8">
-        <?= $block->getChildHtml('navigation') ?>
+        <?php // A new category has General alone, so it goes without an index (D-050). ?>
+        <?= $parent ? '' : $block->getChildHtml('navigation') ?>
         <form id="hyva-admin-category-edit" action="<?= $escaper->escapeUrl($block->getSaveUrl($form)) ?>"
                   method="post" class="grid min-w-0 gap-5 @max-[64rem]/category:row-start-2
                                        @min-[64rem]/category:col-start-1 @min-[64rem]/category:row-start-1" data-category-form data-form-single-values

@@ -121,9 +121,16 @@ class FieldAddons implements ArgumentInterface
             );
             $path = '';
             $category = $kind === 'category' ? $this->registry->registry('current_category') : null;
-            if ($category instanceof Category && (int) $category->getLevel() > 2) {
-                $parent = $category->getParentCategory();
-                $path = trim((string) ($parent?->getData('url_path') ?? ''), '/');
+            // A new category (catalog/category/add/parent/4) sits under the parent it is added to.
+            $parentId = (int) $this->request->getParam('parent');
+            $parent = match (true) {
+                !$category instanceof Category => null,
+                (bool) $category->getId() => (int) $category->getLevel() > 2 ? $category->getParentCategory() : null,
+                $parentId > Category::TREE_ROOT_ID => (clone $category)->setParentId($parentId)->getParentCategory(),
+                default => null,
+            };
+            if ($parent instanceof Category && (int) $parent->getLevel() >= 2) {
+                $path = trim((string) $parent->getData('url_path'), '/');
                 $path = $path === '' ? '' : $path . '/';
             }
 

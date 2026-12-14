@@ -132,8 +132,8 @@ $thumbButton = 'grid aspect-square w-full max-w-20 cursor-pointer place-items-ce
         </div>
         <div class="min-w-0" data-category-image-empty <?= $preview ? 'hidden' : '' ?>>
             <?php if ($suggestions): ?>
-                <div class="grid min-w-0 @min-[36rem]/card:grid-cols-[minmax(0,1fr)_auto]">
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr($zone) ?> rounded-t-panel @min-[36rem]/card:rounded-s-panel @min-[36rem]/card:rounded-e-none"
+                <div class="grid min-w-0 @min-[30rem]/card:grid-cols-[minmax(0,1fr)_auto]">
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($zone) ?> rounded-t-panel @min-[30rem]/card:rounded-s-panel @min-[30rem]/card:rounded-e-none"
                             data-category-image-upload data-category-image-zone>
                         <span class="<?= $escaper->escapeHtmlAttr($zoneIcon) ?>"><?= $icons->renderHtml('tree/upload', 'size-5') ?></span>
                         <span class="grid gap-0.5">
@@ -143,9 +143,9 @@ $thumbButton = 'grid aspect-square w-full max-w-20 cursor-pointer place-items-ce
                         </span>
                     </button>
                     <div class="grid min-w-0 content-start gap-3 rounded-b-panel border border-t-0 border-line bg-surface p-4
-                                @min-[36rem]/card:rounded-e-panel @min-[36rem]/card:rounded-s-none @min-[36rem]/card:border-t @min-[36rem]/card:border-s-0">
+                                @min-[30rem]/card:rounded-e-panel @min-[30rem]/card:rounded-s-none @min-[30rem]/card:border-t @min-[30rem]/card:border-s-0">
                         <p id="category-image-suggested" class="m-0 text-small font-medium text-ink"><?= $escaper->escapeHtml(__('Suggested')) ?></p>
-                        <ul class="m-0 grid list-none grid-cols-4 gap-2 p-0 @min-[36rem]/card:grid-cols-2" aria-labelledby="category-image-suggested">
+                        <ul class="m-0 grid list-none grid-cols-4 gap-2 p-0 @min-[30rem]/card:grid-cols-2" aria-labelledby="category-image-suggested">
                             <?php foreach ($suggestions as $suggestion): ?>
                                 <li>
                                     <button type="button" class="<?= $escaper->escapeHtmlAttr($thumbButton) ?>"
