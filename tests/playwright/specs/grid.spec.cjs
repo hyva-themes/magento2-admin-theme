@@ -77,7 +77,8 @@ test('Sales > Orders rows offer the order actions in their menu, Cancel order la
     await openFromMenu(page, 'sales/order/');
     await expectNative(page);
     const region = page.getByRole('region', { name: 'Orders', exact: true });
-    await expect(region.getByText(/^1–\d+ of [\d,]+ orders$/)).toBeVisible();
+    // The footer's summary: with HTML minification on, the range text matches a second element as well.
+    await expect(region.locator('[data-grid-footer-summary]').getByText(/^1–\d+ of [\d,]+ orders$/)).toBeVisible();
 
     // The first order that can still be cancelled.
     const row = region.locator('tbody tr').filter({ has: page.locator('[role="menuitem"]', { hasText: 'Cancel order…' }) }).first();
