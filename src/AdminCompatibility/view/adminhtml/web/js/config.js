@@ -398,7 +398,12 @@ document.addEventListener('alpine:init', () => {
                 row.remove();
             } else {
                 row = widget.querySelector('template').content.firstElementChild.cloneNode(true);
-                const key = crypto.randomUUID();
+                // Magento's field array row id (`_<time>_<milliseconds>`), unique within the field.
+                let time = Date.now();
+                while (widget.querySelector(`[name*="[_${time}_${time % 1000}]"]`)) {
+                    time++;
+                }
+                const key = `_${time}_${time % 1000}`;
                 for (const element of row.querySelectorAll('[id], [name], [for]')) {
                     for (const attribute of ['id', 'name', 'for']) {
                         const value = element.getAttribute(attribute);
