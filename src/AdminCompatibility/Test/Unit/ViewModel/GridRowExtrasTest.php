@@ -38,6 +38,21 @@ class GridRowExtrasTest extends TestCase
         self::assertSame('Lepo Armchair', $extras->label(['label_column' => 'sku'], 'Lepo Armchair'));
     }
 
+    public function testALabelColumnListTakesTheFirstFieldWithAValueAndItsOptionLabel(): void
+    {
+        $extras = $this->extras(true);
+        $config = ['label_column' => ['store_id', 'store_website_id']];
+        $columns = ['store_id' => ['choices' => [['value' => '1', 'label' => 'Default Store View']]]];
+
+        $storeView = ['store_id' => '1', 'store_website_id' => '1'];
+        $website = ['store_id' => '', 'store_website_id' => '1'];
+        $global = ['store_id' => '', 'store_website_id' => ''];
+
+        self::assertSame('Default Store View', $extras->label($config, 'Global', $storeView, $columns));
+        self::assertSame('1', $extras->labelValue($config, $website, $columns));
+        self::assertSame('Global', $extras->label($config, 'Global', $global, $columns));
+    }
+
     public function testBulkActionsAndLinksBecomeItemsForTheRow(): void
     {
         $extras = $this->extras(true);

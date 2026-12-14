@@ -6,6 +6,7 @@
  */
 
 use Hyva\AdminCompatibility\ViewModel\GridPresentation;
+use Hyva\AdminCompatibility\ViewModel\GridRowExtras;
 use Hyva\AdminCompatibility\ViewModel\GridRowMenu;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
@@ -69,6 +70,21 @@ $bulkDelete = $actions && !$rowMenu->rowsHaveDelete($grid['items'] ?? [], array_
     ? $rowMenu->bulkDelete($grid['bulk'] ?? null) : null;
 // What the row "⋯" adds to the row actions: promoted bulk actions, links, clearer labels (GridRowExtras).
 $rowMenuConfig = (array) ($presentation['row_menu'] ?? []);
+// The record's label: the primary cell's value (or its HTML's first line).
+$rowLabelOf = static function (array $row) use ($primary, $htmlLabel): string {
+    $value = $row[$primary] ?? '';
+
+    return (string) (is_array($value) ? ($value['label'] ?? $htmlLabel($value['nodes'] ?? [])) : $value);
+};
+// The row menu's heading (cell/actions.phtml): the row_menu label_column's value, else the record's label. A value
+// that is the same on every row of the page names no row (a Design Configuration grid without label_column would say
+// "Global" on every row): then the menus have no heading, and such a record label is not the menu's name either.
+$rowExtras = $viewModels->require(GridRowExtras::class);
+$menuLabelOf = static fn (array $row): string => $rowExtras->labelValue($rowMenuConfig, $row, $columns) ?: $rowLabelOf($row);
+$namesNoRow = static fn (callable $labelOf): bool => count($grid['items']) > 1
+    && count(array_unique(array_map($labelOf, $grid['items']))) === 1;
+$menuLabelsNameNoRow = $namesNoRow($menuLabelOf);
+$rowLabelsNameNoRow = $namesNoRow($rowLabelOf);
 // Per-column icons for option values: column => [value => icon name, or [icon, 'muted' => true]] (cell/text.phtml).
 $iconColumns = (array) ($presentation['icon_columns'] ?? []);
 // The record's own page (the pencil's Edit or View link), so the ID and primary cells can open it directly.
@@ -196,8 +212,10 @@ foreach ($ordered as $key => $column) {
             <?php foreach ($grid['items'] as $row): ?>
                 <?php
                 $rowId = $id . '-row-' . ++$position;
-                $primaryValue = $row[$primary] ?? '';
-                $rowLabel = is_array($primaryValue) ? ($primaryValue['label'] ?? $htmlLabel($primaryValue['nodes'] ?? [])) : $primaryValue;
+                $rowLabel = $rowLabelOf($row);
+                $menuLabel = $menuLabelOf($row);
+                $menuLabel = $menuLabelsNameNoRow ? '' : $menuLabel;
+                $menuName = $rowLabelsNameNoRow ? $menuLabel : $rowLabel;
                 $photoHtml = '';
                 if ($photo !== null && !empty($row[$photo . '_src']) && ($photoCell = $block->getChildBlock('image'))) {
                     $photoCell->setData('column', $columns[$photo])->setData('row', $row)->setData('cell_id', $rowId . '-' . $photo);
@@ -226,6 +244,8 @@ foreach ($ordered as $key => $column) {
                                 ->setData('bulk', $rowMenuConfig ? ($grid['bulk'] ?? null) : null)
                                 ->setData('inline_edit', $inlineEdit)
                                 ->setData('row_label', $rowLabel)
+                                ->setData('menu_label', $menuLabel)
+                                ->setData('menu_name', $menuName)
                                 ->setData('row_href', $key === $primary || in_array($key, $identifiers, true)
                                     || in_array($key, $linkColumns, true) ? $rowHref : null);
                         }

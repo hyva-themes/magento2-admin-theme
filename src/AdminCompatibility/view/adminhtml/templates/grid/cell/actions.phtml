@@ -22,6 +22,9 @@ $rowMenu = $viewModels->require(GridRowMenu::class);
 $key = $block->getData('column')['key'];
 $row = $block->getData('row');
 $rowLabel = (string) $block->getData('row_label');
+// The grid (table.phtml) works out the menu's heading and name: none where the page's rows share them.
+$menuLabel = $block->hasData('menu_label') ? (string) $block->getData('menu_label') : $rowLabel;
+$menuName = $block->hasData('menu_name') ? (string) $block->getData('menu_name') : $rowLabel;
 // Every row action sits in one "⋯" menu: the record's own page first, then the other actions Magento or a module
 // declared, then destructive ones in red after a rule. A listing with only a bulk delete offers it for this row.
 $bulkDelete = $block->getData('bulk_delete');
@@ -49,7 +52,7 @@ if (!$items && trim($inlineHtml) === '') {
     return;
 }
 $menu = $block->getData('cell_id') . '-actions';
-$moreLabel = $rowLabel === '' ? __('Actions') : __('Actions for %1', $rowLabel);
+$moreLabel = $menuName === '' ? __('Actions') : __('Actions for %1', $menuName);
 $item = $styles->get('control.view-menu-item') . ' group/item';
 $danger = $styles->get('control.view-menu-item-destructive');
 // Quick edit (the inline editor) follows the action that opens the record.
@@ -68,9 +71,9 @@ if (trim($inlineHtml) !== '') {
     <div id="<?= $escaper->escapeHtmlAttr($menu) ?>" popover="auto" role="menu" data-grid-actions-menu
          aria-label="<?= $escaper->escapeHtmlAttr($moreLabel) ?>"
          class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu')) ?> max-h-[calc(100dvh-1rem)] w-max overflow-auto">
-        <?php if ($rowLabel !== ''): ?>
+        <?php if ($menuLabel !== ''): ?>
             <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-label')) ?> m-0 max-w-72" aria-hidden="true">
-                <?= $escaper->escapeHtml($menuConfig ? $extras->label($menuConfig, $rowLabel, $row) : $rowLabel) ?>
+                <?= $escaper->escapeHtml($menuConfig ? $extras->label($menuConfig, $menuLabel) : $menuLabel) ?>
             </p>
         <?php endif; ?>
         <?php foreach ($items as $index => $choice): ?>

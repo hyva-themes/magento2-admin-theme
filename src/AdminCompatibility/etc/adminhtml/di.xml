@@ -4435,6 +4435,14 @@
                 </item>
                 <item name="design_config_listing" xsi:type="array">
                     <item name="primary_column" xsi:type="string">default</item>
+                    <!-- Each row is a scope: its menu is headed by the most specific one it names ("Global" says nothing). -->
+                    <item name="row_menu" xsi:type="array">
+                        <item name="label_column" xsi:type="array">
+                            <item name="store_view" xsi:type="string">store_id</item>
+                            <item name="store" xsi:type="string">store_group_id</item>
+                            <item name="website" xsi:type="string">store_website_id</item>
+                        </item>
+                    </item>
                     <item name="link_columns" xsi:type="array">
                         <item name="website" xsi:type="string">store_website_id</item>
                         <item name="store" xsi:type="string">store_group_id</item>

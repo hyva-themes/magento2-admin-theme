@@ -145,7 +145,9 @@ the option names it knows, so a misspelt block argument is ignored without a mes
 
 - `label` heads the menu (`Order #%1`; %1 is the row's primary value).
 - `label_column` heads the menu with another row field instead of the primary value (products: `sku`); the primary
-  value stays the menu's name.
+  value stays the menu's name. A list of fields takes the first with a value (Design Configuration: store view, store,
+  website); an option column shows its option's label. Without it, a primary value that is the same on every row of
+  the page names no row: the menus then have no heading.
 - `labels` renames the listing's own row actions (`view` → View order).
 - `actions` adds items in order. Each needs a `label` and either `bulk` or `route`, not both:
   - `bulk` posts one of the listing's bulk actions (its key) for this row alone, with the bulk action's URL, fields

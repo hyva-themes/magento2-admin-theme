@@ -19,8 +19,9 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
  * Magento or the module declared.
  *
  * - `label`: the menu's first line, with %1 for the record ("Order #%1").
- * - `label_column`: the row field the first line shows instead of the record's label (a product's SKU); the
- *   record's label stays the menu's name.
+ * - `label_column`: the row field the first line shows instead of the record's label (a product's SKU), or a list of
+ *   them, the first with a value winning (a scope row: store view, store, website); the record's label stays the
+ *   menu's name. An option column shows its option's label.
  * - `labels`: row action key => a clearer label for it ("view" => "View order").
  * - `actions`: key => an item, in menu order (destructive ones still go last, after the rule):
  *   - `bulk`: the key of one of the listing's bulk actions, posted for this row alone with the bulk action's own URL,
@@ -50,18 +51,45 @@ class GridRowExtras implements ArgumentInterface
      * @param array $config
      * @param string $rowLabel
      * @param array $row The row, for the `label_column` option.
+     * @param array $columns The listing's columns, for the option labels of a `label_column`.
      * @return string
      */
-    public function label(array $config, string $rowLabel, array $row = []): string
+    public function label(array $config, string $rowLabel, array $row = [], array $columns = []): string
     {
-        $column = $config['label_column'] ?? null;
-        $value = is_string($column) ? ($row[$column] ?? null) : null;
-        if (is_scalar($value) && trim((string) $value) !== '') {
-            $rowLabel = trim((string) $value);
-        }
+        $rowLabel = $this->labelValue($config, $row, $columns) ?: $rowLabel;
         $label = $config['label'] ?? null;
 
         return is_string($label) && $label !== '' && $rowLabel !== '' ? (string) __($label, $rowLabel) : $rowLabel;
+    }
+
+    /**
+     * The value of the row's first `label_column` that has one (an option's label for an option column), or ''.
+     *
+     * @param array $config
+     * @param array $row
+     * @param array $columns
+     * @return string
+     */
+    public function labelValue(array $config, array $row, array $columns = []): string
+    {
+        foreach ((array) ($config['label_column'] ?? []) as $column) {
+            $value = is_string($column) ? ($row[$column] ?? null) : null;
+            if (!is_scalar($value) || trim((string) $value) === '') {
+                continue;
+            }
+            $value = trim((string) $value);
+            foreach ((array) ($columns[$column]['choices'] ?? []) as $choice) {
+                if (is_array($choice) && is_scalar($choice['value'] ?? null) && (string) $choice['value'] === $value) {
+                    $value = trim((string) ($choice['label'] ?? ''));
+                    break;
+                }
+            }
+            if ($value !== '') {
+                return $value;
+            }
+        }
+
+        return '';
     }
 
     /**
