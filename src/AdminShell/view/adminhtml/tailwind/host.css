@@ -88,6 +88,15 @@
         flex: 1 0 auto;
     }
 
+    /* With the composer on, the content of a short page reaches down to the composer's anchor (its mt-16 in
+       composer.phtml) at the bottom of the window, so the bar rests 16px above the window's edge as it does while a
+       long page scrolls, and the footer waits just below the fold, as it does at the end of a long page. It follows
+       the root's data-composer (appearance.js sets it in the head), so the footer is in place from the first paint,
+       before composer.js shows the bar. */
+    :root:not([data-composer='off']) .ha-main:has(> [data-admin-composer]) > .ha-main-content {
+        min-height: calc(100% - var(--spacing) * 16);
+    }
+
     /* The page is the container that page-lg and max-page-lg (above) ask about. */
     .ha-main {
         container: ha-page / inline-size;

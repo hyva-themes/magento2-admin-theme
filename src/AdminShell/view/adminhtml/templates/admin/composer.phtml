@@ -29,7 +29,9 @@ $macKeys = (bool) preg_match('/Mac|iPhone|iPad|iPod/i', (string) $block->getRequ
    composer.js shows the bar only while open and the pill only while tucked (both start hidden: the choice is kept in
    the browser), so each rises in as it appears.
    The anchor has no height and sits between the content and the footer: the bar floats up out of it, so it never
-   adds a strip below the copyright, and at the end of the page it rests in the gap above the footer. Because the
+   adds a strip below the copyright, and at the end of the page it rests in the gap above the footer. On a page
+   shorter than the window the content stretches down to the anchor (host.css, which counts on mt-16), so the bar
+   still rests at the bottom of the window and the footer sits just below the fold. Because the
    anchor has no height, the bar and the pill must not shrink, or they collapse onto their contents.
    appearance.js sets data-composer on the root in the head, so the anchor (and its 64px margin) is in place from the
    first paint when the composer is on; composer.js only adds data-summoned when the shortcut opens it while off. */ ?>
