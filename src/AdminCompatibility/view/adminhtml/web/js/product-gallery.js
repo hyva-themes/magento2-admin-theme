@@ -733,7 +733,8 @@
         }
 
         const files = gallery.querySelector('[data-gallery-files]');
-        // The file input lists the extensions Magento's upload accepts on this edition (WebP and AVIF on Mage-OS).
+        // The file input lists the extensions Magento's upload accepts on this installation (WebP and AVIF only where
+        // the image adapter supports them).
         const accepted = new Set((files?.accept || '').split(',').map(type => type.trim().replace(/^\./, '').toLowerCase()));
         const uploadTypes = new Map([...imageTypes].filter(([extension]) => accepted.has(extension)));
         const closeAddMenu = () => {

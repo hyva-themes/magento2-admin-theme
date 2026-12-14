@@ -3544,7 +3544,7 @@
     <type name="Magento\MediaGalleryUi\Controller\Adminhtml\Directories\Delete">
         <plugin name="hyva_admin_enhanced_picker_delete_folder" type="Hyva\AdminCompatibility\Plugin\EnhancedMediaFolderDelete"/>
     </type>
-    <!-- Magento Adobe Stock integration (Magento_AdobeStockImageAdminUi, not in Mage-OS) on Content > Media Gallery:
+    <!-- Magento Adobe Stock integration (Magento_AdobeStockImageAdminUi, where installed) on Content > Media Gallery:
          "Search Adobe Stock" opens the original page with its Adobe Stock panel. A gallery page listing an unlicensed
          Adobe Stock image keeps the original page for its "License" action. -->
     <type name="Hyva\AdminImprovements\Model\MediaGallery\ListingControls">

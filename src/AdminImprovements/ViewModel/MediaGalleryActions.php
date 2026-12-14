@@ -93,8 +93,8 @@ class MediaGalleryActions implements ArgumentInterface
     }
 
     /**
-     * The image extensions Magento's upload accepts, lower case: Mage-OS adds WebP and AVIF to the GIF, JPEG and PNG
-     * of Magento Open Source and Adobe Commerce.
+     * The image extensions Magento's upload accepts, lower case: GIF, JPEG and PNG, plus WebP and AVIF where the image
+     * adapter supports them.
      *
      * @return list<string>
      */

@@ -248,8 +248,8 @@ abstract class DraftTestCase extends TestCase
     }
 
     /**
-     * A redirect result aimed at $url whose setUrl() moves it, readable through RedirectTarget on Mage-OS (which has
-     * Redirect::getUrl()) and on Magento Open Source / Adobe Commerce (protected url property only).
+     * A redirect result aimed at $url whose setUrl() moves it, readable through RedirectTarget on framework versions
+     * that have Redirect::getUrl() and on those with only the protected url property.
      */
     protected function redirectTo(string $url): Redirect
     {
