@@ -144,19 +144,33 @@
         return context.words[context.level].toLowerCase();
     }
 
+    /* Play a class's CSS animation again. The class comes off when its animation ends, so adding it starts the
+       animation without reading a size first, which forced a whole page layout on every edit. Only while it still
+       plays is it taken off for a frame. */
+    function replay(element, className) {
+        if (element.classList.contains(className)) {
+            element.classList.remove(className);
+            requestAnimationFrame(() => requestAnimationFrame(() => replay(element, className)));
+            return;
+        }
+        const ended = event => {
+            if (event.target !== element) return;
+            element.classList.remove(className);
+            element.removeEventListener('animationend', ended);
+        };
+        element.addEventListener('animationend', ended);
+        element.classList.add(className);
+    }
+
     function renderAside(aside) {
         const words = context.words;
         const info = stateOf(aside);
         const { trigger, word, lock, icon, wrapper } = aside;
         aside.info = info;
-        trigger.classList.remove('is-icon', 'is-own', 'is-locked');
-        lock.hidden = true;
-        icon.hidden = true;
         let text;
         let title;
         if (info.state === 'own') {
             text = words.overridden;
-            trigger.classList.add('is-own');
             title = format(words.ownTitle, hereWord());
         } else if (info.state === 'inherited') {
             // "Use Config Settings" follows Stores › Configuration: the tag says Configuration, Magento's name for that place (design system Aside, 10 Dec).
@@ -164,33 +178,35 @@
             title = format(words.inheritedTitle, levelSentence(info.from));
         } else if (info.state === 'locked') {
             text = words[info.at] ?? words.default;
-            lock.hidden = false;
-            trigger.classList.add('is-locked');
             title = format(words.lockedTitle, aside.label || words[aside.fieldScope] || '', text);
         } else {
             text = words[aside.fieldScope] ?? aside.initialWord;
-            icon.hidden = false;
-            trigger.classList.add('is-icon');
             title = format(words.scopeLine, text);
         }
+        // Runs after every keystroke: touch the tag only where its state changed, since each class or attribute
+        // write here restyles the field's ancestors.
+        const iconOnly = !['own', 'inherited', 'locked'].includes(info.state);
+        trigger.classList.toggle('is-own', info.state === 'own');
+        trigger.classList.toggle('is-locked', info.state === 'locked');
+        trigger.classList.toggle('is-icon', iconOnly);
+        if (lock.hidden !== (info.state !== 'locked')) lock.hidden = info.state !== 'locked';
+        if (icon.hidden !== !iconOnly) icon.hidden = !iconOnly;
         if (word.textContent !== text) {
             word.textContent = text;
             if (!reducedMotion() && aside.ready) {
-                word.classList.remove('is-in');
-                void word.offsetWidth;
-                word.classList.add('is-in');
+                replay(word, 'is-in');
             }
         }
-        trigger.setAttribute('aria-label', `${aside.label ? aside.label + ': ' : ''}${title}`);
-        trigger.title = title;
+        const label = `${aside.label ? aside.label + ': ' : ''}${title}`;
+        if (trigger.getAttribute('aria-label') !== label) trigger.setAttribute('aria-label', label);
+        if (trigger.title !== title) trigger.title = title;
         if (wrapper) {
             const previous = wrapper.dataset.scopeState;
-            wrapper.dataset.scopeState = info.state;
-            aside.nested.forEach(element => { element.dataset.scopeState = info.state; });
+            [wrapper, ...aside.nested].forEach(element => {
+                if (element.dataset.scopeState !== info.state) element.dataset.scopeState = info.state;
+            });
             if (aside.ready && previous !== info.state && info.state === 'own' && !reducedMotion()) {
-                wrapper.classList.remove('is-fresh');
-                void wrapper.offsetWidth;
-                wrapper.classList.add('is-fresh');
+                replay(wrapper, 'is-fresh');
                 trigger.classList.add('is-glint');
                 setTimeout(() => trigger.classList.remove('is-glint'), 700);
             }
@@ -658,7 +674,7 @@
         if (aside.initial === undefined) return;
         aside.changed = serialize(aside) !== aside.initial;
         fieldsOf(aside).forEach(element => element.toggleAttribute('data-scope-changed', aside.changed));
-        if (aside.reset) aside.reset.hidden = !aside.changed;
+        if (aside.reset && aside.reset.hidden === aside.changed) aside.reset.hidden = !aside.changed;
     }
 
     /* Put one field back the way the page loaded it: its values and whether it inherits. */
@@ -682,11 +698,7 @@
     function roll(element, value) {
         if (!element || element.textContent === String(value)) return;
         element.textContent = String(value);
-        if (!reducedMotion()) {
-            element.classList.remove('is-roll');
-            void element.offsetWidth;
-            element.classList.add('is-roll');
-        }
+        if (!reducedMotion()) replay(element, 'is-roll');
     }
 
     function updateScene() {
@@ -697,20 +709,26 @@
         const reset = scene.querySelector('[data-scene-reset]');
         const undo = scene.querySelector('[data-scene-undo]');
         if (reset) {
-            reset.hidden = own.length === 0 || undo?.hidden === false;
-            reset.title = format(context.words.reset, own.length);
+            const hidden = own.length === 0 || undo?.hidden === false;
+            const title = format(context.words.reset, own.length);
+            if (reset.hidden !== hidden) reset.hidden = hidden;
+            if (reset.title !== title) reset.title = title;
         }
         applyFilter();
     }
 
     /* Show only the matching fields, and hide the sections (and their links in the section menu) left empty. */
+    // The filter last applied to the sections: with "All fields" shown and kept, they need no new pass.
+    let appliedFilter = null;
+
     function applyFilter() {
         const root = document.documentElement;
         root.toggleAttribute('data-scope-filter-own', filter === 'own');
         root.toggleAttribute('data-scope-filter-changed', filter === 'changed');
-        scene.dataset.filter = filter;
+        if (scene.dataset.filter !== filter) scene.dataset.filter = filter;
         scene.querySelectorAll('[data-scene-filter]').forEach(button => {
-            button.setAttribute('aria-checked', String(button.dataset.sceneFilter === filter));
+            const checked = String(button.dataset.sceneFilter === filter);
+            if (button.getAttribute('aria-checked') !== checked) button.setAttribute('aria-checked', checked);
         });
         const matches = field => (filter === 'own'
             ? field.dataset.scopeState === 'own'
@@ -718,9 +736,12 @@
         const empty = scene.querySelector('[data-scene-empty]');
         if (empty) {
             const none = filter !== 'all' && !asides.some(aside => aside.wrapper && matches(aside.wrapper));
-            empty.hidden = !none;
-            empty.textContent = none ? (filter === 'own' ? format(context.words.noOverrides, hereWord()) : context.words.noChanges) : '';
+            const text = none ? (filter === 'own' ? format(context.words.noOverrides, hereWord()) : context.words.noChanges) : '';
+            if (empty.hidden === none) empty.hidden = !none;
+            if (empty.textContent !== text) empty.textContent = text;
         }
+        if (filter === 'all' && appliedFilter === 'all') return;
+        appliedFilter = filter;
         // Innermost first, so a group with a visible subgroup stays open.
         for (const section of [...document.querySelectorAll(SECTIONS)].reverse()) {
             const empty = filter !== 'all' && ![...section.querySelectorAll('[data-scope-field]')].some(matches);

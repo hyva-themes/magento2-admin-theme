@@ -99,6 +99,12 @@ document.addEventListener('alpine:init', () => {
         )),
     };
 
+    // refreshFields() runs on every keystroke over every field: write a state only when it changes, since each
+    // write restyles the page and wakes the observers of the control (pickers, toggles).
+    function setState(element, property, value) {
+        if (element[property] !== value) element[property] = value;
+    }
+
     function openGroups(element) {
         let group = element.closest('[data-config-group]');
         while (group) {
@@ -282,11 +288,11 @@ document.addEventListener('alpine:init', () => {
 
         refreshDependencies() {
             for (const dependency of this.dependentElements) {
-                dependency.element.hidden = dependency.element.hasAttribute('data-config-widget-hidden')
+                setState(dependency.element, 'hidden', dependency.element.hasAttribute('data-config-widget-hidden')
                     || !dependency.rules.every(({ id, values, negative }) => {
                         const source = document.getElementById(id);
                         return !source || values.map(String).includes(source.value) !== Boolean(negative);
-                    });
+                    }));
             }
         },
 
@@ -304,19 +310,19 @@ document.addEventListener('alpine:init', () => {
                 const hidden = field.closest('[hidden]') !== null
                     && !(field.hasAttribute('data-config-post-hidden') && field.parentElement.closest('[hidden]') === null);
                 if (inherit) {
-                    inherit.disabled = hidden || inherit.hasAttribute('data-config-locked');
+                    setState(inherit, 'disabled', hidden || inherit.hasAttribute('data-config-locked'));
                 }
                 for (const control of controls) {
-                    control.disabled = hidden || control.hasAttribute('data-config-locked')
-                        || control.hasAttribute('data-config-unavailable') || Boolean(inherit?.checked);
+                    setState(control, 'disabled', hidden || control.hasAttribute('data-config-locked')
+                        || control.hasAttribute('data-config-unavailable') || Boolean(inherit?.checked));
                     this.validate(control);
                 }
                 for (const action of field.querySelectorAll('[data-config-row-action]')) {
-                    action.disabled = hidden || action.hasAttribute('data-config-locked') || Boolean(inherit?.checked);
+                    setState(action, 'disabled', hidden || action.hasAttribute('data-config-locked') || Boolean(inherit?.checked));
                 }
                 if (empty) {
-                    empty.disabled = controls[0].disabled && !(empty.hasAttribute('data-config-empty-when-unavailable')
-                        && !hidden && !inherit?.checked && !controls[0].hasAttribute('data-config-locked'));
+                    setState(empty, 'disabled', controls[0].disabled && !(empty.hasAttribute('data-config-empty-when-unavailable')
+                        && !hidden && !inherit?.checked && !controls[0].hasAttribute('data-config-locked')));
                 }
             }
         },
