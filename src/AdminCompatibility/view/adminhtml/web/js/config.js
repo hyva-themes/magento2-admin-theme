@@ -316,6 +316,11 @@ document.addEventListener('alpine:init', () => {
                     setState(control, 'disabled', hidden || control.hasAttribute('data-config-locked')
                         || control.hasAttribute('data-config-unavailable') || Boolean(inherit?.checked));
                     this.validate(control);
+                    // sortable-list.js follows its order inputs only once a list is used, so Override enables the handles here.
+                    if (control.hasAttribute('data-sortable-order')) {
+                        const handle = control.closest('[data-sortable-item]')?.querySelector('[data-sortable-handle]');
+                        if (handle) setState(handle, 'disabled', control.disabled);
+                    }
                 }
                 for (const action of field.querySelectorAll('[data-config-row-action]')) {
                     setState(action, 'disabled', hidden || action.hasAttribute('data-config-locked') || Boolean(inherit?.checked));
