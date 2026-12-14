@@ -131,6 +131,10 @@ class RowsTest extends TestCase
             'multiple select' => $this->fieldArray(fn (AbstractFieldArray $block) => $block->addColumn('code', [
                 'label' => 'Code', 'renderer' => $this->select(['a' => 'A'])->setExtraParams('multiple="multiple"'),
             ])),
+            'frontend model throws' => $this->fieldArray(
+                fn (AbstractFieldArray $block) => throw new \RuntimeException('A faulty third-party frontend model')
+            ),
+            'no columns' => $this->fieldArray(fn (AbstractFieldArray $block) => null),
             'saved key without column', 'json string' => $this->fieldArray(
                 fn (AbstractFieldArray $block) => $block->addColumn('code', ['label' => 'Code'])
             ),
@@ -145,7 +149,7 @@ class RowsTest extends TestCase
     public static function unrepresentableFieldArrays(): array
     {
         $cases = ['hidden cell', 'other posted name', 'maxlength', 'unknown validator', 'multiple select',
-            'saved key without column', 'json string'];
+            'saved key without column', 'json string', 'frontend model throws', 'no columns'];
 
         return array_combine($cases, array_map(static fn (string $case): array => [$case], $cases));
     }

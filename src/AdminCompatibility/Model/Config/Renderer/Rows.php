@@ -62,22 +62,27 @@ class Rows implements FieldRendererInterface
         }
 
         // Prepare the original columns without emitting the legacy field-array template.
-        $renderer = clone $renderer;
-        $renderer->setElement($element)->setTemplate('')->toHtml();
-        $columns = $this->getColumns($renderer, (string) $element->getName());
-        $rows = $columns ? $this->getRows($renderer, $columns) : null;
-        if ($rows === null) {
+        // A frontend model that throws here falls back to its own form instead of breaking the page.
+        try {
+            $renderer = clone $renderer;
+            $renderer->setElement($element)->setTemplate('')->toHtml();
+            $columns = $this->getColumns($renderer, (string) $element->getName());
+            $rows = $columns ? $this->getRows($renderer, $columns) : null;
+            if ($rows === null) {
+                return null;
+            }
+
+            return array_replace($field, [
+                'type' => 'rows',
+                'controlBlock' => 'rows',
+                'columns' => $columns,
+                'rows' => $rows,
+                'addLabel' => (string) $renderer->getAddButtonLabel(),
+                'addAfter' => (bool) $renderer->isAddAfter(),
+            ]);
+        } catch (\Throwable) {
             return null;
         }
-
-        return array_replace($field, [
-            'type' => 'rows',
-            'controlBlock' => 'rows',
-            'columns' => $columns,
-            'rows' => $rows,
-            'addLabel' => (string) $renderer->getAddButtonLabel(),
-            'addAfter' => (bool) $renderer->isAddAfter(),
-        ]);
     }
 
     private function getColumns(AbstractFieldArray $renderer, string $name): array
