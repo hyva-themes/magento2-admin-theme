@@ -45,8 +45,8 @@ $switch = static fn (string $name, string $label) => '<label class="inline-flex 
         <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.status-text')) ?> px-5 pt-3" role="status" data-order-history-status></p>
         <?php if ($comment): ?>
             <form method="post" action="<?= $escaper->escapeUrl($comment['url']) ?>"
-                  class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?> grid gap-2 px-5 py-4"
-                  data-order-comment hidden data-return-url="<?= $escaper->escapeUrl($comment['returnUrl']) ?>"
+                  class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?> grid gap-2 px-5 py-4 [@media(scripting:none)]:hidden"
+                  data-order-comment data-return-url="<?= $escaper->escapeUrl($comment['returnUrl']) ?>"
                   data-current-status="<?= $escaper->escapeHtmlAttr($comment['status']) ?>"
                   data-invalid="<?= $escaper->escapeHtmlAttr(__('Write a note or choose a different status.')) ?>"
                   data-saving="<?= $escaper->escapeHtmlAttr(__('Adding note…')) ?>"
