@@ -40,7 +40,7 @@ class GridPresentation implements ArgumentInterface
         'row_menu' => 'label, labels and actions of the row "⋯" menu',
     ];
 
-    private const ROW_MENU_KEYS = ['label', 'labels', 'actions'];
+    private const ROW_MENU_KEYS = ['label', 'label_column', 'labels', 'actions'];
 
     private const ROW_MENU_ACTION_KEYS = ['label', 'bulk', 'route', 'params', 'resource', 'confirm', 'guard'];
 
@@ -109,7 +109,7 @@ class GridPresentation implements ArgumentInterface
         }
         $menu = $options['row_menu'] ?? [];
         if (!is_array($menu)) {
-            $this->check->report(sprintf('row_menu in %s must be an array of label, labels and actions.', $where));
+            $this->check->report(sprintf('row_menu in %s must be an array of label, label_column, labels and actions.', $where));
             return;
         }
         $this->check->names(array_keys($menu), self::ROW_MENU_KEYS, 'row_menu key', $where);

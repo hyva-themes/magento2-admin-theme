@@ -29,6 +29,15 @@ class GridRowExtrasTest extends TestCase
         ],
     ];
 
+    public function testLabelColumnHeadsTheMenuWithThatFieldWhenTheRowHasIt(): void
+    {
+        $extras = $this->extras(true);
+
+        self::assertSame('LEPO-ARM', $extras->label(['label_column' => 'sku'], 'Lepo Armchair', ['sku' => 'LEPO-ARM']));
+        self::assertSame('Lepo Armchair', $extras->label(['label_column' => 'sku'], 'Lepo Armchair', ['sku' => ' ']));
+        self::assertSame('Lepo Armchair', $extras->label(['label_column' => 'sku'], 'Lepo Armchair'));
+    }
+
     public function testBulkActionsAndLinksBecomeItemsForTheRow(): void
     {
         $extras = $this->extras(true);

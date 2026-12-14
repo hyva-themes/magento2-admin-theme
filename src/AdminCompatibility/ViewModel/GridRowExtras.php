@@ -19,6 +19,8 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
  * Magento or the module declared.
  *
  * - `label`: the menu's first line, with %1 for the record ("Order #%1").
+ * - `label_column`: the row field the first line shows instead of the record's label (a product's SKU); the
+ *   record's label stays the menu's name.
  * - `labels`: row action key => a clearer label for it ("view" => "View order").
  * - `actions`: key => an item, in menu order (destructive ones still go last, after the rule):
  *   - `bulk`: the key of one of the listing's bulk actions, posted for this row alone with the bulk action's own URL,
@@ -47,10 +49,16 @@ class GridRowExtras implements ArgumentInterface
      *
      * @param array $config
      * @param string $rowLabel
+     * @param array $row The row, for the `label_column` option.
      * @return string
      */
-    public function label(array $config, string $rowLabel): string
+    public function label(array $config, string $rowLabel, array $row = []): string
     {
+        $column = $config['label_column'] ?? null;
+        $value = is_string($column) ? ($row[$column] ?? null) : null;
+        if (is_scalar($value) && trim((string) $value) !== '') {
+            $rowLabel = trim((string) $value);
+        }
         $label = $config['label'] ?? null;
 
         return is_string($label) && $label !== '' && $rowLabel !== '' ? (string) __($label, $rowLabel) : $rowLabel;

@@ -70,7 +70,7 @@ if (trim($inlineHtml) !== '') {
          class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu')) ?> max-h-[calc(100dvh-1rem)] w-max overflow-auto">
         <?php if ($rowLabel !== ''): ?>
             <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-label')) ?> m-0 max-w-72" aria-hidden="true">
-                <?= $escaper->escapeHtml($menuConfig ? $extras->label($menuConfig, $rowLabel) : $rowLabel) ?>
+                <?= $escaper->escapeHtml($menuConfig ? $extras->label($menuConfig, $rowLabel, $row) : $rowLabel) ?>
             </p>
         <?php endif; ?>
         <?php foreach ($items as $index => $choice): ?>

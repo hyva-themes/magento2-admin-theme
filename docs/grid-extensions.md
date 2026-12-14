@@ -86,7 +86,7 @@ with no row actions but such a bulk delete still gets the "⋯" (newsletter subs
 | `filter_priority` | list of filter keys | the filters shown first, in order |
 | `record_noun` | string | what the pager calls the records ("1–20 of 207 products"), translated. Without it the grid's title is used when it reads as a short plural noun, otherwise "results" |
 | `icon_columns` | column => option value => icon | see [`icon_columns`](#icon_columns) |
-| `row_menu` | `label`, `labels`, `actions` | see [`row_menu`](#row_menu) |
+| `row_menu` | `label`, `label_column`, `labels`, `actions` | see [`row_menu`](#row_menu) |
 
 In a list the item values are the keys; item names are free.
 
@@ -144,6 +144,8 @@ the option names it knows, so a misspelt block argument is ignored without a mes
 **Options.**
 
 - `label` heads the menu (`Order #%1`; %1 is the row's primary value).
+- `label_column` heads the menu with another row field instead of the primary value (products: `sku`); the primary
+  value stays the menu's name.
 - `labels` renames the listing's own row actions (`view` → View order).
 - `actions` adds items in order. Each needs a `label` and either `bulk` or `route`, not both:
   - `bulk` posts one of the listing's bulk actions (its key) for this row alone, with the bulk action's URL, fields

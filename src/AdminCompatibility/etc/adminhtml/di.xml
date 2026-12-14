@@ -4177,6 +4177,10 @@
                     <item name="quantity_columns" xsi:type="array">
                         <item name="qty" xsi:type="string">qty</item>
                     </item>
+                    <!-- The row menu is headed by the product's SKU (its name stays the menu's name), as designed. -->
+                    <item name="row_menu" xsi:type="array">
+                        <item name="label_column" xsi:type="string">sku</item>
+                    </item>
                     <item name="icon_columns" xsi:type="array">
                         <item name="type_id" xsi:type="array">
                             <item name="simple" xsi:type="string">catalog/package</item>
