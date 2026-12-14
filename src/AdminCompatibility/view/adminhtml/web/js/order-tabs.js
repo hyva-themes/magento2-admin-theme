@@ -5,12 +5,16 @@
  */
 
 /*
- * The order page's tabs ([data-order-tabs] in the header, one [data-order-panel] per tab with a panel). They are
- * links: to a section below ([data-order-tab]) or, for a tab with one record, to that record's page (left alone here).
- * Without this script the sections follow one another. With it one panel shows at a time, its link aria-current="true":
+ * The order page's tabs ([data-order-tabs] in the header, one [data-order-panel] per tab with a panel). Printed as
+ * links: to a section below ([data-order-tab]) or, for another module's tab that needs Magento's page, to that page.
+ * Without this script the sections follow one another. With it the row becomes a tab list and one panel shows at a
+ * time:
+ * - the tabs are role="tab" with aria-selected, the panels role="tabpanel"; Tab reaches the selected tab only, the
+ *   arrow keys (mirrored right to left), Home and End move between the tabs and open a panel's tab at once; a tab that
+ *   leads to another page only takes the focus there, and Enter follows it;
  * - the address names the panel (#invoices); Information has none. Opening the order with a hash opens that tab;
  *   nothing else is remembered;
- * - the links stay in the tab order as links (Tab, Enter), since the row also holds links to other pages;
+ * - the slim bar's copy of the row ([data-order-slim-tabs], links) opens the same panels, at the top of the page;
  * - a module's tab whose content Magento loads by URL ([data-order-tab-url]) is loaded the first time it is opened,
  *   with Magento's form key, as Magento's own tabs do;
  * - after a note is added, order-view.js replaces the header and the Comments panel (adding it for the order's first
@@ -55,6 +59,9 @@
     let current = null;
 
     const tabs = () => [...(tablist?.querySelectorAll('[data-order-tab]') ?? [])];
+    // Every tab of the row, also those leading to another page.
+    const allTabs = () => [...(tablist?.querySelectorAll(':scope > a') ?? [])];
+    const slimTabs = () => [...order.querySelectorAll('[data-order-slim-tabs] [data-order-tab]')];
     const fromHash = () => {
         const slug = decodeURIComponent(location.hash.slice(1));
         return panels.has(slug) ? slug : null;
@@ -64,9 +71,17 @@
         tablist = order.querySelector('[data-order-tabs]');
         if (!tablist) return;
         watchRow(tablist);
-        for (const tab of tabs()) {
+        tablist.setAttribute('role', 'tablist');
+        for (const tab of allTabs()) {
+            tab.setAttribute('role', 'tab');
+            tab.setAttribute('aria-selected', 'false');
+            tab.tabIndex = -1;
             const panel = panels.get(tab.dataset.orderTab);
             if (panel) tab.setAttribute('aria-controls', panel.id);
+        }
+        for (const panel of panels.values()) {
+            panel.setAttribute('role', 'tabpanel');
+            panel.tabIndex = 0;
         }
     }
 
@@ -77,14 +92,16 @@
     }
 
     function mark(slug) {
-        for (const tab of tabs()) {
-            if (tab.dataset.orderTab === slug) {
-                tab.setAttribute('aria-current', 'true');
-                // Into view sideways only, so the page itself does not move.
-                reveal(tablist, tab);
-            } else {
-                tab.removeAttribute('aria-current');
-            }
+        for (const tab of allTabs()) {
+            const selected = tab.dataset.orderTab === slug;
+            tab.setAttribute('aria-selected', String(selected));
+            tab.tabIndex = selected ? 0 : -1;
+            // Into view sideways only, so the page itself does not move.
+            if (selected) reveal(tablist, tab);
+        }
+        for (const tab of slimTabs()) {
+            if (tab.dataset.orderTab === slug) tab.setAttribute('aria-current', 'true');
+            else tab.removeAttribute('aria-current');
         }
     }
 
@@ -137,7 +154,7 @@
             load(retry.closest('[data-order-panel]'));
             return;
         }
-        const tab = event.target.closest('[data-order-tabs] [data-order-tab]');
+        const tab = event.target.closest('[data-order-tabs] [data-order-tab], [data-order-slim-tabs] [data-order-tab]');
         if (!tab || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
         event.preventDefault();
         if (!panels.has(tab.dataset.orderTab)) {
@@ -145,6 +162,35 @@
             return;
         }
         select(tab.dataset.orderTab, { push: true });
+        // From the slim bar: the panel from its top, under the bar.
+        if (tab.closest('[data-order-slim-tabs]')) container.scrollIntoView({ block: 'start' });
+    });
+
+    order.addEventListener('keydown', event => {
+        const tab = event.target.closest('[data-order-tabs] > [role="tab"]');
+        if (!tab || event.altKey || event.ctrlKey || event.metaKey) return;
+        const list = allTabs();
+        const index = list.indexOf(tab);
+        const rtl = getComputedStyle(tablist).direction === 'rtl';
+        const step = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[event.key];
+        let next = null;
+        if (step) next = list[(index + step + list.length) % list.length];
+        else if (event.key === 'Home') next = list[0];
+        else if (event.key === 'End') next = list[list.length - 1];
+        else if (event.key === ' ' && tab.dataset.orderTab === undefined) {
+            event.preventDefault();
+            tab.click();
+            return;
+        }
+        if (!next) return;
+        event.preventDefault();
+        if (next.dataset.orderTab !== undefined && panels.has(next.dataset.orderTab)) {
+            select(next.dataset.orderTab, { push: true });
+        } else {
+            for (const other of list) other.tabIndex = other === next ? 0 : -1;
+        }
+        next.focus();
+        reveal(tablist, next);
     });
 
     addEventListener('hashchange', () => select(fromHash() ?? 'information'));

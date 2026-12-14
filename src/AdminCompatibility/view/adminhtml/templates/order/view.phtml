@@ -118,7 +118,7 @@ $statusLine = $order['statusLine'] ?? null;
     <p class="sr-only" role="status" data-order-copy-status></p>
     <?php // Once the header has scrolled away a slim bar slides in with the order, its status and the actions. ?>
     <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slimbar')) ?>" data-order-slimbar>
-        <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slim')) ?>">
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slim')) ?> flex-wrap">
             <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slim-back')) ?>"
                href="<?= $escaper->escapeUrl($block->getUrl('sales/order/index')) ?>"
                aria-label="<?= $escaper->escapeHtmlAttr(__('Back to Orders')) ?>" data-admin-tooltip>
@@ -127,6 +127,24 @@ $statusLine = $order['statusLine'] ?? null;
             <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slim-title')) ?> flex-none"><?= $escaper->escapeHtml($title) ?></p>
             <span class="flex min-w-0 items-center gap-1.5 overflow-hidden max-[40rem]:hidden" data-order-slim-status><?= /* @noEscape */ $badge ?></span>
             <div class="ms-auto flex min-w-0 flex-1 items-center justify-end" data-order-actions-slot="slim" data-slim-slot="slim"></div>
+            <?php
+            // The tabs again, under the bar's title: a panel opens from its top. The header's own row is the tab list.
+            $slimTabs = $order['documentTab'] === '' ? array_filter($tabs, static fn (array $tab): bool => !isset($tab['href'])) : [];
+            ?>
+            <?php if (count($slimTabs) > 1): ?>
+                <nav class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.tabs')) ?> -mb-2 basis-full shadow-none!"
+                     aria-label="<?= $escaper->escapeHtmlAttr(__('Order %1 sections', $order['number'])) ?>" data-order-slim-tabs>
+                    <?php foreach ($slimTabs as $tab): ?>
+                        <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.tab')) ?> h-9!"
+                           href="#<?= $escaper->escapeHtmlAttr($tab['slug']) ?>" data-order-tab="<?= $escaper->escapeHtmlAttr($tab['slug']) ?>">
+                            <?= $escaper->escapeHtml($tab['label']) ?>
+                            <?php if ((int) ($tab['count'] ?? 0) > 0): ?>
+                                <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.tab-count')) ?>"><?= (int) $tab['count'] ?></span>
+                            <?php endif; ?>
+                        </a>
+                    <?php endforeach; ?>
+                </nav>
+            <?php endif; ?>
         </div>
     </div>
     <?php // The status line's Release asks first (when Magento does) with the actions' dialog: one scope for both. ?>
@@ -364,7 +382,9 @@ $statusLine = $order['statusLine'] ?? null;
                     <?= $activity->toHtml() ?>
                 <?php endif; ?>
             </div>
-            <div class="min-w-0">
+            <?php // Beside the items the details stay in view while the items scroll, under the slim bar. Taller than the ?>
+            <?php // pane, they scroll with the page until their end shows (order-view.js sets --ha-order-side-top). ?>
+            <div class="min-w-0 @min-[65rem]/order:sticky @min-[65rem]/order:top-(--ha-order-side-top,7.5rem)" data-order-side>
                 <?= $block->getChildBlock('overview_side')->setData('order', $order)
                     ->setData('assistance_label', ($firstAssistance = reset($assistance)) ? ($firstAssistance['assistance']['label'] ?? null) : null)
                     ->toHtml() ?>

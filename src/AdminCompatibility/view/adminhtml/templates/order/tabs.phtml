@@ -40,14 +40,17 @@ if (count($tabs) < 2) {
         $link = isset($tab['href']);
         $current = !empty($tab['current']) || ($panelsUrl !== '' && ($order['documentTab'] ?? '') === $tab['id']);
         ?>
-        <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.tab')) ?>"
+        <?php // order-tabs.js makes the order's row a tab list: the selected tab looks like the current one. ?>
+        <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.tab')) ?>
+                  aria-selected:text-ink aria-selected:after:scale-y-100 aria-selected:after:bg-accent"
            id="hyva-order-tab-<?= $escaper->escapeHtmlAttr($tab['slug']) ?>"
            href="<?= $escaper->escapeUrl($link ? $tab['href'] : $panelsUrl . '#' . $tab['slug']) ?>"
            <?php if ($onOrder && !$link): ?>data-order-tab="<?= $escaper->escapeHtmlAttr($tab['slug']) ?>"<?php endif; ?>
            <?php if ($current): ?>aria-current="page"<?php endif; ?>>
             <?= $escaper->escapeHtml($tab['label']) ?>
             <?php if ((int) ($tab['count'] ?? 0) > 0): ?>
-                <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.tab-count')) ?>"><?= (int) $tab['count'] ?></span>
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.tab-count')) ?>
+                             group-aria-selected/tab:bg-accent-subtle group-aria-selected/tab:text-accent-strong"><?= (int) $tab['count'] ?></span>
             <?php endif; ?>
         </a>
     <?php endforeach; ?>

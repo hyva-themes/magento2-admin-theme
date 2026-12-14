@@ -17,6 +17,20 @@
     const actionSelector = '[data-order-action], [data-order-gift-form]';
     let saving = false;
 
+    // The Details column sticks under the slim bar beside the items. Taller than the pane, it sticks only once its
+    // end is in view, so all of it can be read: its top is pulled up by what does not fit.
+    const side = order.querySelector('[data-order-side]');
+    const pane = order.closest('.ha-main');
+    if (side && pane) {
+        const place = () => {
+            const top = Math.min(120, pane.clientHeight - side.offsetHeight - 16);
+            side.style.setProperty('--ha-order-side-top', top + 'px');
+        };
+        const sizes = new ResizeObserver(place);
+        sizes.observe(side);
+        sizes.observe(pane);
+    }
+
     function parse(html) {
         const markup = document.createElement('template');
         markup.innerHTML = html;
@@ -104,6 +118,10 @@
         } else {
             regions.push([sidebar, newSidebar]);
         }
+        // The slim bar's copy of the tabs carries the counts too.
+        const slimTabs = order.querySelector('[data-order-slim-tabs]');
+        const newSlimTabs = updated.querySelector('[data-order-slim-tabs]');
+        if (slimTabs && newSlimTabs) regions.push([slimTabs, newSlimTabs]);
         for (const [previous, next] of regions) {
             previous.dispatchEvent(new CustomEvent('hyva:admin-picker:unmounting', { bubbles: true }));
             previous.replaceWith(next);
