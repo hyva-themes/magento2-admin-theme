@@ -148,10 +148,10 @@ class DocumentDetails
         [$label, $listLabel, $itemsLabel] = match ($type) {
             'invoice' => [__('Invoice'), __('Invoices'), __('Items invoiced')],
             'shipment' => [__('Shipment'), __('Shipments'), __('Items shipped')],
-            'creditmemo' => [__('Credit Memo'), __('Credit Memos'), __('Items refunded')],
+            'creditmemo' => [__('Credit memo'), __('Credit memos'), __('Items refunded')],
         };
         $orderUrl = $this->authorization->isAllowed(View::ADMIN_RESOURCE) ? $info->getViewUrl($order->getId()) : '';
-        $orderLabel = (string) __('Order #%1', $order->getIncrementId());
+        $orderLabel = (string) __('Order %1', $order->getIncrementId());
         $back = !$comeFrom && $orderUrl
             ? ['label' => $orderLabel, 'url' => $view->getBackUrl()]
             : ['label' => (string) $listLabel, 'url' => $info->getUrl('sales/' . $type . '/index')];
@@ -179,7 +179,7 @@ class DocumentDetails
             'type' => $type,
             'documentId' => (int) $entity->getId(),
             'kindLabel' => (string) $label,
-            'title' => (string) __('%1 #%2', $label, $entity->getIncrementId()),
+            'title' => (string) __('%1 %2', $label, $entity->getIncrementId()),
             'status' => $shipment ? '' : (string) $entity->getStateName(),
             'state' => $shipment ? null : (int) $entity->getState(),
             ...$this->dates->fields($entity->getCreatedAt()),

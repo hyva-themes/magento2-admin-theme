@@ -18,33 +18,38 @@ $styles = $viewModels->require(Styles::class);
 $comment = $block->getData('comment');
 ?>
 <?php if ($comment['url']): ?>
+    <?php // The order's note form: a labelled box, the customer's and the storefront's switches, then Add note. ?>
+    <?php // In a card of its own on a document's page (framed); under the history's title elsewhere (Returns). ?>
     <?php // document-comments.js sends it, so it shows only where scripts run, from the first paint. ?>
-    <form class="mt-4 grid min-w-0 gap-3 border-b border-line pb-4 [@media(scripting:none)]:hidden" method="post"
+    <form class="grid min-w-0 gap-2 <?= $block->getData('framed') ? '' : 'mt-4 border-b border-line pb-4' ?> [@media(scripting:none)]:hidden" method="post"
           action="<?= $escaper->escapeUrl($comment['url']) ?>" data-document-comment-form>
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
-            <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Comment Text')) ?></span>
-            <textarea name="comment[comment]" class="<?= $escaper->escapeHtmlAttr($styles->get('control.textarea')) ?>" required></textarea>
-        </label>
-        <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
-            <?php if ($comment['canNotify']): ?>
-                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>">
-                    <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" name="comment[is_customer_notified]" value="1">
-                    <span><?= $escaper->escapeHtml(__('Notify Customer by Email')) ?></span>
+        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?> text-ink" for="hyva-document-comment"><?= $escaper->escapeHtml(__('Add a note')) ?></label>
+        <textarea id="hyva-document-comment" name="comment[comment]" rows="2" required
+                  class="<?= $escaper->escapeHtmlAttr($styles->get('control.textarea')) ?> min-h-16!"
+                  placeholder="<?= $escaper->escapeHtmlAttr(__('For the team, or for the customer')) ?>"></textarea>
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-body">
+            <?php foreach (array_filter([
+                'comment[is_customer_notified]' => $comment['canNotify'] ? __('Notify the customer') : null,
+                'comment[is_visible_on_front]' => __('Show on the storefront'),
+            ]) as $name => $label): ?>
+                <label class="inline-flex min-h-7 cursor-pointer items-center gap-2">
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.switch-label')) ?>">
+                        <input type="checkbox" role="switch" class="<?= $escaper->escapeHtmlAttr($styles->get('control.switch-input')) ?>"
+                               name="<?= $escaper->escapeHtmlAttr($name) ?>" value="1">
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.switch-track')) ?>" aria-hidden="true"></span>
+                    </span>
+                    <span><?= $escaper->escapeHtml($label) ?></span>
                 </label>
-            <?php endif; ?>
-            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>">
-                <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" name="comment[is_visible_on_front]" value="1">
-                <span><?= $escaper->escapeHtml(__('Visible on Storefront')) ?></span>
-            </label>
+            <?php endforeach; ?>
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary')) ?> ms-auto">
+                <?= $escaper->escapeHtml(__('Add note')) ?>
+            </button>
         </div>
         <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help-error')) ?>" role="alert" data-document-comment-error hidden></p>
-        <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?> justify-self-start">
-            <?= $escaper->escapeHtml(__('Submit Comment')) ?>
-        </button>
     </form>
 <?php endif; ?>
-<p class="mt-3 text-sm text-muted" role="status" data-document-comment-status hidden
+<p class="mt-2 text-sm text-muted" role="status" data-document-comment-status hidden
    data-saved="<?= $escaper->escapeHtmlAttr(__('Comment saved.')) ?>"
    data-uncertain="<?= $escaper->escapeHtmlAttr(__('Could not confirm the update. Reload the page to check the comments before trying again.')) ?>"></p>
 <?php if ($comment['edit']): ?>

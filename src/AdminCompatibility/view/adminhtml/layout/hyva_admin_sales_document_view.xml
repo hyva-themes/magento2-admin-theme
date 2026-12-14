@@ -46,7 +46,7 @@
                     <block name="hyva.admin.document.items.options" as="item_options"
                            template="Hyva_AdminCompatibility::order/item-options.phtml"/>
                 </block>
-                <block name="hyva.admin.document.comments" as="history" template="Hyva_AdminCompatibility::order/history.phtml">
+                <block name="hyva.admin.document.comments" as="history" template="Hyva_AdminCompatibility::order/document-history.phtml">
                     <block class="Magento\Backend\Block\Template" name="hyva.admin.document.comments.form" as="comment"
                            template="Hyva_AdminCompatibility::order/document-comment.phtml"/>
                 </block>

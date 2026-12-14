@@ -1,0 +1,85 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\StatusPill;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\Styles;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
+$icons = $viewModels->require(Icons::class);
+// A document's comments, as the order's Comments history: the note form (document-comments.js submits it), then the
+// comments, newest first, each with who was told and whether the storefront shows it.
+$order = $block->getData('order');
+?>
+<section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.frame')) ?>" aria-labelledby="hyva-order-history">
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.band')) ?>">
+        <h2 id="hyva-order-history" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?>" tabindex="-1">
+            <?= $escaper->escapeHtml($order['historyLabel'] ?? __('Comments')) ?>
+        </h2>
+    </div>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.cards')) ?>">
+        <?php if (!empty($order['comment'])): ?>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?> px-5 py-4">
+                <?= $block->getChildBlock('comment')->setData('comment', $order['comment'])->setData('framed', true)->toHtml() ?>
+            </div>
+        <?php endif; ?>
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?> px-5 py-5">
+            <?php if (!$order['history']): ?>
+                <p class="m-0 text-body text-muted" data-document-comment-list><?= $escaper->escapeHtml($order['historyEmpty'] ?? __('No comments yet.')) ?></p>
+            <?php else: ?>
+                <ol class="m-0 grid list-none gap-4 p-0 text-body" data-order-history data-document-comment-list>
+                    <?php foreach ($order['history'] as $entry): ?>
+                        <li class="relative grid grid-cols-[1.5rem_minmax(0,1fr)] gap-3
+                                   not-last:before:absolute not-last:before:start-3 not-last:before:top-7 not-last:before:-bottom-3
+                                   not-last:before:w-px not-last:before:bg-line">
+                            <span class="grid size-6 place-items-center rounded-full border border-line bg-subtle text-secondary" aria-hidden="true">
+                                <?= $icons->renderHtml('records/message', 'size-3.5') ?>
+                            </span>
+                            <div class="grid min-w-0 gap-1 pt-0.5">
+                                <?php if (!empty($entry['status'])): ?>
+                                    <p class="m-0 font-medium text-ink"><?= $escaper->escapeHtml($entry['status']) ?></p>
+                                <?php endif; ?>
+                                <?php if ($entry['note'] !== ''): ?>
+                                    <?php // pre-line keeps the comment's own line breaks, so nothing else may stand between the tags. ?>
+                                    <p class="m-0 rounded-control bg-subtle px-3 py-2 wrap-anywhere whitespace-pre-line text-ink"><?= $escaper->escapeHtml($entry['note']) ?></p>
+                                <?php endif; ?>
+                                <div class="flex flex-wrap items-center gap-1.5 text-small text-muted">
+                                    <time datetime="<?= $escaper->escapeHtmlAttr($entry['dateIso'] ?? '') ?>" title="<?= $escaper->escapeHtmlAttr($entry['dateTitle'] ?? '') ?>"><?= $escaper->escapeHtml($entry['date']) ?></time>
+                                    <?php if ($entry['notified'] !== null): ?>
+                                        <?= /* @noEscape */ StatusPill::render(
+                                            $block,
+                                            $entry['notified'] ? __('Customer notified') : __('Customer not notified'),
+                                            'neutral',
+                                            'before:hidden'
+                                        ) ?>
+                                    <?php endif; ?>
+                                    <?php if (!empty($entry['visible'])): ?>
+                                        <?= /* @noEscape */ StatusPill::render($block, __('On the storefront'), 'neutral', 'before:hidden') ?>
+                                    <?php endif; ?>
+                                    <?php if (!empty($entry['editId'])): ?>
+                                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?> ms-auto"
+                                                aria-label="<?= $escaper->escapeHtmlAttr(__('Edit comment')) ?>" data-admin-tooltip hidden
+                                                data-document-comment-edit="<?= (int) $entry['editId'] ?>"
+                                                data-document-comment-text="<?= $escaper->escapeHtmlAttr($entry['editValue']) ?>">
+                                            <?= $icons->renderHtml('records/note-edit', 'size-4') ?>
+                                        </button>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        </li>
+                    <?php endforeach; ?>
+                </ol>
+            <?php endif; ?>
+        </div>
+    </div>
+</section>

@@ -19,17 +19,18 @@ $icons = $viewModels->require(Icons::class);
 $order = $block->getData('order');
 $preview = !empty($order['preview']);
 $embedded = (bool) $block->getData('embedded');
-$panel = $embedded ? 'min-w-0 border-t border-line px-4.5 pt-2 pb-3.5' : 'ha-card px-4.5 py-4 max-xl:row-start-1';
+// Embedded under a table of items (a document's page): the right 60% of its card, the whole width where it is narrow.
+$panel = $embedded ? 'min-w-0 border-t border-line py-3 pe-5 ps-[40%] @max-[40rem]/card:ps-5' : 'ha-card px-4.5 py-4 max-xl:row-start-1';
 ?>
 <section class="<?= $escaper->escapeHtmlAttr($panel) ?>" aria-labelledby="hyva-order-totals" data-order-totals>
     <h2 id="hyva-order-totals" class="<?= $embedded ? 'sr-only' : 'ha-card-title' ?>" <?= $preview ? ' tabindex="-1"' : '' ?>>
         <?= $escaper->escapeHtml($order['totalsLabel'] ?? __('Order totals')) ?>
     </h2>
-    <dl class="<?= $embedded ? 'ms-auto grid w-full max-w-md' : 'mt-2 grid' ?> text-[.84375rem] tabular-nums" <?= $preview ? ' data-draft-totals-list' : '' ?>>
+    <dl class="<?= $embedded ? 'grid' : 'mt-2 grid' ?> text-[.84375rem] tabular-nums" <?= $preview ? ' data-draft-totals-list' : '' ?>>
         <?php foreach ($order['totals'] as $total): ?>
             <div class="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-6 py-1
                         <?= $total['strong'] ? 'font-semibold text-ink' : 'text-secondary' ?>
-                        <?= !empty($total['emphasis']) ? ' mt-1 border-t border-line pt-2 text-[.9375rem]' : '' ?> <?= $embedded ? '[&>dt]:text-end' : '' ?>">
+                        <?= !empty($total['emphasis']) ? ' mt-1 border-t border-line pt-2 text-[.9375rem]' : '' ?> ">
                 <dt class="wrap-anywhere whitespace-pre-line"><?= $escaper->escapeHtml($total['label']) ?></dt>
                 <dd class="text-end whitespace-pre-line tabular-nums"><?= $escaper->escapeHtml($total['value']) ?></dd>
                 <?php if (!empty($total['details'])): ?>

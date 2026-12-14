@@ -24,10 +24,10 @@ $columns = [
     'qty' => __('Quantity Packed'),
 ];
 ?>
-<section class="min-w-0 rounded-panel border border-line bg-surface p-4 sm:p-5"
+<section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.frame')) ?>"
          aria-labelledby="hyva-document-packaging" data-shipment-packaging>
-    <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="hyva-document-packaging" class="font-semibold text-ink"><?= $escaper->escapeHtml(__('Packages and shipping labels')) ?></h2>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.band')) ?> justify-between pe-3">
+        <h2 id="hyva-document-packaging" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?>"><?= $escaper->escapeHtml(__('Packages and shipping labels')) ?></h2>
         <div class="flex flex-wrap gap-2">
             <?php foreach (['labelUrl' => __('Print Shipping Label'), 'printUrl' => __('Print Packages')] as $key => $label): ?>
                 <?php if ($packaging[$key]): ?>
@@ -43,6 +43,8 @@ $columns = [
             <?php endif; ?>
         </div>
     </div>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.cards')) ?>">
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?> px-5 py-3">
     <?php if ($packaging['packages']): ?>
         <div class="mt-3 divide-y divide-line">
             <?php foreach ($packaging['packages'] as $index => $package): ?>
@@ -104,4 +106,6 @@ $columns = [
     <?php if ($packaging['create']): ?>
         <?= $block->getChildBlock('form')->setData('packaging', $packaging)->toHtml() ?>
     <?php endif; ?>
+    </div>
+    </div>
 </section>
