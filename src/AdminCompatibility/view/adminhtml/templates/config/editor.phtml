@@ -212,6 +212,42 @@ JS, false) ?>
                 </div>
             </div>
         <?php endif; ?>
+        <?php if ($hasNativeForm): ?>
+        <div class="ha-config-body">
+            <?php if ($groupCount >= 2): ?>
+                <?php // "On this page": the section's groups, printed in their final shape. module.css shows it beside the
+                      // form only where the editor has room; config-index.js follows the scroll and filters. First in
+                      // the source, so it comes before the fields in tab order. ?>
+                <nav class="ha-config-index <?= $escaper->escapeHtmlAttr($styles->get('section-index.root')) ?>"
+                     aria-labelledby="hyva-admin-config-index-title" data-config-index>
+                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.head')) ?>">
+                        <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.title')) ?>" id="hyva-admin-config-index-title">
+                            <?= $escaper->escapeHtml(__('On this page')) ?>
+                        </h2>
+                    </div>
+                    <?php if ($groupCount >= 12): ?>
+                        <label class="relative mb-1.5 block">
+                            <span class="sr-only"><?= $escaper->escapeHtml(__('Find a group or field')) ?></span>
+                            <?= $icons->renderHtml('records/search', 'pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted') ?>
+                            <input type="search" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> min-h-8! ps-8! text-small!"
+                                   placeholder="<?= $escaper->escapeHtmlAttr(__('Group or field')) ?>" autocomplete="off"
+                                   data-config-index-filter aria-describedby="hyva-admin-config-index-status">
+                        </label>
+                        <p id="hyva-admin-config-index-status" class="m-0 px-3 pb-1 text-caption text-muted empty:sr-only" role="status"
+                           data-none="<?= $escaper->escapeHtmlAttr(__('No group or field matches.')) ?>"></p>
+                    <?php endif; ?>
+                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.list')) ?>">
+                        <?php foreach (array_values($section['groups']) as $index => $group): ?>
+                            <a class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.item')) ?>"
+                               href="#<?= $escaper->escapeHtmlAttr($group['id']) ?>" data-config-index-link
+                               <?= $index === 0 ? 'aria-current="location"' : '' ?>
+                               <?= !empty($group['dependencyHidden']) ? 'hidden' : '' ?>><?= $escaper->escapeHtml($group['label']) ?></a>
+                        <?php endforeach; ?>
+                    </div>
+                </nav>
+            <?php endif; ?>
+            <div class="ha-config-main min-w-0">
+        <?php endif; ?>
         <?php if ($scope !== '' && $hasNativeForm): ?>
             <div class="mb-6">
                 <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
@@ -247,6 +283,8 @@ JS, false) ?>
                     <?php $renderGroup($group); ?>
                 <?php endforeach; ?>
             </form>
+            </div>
+        </div>
         <?php elseif ($frameUrl !== ''): ?>
             <div class="ha-notices" data-config-frame-messages role="status"></div>
             <iframe class="ha-config-frame block w-full bg-canvas" data-config-frame

@@ -267,6 +267,37 @@
     display: none;
 }
 
+/* Configuration's "On this page" (config-index.js) shows beside the form once the editor has room for it and for a
+   form that keeps its two-column rows (34rem): from 58rem of editor. Narrower, the groups themselves are enough.
+   Unlayered, so it wins over the index's own display utility. */
+.ha-config-index {
+    display: none;
+}
+
+@container configuration (width >= 58rem) {
+    .ha-config-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 12rem;
+        align-items: start;
+        column-gap: 2.5rem;
+    }
+
+    .ha-config-main {
+        grid-area: 1 / 1;
+    }
+
+    .ha-config-index {
+        position: sticky;
+        top: 5rem;
+        grid-area: 1 / 2;
+        display: grid;
+        max-height: calc(100dvh - var(--size-topbar) - 6rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+    }
+}
+
 /* Unlayered: other module fragments load later and ship their own `.hidden` utility. */
 [data-product-save-long] {
     display: none;

@@ -22,6 +22,7 @@
         <script src="Hyva_AdminCompatibility::js/config-system.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/config-integrations.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/config-frame.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/config-index.js" defer="defer"/>
     </head>
     <body>
         <referenceBlock name="system.config.edit" remove="true"/>

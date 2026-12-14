@@ -59,3 +59,22 @@ test('the scope switcher opens the section for a website, where values are inher
     await expect(scopeButton(page)).toHaveAccessibleName('Scope: Default configuration');
     await expect(field).toBeEditable();
 });
+
+test('"On this page" beside a wide section opens a closed group from its link', async ({ adminPage: page }) => {
+    await page.setViewportSize({ width: 1920, height: 1100 });
+    await openFromMenu(page, 'admin/system_config/');
+    const catalog = page.getByRole('navigation', { name: 'Configuration sections' }).locator('a[href*="/section/catalog/"]').first();
+    await gotoLink(page, await catalog.getAttribute('href'));
+    await expectNative(page);
+
+    const index = page.getByRole('navigation', { name: 'On this page' });
+    await expect(index).toBeVisible();
+    const link = index.getByRole('link', { name: 'Price', exact: true });
+    const group = page.locator('details#catalog_price');
+    // Closed in this page only; the group's remembered state is not changed.
+    await group.evaluate((details) => { details.open = false; });
+    await link.click();
+    await expect(group).toHaveJSProperty('open', true);
+    await expect(group).toBeInViewport();
+    await expect(link).toHaveAttribute('aria-current', 'location');
+});
