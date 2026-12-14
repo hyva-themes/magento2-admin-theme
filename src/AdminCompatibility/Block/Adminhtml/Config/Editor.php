@@ -51,13 +51,17 @@ class Editor extends Template
             return null;
         }
 
-        return $this->hasFieldControls($field, $section['groups'])
-            ? $this->drafts->prepare(
-                $section,
-                $this->getRequest()->getQueryValue(SectionDraft::FLOW),
-                $this->getRequest()->getQueryValue(SectionDraft::DISCARD)
-            )
-            : null;
+        if (!$this->hasFieldControls($field, $section['groups'])) {
+            return null;
+        }
+        $section = $this->drafts->prepare(
+            $section,
+            $this->getRequest()->getQueryValue(SectionDraft::FLOW),
+            $this->getRequest()->getQueryValue(SectionDraft::DISCARD)
+        );
+
+        // A recovered draft's values may show or hide other fields and rows.
+        return isset($section['discardQuery']) ? $this->sectionForm->judgeDependencies($section) : $section;
     }
 
     private function hasFieldControls(AbstractBlock $field, array $items): bool

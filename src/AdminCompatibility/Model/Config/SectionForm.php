@@ -87,6 +87,21 @@ class SectionForm
     }
 
     /**
+     * Judge the dependencies of the groups, fields and read-only rows again from the section's current values: a
+     * recovered draft's, so the page prints them as config.js will show them and first paint is final.
+     */
+    public function judgeDependencies(array $section): array
+    {
+        $values = $this->valuesById($section['groups']);
+        $section['groups'] = $this->markDependencyHidden($section['groups'], $values);
+        foreach ($section['locked'] ?? [] as $groupId => $rows) {
+            $section['locked'][$groupId] = $this->markDependencyHidden($rows, $values);
+        }
+
+        return $section;
+    }
+
+    /**
      * Every field's value by its element id, as config.js reads a dependency's source (a select's value, a
      * multiselect's first value).
      *

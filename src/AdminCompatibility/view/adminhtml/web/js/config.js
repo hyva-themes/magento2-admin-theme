@@ -296,6 +296,13 @@ document.addEventListener('alpine:init', () => {
                         return !source || values.map(String).includes(source.value) !== Boolean(negative);
                     }));
             }
+            // "N settings are set higher up": the group's read-only rows its dependencies show now.
+            for (const toggle of this.$root.querySelectorAll('[data-config-locked-toggle]')) {
+                const shown = toggle.parentElement.querySelectorAll(':scope > [data-config-locked-row]:not([hidden])').length;
+                const count = toggle.querySelector('[data-config-locked-count]');
+                if (count && count.textContent !== String(shown)) count.textContent = String(shown);
+                setState(toggle, 'hidden', shown === 0);
+            }
         },
 
         refreshFields() {

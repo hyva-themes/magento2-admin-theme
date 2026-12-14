@@ -154,7 +154,12 @@ $renderGroup = static function (array $group) use ($styles,
                                    text-sm text-secondary hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2
                                    focus-visible:outline-focus" aria-expanded="false" @click="toggleLocked">
                         <?= $icons->renderHtml('scope/lock', 'size-3.5 flex-none text-muted') ?>
-                        <span><?= $escaper->escapeHtml(__('%1 settings are set higher up', $lockedCount)) ?></span>
+                        <?php // config.js keeps the number right as dependencies show and hide rows. ?>
+                        <span><?= /* @noEscape */ str_replace(
+                            '%count',
+                            '<span data-config-locked-count>' . (int) $lockedCount . '</span>',
+                            $escaper->escapeHtml(__('%1 settings are set higher up', '%count'))
+                        ) ?></span>
                         <span aria-hidden="true">·</span>
                         <span class="font-medium text-accent" data-show="<?= $escaper->escapeHtmlAttr(__('Show')) ?>"
                               data-hide="<?= $escaper->escapeHtmlAttr(__('Hide')) ?>"><?= $escaper->escapeHtml(__('Show')) ?></span>

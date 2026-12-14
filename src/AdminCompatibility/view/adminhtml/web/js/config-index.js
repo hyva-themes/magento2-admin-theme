@@ -81,8 +81,11 @@
     }, { root: scroller, rootMargin: '-80px 0px -60% 0px' });
     entries.forEach(entry => observer.observe(entry.group));
 
-    // Dependencies show and hide groups on change; config.js has applied them by the next frame.
+    // Dependencies show and hide groups on change, and whenever config.js is asked to apply the fields' state again;
+    // it has applied them by the next frame. Also once after config.js's first pass.
     form.addEventListener('change', () => requestAnimationFrame(syncEntries));
+    form.closest('.ha-config')?.addEventListener('hyva-admin-config-field-state', () => requestAnimationFrame(syncEntries));
+    requestAnimationFrame(syncEntries);
 
     nav.addEventListener('click', event => {
         const link = event.target.closest('[data-config-index-link]');
