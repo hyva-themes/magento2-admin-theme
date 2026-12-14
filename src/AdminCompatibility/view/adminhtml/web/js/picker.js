@@ -38,6 +38,16 @@
         return icon ?? null;
     }
 
+    // Watch a select's attributes, but call back only when one really changed: a form script that re-applies the
+    // same disabled state to every field (config.js does on each keystroke) would otherwise rebuild every picker.
+    function watchAttributes(target, attributeFilter, callback) {
+        const observer = new MutationObserver(records => {
+            if (records.some(({ attributeName, oldValue }) => target.getAttribute(attributeName) !== oldValue)) callback();
+        });
+        observer.observe(target, { attributes: true, attributeFilter, attributeOldValue: true });
+        return observer;
+    }
+
     function isSelectable(option) {
         return !option.disabled && !(option.parentElement?.tagName === 'OPTGROUP' && option.parentElement.disabled);
     }
@@ -562,11 +572,7 @@
             select.form?.addEventListener('reset', () => requestAnimationFrame(() => this.refresh()), {
                 signal: this.events.signal,
             });
-            this.observer = new MutationObserver(() => this.refresh());
-            this.observer.observe(select, {
-                attributes: true,
-                attributeFilter: ['disabled', 'aria-invalid'],
-            });
+            this.observer = watchAttributes(select, ['disabled', 'aria-invalid'], () => this.refresh());
             if (this.tokens && typeof ResizeObserver !== 'undefined') {
                 this.resized = new ResizeObserver(() => this.fitTokens?.());
                 this.resized.observe(this.trigger);
@@ -900,8 +906,7 @@
             window.addEventListener('scroll', reposition, { signal, capture: true, passive: true });
             select.addEventListener('change', () => this.refresh(), { signal });
             select.form?.addEventListener('reset', () => requestAnimationFrame(() => this.refresh()), { signal });
-            this.observer = new MutationObserver(() => this.refresh());
-            this.observer.observe(select, { attributes: true, attributeFilter: ['disabled'] });
+            this.observer = watchAttributes(select, ['disabled'], () => this.refresh());
             this.refresh();
         }
 
@@ -1091,8 +1096,7 @@
             for (const group of container.querySelectorAll('[data-choice-cards-select]')) {
                 const select = document.getElementById(group.dataset.choiceCardsSelect);
                 if (!select || group.hyvaAdminChoiceCards) continue;
-                group.hyvaAdminChoiceCards = new MutationObserver(() => this.sync(group));
-                group.hyvaAdminChoiceCards.observe(select, { attributes: true, attributeFilter: ['disabled'] });
+                group.hyvaAdminChoiceCards = watchAttributes(select, ['disabled'], () => this.sync(group));
                 this.sync(group);
             }
         },
