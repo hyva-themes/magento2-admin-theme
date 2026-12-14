@@ -28,6 +28,10 @@ $frameUrl = $section === null ? $block->getFrameUrl() : '';
 $scope = $block->getChildHtml('scope');
 $fieldBlock = $block->getChildBlock('field');
 $activationLinks = $section['paypalActivationLinks'] ?? [];
+$tabLabel = $block->getTabLabel($tabs);
+$groupCount = $hasNativeForm ? count($section['groups']) : 0;
+$settingCount = $hasNativeForm ? $block->countSettings($section['groups']) : 0;
+$fact = $styles->get('record-header.fact');
 $messages = [
     'required-entry' => (string) __('This is a required field.'),
     'required-number' => (string) __('Please enter a valid number in this field.'),
@@ -114,6 +118,24 @@ $renderGroup = static function (array $group) use ($styles,
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>"
      data-validation-messages="<?= $escaper->escapeHtmlAttr(json_encode($messages, JSON_THROW_ON_ERROR)) ?>">
+    <?php if ($sectionLabel !== ''): ?>
+        <?php // The page header: the section is the page's title (its h1 replaces the shell's "Configuration"), the tab
+              // it is listed under leads, and the facts follow. Beside the list on wide pages, above it on narrow ones. ?>
+        <header class="ha-config-header <?= $escaper->escapeHtmlAttr($styles->get('record-header.header')) ?> gap-1" data-config-header>
+            <p class="m-0 min-w-0 truncate text-small text-secondary">
+                <?= $escaper->escapeHtml($tabLabel !== '' ? __('Configuration · %1', $tabLabel) : __('Configuration')) ?>
+            </p>
+            <h1 class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.title')) ?>"><?= $escaper->escapeHtml($sectionLabel) ?></h1>
+            <?php if ($hasNativeForm): ?>
+                <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.meta-small')) ?>" data-config-facts>
+                    <span class="<?= $escaper->escapeHtmlAttr($fact) ?>"><?= $escaper->escapeHtml($groupCount === 1
+                        ? __('1 group') : __('%1 groups', $groupCount)) ?></span>
+                    <span class="<?= $escaper->escapeHtmlAttr($fact) ?>"><?= $escaper->escapeHtml($settingCount === 1
+                        ? __('1 setting') : __('%1 settings', $settingCount)) ?></span>
+                </p>
+            <?php endif; ?>
+        </header>
+    <?php endif; ?>
     <?php // Closed, as on phones: beside the editor it shows anyway (module.css), so no width needs a script to settle. ?>
     <details class="ha-config-directory min-w-0" x-ref="directory">
         <summary>
@@ -179,11 +201,6 @@ JS, false) ?>
                     <?php endif; ?>
                 </div>
             </div>
-        <?php endif; ?>
-        <?php if ($sectionLabel !== ''): ?>
-            <header class="ha-config-header mb-5">
-                <h2><?= $escaper->escapeHtml($sectionLabel) ?></h2>
-            </header>
         <?php endif; ?>
         <?php if ($scope !== '' && $hasNativeForm): ?>
             <div class="mb-6">

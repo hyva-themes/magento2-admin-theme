@@ -109,9 +109,6 @@
         container: configuration / inline-size;
     }
 
-    .ha-config-header h2 {
-        @apply m-0 text-title-lg font-semibold tracking-[-.01em] text-canvas-ink [overflow-wrap:anywhere] max-sm:text-title-md;
-    }
 
     .ha-config-scope :is(select, .ha-picker-inline) {
         @apply max-w-[min(76vw,17rem)];
@@ -215,8 +212,21 @@
 
     /* The page's width, not the window's (see page-lg in host.css): 52rem is the page in a 68rem window. */
     @container ha-page (width >= 52rem) {
+        /* The header heads the editor's column; the list beside them runs the whole height. */
         .ha-config {
-            @apply grid-cols-[16rem_minmax(0,1fr)] gap-[clamp(1.5rem,3vw,3rem)];
+            @apply grid-cols-[16rem_minmax(0,1fr)] gap-x-[clamp(1.5rem,3vw,3rem)] gap-y-5;
+        }
+
+        .ha-config > .ha-config-header {
+            @apply col-start-2 row-start-1;
+        }
+
+        .ha-config > .ha-config-directory {
+            @apply col-start-1 row-span-2 row-start-1;
+        }
+
+        .ha-config > .ha-config-editor {
+            @apply col-start-2 row-start-2;
         }
 
         /* The section list stays in view beside the editor and scrolls on its own, as tall as the page pane allows

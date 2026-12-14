@@ -8,7 +8,7 @@ async function openGeneral(page) {
     const general = page.getByRole('navigation', { name: 'Configuration sections' }).locator('a[href*="/section/general/"]');
     await gotoLink(page, await general.getAttribute('href'));
     await expect(page).toHaveURL(/\/system_config\/edit\/section\/general\//);
-    await expect(page.getByRole('heading', { level: 2, name: 'General', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'General', exact: true })).toBeVisible();
     await expectNative(page);
 }
 

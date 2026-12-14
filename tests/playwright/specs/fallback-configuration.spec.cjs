@@ -39,7 +39,7 @@ test('A section shown as Magento\'s original form posts through Magento\'s save'
     if (EMBEDDED) {
         // The Hyvä page keeps its section list and title; the original form is in a frame titled after the section.
         await expect(sections).toBeVisible();
-        await expect(page.getByRole('heading', { level: 2, name: label })).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1, name: label })).toBeVisible();
         form = page.frameLocator(`iframe[title="Configuration: ${label}"]`).locator('form#config-edit-form');
     } else {
         // Magento's whole Configuration page inside the Hyvä shell.

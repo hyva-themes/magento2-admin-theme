@@ -119,6 +119,36 @@ class Editor extends Template
         return $tabs;
     }
 
+    /** The tab (group of sections) the current section is listed under, for the page header's lead. */
+    public function getTabLabel(array $tabs): string
+    {
+        foreach ($tabs as $tab) {
+            if ($tab['current']) {
+                return (string) $tab['label'];
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * The settings a section form shows: every field but hidden inputs and headings, in nested groups too, whether or
+     * not its dependencies show it now.
+     */
+    public function countSettings(array $items): int
+    {
+        $count = 0;
+        foreach ($items as $item) {
+            if (($item['kind'] ?? '') === 'group') {
+                $count += $this->countSettings($item['items']);
+            } elseif (!in_array($item['type'] ?? '', ['hidden', 'heading'], true)) {
+                $count++;
+            }
+        }
+
+        return $count;
+    }
+
     public function getScopeUrls(Switcher $switcher): array
     {
         $scope = $this->getScopeParameters();
