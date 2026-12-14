@@ -80,7 +80,7 @@ $fields = $shipment ? [] : [
                         <?php if ($showQty && $editQty): ?>
                             <label class="grid gap-1">
                                 <span class="text-xs font-medium text-ink"><?= $escaper->escapeHtml($qtyLabel) ?></span>
-                                <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" type="number" min="0"
+                                <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> <?= $shipment ? 'qty-item' : 'qty-input' ?>" type="number" min="0"
                                        step="<?= $item['decimal'] ? 'any' : '1' ?>" required
                                        <?php if (isset($item['maxQty'])): ?>max="<?= $escaper->escapeHtmlAttr($item['maxQty']) ?>"<?php endif; ?>
                                        name="<?= $escaper->escapeHtmlAttr($key . ($creditmemo ? '[qty]' : '')) ?>"

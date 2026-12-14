@@ -28,10 +28,12 @@ $packaging = $shipment ? $draft['packaging'] : [];
     default => [__('Credit memo comments'), __('Email copy of credit memo')],
 };
 $panel = 'min-w-0 rounded-panel border border-line bg-surface p-4 sm:p-5';
+// A block with a script: its card hides while the script keeps all of its content hidden, as Mollie's warning is.
+$scriptedBlock = "[&:not(:has(>:not(script,[hidden],[style*='display:_none'])))]:hidden";
 $prefix = $escaper->escapeHtmlAttr($type);
 $requirePreview = !empty($draft['requirePreview']);
 ?>
-<form class="grid min-w-0 gap-4" method="post" action="<?= $escaper->escapeUrl($draft['saveUrl']) ?>"
+<form id="edit_form" class="grid min-w-0 gap-4" method="post" action="<?= $escaper->escapeUrl($draft['saveUrl']) ?>"
       data-sales-draft="<?= /* @noEscape */ $prefix ?>" data-preview-url="<?= $escaper->escapeUrl($draft['updateUrl'] ?? '') ?>"
       <?= $requirePreview ? 'data-draft-needs-preview' : '' ?>
       data-preview-required="<?= $escaper->escapeHtmlAttr(__('Update the totals before submitting.')) ?>"
@@ -69,19 +71,20 @@ $requirePreview = !empty($draft['requirePreview']);
             <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
                 <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml($comments) ?></span>
                 <textarea class="<?= $escaper->escapeHtmlAttr($styles->get('control.textarea')) ?>"
+                          id="<?= /* @noEscape */ $prefix ?>_comment_text"
                           name="<?= /* @noEscape */ $prefix ?>[comment_text]" rows="4"><?= $escaper->escapeHtml($draft['comment']) ?></textarea>
             </label>
             <div class="grid gap-1">
                 <?php if ($draft['canEmail']): ?>
                     <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>">
                         <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" type="checkbox" value="1"
-                               name="<?= /* @noEscape */ $prefix ?>[send_email]" data-draft-email <?= !empty($draft['sendEmail']) ? 'checked' : '' ?>>
+                               id="send_email" name="<?= /* @noEscape */ $prefix ?>[send_email]" data-draft-email <?= !empty($draft['sendEmail']) ? 'checked' : '' ?>>
                         <?= $escaper->escapeHtml($notification) ?>
                     </label>
                 <?php endif; ?>
                 <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>">
                     <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" type="checkbox" value="1"
-                           name="<?= /* @noEscape */ $prefix ?>[comment_customer_notify]" data-draft-notify <?= !empty($draft['notify']) ? 'checked' : '' ?>>
+                           id="notify_customer" name="<?= /* @noEscape */ $prefix ?>[comment_customer_notify]" data-draft-notify <?= !empty($draft['notify']) ? 'checked' : '' ?>>
                     <?= $escaper->escapeHtml(__('Append comments')) ?>
                 </label>
             </div>
@@ -143,7 +146,7 @@ $requirePreview = !empty($draft['requirePreview']);
                 <?= $fields->setData('draft', $draft)->toHtml() ?>
             <?php endif; ?>
             <?php foreach ($draft['submitBlocks']['submit_before'] ?? [] as $name => $html): ?>
-                <div class="<?= $escaper->escapeHtmlAttr($panel) ?> text-sm text-ink" data-draft-submit-block="<?= $escaper->escapeHtmlAttr($name) ?>">
+                <div class="<?= $escaper->escapeHtmlAttr($panel) ?> text-sm text-ink<?= stripos($html, '<script') !== false ? ' ' . $escaper->escapeHtmlAttr($scriptedBlock) : '' ?>" data-draft-submit-block="<?= $escaper->escapeHtmlAttr($name) ?>">
                     <?= /* @noEscape */ $html ?>
                 </div>
             <?php endforeach; ?>
@@ -184,23 +187,23 @@ $requirePreview = !empty($draft['requirePreview']);
                 <p class="text-sm text-danger" role="alert" tabindex="-1" data-draft-error hidden></p>
                 <div class="flex flex-wrap justify-end gap-2">
                     <?php if (!$shipment): ?>
-                        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" type="button" data-draft-update disabled>
+                        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?> update-button<?= $type === 'creditmemo' ? ' update-totals-button' : '' ?>" type="button" data-draft-update disabled>
                             <?= $escaper->escapeHtml(__('Update totals')) ?>
                         </button>
                     <?php endif; ?>
                     <?php if ($invoice || $shipment): ?>
-                        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" type="submit"
+                        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?> submit-button" type="submit"
                                 data-draft-submit <?= !$draft['canSubmit'] || $requirePreview ? 'disabled' : '' ?>>
                             <?= $escaper->escapeHtml($shipment ? __('Submit shipment')
                                 : ($draft['forcedShipment'] ? __('Submit invoice and shipment') : __('Submit invoice'))) ?>
                         </button>
                     <?php else: ?>
-                        <button class="<?= $escaper->escapeHtmlAttr($draft['onlineRefund'] ? $styles->get('control.button') : $styles->get('control.primary-button')) ?>"
+                        <button class="<?= $escaper->escapeHtmlAttr($draft['onlineRefund'] ? $styles->get('control.button') : $styles->get('control.primary-button')) ?> submit-button"
                                 type="submit" name="creditmemo[do_offline]" value="1" data-draft-submit <?= $requirePreview ? 'disabled' : '' ?>>
                             <?= $escaper->escapeHtml(__('Refund offline')) ?>
                         </button>
                         <?php if ($draft['onlineRefund']): ?>
-                            <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" type="submit"
+                            <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?> submit-button" type="submit"
                                     name="creditmemo[do_offline]" value="0" data-draft-submit <?= $requirePreview ? 'disabled' : '' ?>>
                                 <?= $escaper->escapeHtml(__('Refund')) ?>
                             </button>
@@ -208,7 +211,7 @@ $requirePreview = !empty($draft['requirePreview']);
                     <?php endif; ?>
                 </div>
                 <?php foreach ($draft['submitBlocks']['submit_after'] ?? [] as $name => $html): ?>
-                    <div class="<?= $escaper->escapeHtmlAttr($panel) ?> text-sm text-ink" data-draft-submit-block="<?= $escaper->escapeHtmlAttr($name) ?>">
+                    <div class="<?= $escaper->escapeHtmlAttr($panel) ?> text-sm text-ink<?= stripos($html, '<script') !== false ? ' ' . $escaper->escapeHtmlAttr($scriptedBlock) : '' ?>" data-draft-submit-block="<?= $escaper->escapeHtmlAttr($name) ?>">
                         <?= /* @noEscape */ $html ?>
                     </div>
                 <?php endforeach; ?>

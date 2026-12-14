@@ -137,9 +137,14 @@ test('Sales > Orders row menus offer what each order\'s state allows', async ({ 
 });
 
 // Read-only: opens New Shipment and submits nothing. Other modules' blocks beside the submit button render in place
-// when they are plain markup; one that needs Magento's script runtime (Mollie's partial shipment warning, whose
-// inline script hides it) keeps Magento's original page, and the report names it and what it needs.
+// when they are plain markup, also with self-contained inline scripts (Mollie's partial shipment warning, whose
+// script hides it until a quantity changes), which the native policy allows by hash; one that needs Magento's script
+// runtime keeps Magento's original page, and the report names it and what it needs.
 test('New Shipment prints other modules\' plain blocks in place and names a block that needs scripts', async ({ adminPage: page }) => {
+    const violations = [];
+    page.on('console', message => {
+        if (/Content Security Policy/i.test(message.text())) violations.push(message.text());
+    });
     await openFromMenu(page, 'sales/order/');
     await expectNative(page);
     const region = page.getByRole('region', { name: 'Orders', exact: true });
@@ -168,9 +173,23 @@ test('New Shipment prints other modules\' plain blocks in place and names a bloc
     }
     await expect(page.getByRole('button', { name: 'Submit shipment' })).toBeVisible();
     for (const block of await page.locator('[data-draft-submit-block]').all()) {
-        await expect(block.locator('script, style, input, select, textarea, button, iframe')).toHaveCount(0);
+        await expect(block.locator('script[src], style, input, select, textarea, button, iframe')).toHaveCount(0);
         await expect(block).toHaveText(/\S/);
     }
+    // Mollie's warning (when installed) behaves as on Magento's page: hidden, shown once a quantity changes.
+    const warning = page.locator('[data-draft-submit-block] .mollie-manual-capture-warning');
+    const quantity = page.locator('input.qty-item').first();
+    if (await warning.count() && await quantity.count()) {
+        await expect(warning).toBeHidden();
+        const original = await quantity.inputValue();
+        await quantity.fill(original === '0' ? '1' : '0');
+        await quantity.dispatchEvent('change');
+        await expect(warning).toBeVisible();
+        await quantity.fill(original);
+        await quantity.dispatchEvent('change');
+        await expect(warning).toBeHidden();
+    }
+    expect(violations).toEqual([]);
 });
 
 // Changes only the admin's own order draft (like customer-order.spec.cjs) and places no order: the submit is

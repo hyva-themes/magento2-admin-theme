@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
+use Hyva\AdminCompatibility\Model\Csp\NativeInlineScripts;
 use Hyva\AdminCompatibility\Model\Routing\BulkInventoryPage;
 use Hyva\AdminCompatibility\Model\Routing\ProductBulkAttributePage;
 use Hyva\AdminCompatibility\Model\Sales\DocumentCreatePage;
@@ -29,12 +30,14 @@ class NativeCsp
      * @param DesignInterface $design
      * @param ResetTheme $resetTheme
      * @param ModeConfiguredFactory $modeFactory
+     * @param NativeInlineScripts $inlineScripts
      */
     public function __construct(
         private readonly Http $request,
         private readonly DesignInterface $design,
         private readonly ResetTheme $resetTheme,
-        private readonly ModeConfiguredFactory $modeFactory
+        private readonly ModeConfiguredFactory $modeFactory,
+        private readonly NativeInlineScripts $inlineScripts
     ) {
     }
 
@@ -57,6 +60,8 @@ class NativeCsp
      *
      * Applies to the composite collector that builds the header and to the configuration collector that Magento's
      * InlineUtil reads, so scripts printed through SecureHtmlRenderer on a native page get the nonce the header allows.
+     * Other modules' inline scripts that the native page prints are allowed by the hash of their exact text
+     * (`NativeInlineScripts`), in `script-src`, or in `default-src` when there is no `script-src`.
      *
      * @param PolicyCollectorInterface $subject
      * @param array $policies
@@ -68,10 +73,19 @@ class NativeCsp
             return $policies;
         }
 
+        $scriptPolicy = 'default-src';
+        foreach ($policies as $policy) {
+            if ($policy instanceof FetchPolicy && $policy->getId() === 'script-src') {
+                $scriptPolicy = 'script-src';
+            }
+        }
         foreach ($policies as $index => $policy) {
             if ($policy instanceof FetchPolicy
                 && in_array($policy->getId(), ['script-src', 'style-src', 'default-src'], true)
             ) {
+                $hashes = $policy->getId() === $scriptPolicy
+                    ? $policy->getHashes() + $this->inlineScripts->hashes()
+                    : $policy->getHashes();
                 $policies[$index] = new FetchPolicy(
                     id: $policy->getId(),
                     noneAllowed: $policy->isNoneAllowed(),
@@ -79,7 +93,7 @@ class NativeCsp
                     schemeSources: $policy->getSchemeSources(),
                     selfAllowed: $policy->isSelfAllowed(),
                     nonceValues: $policy->getNonceValues(),
-                    hashValues: $policy->getHashes(),
+                    hashValues: $hashes,
                     dynamicAllowed: $policy->isDynamicAllowed()
                 );
             }

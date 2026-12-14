@@ -3937,6 +3937,7 @@
     <!-- Adobe Commerce credit memo refunds to store credit and reward points: native fields with Magento's names. -->
     <type name="Hyva\AdminCompatibility\Model\Sales\DocumentDraft">
         <arguments>
+            <argument name="inlineScripts" xsi:type="object">Hyva\AdminCompatibility\Model\Csp\NativeInlineScripts</argument>
             <argument name="optionalControls" xsi:type="array">
                 <item name="customerbalance.creditmemo" xsi:type="array">
                     <item name="block" xsi:type="string">Magento\CustomerBalance\Block\Adminhtml\Sales\Order\Creditmemo\Controls</item>

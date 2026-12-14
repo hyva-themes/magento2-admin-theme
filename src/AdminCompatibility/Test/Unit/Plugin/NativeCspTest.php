@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Test\Unit\Plugin;
 
+use Hyva\AdminCompatibility\Model\Csp\NativeInlineScripts;
 use Hyva\AdminCompatibility\Plugin\NativeCsp;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
 use Magento\Csp\Model\Collector\ConfigCollector;
@@ -49,7 +50,51 @@ class NativeCspTest extends TestCase
         );
     }
 
-    private function plugin(bool $native): NativeCsp
+    public function testNativePageAllowsOnlyTheRegisteredInlineScriptsByHash(): void
+    {
+        $scripts = new NativeInlineScripts();
+        $scripts->allow("go()\r\n");
+        $hash = base64_encode(hash('sha256', "go()\n", true));
+        $policies = [
+            new FetchPolicy('default-src', false, [], [], true),
+            new FetchPolicy('script-src', false, [], [], true, false, false, [], ['existing' => 'sha256']),
+            new FetchPolicy('style-src', false, [], [], true),
+        ];
+
+        $result = $this->plugin(true, $scripts)->afterCollect($this->createStub(CompositePolicyCollector::class), $policies);
+
+        self::assertSame([], $result[0]->getHashes());
+        self::assertSame(['existing' => 'sha256', $hash => 'sha256'], $result[1]->getHashes());
+        self::assertFalse($result[1]->isInlineAllowed());
+        self::assertSame([], $result[2]->getHashes());
+    }
+
+    public function testNativePageWithoutScriptSourceAllowsTheScriptsInDefaultSource(): void
+    {
+        $scripts = new NativeInlineScripts();
+        $scripts->allow('go()');
+
+        $result = $this->plugin(true, $scripts)->afterCollect(
+            $this->createStub(CompositePolicyCollector::class),
+            [new FetchPolicy('default-src', false, [], [], true)]
+        );
+
+        self::assertSame([base64_encode(hash('sha256', 'go()', true)) => 'sha256'], $result[0]->getHashes());
+    }
+
+    public function testOriginalPageGetsNoHashEvenWhenScriptsWereRegistered(): void
+    {
+        $scripts = new NativeInlineScripts();
+        $scripts->allow('go()');
+        $policies = [new FetchPolicy('script-src', false, [], [], true, true)];
+
+        self::assertSame(
+            $policies,
+            $this->plugin(false, $scripts)->afterCollect($this->createStub(CompositePolicyCollector::class), $policies)
+        );
+    }
+
+    private function plugin(bool $native, ?NativeInlineScripts $scripts = null): NativeCsp
     {
         $request = $this->createStub(Http::class);
         $request->method('isGet')->willReturn(true);
@@ -58,6 +103,12 @@ class NativeCspTest extends TestCase
         $reset = $this->createStub(ResetTheme::class);
         $reset->method('matches')->willReturn($native);
 
-        return new NativeCsp($request, $design, $reset, $this->createStub(ModeConfiguredFactory::class));
+        return new NativeCsp(
+            $request,
+            $design,
+            $reset,
+            $this->createStub(ModeConfiguredFactory::class),
+            $scripts ?? new NativeInlineScripts()
+        );
     }
 }

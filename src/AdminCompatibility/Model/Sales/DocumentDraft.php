@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminCompatibility\Model\Csp\NativeInlineScripts;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Backend\Block\Template;
 use Magento\Bundle\Block\Adminhtml\Sales\Order\Items\Renderer as BundleRenderer;
@@ -37,6 +38,25 @@ use Magento\Shipping\Block\Adminhtml\Order\Tracking\Invoice as InvoiceTracking;
 class DocumentDraft
 {
     public const SUBMIT_SLOTS = ['submit_before', 'submit_after'];
+    /**
+     * Magento's own hooks on each document form that the native form keeps (inert classes and ids from the stock
+     * templates), so that other modules' self-contained scripts find the quantity inputs, buttons and fields they
+     * address. A script that looks up anything else keeps Magento's original page.
+     */
+    public const FORM_HOOKS = [
+        'invoice' => [
+            'classes' => ['qty-input', 'submit-button', 'update-button'],
+            'ids' => ['edit_form', 'invoice_comment_text', 'notify_customer', 'send_email'],
+        ],
+        'shipment' => [
+            'classes' => ['qty-item', 'submit-button'],
+            'ids' => ['edit_form', 'shipment_comment_text', 'notify_customer', 'send_email'],
+        ],
+        'creditmemo' => [
+            'classes' => ['qty-input', 'submit-button', 'update-button', 'update-totals-button'],
+            'ids' => ['edit_form', 'creditmemo_comment_text', 'notify_customer', 'send_email'],
+        ],
+    ];
 
     /** @var array<int,array<string,array<string,string>>|null> */
     private array $submitBlocks = [];
@@ -58,16 +78,19 @@ class DocumentDraft
         private readonly BundleDocumentItems $bundleItems,
         private readonly FallbackDiagnostics $diagnostics,
         private readonly array $optionalControls = [],
-        private readonly ?PlainBlockMarkup $markup = null
+        private readonly ?PlainBlockMarkup $markup = null,
+        private readonly ?NativeInlineScripts $inlineScripts = null
     ) {
     }
 
     /**
      * What other modules' blocks print around the submit button, by slot and layout name.
      *
-     * A block that prints nothing is left out. A block prints in place when its output is plain markup, or when it
-     * declares its template native (the `hyva_admin_native_template` argument or the sales layout's `nativeBlocks`).
-     * Null, with the reason recorded, when one needs Magento's script runtime or is a container.
+     * A block that prints nothing is left out. A block prints in place when its output is plain markup, optionally
+     * with self-contained inline scripts that look up only its own markup and the form's stock hooks (`FORM_HOOKS`),
+     * or when it declares its template native (the `hyva_admin_native_template` argument or the sales layout's
+     * `nativeBlocks`). The inline scripts of the printed blocks are allowed on the native page by the hash of their
+     * exact text. Null, with the reason recorded, when one needs Magento's script runtime or is a container.
      *
      * @param LayoutInterface $layout
      * @return array<string,array<string,string>>|null
@@ -79,6 +102,9 @@ class DocumentDraft
             return $this->submitBlocks[$key];
         }
         $blocks = [];
+        $scripts = [];
+        $markup = $this->markup ?? new PlainBlockMarkup();
+        $hooks = self::FORM_HOOKS[$this->formType($layout)] ?? [];
         foreach (self::SUBMIT_SLOTS as $slot) {
             foreach (array_diff($layout->getChildNames($slot), array_keys($this->optionalControls)) as $name) {
                 $block = $layout->getBlock($name);
@@ -86,22 +112,52 @@ class DocumentDraft
                 if ($html === '' && $block) {
                     continue;
                 }
-                $blocker = !$block ? 'container' : (
-                    $block instanceof AbstractBlock && $this->documents->isNativeBlock($block)
-                        ? null : ($this->markup ?? new PlainBlockMarkup())->blocker($html)
-                );
-                if ($blocker !== null) {
+                if ($block instanceof AbstractBlock && $this->documents->isNativeBlock($block)) {
+                    $inspection = ['blocker' => null, 'detail' => null, 'scripts' => $markup->inlineScripts($html)];
+                } else {
+                    $inspection = $block
+                        ? $markup->inspect($html, $hooks)
+                        : ['blocker' => 'container', 'detail' => null, 'scripts' => []];
+                }
+                if ($inspection['blocker'] !== null) {
                     $this->diagnostics->record(
                         'document-submit-block-unsupported',
-                        ['block' => (string) $name, 'needs' => $blocker]
+                        ['block' => (string) $name, 'needs' => $inspection['blocker']]
+                            + ($inspection['detail'] !== null ? ['detail' => $inspection['detail']] : [])
                     );
                     return $this->submitBlocks[$key] = null;
                 }
+                array_push($scripts, ...$inspection['scripts']);
                 $blocks[$slot][(string) $name] = $html;
             }
         }
+        if ($scripts && !$this->inlineScripts) {
+            $this->diagnostics->record('document-submit-block-unsupported', ['needs' => 'script-policy']);
+            return $this->submitBlocks[$key] = null;
+        }
+        foreach ($scripts as $script) {
+            $this->inlineScripts->allow($script);
+        }
 
         return $this->submitBlocks[$key] = $blocks;
+    }
+
+    /**
+     * Which document form the layout holds, for its stock hooks.
+     *
+     * @param LayoutInterface $layout
+     * @return string `invoice`, `shipment`, `creditmemo`, or '' when unknown.
+     */
+    private function formType(LayoutInterface $layout): string
+    {
+        $form = $layout->getBlock('form');
+
+        return match (true) {
+            $form instanceof ShipmentForm => 'shipment',
+            $form instanceof InvoiceForm => 'invoice',
+            $form instanceof CreditmemoForm => 'creditmemo',
+            default => '',
+        };
     }
 
     public function prepare(Invoice|Creditmemo|Shipment $entity, LayoutInterface $layout, ?array $restored = null): ?array
