@@ -65,7 +65,7 @@
         if (typeof value === 'string') {
             const matched = document.createElement('span');
             matched.className = 'text-xs text-secondary';
-            matched.textContent = widget.dataset.searchValue.replace('%1', value);
+            matched.textContent = widget.dataset.searchValue.replace('%1', () => value);
             link.append(matched);
         }
         item.append(link);
