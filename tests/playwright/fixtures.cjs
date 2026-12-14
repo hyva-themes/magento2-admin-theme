@@ -3,6 +3,9 @@ const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { test: base, expect } = require('@playwright/test');
 
+/** The run's sign-in (global-setup.cjs): its cookies, which every test's browser context starts from. */
+const ADMIN_STATE = path.join(__dirname, 'test-artifacts', 'admin-state.json');
+
 /** Names and SKUs of records a spec creates start with this, so they can be found and removed again. */
 const THROWAWAY_PREFIX = 'claude-tmp-';
 
@@ -120,22 +123,10 @@ const test = base.extend({
         expectNoBlockedWrites(guard);
     },
 
-    // One sign-in per worker: its cookies are kept in a file under test-artifacts (ignored by git) and every
-    // test's browser context starts from them, so tests do not each sign in again.
-    adminState: [async ({ browser }, use, workerInfo) => {
-        const { url } = credentials();
-        const file = path.join(__dirname, 'test-artifacts', `admin-state-${workerInfo.workerIndex}.json`);
-        fs.mkdirSync(path.dirname(file), { recursive: true });
-        const context = await browser.newContext({
-            ignoreHTTPSErrors: process.env.PLAYWRIGHT_IGNORE_HTTPS_ERRORS === '1',
-        });
-        const page = await context.newPage();
-        await page.goto(url, { waitUntil: 'domcontentloaded' });
-        await signIn(page);
-        await context.storageState({ path: file });
-        await context.close();
-        await use(file);
-    }, { scope: 'worker' }],
+    // The run signs in once (global-setup.cjs, before any worker starts): its cookies are kept in a file under
+    // test-artifacts (ignored by git) and every test's browser context starts from them, so tests do not each sign
+    // in again, and workers never sign in as the same user at the same moment.
+    adminState: [async ({}, use) => use(ADMIN_STATE), { scope: 'worker' }],
     storageState: async ({ adminState }, use) => use(adminState),
 
     // A page signed in to the admin, on the dashboard. It signs in again when the shared session has ended. An
@@ -550,7 +541,7 @@ async function accessibilityProblems(page, root = 'body') {
 }
 
 module.exports = {
-    test, expect, navigation, withAdminPage, openFromMenu, openFromMenuIfPresent, gotoLink, fallbackReport, expectNative, expectMessage,
+    test, expect, navigation, credentials, signIn, ADMIN_STATE, withAdminPage, openFromMenu, openFromMenuIfPresent, gotoLink, fallbackReport, expectNative, expectMessage,
     uniqueValue, throwawayName, parseFormBody, capturePost, blockRequests, firstRecord, saveAndExpect, productSaveButton,
     captureProductSave, allowWrites, throwawayPost, THROWAWAY_PREFIX, createThrowawayProduct, deleteOpenProduct, takeBlockedWrites,
     openNewProduct, openProductOfType, deleteProducts, accessibilityProblems,
