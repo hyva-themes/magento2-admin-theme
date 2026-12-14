@@ -7,6 +7,7 @@
 
 use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
 use Hyva\AdminCompatibility\Ui\ChoiceCards;
+use Hyva\AdminCompatibility\Ui\Partial;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminCompatibility\ViewModel\CategorySelector;
 use Hyva\AdminCompatibility\ViewModel\FieldAddons;
@@ -335,6 +336,59 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
         // Categories open the shared category selector; the select only carries the selection it posts.
         $categories = $type === 'multiselect' && !empty($field['categorySelector'])
             ? $viewModels->require(CategorySelector::class) : null;
+        // The token field is printed with its tokens, right after the select it posts through, so the page paints
+        // it as category-selector.js shows it; the script attaches to it. Categories without known names leave the
+        // field to the script.
+        $categoryTokens = null;
+        if ($categories) {
+            $categoryStore = (int) $block->getRequest()->getParam('store', 0);
+            $categoryLabels = $categories->labels();
+            $known = [];
+            foreach ($categories->nodes($selected, $categoryStore) as $node) {
+                $known[$node['id']] = $node;
+            }
+            $order = [];
+            foreach ($options as $choices) {
+                foreach ($choices as $option) {
+                    $optionValue = (string) ($option['value'] ?? '');
+                    if (isset($selectedValues[$optionValue]) && ctype_digit($optionValue) && (int) $optionValue > 0) {
+                        $order[] = $optionValue;
+                    }
+                }
+            }
+            if (array_diff($order, array_keys($known)) === []) {
+                $chipLimit = 8;
+                $tokens = [];
+                foreach (count($order) <= $chipLimit + 1 ? $order : array_slice($order, 0, $chipLimit) as $categoryId) {
+                    $node = $known[$categoryId];
+                    $tokens[] = [
+                        'name' => $node['name'],
+                        'key' => count($node['path']) > 1
+                            ? implode($categoryLabels['keySeparator'], array_slice($node['path'], 1))
+                                . rtrim($categoryLabels['keySeparator'])
+                            : '',
+                        'path' => implode($categoryLabels['separator'], [...$node['path'], $node['name']]),
+                        'active' => $node['active'],
+                    ];
+                }
+                $categoryTokens = [
+                    'id' => $id,
+                    'labelledby' => $id . '-label',
+                    'chips' => $tokens,
+                    'more' => count($order) > count($tokens)
+                        ? str_replace('%1', (string) (count($order) - count($tokens)), (string) $categoryLabels['more'])
+                        : '',
+                    'summary' => $order ? (string) (count($order) === 1
+                        ? __('1 category. Shoppers find the product in it.')
+                        : __('%1 categories. Shoppers find the product in each.', count($order))) : '',
+                    'empty' => $categoryLabels['none'],
+                    'choose' => $categoryLabels['choose'],
+                    'disabled' => $disabled !== '',
+                    'inline' => true,
+                    'labels' => $categoryLabels,
+                ];
+            }
+        }
         ?>
         <?php if ($type === 'multiselect' && empty($field['omitEmptySentinel'])): ?>
             <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value=""<?= /* @noEscape */ $disabled ?>>
@@ -374,7 +428,7 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
                     data-product-use-config="<?= $escaper->escapeHtmlAttr($field['useConfig']['name']) ?>"
                     data-product-config-value="<?= $escaper->escapeHtmlAttr($field['useConfig']['value']) ?>"
                 <?php endif; ?>
-            <?= /* @noEscape */ $attrs . ($type === 'multiselect' ? ' multiple' : '') ?>>
+            <?= /* @noEscape */ $attrs . ($type === 'multiselect' ? ' multiple' : '') ?><?= $categoryTokens ? ' hidden' : '' ?>>
             <?php foreach ($options as $group => $choices): ?>
                 <?php if ($group !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($group) ?>"><?php endif; ?>
                 <?php foreach ($choices as $option): ?>
@@ -389,7 +443,12 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
                 <?php endforeach; ?>
                 <?php if ($group !== ''): ?></optgroup><?php endif; ?>
             <?php endforeach; ?>
-        </select>
+        </select><?php if ($categoryTokens): ?><?= /* @noEscape */ Partial::render(
+            $block,
+            'Hyva_AdminCompatibility::category/field-tokens.phtml',
+            'hyvaCategoryTokens',
+            $categoryTokens
+        ) ?><?php endif; ?>
         <?php if (!empty($field['choiceCards']) && $type === 'select'): ?>
             <?php
             // A presentation hint: one of a few options that each need a line of explanation (record inputs I-11).

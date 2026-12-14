@@ -13,6 +13,7 @@
  *
  *   // A field: the control keeps its name and value shape (a <select> keeps selected options, a text input keeps
  *   // comma-separated IDs); it is hidden and the selection shows as chips with a "Choose categories" button.
+ *   // A token field the page printed right after the control (category/field-tokens.phtml) is attached to as it is.
  *   window.hyvaAdminCategorySelector.attach(control, { multiple: true, store: 0 });
  *
  *   // presentation "inline" (Record inputs I-19, the product page): the list opens under the field instead of a
@@ -851,7 +852,11 @@
 
         // "tokens": the Record inputs token field (a select-looking box, tokens keyed by their path, a summary line).
         const tokens = config.appearance === 'tokens' && parts.tokens && parts.token;
-        const field = clone(tokens ? parts.tokens : parts.field);
+        // A field the page printed with its tokens (category/field-tokens.phtml) is used as it is: the first paint
+        // already showed it.
+        const printed = tokens && control.nextElementSibling?.matches('[data-category-field-group]')
+            ? control.nextElementSibling : null;
+        const field = printed ?? clone(tokens ? parts.tokens : parts.field);
         const summary = field.querySelector('[data-category-field-summary]');
         const chips = field.querySelector('[data-category-field-chips]');
         const empty = field.querySelector('[data-category-field-empty]');
@@ -871,7 +876,7 @@
 
         control.hidden = true;
         control.dataset.categorySelectorAttached = '';
-        control.after(field);
+        if (!printed) control.after(field);
 
         const disabled = () => control.matches(':disabled') || control.readOnly === true;
         const categoryFor = id => known.get(keyOf(store, id)) ?? guesses.get(keyOf(store, id))

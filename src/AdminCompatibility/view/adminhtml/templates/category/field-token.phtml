@@ -1,0 +1,45 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/**
+ * One token of the category token field (category/field-tokens.phtml): the category's name keyed by its path. A click
+ * on its name opens the picker like the rest of the box (design: the whole field opens it). Printed empty as the
+ * script's template, and filled in for a field the page renders with its categories.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ * @var array{name?: string, key?: string, path?: string, active?: bool, disabled?: bool, labels?: array} $hyvaCategoryToken
+ */
+$icons = $viewModels->require(Icons::class);
+$token = $hyvaCategoryToken;
+$labels = (array) ($token['labels'] ?? []);
+$path = (string) ($token['path'] ?? '');
+$key = (string) ($token['key'] ?? '');
+$inactive = isset($token['active']) && !$token['active'];
+?>
+    <li class="pointer-events-none relative z-1 inline-flex h-6 max-w-full min-w-0 items-center gap-0.5 rounded-[.375rem] bg-muted-surface ps-2 pe-0.5
+               text-small leading-none font-medium whitespace-nowrap text-ink data-[inactive=true]:text-muted"
+        <?php if ($path !== ''): ?>title="<?= $escaper->escapeHtmlAttr($path) ?>"<?php endif; ?>
+        <?= $inactive ? 'data-inactive="true"' : '' ?>>
+        <span class="me-1 flex-none font-normal text-muted" data-category-chip-key<?= $key === '' ? ' hidden' : '' ?>><?= $escaper->escapeHtml($key) ?></span>
+        <span class="min-w-0 truncate" data-category-chip-name><?= $escaper->escapeHtml((string) ($token['name'] ?? '')) ?></span>
+        <span class="sr-only" data-category-chip-state><?= $inactive ? $escaper->escapeHtml(' (' . ($labels['inactive'] ?? '') . ')') : '' ?></span>
+        <?php if (empty($token['disabled'])): ?>
+            <button type="button" class="pointer-events-auto grid size-5 flex-none cursor-pointer place-items-center rounded-[.25rem] border-0 bg-transparent p-0
+                           text-muted hover:bg-control-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
+                    data-category-chip-remove
+                    <?php if ($path !== ''): ?>aria-label="<?= $escaper->escapeHtmlAttr(str_replace('%1', $path, (string) ($labels['remove'] ?? '%1'))) ?>"<?php endif; ?>>
+                <?= $icons->xHtml('size-3', ['stroke-width' => '2']) ?>
+            </button>
+        <?php endif; ?>
+    </li>

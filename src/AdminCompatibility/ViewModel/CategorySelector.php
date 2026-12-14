@@ -94,6 +94,50 @@ class CategorySelector implements ArgumentInterface
     }
 
     /**
+     * The selector's words (the dialog's data-labels; a field's own labels option overrides them).
+     *
+     * @return array<string, mixed>
+     */
+    public function labels(): array
+    {
+        return [
+            'title' => __('Choose categories'),
+            'titleSingle' => __('Choose a category'),
+            'confirm' => __('Use selected categories'),
+            'confirmSingle' => __('Use selected category'),
+            'choose' => __('Choose categories'),
+            'chooseSingle' => __('Choose category'),
+            'change' => __('Change'),
+            'none' => __('No categories selected'),
+            'noneSingle' => __('No category selected'),
+            'selected' => __('%1 selected'),
+            'selectedNone' => __('Nothing selected'),
+            'inside' => __('%1 selected inside'),
+            'more' => __('+%1 more'),
+            'less' => __('Show less'),
+            'remove' => __('Remove %1'),
+            'inactive' => __('Inactive'),
+            'loading' => __('Loading categories…'),
+            'loadingBranch' => __('Loading…'),
+            'searching' => __('Searching…'),
+            'results' => __('%1 matching categories'),
+            'resultsSome' => __('Showing %1 of %2 matching categories. Type more to narrow the search.'),
+            'empty' => __('No matching categories'),
+            'emptyHint' => __('Try another name or a category ID.'),
+            'tree' => __('No categories'),
+            'reviewEmpty' => __('No categories selected yet'),
+            'reviewEmptyHint' => __('Select categories in the tree or the search results, then review them here.'),
+            'failed' => __('Categories could not be loaded'),
+            'failedHint' => __('Check your connection and try again.'),
+            'retry' => __('Try again'),
+            'tooMany' => __('This branch has more than %1 categories. Select them in smaller branches.'),
+            'branchFailed' => __('The categories inside %1 could not be loaded.'),
+            'separator' => ' / ',
+            'keySeparator' => ' › ',
+        ];
+    }
+
+    /**
      * The data-category-selector-field attribute for a field's control.
      *
      * Options: multiple (default true), store (store view whose names are shown, default 0), selected (IDs whose chips

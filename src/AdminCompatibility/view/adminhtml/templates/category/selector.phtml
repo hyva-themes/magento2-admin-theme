@@ -6,6 +6,7 @@
  */
 
 use Hyva\AdminCompatibility\Ui\DialogHeader;
+use Hyva\AdminCompatibility\Ui\Partial;
 use Hyva\AdminCompatibility\ViewModel\CategorySelector;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
@@ -29,41 +30,7 @@ if (!$selector->claim()) {
 }
 $icons = $viewModels->require(Icons::class);
 $encode = static fn (array $value): string => json_encode($value, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
-$labels = [
-    'title' => __('Choose categories'),
-    'titleSingle' => __('Choose a category'),
-    'confirm' => __('Use selected categories'),
-    'confirmSingle' => __('Use selected category'),
-    'choose' => __('Choose categories'),
-    'chooseSingle' => __('Choose category'),
-    'change' => __('Change'),
-    'none' => __('No categories selected'),
-    'noneSingle' => __('No category selected'),
-    'selected' => __('%1 selected'),
-    'selectedNone' => __('Nothing selected'),
-    'inside' => __('%1 selected inside'),
-    'more' => __('+%1 more'),
-    'less' => __('Show less'),
-    'remove' => __('Remove %1'),
-    'inactive' => __('Inactive'),
-    'loading' => __('Loading categories…'),
-    'loadingBranch' => __('Loading…'),
-    'searching' => __('Searching…'),
-    'results' => __('%1 matching categories'),
-    'resultsSome' => __('Showing %1 of %2 matching categories. Type more to narrow the search.'),
-    'empty' => __('No matching categories'),
-    'emptyHint' => __('Try another name or a category ID.'),
-    'tree' => __('No categories'),
-    'reviewEmpty' => __('No categories selected yet'),
-    'reviewEmptyHint' => __('Select categories in the tree or the search results, then review them here.'),
-    'failed' => __('Categories could not be loaded'),
-    'failedHint' => __('Check your connection and try again.'),
-    'retry' => __('Try again'),
-    'tooMany' => __('This branch has more than %1 categories. Select them in smaller branches.'),
-    'branchFailed' => __('The categories inside %1 could not be loaded.'),
-    'separator' => ' / ',
-    'keySeparator' => ' › ',
-];
+$labels = $selector->labels();
 $iconButton = $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true));
 $smallQuiet = $escaper->escapeHtmlAttr($styles->button('small', 'quiet'));
 $pill = 'ha-grid-pill flex-none';
@@ -269,37 +236,10 @@ Same hooks as the dialog, so category-selector.js drives both. Nothing in it has
 <?php /* The token field (appearance "tokens", Record inputs I-19): a select-looking box that opens the dialog, each
 category a token with its path as a quiet key ("Living › Seating"), and a summary line under it. */ ?>
 <template data-category-field-tokens>
-    <div class="grid min-w-0 gap-1.5" role="group" data-category-field-group>
-        <div class="relative flex min-h-(--size-field) w-full min-w-0 flex-wrap items-center gap-1.5 rounded-control border border-line-strong
-                    bg-surface py-1 ps-1.5 pe-10 shadow-(--shadow-control) hover:border-line-hover
-                    has-[[data-category-field-choose]:disabled]:border-line has-[[data-category-field-choose]:disabled]:bg-muted-surface
-                    has-[[data-category-field-choose]:disabled]:shadow-none" data-category-field-box>
-            <ul class="m-0 flex max-w-full min-w-0 list-none flex-wrap items-center gap-1.5 p-0" data-category-field-chips hidden></ul>
-            <p class="m-0 px-1.5 text-body text-hint max-md:text-large" data-category-field-empty></p>
-            <button type="button" class="absolute inset-0 flex cursor-pointer items-center justify-end rounded-control border-0 bg-transparent
-                           pe-3 text-muted focus-visible:shadow-[0_0_0_1px_var(--color-focus),0_0_0_4px_var(--focus-halo)]
-                           focus-visible:outline-none disabled:cursor-not-allowed"
-                    aria-haspopup="dialog" data-category-field-choose>
-                <span class="sr-only" data-category-field-choose-label></span>
-                <?= $icons->renderHtml('compatibility/chevron-down', 'size-4', ['width' => 16, 'height' => 16]) ?>
-            </button>
-        </div>
-        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>" data-category-field-summary hidden></p>
-    </div>
+<?= /* @noEscape */ Partial::render($block, 'Hyva_AdminCompatibility::category/field-tokens.phtml', 'hyvaCategoryTokens', []) ?>
 </template>
 <template data-category-field-token>
-    <?php // A click on a token's name opens the picker like the rest of the box (design: the whole field opens it). ?>
-    <li class="pointer-events-none relative z-1 inline-flex h-6 max-w-full min-w-0 items-center gap-0.5 rounded-[.375rem] bg-muted-surface ps-2 pe-0.5
-               text-small leading-none font-medium whitespace-nowrap text-ink data-[inactive=true]:text-muted">
-        <span class="me-1 flex-none font-normal text-muted" data-category-chip-key hidden></span>
-        <span class="min-w-0 truncate" data-category-chip-name></span>
-        <span class="sr-only" data-category-chip-state></span>
-        <button type="button" class="pointer-events-auto grid size-5 flex-none cursor-pointer place-items-center rounded-[.25rem] border-0 bg-transparent p-0
-                       text-muted hover:bg-control-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
-                data-category-chip-remove>
-            <?= $icons->xHtml('size-3', ['stroke-width' => '2']) ?>
-        </button>
-    </li>
+<?= /* @noEscape */ Partial::render($block, 'Hyva_AdminCompatibility::category/field-token.phtml', 'hyvaCategoryToken', []) ?>
 </template>
 <template data-category-field-more>
     <li class="inline-flex">
