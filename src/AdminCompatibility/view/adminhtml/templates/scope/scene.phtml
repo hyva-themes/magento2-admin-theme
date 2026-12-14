@@ -143,10 +143,12 @@ $context = [
         </div>
         <div class="flex max-w-full shrink-0 flex-wrap items-center gap-2 @max-[32.5rem]/ha-scene:w-full
                     @max-[32.5rem]/ha-scene:justify-between">
-            <div class="ha-segmented ha-scene-filter" role="radiogroup" aria-label="<?= $escaper->escapeHtmlAttr(__('Show fields')) ?>">
-                <button type="button" role="radio" aria-checked="true" data-scene-filter="all"><?= $escaper->escapeHtml(__('All fields')) ?></button>
+            <?php // On a narrow Scene the segments tighten and "Active changes" says "Changes"; narrower still, they wrap. ?>
+            <div class="ha-segmented ha-scene-filter @max-[32.5rem]/ha-scene:flex-wrap @max-[32.5rem]/ha-scene:overflow-visible"
+                 role="radiogroup" aria-label="<?= $escaper->escapeHtmlAttr(__('Show fields')) ?>">
+                <button type="button" class="@max-[32.5rem]/ha-scene:px-2" role="radio" aria-checked="true" data-scene-filter="all"><?= $escaper->escapeHtml(__('All fields')) ?></button>
                 <?php if ($level !== ScopeContext::DEFAULT): ?>
-                    <button type="button" class="group" role="radio" aria-checked="false" data-scene-filter="own">
+                    <button type="button" class="group @max-[32.5rem]/ha-scene:px-2" role="radio" aria-checked="false" data-scene-filter="own">
                         <?= $escaper->escapeHtml(__('Overridden')) ?>
                         <span class="inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5 text-micro font-semibold text-secondary
                                      tabular-nums group-aria-checked:bg-accent-subtle group-aria-checked:text-accent-strong
@@ -154,8 +156,9 @@ $context = [
                               data-scene-count><?= (int) $block->getData('overridden') ?></span>
                     </button>
                 <?php endif; ?>
-                <button type="button" class="group" role="radio" aria-checked="false" data-scene-filter="changed">
-                    <?= $escaper->escapeHtml(__('Active changes')) ?>
+                <button type="button" class="group @max-[32.5rem]/ha-scene:px-2" role="radio" aria-checked="false" data-scene-filter="changed">
+                    <span class="@max-[32.5rem]/ha-scene:hidden"><?= $escaper->escapeHtml(__('Active changes')) ?></span>
+                    <span class="hidden @max-[32.5rem]/ha-scene:inline"><?= $escaper->escapeHtml(__('Changes')) ?></span>
                     <span class="inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5 text-micro font-semibold text-secondary
                                      tabular-nums group-aria-checked:bg-accent-subtle group-aria-checked:text-accent-strong
                                      motion-safe:[&.is-roll]:animate-[ha-scope-roll_var(--duration-roll,280ms)_var(--ease-admin)]"
