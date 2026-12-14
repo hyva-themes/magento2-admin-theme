@@ -434,8 +434,9 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
         <?php $editor = !empty($field['pageBuilder']) ? $block->getChildBlock('pageBuilder') : null; ?>
         <?= ($editor ?: $block->getChildBlock('richText'))->addData(['field' => $field, 'attributes' => $attrs])->toHtml() ?>
     <?php elseif ($type === 'textarea'): ?>
-        <?php // Layout XML and other code (I-17): the mono font, no spell check, no counter. ?>
-        <?php $code = in_array($field['scope'], ['custom_layout_update', 'layout_update_xml', 'custom_layout_update_xml'], true)
+        <?php // Layout XML and other code (I-17), such as the design configuration's head scripts: the mono font, no spell
+              // check, no counter. ?>
+        <?php $code = in_array($field['scope'], ['custom_layout_update', 'layout_update_xml', 'custom_layout_update_xml', 'head_includes'], true)
             || isset($rules['validate-xml']) || !empty($field['code']); ?>
         <textarea class="<?= $escaper->escapeHtmlAttr($styles->get('control.textarea') . ($code ? ' ' . $styles->get('control.code-textarea') : '')) ?>"
                   name="<?= $escaper->escapeHtmlAttr($name) ?>" rows="4"<?= /* @noEscape */ $attrs . ($code ? ' spellcheck="false" autocapitalize="off" translate="no"' : '') ?>
