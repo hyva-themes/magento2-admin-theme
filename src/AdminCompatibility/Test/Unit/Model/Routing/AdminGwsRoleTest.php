@@ -73,6 +73,33 @@ class AdminGwsRoleTest extends TestCase
         $this->assertFalse($initializer->isRestricted());
     }
 
+    public function testARestrictedRoleOpensOnlyItsStoresAndExplicitWebsitesNeverTheDefault(): void
+    {
+        $objects = $this->createMock(ObjectManagerInterface::class);
+        $objects->method('get')->willReturn($this->gws(false, [2], [3]));
+        $role = $this->initializer(true, $objects, $this->createMock(SystemStore::class));
+
+        $this->assertTrue($role->allowsScope('stores', 3));
+        $this->assertFalse($role->allowsScope('stores', 4));
+        $this->assertTrue($role->allowsScope('websites', 2));
+        $this->assertFalse($role->allowsScope('websites', 1));
+        $this->assertFalse($role->allowsScope('default'));
+        $this->assertFalse($role->allowsScope('websites', 0));
+    }
+
+    public function testAnUnrestrictedRoleOrMagentoOpenSourceOpensEveryScope(): void
+    {
+        $objects = $this->createMock(ObjectManagerInterface::class);
+        $objects->method('get')->willReturn($this->gws(true));
+        $this->assertTrue($this->initializer(true, $objects, $this->createMock(SystemStore::class))->allowsScope('default'));
+
+        $objects = $this->createMock(ObjectManagerInterface::class);
+        $objects->expects($this->never())->method('get');
+        $open = $this->initializer(false, $objects, $this->createMock(SystemStore::class));
+        $this->assertTrue($open->allowsScope('default'));
+        $this->assertTrue($open->allowsScope('websites', 9));
+    }
+
     private function initializer(bool $enabled, ObjectManagerInterface $objects, SystemStore $systemStore): AdminGwsRole
     {
         $modules = $this->createMock(Manager::class);
@@ -88,13 +115,24 @@ class AdminGwsRoleTest extends TestCase
         return new AdminGwsRole($modules, $session, $objects, $this->createMock(StoreManagerInterface::class), $systemStore);
     }
 
-    private function gws(bool $all): object
+    /** Magento_AdminGws's role: explicit websites and store views, compared loosely as Magento does. */
+    private function gws(bool $all, array $websites = [], array $stores = []): object
     {
-        return new class ($all) {
+        return new class ($all, $websites, $stores) {
             public ?object $role = null;
 
-            public function __construct(private readonly bool $all)
+            public function __construct(private readonly bool $all, private readonly array $websites, private readonly array $stores)
             {
+            }
+
+            public function hasWebsiteAccess($id, $explicit = false): bool
+            {
+                return $explicit && in_array($id, $this->websites);
+            }
+
+            public function hasStoreAccess($id): bool
+            {
+                return in_array($id, $this->stores);
             }
 
             public function setAdminRole(object $role): void

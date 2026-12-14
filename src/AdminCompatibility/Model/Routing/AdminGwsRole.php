@@ -68,4 +68,25 @@ class AdminGwsRole implements RoutePreparationInitializerInterface
         return $this->modules->isEnabled(self::MODULE) && $this->session->isLoggedIn()
             && !$this->objects->get(self::ROLE)->getIsAll();
     }
+
+    /**
+     * Whether the admin may open configuration at this scope, as Magento_AdminGws decides it for the configuration
+     * pages (Controllers::hasRequestedScopeAccess()): a store view the role has, a website the role has explicitly,
+     * never the default. An unrestricted role may open every scope.
+     *
+     * @param string $scope "stores", "websites" or "default".
+     */
+    public function allowsScope(string $scope, int $id = 0): bool
+    {
+        if (!$this->isRestricted()) {
+            return true;
+        }
+        $role = $this->objects->get(self::ROLE);
+
+        return match ($scope) {
+            'stores' => $id > 0 && (bool) $role->hasStoreAccess($id),
+            'websites' => $id > 0 && (bool) $role->hasWebsiteAccess($id, true),
+            default => false,
+        };
+    }
 }
