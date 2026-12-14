@@ -7,6 +7,7 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\ViewModel\VerifyIdentityProviders;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 use Magento\TwoFactorAuth\ViewModel\ProviderSelection;
@@ -17,7 +18,7 @@ use Magento\TwoFactorAuth\ViewModel\ProviderSelection;
 /** @var ViewModelRegistry $viewModels */
 $icons = $viewModels->require(Icons::class);
 $viewModel = $block->getViewModel();
-$providers = $viewModel->getProvidersList();
+$providers = $viewModels->require(VerifyIdentityProviders::class)->filter($viewModel->getProvidersList());
 ?>
 <a class="back" href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/auth/logout')) ?>">
     <?= $icons->renderHtml('login/arrow-left', 'icon') ?><?= $escaper->escapeHtml(__('Back to sign in')) ?>
