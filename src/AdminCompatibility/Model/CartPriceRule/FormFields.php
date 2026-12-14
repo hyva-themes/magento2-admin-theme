@@ -122,7 +122,47 @@ class FormFields
             return null;
         }
         usort($groups, static fn (array $left, array $right): int => $left['order'] <=> $right['order']);
+        $this->couponVisibility($groups);
         return ['groups' => $groups, 'inputCount' => $inputCount, 'shippingNotices' => $shippingNotices];
+    }
+
+    /**
+     * Hide the coupon fields cart-price-rule.js hides for the rule's coupon type (its updateCoupons()), so the form
+     * prints in that shape instead of closing up as the script runs: the code and auto generation for any type but
+     * Specific Coupon, the uses per coupon for No Coupon. The script still sets which of them are disabled.
+     *
+     * @param array<int, array<string, mixed>> $groups
+     */
+    private function couponVisibility(array &$groups): void
+    {
+        $type = null;
+        foreach ($groups as $group) {
+            foreach ($group['fields'] as $field) {
+                if (($field['name'] ?? null) === 'coupon_type') {
+                    $type = (string) ($field['value'] ?? '');
+                }
+            }
+        }
+        if ($type === null) {
+            return;
+        }
+        // A new rule's select shows its first option, No Coupon (1), until a value is chosen.
+        $type = $type === '' ? '1' : $type;
+        $hidden = [
+            'coupon_code' => $type !== '2',
+            'use_auto_generation' => $type !== '2',
+            'uses_per_coupon' => $type === '1',
+        ];
+        foreach ($groups as &$group) {
+            foreach ($group['fields'] as &$field) {
+                $name = $field['name'] ?? null;
+                if (is_string($name) && isset($hidden[$name])) {
+                    $field['hidden'] = $hidden[$name];
+                }
+            }
+            unset($field);
+        }
+        unset($group);
     }
 
     private function supports(array $config, string $code = ''): bool
