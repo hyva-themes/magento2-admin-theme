@@ -342,6 +342,9 @@
         for (const toast of timers.keys()) value ? hold(toast) : tick(toast);
     }
     window.addEventListener('resize', place);
+    // The empty region already sits where its first toast will show, so that toast never moves it (a layout shift).
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', place, { once: true });
+    else place();
     window.addEventListener('hyva-admin-appearance-change', () => requestAnimationFrame(place));
     document.addEventListener('click', event => {
         if (event.target.closest?.('[data-admin-composer]')) requestAnimationFrame(place);
