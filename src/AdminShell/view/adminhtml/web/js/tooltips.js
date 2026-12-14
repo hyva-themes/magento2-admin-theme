@@ -67,9 +67,10 @@
         const { width: tooltipWidth, height: tooltipHeight } = tooltip.getBoundingClientRect();
         const right = left + width;
         const bottom = top + height;
-        const below = rect.bottom + gap;
-        const fitsBelow = below + tooltipHeight + margin <= bottom;
-        const preferredY = fitsBelow ? below : rect.top - tooltipHeight - gap;
+        // Above the trigger, 6px away (Hum Backstage Tooltip); below it when there is no room above.
+        const above = rect.top - tooltipHeight - gap;
+        const placedBelow = above < top + margin;
+        const preferredY = placedBelow ? rect.bottom + gap : above;
         const x = Math.max(left + margin, Math.min(
             rect.left + (rect.width - tooltipWidth) / 2,
             right - tooltipWidth - margin
@@ -86,8 +87,8 @@
         hoverArea = visible ? {
             left: x,
             right: x + tooltipWidth,
-            top: y - (fitsBelow ? gap : 0),
-            bottom: y + tooltipHeight + (fitsBelow ? 0 : gap),
+            top: y - (placedBelow ? gap : 0),
+            bottom: y + tooltipHeight + (placedBelow ? 0 : gap),
         } : null;
     }
 
