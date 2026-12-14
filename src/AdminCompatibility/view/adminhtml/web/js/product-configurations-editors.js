@@ -137,7 +137,8 @@
                 showSources(true);
             });
             sourceDialog.querySelector('[data-variation-source-reset]').addEventListener('click', () => showSources(false));
-            sourceDialog.querySelector('[data-variation-source-cancel]').addEventListener('click', () => sourceDialog.close());
+            sourceDialog.querySelectorAll('[data-variation-source-cancel], [data-variation-source-dismiss]')
+                .forEach(button => button.addEventListener('click', () => sourceDialog.close()));
             sourceDialog.querySelector('[data-variation-source-apply]').addEventListener('click', () => {
                 const fields = [...controls.querySelectorAll('input:not(:disabled)')];
                 const changed = fields.filter(input => input.dataset.savedQuantity !== ''
@@ -203,7 +204,8 @@
                 t.changed();
                 valueDialog.close();
             });
-            valueDialog.querySelector('[data-variation-values-close]').addEventListener('click', () => valueDialog.close());
+            valueDialog.querySelectorAll('[data-variation-values-close], [data-variation-values-dismiss]')
+                .forEach(button => button.addEventListener('click', () => valueDialog.close()));
             valueDialog.addEventListener('close', () => {
                 if (valueDialog.open) return;
                 for (const input of controls) input.disabled = true;

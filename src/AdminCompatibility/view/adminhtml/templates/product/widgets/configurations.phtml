@@ -9,6 +9,7 @@ use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableLinks;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableSourceQuantities;
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminCompatibility\ViewModel\VariantValues;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
@@ -505,12 +506,16 @@ foreach ($columns as $code => $column) {
     <?php if ($sourceEditors): ?>
         <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm"
                 aria-labelledby="hyva-variant-source-title" data-variation-source-dialog>
-            <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-                <div class="min-w-0 flex-1">
-                    <h3 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="hyva-variant-source-title"><?= $escaper->escapeHtml(__('Source quantities')) ?></h3>
-                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?> wrap-anywhere" data-variation-source-name></p>
-                </div>
-            </header>
+            <?php // The close button cancels, as the footer's Cancel does (product-configurations-editors.js). ?>
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'title' => __('Source quantities'),
+                'titleId' => 'hyva-variant-source-title',
+                'titleTag' => 'h3',
+                'description' => '',
+                'descriptionClass' => 'wrap-anywhere',
+                'descriptionAttributes' => ['data-variation-source-name' => true],
+                'close' => ['attributes' => ['data-variation-source-dismiss' => true]],
+            ]) ?>
             <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> gap-3 pb-3 text-ink" data-variation-source-controls></div>
             <?php if ($sourcePicker): ?>
                 <div class="grid shrink-0 gap-2 px-6 pb-5 max-sm:px-5">
@@ -570,14 +575,15 @@ foreach ($columns as $code => $column) {
     <?php if ($valueEditors): ?>
         <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm"
                 aria-labelledby="hyva-variant-values-title" data-variation-values-dialog>
-            <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-                <div class="min-w-0 flex-1">
-                    <h3 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="hyva-variant-values-title">
-                        <?= $escaper->escapeHtml($editQuantity ? __('Price and quantity') : __('Price')) ?>
-                    </h3>
-                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?> wrap-anywhere" data-variation-values-name></p>
-                </div>
-            </header>
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'title' => $editQuantity ? __('Price and quantity') : __('Price'),
+                'titleId' => 'hyva-variant-values-title',
+                'titleTag' => 'h3',
+                'description' => '',
+                'descriptionClass' => 'wrap-anywhere',
+                'descriptionAttributes' => ['data-variation-values-name' => true],
+                'close' => ['attributes' => ['data-variation-values-dismiss' => true]],
+            ]) ?>
             <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> gap-3 text-ink<?= $editQuantity ? ' sm:grid-cols-2' : '' ?>">
                 <?php foreach (array_intersect_key(['price' => __('Price'), 'qty' => __('Quantity')], $data['valueLabels']) as $field => $fallback): ?>
                     <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
@@ -605,20 +611,18 @@ foreach ($columns as $code => $column) {
         <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-form"
                 aria-labelledby="hyva-variant-bulk-title" aria-describedby="hyva-variant-bulk-description" data-variation-bulk-dialog
                 data-applied="<?= $escaper->escapeHtmlAttr(__('Changes to %1 variations are staged. Save the product to apply them.')) ?>">
-            <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-                <div class="min-w-0 flex-1">
-                    <h3 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="hyva-variant-bulk-title">
-                        <?= $escaper->escapeHtml(__('Edit all variations')) ?>
-                    </h3>
-                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>" id="hyva-variant-bulk-description"
-                       data-variation-bulk-description
-                       data-label="<?= $escaper->escapeHtmlAttr(__('Changes apply to %1 variations when you save the product. Leave a field empty to keep each variation’s own value.')) ?>"></p>
-                </div>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>" data-variation-bulk-close
-                        aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip>
-                    <?= $icons->xHtml('size-4', ['stroke-width' => '1.5', 'stroke-linecap' => null]) ?>
-                </button>
-            </header>
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'title' => __('Edit all variations'),
+                'titleId' => 'hyva-variant-bulk-title',
+                'titleTag' => 'h3',
+                'description' => '',
+                'descriptionId' => 'hyva-variant-bulk-description',
+                'descriptionAttributes' => [
+                    'data-variation-bulk-description' => true,
+                    'data-label' => __('Changes apply to %1 variations when you save the product. Leave a field empty to keep each variation’s own value.'),
+                ],
+                'close' => ['attributes' => ['data-variation-bulk-close' => true]],
+            ]) ?>
             <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> gap-4 text-ink sm:grid-cols-2">
                 <?php foreach ($valueEditors ? array_intersect_key(['price' => __('Price'), 'qty' => __('Quantity')], $data['valueLabels']) : [] as $field => $fallback): ?>
                     <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
@@ -675,19 +679,17 @@ foreach ($columns as $code => $column) {
     <dialog data-configurations-dialog
             class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> h-[min(56rem,calc(100dvh-2rem))] max-h-[calc(100dvh-2rem)] w-[min(82rem,calc(100%-2rem))] max-w-none"
             aria-labelledby="hyva-configurations-dialog-title" aria-describedby="hyva-configurations-dialog-description">
-        <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?> border-b border-line">
-            <div class="min-w-0 flex-1">
-                <h3 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="hyva-configurations-dialog-title">
-                    <?= $escaper->escapeHtml($hasRows ? __('Edit configurations') : __('Create configurations')) ?>
-                </h3>
-                <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?> wrap-anywhere empty:hidden"
-                   id="hyva-configurations-dialog-description" data-configurations-dialog-description></p>
-            </div>
-            <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                    type="button" data-configurations-close data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-                <?= $icons->xHtml('size-4', ['stroke-width' => '1.5', 'stroke-linecap' => null]) ?>
-            </button>
-        </header>
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'title' => $hasRows ? __('Edit configurations') : __('Create configurations'),
+            'titleId' => 'hyva-configurations-dialog-title',
+            'titleTag' => 'h3',
+            'description' => '',
+            'descriptionId' => 'hyva-configurations-dialog-description',
+            'descriptionClass' => 'wrap-anywhere empty:hidden',
+            'descriptionAttributes' => ['data-configurations-dialog-description' => true],
+            'class' => 'border-b border-line',
+            'close' => ['attributes' => ['data-configurations-close' => true]],
+        ]) ?>
         <p class="grid min-h-0 flex-1 place-items-center px-6 py-4 text-sm text-muted" role="status" data-configurations-status
            data-loading="<?= $escaper->escapeHtmlAttr(__('Loading configurations…')) ?>"
            data-error="<?= $escaper->escapeHtmlAttr(__('The configuration editor could not load.')) ?>"

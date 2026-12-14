@@ -8,6 +8,7 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableSourceQuantities;
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminCompatibility\ViewModel\ProductImageTypes;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
@@ -233,19 +234,17 @@ $valueGroup = function (array $attribute) use ($escaper, $styles, $icons, $group
         data-value-added="<?= $escaper->escapeHtmlAttr(__('%1 was added to %2 and selected.')) ?>"
         data-value-error="<?= $escaper->escapeHtmlAttr(__('The value could not be added. Try again.')) ?>"
         data-apply-error="<?= $escaper->escapeHtmlAttr(__('The current product form cannot save these configurations.')) ?>">
-    <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-        <div class="min-w-0 flex-1">
-            <h3 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="product-variation-generator-title" tabindex="-1">
-                <?= $escaper->escapeHtml($title) ?>
-            </h3>
-            <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?> wrap-anywhere empty:hidden"
-               id="product-variation-generator-description" data-generation-description></p>
-        </div>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-generation-close>
-            <?= $icons->xHtml('size-4') ?>
-        </button>
-    </header>
+    <?= /* @noEscape */ DialogHeader::render($block, [
+        'title' => $title,
+        'titleId' => 'product-variation-generator-title',
+        'titleTag' => 'h3',
+        'titleAttributes' => ['tabindex' => '-1'],
+        'description' => '',
+        'descriptionId' => 'product-variation-generator-description',
+        'descriptionClass' => 'wrap-anywhere empty:hidden',
+        'descriptionAttributes' => ['data-generation-description' => true],
+        'close' => ['attributes' => ['data-generation-close' => true]],
+    ]) ?>
     <div class="shrink-0 border-b border-line px-6 pb-4 max-sm:px-5">
         <ol class="m-0 flex list-none items-center p-0 text-small text-muted" aria-label="<?= $escaper->escapeHtmlAttr(__('Steps')) ?>">
             <?php $number = 0; ?>
@@ -760,20 +759,13 @@ $valueGroup = function (array $attribute) use ($escaper, $styles, $icons, $group
                 ], JSON_THROW_ON_ERROR)) ?>">
             <?php // The wizard sits in the product form: no form of its own, nothing here is posted with the product. ?>
             <div class="contents" data-generation-attribute-form>
-                <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
-                    <div class="min-w-0 flex-1">
-                        <h3 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>" id="product-variation-new-attribute-title">
-                            <?= $escaper->escapeHtml(__('New option')) ?>
-                        </h3>
-                        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>">
-                            <?= $escaper->escapeHtml(__('A dropdown shoppers choose from, with one value for all store views. It is saved as a product attribute when you create it.')) ?>
-                        </p>
-                    </div>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
-                            aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-generation-attribute-cancel>
-                        <?= $icons->xHtml('size-4') ?>
-                    </button>
-                </header>
+                <?= /* @noEscape */ DialogHeader::render($block, [
+                    'title' => __('New option'),
+                    'titleId' => 'product-variation-new-attribute-title',
+                    'titleTag' => 'h3',
+                    'description' => __('A dropdown shoppers choose from, with one value for all store views. It is saved as a product attribute when you create it.'),
+                    'close' => ['attributes' => ['data-generation-attribute-cancel' => true]],
+                ]) ?>
                 <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> gap-4">
                     <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
                         <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-label')) ?>"><?= $escaper->escapeHtml(__('Name')) ?></span>
