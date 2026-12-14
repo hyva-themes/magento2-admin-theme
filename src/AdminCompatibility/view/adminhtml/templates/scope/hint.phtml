@@ -51,17 +51,27 @@ $kind = match (mb_strtoupper(trim($scopeText, '[] '))) {
     'view' => [__('Store view'), 'scope/store', __('Can differ per store view, usually a language or country.')],
     default => [__('Scope'), 'scope/globe', ''],
 };
+// A field with an inherit checkbox can pass the state scope.js would give the tag (ScopeContext::asideState), so
+// the tag paints in its final size; scope.js still sets its titles and keeps it current.
+$state = $block->getData('state');
+$state = is_array($state) ? $state : null;
+$triggerClass = match ($state['state'] ?? null) {
+    'own' => 'ha-aside is-own',
+    'locked' => 'ha-aside is-locked',
+    'inherited' => 'ha-aside',
+    default => 'ha-aside is-icon',
+};
 ?>
 <span class="ha-aside-wrap" data-scope-aside data-field-scope="<?= $escaper->escapeHtmlAttr($kind) ?>"
       data-cue-id="<?= $escaper->escapeHtmlAttr($id) ?>" data-cue-title="<?= $escaper->escapeHtmlAttr(__('%1 scope', $word)) ?>"
       <?php if ($explain !== ''): ?>data-cue-explain="<?= $escaper->escapeHtmlAttr($explain) ?>"<?php endif; ?>
       <?php if ($path !== ''): ?>data-cue-path="<?= $escaper->escapeHtmlAttr($path) ?>"<?php endif; ?>>
-    <span class="ha-aside is-icon" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false"
+    <span class="<?= $escaper->escapeHtmlAttr($triggerClass) ?>" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false"
           aria-controls="<?= $escaper->escapeHtmlAttr($id) ?>" data-aside-trigger data-admin-tooltip
           aria-label="<?= $escaper->escapeHtmlAttr(__('%1 scope. Where this value comes from', $word)) ?>">
-        <span class="ha-aside-icon" data-aside-icon><?= $icons->renderHtml($icon, 'size-3.5') ?></span>
-        <span class="ha-aside-lock" hidden data-aside-lock><?= $icons->renderHtml('scope/lock', 'size-3') ?></span>
-        <span class="ha-aside-word" data-aside-word><?= $escaper->escapeHtml($word) ?></span>
+        <span class="ha-aside-icon" data-aside-icon<?= $state ? ' hidden' : '' ?>><?= $icons->renderHtml($icon, 'size-3.5') ?></span>
+        <span class="ha-aside-lock"<?= ($state['state'] ?? '') === 'locked' ? '' : ' hidden' ?> data-aside-lock><?= $icons->renderHtml('scope/lock', 'size-3') ?></span>
+        <span class="ha-aside-word" data-aside-word><?= $escaper->escapeHtml($state['word'] ?? $word) ?></span>
     </span>
     <span class="ha-aside-reset" role="button" tabindex="0" hidden data-aside-reset
           aria-label="<?= $escaper->escapeHtmlAttr(__('Undo changes to this field')) ?>"

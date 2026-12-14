@@ -64,6 +64,8 @@ class SectionForm
             }
         }
 
+        $groups = $this->markDependencyHidden($groups, $this->valuesById($groups));
+
         return [
             'id' => $section,
             'preparedId' => $element->getId(),
@@ -76,6 +78,54 @@ class SectionForm
             'paypalActivation' => $payment['activation'] ?? null,
             'paypalActivationLinks' => $payment['activationLinks'] ?? [],
         ];
+    }
+
+    /**
+     * Every field's value by its element id, as config.js reads a dependency's source (a select's value, a
+     * multiselect's first value).
+     *
+     * @param array $items
+     * @return array<string, string>
+     */
+    private function valuesById(array $items): array
+    {
+        $values = [];
+        foreach ($items as $item) {
+            if (($item['kind'] ?? '') === 'group') {
+                $values += $this->valuesById($item['items']);
+            } elseif (isset($item['id']) && array_key_exists('value', $item)) {
+                $value = is_array($item['value']) ? reset($item['value']) : $item['value'];
+                $values[(string) $item['id']] = is_scalar($value) ? (string) $value : '';
+            }
+        }
+
+        return $values;
+    }
+
+    /**
+     * Mark the groups and fields whose dependencies the current values do not meet, so the page prints them hidden
+     * and config.js, which applies the same rule, never hides them after the first paint.
+     *
+     * @param array $items
+     * @param array<string, string> $values
+     * @return array
+     */
+    private function markDependencyHidden(array $items, array $values): array
+    {
+        foreach ($items as $index => $item) {
+            $items[$index]['dependencyHidden'] = !array_reduce(
+                (array) ($item['depends'] ?? []),
+                static fn (bool $met, array $rule): bool => $met && (!isset($values[$rule['id']])
+                    || in_array($values[$rule['id']], array_map('strval', (array) $rule['values']), true)
+                        !== (bool) ($rule['negative'] ?? false)),
+                true
+            );
+            if (($item['kind'] ?? '') === 'group') {
+                $items[$index]['items'] = $this->markDependencyHidden($item['items'], $values);
+            }
+        }
+
+        return $items;
     }
 
     private function hasRequestedField(PreparedForm $form, string $sectionId): bool

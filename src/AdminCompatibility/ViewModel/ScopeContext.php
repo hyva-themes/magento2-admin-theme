@@ -41,6 +41,47 @@ class ScopeContext implements ArgumentInterface
     }
 
     /**
+     * The Aside's state for a field with an inherit checkbox, as scope.js first renders it from the Scene's context
+     * (stateOf, parentKind, fromConfig and renderAside there), so the tag paints in its final shape and size. Null
+     * when the page has no Scene, where scope.js leaves the tag naming the field's scope.
+     *
+     * @param string $inheritLabel The checkbox's label, e.g. "Use Website".
+     * @param string $inheritName The checkbox's name.
+     * @return array{state: string, word: string}|null
+     */
+    public function asideState(string $inheritLabel, string $inheritName, bool $checked, bool $disabled): ?array
+    {
+        if ($this->storeManager->isSingleStoreMode()) {
+            return null;
+        }
+        $text = mb_strtolower(trim($inheritLabel));
+        $has = static fn (array $labels): bool => array_filter(
+            $labels,
+            static fn ($label): bool => str_contains($text, mb_strtolower((string) $label))
+        ) !== [];
+        $from = match (true) {
+            $has([__('Use Website')]) => self::WEBSITE,
+            $has([__('Use Default'), __('Use Default Value')]) => self::DEFAULT,
+            $has([__('Use system value')]) => 'system',
+            default => self::DEFAULT,
+        };
+        $words = [
+            self::DEFAULT => __('Default'),
+            self::WEBSITE => __('Website'),
+            'system' => __('System value'),
+        ];
+        if ($disabled) {
+            return ['state' => 'locked', 'word' => (string) $words[$from]];
+        }
+        if (!$checked) {
+            return ['state' => 'own', 'word' => (string) __('Overridden')];
+        }
+        $config = preg_match('/(^|[[_])use_config[[_]/', $inheritName) === 1 || $has([__('Use Config Settings')]);
+
+        return ['state' => 'inherited', 'word' => (string) ($config ? __('Configuration') : $words[$from])];
+    }
+
+    /**
      * The Scene for the current request, or null when the installation has one store view.
      *
      * @param string $route Route of the page, e.g. catalog/product/edit.

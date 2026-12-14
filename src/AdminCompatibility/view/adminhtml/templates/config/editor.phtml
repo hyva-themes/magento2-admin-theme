@@ -71,6 +71,7 @@ $renderGroup = static function (array $group) use ($styles,
     <details class="ha-config-section" data-config-group id="<?= $escaper->escapeHtmlAttr($id) ?>"
         <?php if ($group['depends']): ?>
             data-config-depends="<?= $escaper->escapeHtmlAttr(json_encode($group['depends'], JSON_THROW_ON_ERROR)) ?>"
+            <?= !empty($group['dependencyHidden']) ? 'hidden' : '' ?>
         <?php endif; ?>
         <?= $isOpen ? ' open' : '' ?>>
         <summary<?php if ($groupStateUrl !== '' && $block->canPersistGroupState($id)): ?> @click="groupDisclosure"<?php endif; ?>>
@@ -111,7 +112,8 @@ $renderGroup = static function (array $group) use ($styles,
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>"
      data-validation-messages="<?= $escaper->escapeHtmlAttr(json_encode($messages, JSON_THROW_ON_ERROR)) ?>">
-    <details class="ha-config-directory min-w-0" x-ref="directory" open>
+    <?php // Closed, as on phones: beside the editor it shows anyway (module.css), so no width needs a script to settle. ?>
+    <details class="ha-config-directory min-w-0" x-ref="directory">
         <summary>
             <?= $escaper->escapeHtml(__('Configuration sections')) ?>
             <?= $icons->renderHtml('controls/disclosure', 'ha-config-disclosure') ?>

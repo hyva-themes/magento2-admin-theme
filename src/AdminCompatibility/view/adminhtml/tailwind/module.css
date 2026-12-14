@@ -227,6 +227,12 @@
         .ha-config .ha-config-directory > summary {
             @apply hidden;
         }
+
+        /* The directory is printed closed, as phones show it; beside the editor it shows whether open or not, so
+           the first paint is final at every width (config.js opens it here only for its own bookkeeping). */
+        .ha-config .ha-config-directory::details-content {
+            content-visibility: visible;
+        }
     }
 }
 

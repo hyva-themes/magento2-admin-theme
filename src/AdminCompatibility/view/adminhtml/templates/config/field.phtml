@@ -8,6 +8,7 @@
 use Hyva\AdminCompatibility\Block\Adminhtml\Config\Editor;
 use Hyva\AdminCompatibility\Ui\ColourField;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminCompatibility\ViewModel\ScopeContext;
 use Hyva\AdminCompatibility\ViewModel\SharedTemplates;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminShell\Ui\Styles;
@@ -108,6 +109,8 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
 ?>
 <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?> ha-config-field gap-x-[1.375rem] gap-y-2 py-3.5" data-config-field data-scope-field
     <?php if ($dependencyData !== ''): ?>data-config-depends="<?= $escaper->escapeHtmlAttr($dependencyData) ?>"<?php endif; ?>
+    <?php // Hidden from the start when the current values do not meet its dependencies (SectionForm), as config.js would. ?>
+    <?= $dependencyData !== '' && !empty($field['dependencyHidden']) ? ' hidden' : '' ?>
     <?php if ($widgetData !== ''): ?>data-config-widget="<?= $escaper->escapeHtmlAttr($widgetData) ?>"<?php endif; ?>
     <?= !empty($field['optionalForActivation']) ? ' data-config-activation-optional' : '' ?>
     <?= $type === 'hidden' ? ' data-config-hidden-field' : '' ?>
@@ -128,7 +131,14 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
             <?php if ($hint = $block->getChildBlock('scopeHint')): ?>
                 <?php $hint->setData('scope_label', $field['scopeLabel'])
                     ->setData('path', $field['configPath'] ?? '')
-                    ->setData('id', $id); ?>
+                    ->setData('id', $id)
+                    ->setData('state', $type !== 'action' && $field['canInherit']
+                        ? $viewModels->require(ScopeContext::class)->asideState(
+                            (string) $field['inheritLabel'],
+                            (string) $field['inheritName'],
+                            (bool) $field['inherit'],
+                            (bool) $field['inheritDisabled']
+                        ) : null); ?>
                 <?= $block->getChildHtml('scopeHint', false) ?>
             <?php endif; ?>
         </div>
