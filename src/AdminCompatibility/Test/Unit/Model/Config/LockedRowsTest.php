@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Test\Unit\Model\Config;
 
 use Hyva\AdminCompatibility\Model\Config\LockedRows;
 use Hyva\AdminCompatibility\Model\Config\PreparedForm;
+use Hyva\AdminCompatibility\Model\Routing\AdminGwsRole;
 use Magento\Config\Model\Config\Backend\Encrypted;
 use Magento\Config\Model\Config\Structure\Element\Field;
 use Magento\Config\Model\Config\Structure\Element\FieldFactory;
@@ -33,6 +34,7 @@ class LockedRowsTest extends TestCase
         $this->assertSame(['sales_group_mode', 'sales_group_title'], array_column($rows, 'id'));
         $this->assertSame(['List', 'Shop'], array_column($rows, 'value'));
         $this->assertSame(['default', 'website'], array_column($rows, 'editAt'));
+        $this->assertSame([true, true], array_column($rows, 'canOpen'));
         $this->assertSame([null, 4], array_column($rows, 'website'));
         // Both come after the field on the page; nothing follows them.
         $this->assertSame([null, null], array_column($rows, 'before'));
@@ -85,6 +87,29 @@ class LockedRowsTest extends TestCase
         $this->assertSame(['', ''], array_column($rows, 'value'), 'Both read "Not set".');
     }
 
+    public function testARestrictedRoleSeesNoValueOrLinkForTheDefault(): void
+    {
+        $rows = $this->collect([
+            'mode' => ['type' => 'select', 'options' => ['1' => 'Grid', '2' => 'List']],
+            'title' => ['type' => 'text', 'showInWebsite' => 1],
+        ], ['sales/group/mode' => '2', 'sales/group/title' => 'Shop'], allowed: ['websites' => [4]]);
+
+        $this->assertSame([false, true], array_column($rows, 'canOpen'));
+        $this->assertSame([null, 'Shop'], array_column($rows, 'value'));
+        $this->assertNotContains('sales/group/mode', $this->read, 'The default value is not read.');
+    }
+
+    public function testARestrictedRoleWithoutTheWebsiteSeesItsRowsAsLabelsOnly(): void
+    {
+        $rows = $this->collect([
+            'title' => ['type' => 'text', 'showInWebsite' => 1],
+        ], ['sales/group/title' => 'Shop'], allowed: ['websites' => [9]]);
+
+        $this->assertFalse($rows[0]['canOpen']);
+        $this->assertNull($rows[0]['value']);
+        $this->assertSame([], $this->read);
+    }
+
     public function testDefaultScopeHasNoRows(): void
     {
         $this->assertSame([], $this->collect(['mode' => ['type' => 'text']], [], [], 'default'));
@@ -95,7 +120,16 @@ class LockedRowsTest extends TestCase
     /**
      * One group "sales/group" on a store view page; each field is shown at the default only unless it says otherwise.
      */
-    private function collect(array $fields, array $values, array $sensitive = [], string $scope = 'stores'): array
+    /**
+     * @param array|null $allowed A restricted role's scopes (['websites' => ids]); null for an unrestricted one.
+     */
+    private function collect(
+        array $fields,
+        array $values,
+        array $sensitive = [],
+        string $scope = 'stores',
+        ?array $allowed = null
+    ): array
     {
         $children = [];
         $order = 0;
@@ -124,8 +158,12 @@ class LockedRowsTest extends TestCase
         $form->method('getScopeId')->willReturn(7);
         $form->method('getGroupData')->willReturn(['sales_group' => ['children' => $children]]);
 
+        $gws = $this->createStub(AdminGwsRole::class);
+        $gws->method('allowsScope')->willReturnCallback(static fn (string $type, int $id = 0): bool => $allowed === null
+            || in_array($id, $allowed[$type] ?? [], true));
+
         // "name" is on the page.
-        $rows = (new LockedRows($factory, $config, $types, $stores))->collect($form, ['sales_group_name' => 'x']);
+        $rows = (new LockedRows($factory, $config, $types, $stores, $gws))->collect($form, ['sales_group_name' => 'x']);
 
         return $rows['sales_group'] ?? [];
     }

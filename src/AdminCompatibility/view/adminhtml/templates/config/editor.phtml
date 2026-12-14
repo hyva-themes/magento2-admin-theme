@@ -77,11 +77,19 @@ $renderLocked = static function (array $row) use ($styles, $block, $escaper, $ic
         <?php endif; ?>>
         <div class="ha-config-field-label flex min-w-0 flex-wrap items-center gap-x-1.5">
             <span class="text-sm text-secondary"><?= $escaper->escapeHtml($row['label']) ?></span>
-            <a class="ha-aside is-locked no-underline hover:no-underline" href="<?= $escaper->escapeUrl($block->getLockedRowUrl($row)) ?>"
-               aria-label="<?= $escaper->escapeHtmlAttr(__('%1: set in %2. Change it there', $row['label'], $where)) ?>">
-                <span class="ha-aside-lock"><?= $icons->renderHtml('scope/lock', 'size-3') ?></span>
-                <span class="ha-aside-word"><?= $escaper->escapeHtml($where) ?></span>
-            </a>
+            <?php if ($row['canOpen']): ?>
+                <a class="ha-aside is-locked no-underline hover:no-underline" href="<?= $escaper->escapeUrl($block->getLockedRowUrl($row)) ?>"
+                   aria-label="<?= $escaper->escapeHtmlAttr(__('%1: set in %2. Change it there', $row['label'], $where)) ?>">
+                    <span class="ha-aside-lock"><?= $icons->renderHtml('scope/lock', 'size-3') ?></span>
+                    <span class="ha-aside-word"><?= $escaper->escapeHtml($where) ?></span>
+                </a>
+            <?php else: ?>
+                <?php // A scope this admin's role cannot open (Adobe Commerce): named, not linked. ?>
+                <span class="ha-aside is-locked cursor-default hover:bg-muted-surface">
+                    <span class="ha-aside-lock"><?= $icons->renderHtml('scope/lock', 'size-3') ?></span>
+                    <span class="ha-aside-word"><span class="sr-only"><?= $escaper->escapeHtml(__('Set in')) ?> </span><?= $escaper->escapeHtml($where) ?></span>
+                </span>
+            <?php endif; ?>
         </div>
         <?php if ($row['value'] !== null): ?>
             <p class="m-0 min-w-0 self-center text-sm wrap-anywhere text-muted">

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Config;
 
+use Hyva\AdminCompatibility\Model\Routing\AdminGwsRole;
 use Magento\Config\Block\System\Config\Form\Field\Heading;
 use Magento\Config\Model\Config\Backend\Encrypted;
 use Magento\Config\Model\Config\Backend\File;
@@ -35,6 +36,9 @@ use Throwable;
  * The value shown is the one in effect at this scope, and only where it is safe and simple: a text field's text, a
  * select's option labels, nothing for anything else. Nothing is read for obscured, password, sensitive or encrypted
  * settings, or for fields drawn by their own renderer.
+ *
+ * An Adobe Commerce role limited to some websites sees neither the value nor the way to a scope it cannot open (the
+ * default; a website it does not have explicitly): the row keeps its label and its scope tag, as text.
  */
 class LockedRows
 {
@@ -47,7 +51,8 @@ class LockedRows
         private readonly FieldFactory $fieldFactory,
         private readonly ScopeConfigInterface $scopeConfig,
         private readonly TypePool $typePool,
-        private readonly StoreManagerInterface $storeManager
+        private readonly StoreManagerInterface $storeManager,
+        private readonly AdminGwsRole $gwsRole
     ) {
     }
 
@@ -170,13 +175,19 @@ class LockedRows
             ];
         }
         $path = (string) (($data['config_path'] ?? '') ?: $data['path'] . '/' . $data['id']);
+        $canOpen = $editAt === ScopeInterface::SCOPE_WEBSITE
+            ? $this->gwsRole->allowsScope(ScopeInterface::SCOPE_WEBSITES, $website)
+            : $this->gwsRole->allowsScope(ScopeConfigInterface::SCOPE_TYPE_DEFAULT);
 
         return [
             'kind' => 'locked',
             'id' => $elementId,
             'label' => (string) $field->getLabel(),
-            'value' => $this->display($field, $data, $type, $frontend, $path, (string) $form->getScope(), (int) $form->getScopeId()),
+            'value' => $canOpen
+                ? $this->display($field, $data, $type, $frontend, $path, (string) $form->getScope(), (int) $form->getScopeId())
+                : null,
             'editAt' => $editAt,
+            'canOpen' => $canOpen,
             'website' => $editAt === ScopeInterface::SCOPE_WEBSITE ? $website : null,
             'depends' => $depends,
             'dependencyHidden' => !array_reduce(
