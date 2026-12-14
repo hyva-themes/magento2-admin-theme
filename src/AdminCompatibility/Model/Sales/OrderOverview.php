@@ -103,13 +103,16 @@ class OrderOverview
         $paid = (float) $order->getTotalPaid();
         $refunded = (float) $order->getTotalRefunded();
         $due = (float) $order->getTotalDue();
+        // A free order is never paid: once invoiced it is settled, before that it waits for its invoice.
+        $free = (float) $order->getGrandTotal() <= 0.005 && $due <= 0.005;
         [$label, $tone] = match (true) {
             $refunded > 0 && $refunded >= $paid - 0.005 => [__('Refunded'), 'neutral'],
             $refunded > 0 => [__('Partially refunded'), 'warning'],
-            $paid > 0 && $due <= 0.005 => [__('Paid'), 'success'],
+            ($paid > 0 || ($free && $order->hasInvoices())) && $due <= 0.005 => [__('Paid'), 'success'],
             $paid > 0 => [__('Partially paid'), 'warning'],
             $order->getState() === Order::STATE_CANCELED => [__('Not paid'), 'neutral'],
             $order->getState() === Order::STATE_PAYMENT_REVIEW => [__('Payment review'), 'warning'],
+            $free => [__('Not invoiced yet'), 'warning'],
             default => [__('Awaiting payment'), 'warning'],
         };
 
@@ -189,7 +192,10 @@ class OrderOverview
                 $shipping,
             ]);
         }
-        if ($paid > 0.005 && $due <= 0.005) {
+        $invoiced = (bool) array_filter($documents, static fn (array $document): bool => $document['kind'] === 'invoice');
+        // A free order (nothing to pay, Total Paid stays 0) counts as paid once it is invoiced.
+        $free = (float) $order->getGrandTotal() <= 0.005 && $due <= 0.005;
+        if ($due <= 0.005 && ($paid > 0.005 || ($free && $invoiced))) {
             if ($shippedAll) {
                 $date = $latest('shipment');
                 return $line('files/circle-check', __('Paid and shipped'), [$date !== '' ? __('on %1', $date) : '']);
@@ -197,7 +203,12 @@ class OrderOverview
 
             return $line($shipping === '' ? 'files/circle-check' : 'records/truck', __('Paid'), [$shipping]);
         }
-        $invoiced = array_filter($documents, static fn (array $document): bool => $document['kind'] === 'invoice');
+        if ($free) {
+            // Nothing to pay, but nothing invoiced yet either: the invoice is the next step, as for a paid order.
+            return $line('compatibility/clock', __('Not invoiced yet'), [
+                $toShip < $shippable ? ($shippedAll ? __('shipped') : $shipping) : '',
+            ]);
+        }
 
         // Nothing paid or invoiced yet: invoicing comes first, so the line leaves shipping out until it has begun.
         return $line('compatibility/clock', $paid > 0.005 ? __('Partly paid') : __('Not paid yet'), [

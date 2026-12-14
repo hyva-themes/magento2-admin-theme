@@ -55,16 +55,71 @@ class OrderOverviewStatusLineTest extends TestCase
         );
     }
 
-    private function line(string $state, float $paid, float $refunded, float $due, int $shippable, int $toShip): array
+    public function testAFreeOrderIsPaidOnceInvoicedAndWaitsForItsInvoiceBefore(): void
+    {
+        // Grand total 0: Total Paid stays 0 after the invoice.
+        self::assertSame(
+            ['records/truck', 'Paid', ['not shipped yet'], false],
+            $this->line(Order::STATE_PROCESSING, 0.0, 0.0, 0.0, 2, 2, 0.0, true)
+        );
+        self::assertSame(
+            ['files/circle-check', 'Paid and shipped', [], false],
+            $this->line(Order::STATE_COMPLETE, 0.0, 0.0, 0.0, 2, 0, 0.0, true)
+        );
+        self::assertSame(
+            ['compatibility/clock', 'Not invoiced yet', [], false],
+            $this->line(Order::STATE_NEW, 0.0, 0.0, 0.0, 2, 2, 0.0, false)
+        );
+        self::assertSame(
+            ['menu/ban', 'Canceled', ['nothing more can be invoiced or shipped'], false],
+            $this->line(Order::STATE_CANCELED, 0.0, 0.0, 0.0, 2, 2, 0.0, false)
+        );
+        self::assertSame(
+            ['scope/rotate-ccw', 'Closed', [], false],
+            $this->line(Order::STATE_CLOSED, 0.0, 0.0, 0.0, 2, 0, 0.0, true)
+        );
+        self::assertSame(['Paid', 'success'], $this->pill(Order::STATE_PROCESSING, 0.0, 0.0, 0.0, true));
+        self::assertSame(['Not invoiced yet', 'warning'], $this->pill(Order::STATE_NEW, 0.0, 0.0, 0.0, false));
+        self::assertSame(['Awaiting payment', 'warning'], $this->pill(Order::STATE_NEW, 0.0, 480.0, 480.0, false));
+    }
+
+    private function order(string $state, float $paid, float $refunded, float $due, ?float $total, bool $invoiced): Order
     {
         $order = $this->createStub(Order::class);
         $order->method('getState')->willReturn($state);
         $order->method('getTotalPaid')->willReturn($paid);
         $order->method('getTotalRefunded')->willReturn($refunded);
         $order->method('getTotalDue')->willReturn($due);
+        $order->method('getGrandTotal')->willReturn($total ?? $paid + $due);
+        $order->method('hasInvoices')->willReturn($invoiced);
         $order->method('formatPriceTxt')->willReturnCallback(static fn ($price): string => '$' . number_format((float) $price, 2));
+
+        return $order;
+    }
+
+    private function pill(string $state, float $paid, float $due, float $total, bool $invoiced): array
+    {
         $overview = (new \ReflectionClass(OrderOverview::class))->newInstanceWithoutConstructor();
-        $line = (fn (Order $order): array => $this->statusLine($order, $shippable, $toShip, []))->call($overview, $order);
+        $pill = (fn (Order $order): array => $this->payment($order))
+            ->call($overview, $this->order($state, $paid, 0.0, $due, $total, $invoiced));
+
+        return [$pill['label'], $pill['tone']];
+    }
+
+    private function line(
+        string $state,
+        float $paid,
+        float $refunded,
+        float $due,
+        int $shippable,
+        int $toShip,
+        ?float $total = null,
+        bool $invoiced = false
+    ): array {
+        $order = $this->order($state, $paid, $refunded, $due, $total, $invoiced);
+        $documents = $invoiced ? [['kind' => 'invoice', 'time' => 0]] : [];
+        $overview = (new \ReflectionClass(OrderOverview::class))->newInstanceWithoutConstructor();
+        $line = (fn (Order $order): array => $this->statusLine($order, $shippable, $toShip, $documents))->call($overview, $order);
 
         return [$line['icon'], $line['label'], $line['parts'], $line['release']];
     }
