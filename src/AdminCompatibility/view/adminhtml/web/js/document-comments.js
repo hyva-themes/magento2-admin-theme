@@ -19,14 +19,17 @@
     let saving = false;
     let uncertain = false;
 
-    // Magento's own comments block carries inline styles, which the page's Content Security Policy reports as
-    // blocked even in a template; only the markup is read, so they go first.
     function parse(html) {
         const fragment = document.createElement('template');
-        fragment.innerHTML = html
-            .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')
-            .replace(/\sstyle\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+        fragment.innerHTML = html;
         return fragment.content;
+    }
+
+    // Magento's own comments block carries inline styles, which the page's Content Security Policy reports as
+    // blocked as soon as any parser reads them; it is only checked for its marker, so it is read as text.
+    function hasMarker(html, marker) {
+        const id = marker.replace(/^#/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return new RegExp(`\\sid\\s*=\\s*["']?${id}["'\\s>]`).test(html);
     }
 
     function updateControls() {
@@ -94,7 +97,7 @@
             }
             // Magento answers with its refreshed comments block: sales documents print #comments_block.
             const marker = documentView.dataset.documentCommentMarker || '#comments_block';
-            if (!parse(await response.text()).querySelector(marker)) throw new Error();
+            if (!hasMarker(await response.text(), marker)) throw new Error();
             await refreshList();
             form.reset();
             if (form === edit) dialog.close();
