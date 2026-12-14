@@ -29,7 +29,7 @@ class GridRowMenuTest extends TestCase
         self::assertSame(['edit', 'preview', 'cms', 'thirdparty', 'delete'], array_column($items, 'key'));
         self::assertSame([false, false, false, false, true], array_column($items, 'destructive'));
         self::assertSame(
-            ['compatibility/pencil', 'menu/external-link', 'compatibility/pencil', 'menu/arrow-right', 'menu/trash-2'],
+            ['menu/square-pen', 'menu/external-link', 'menu/square-pen', 'menu/arrow-right', 'menu/trash-2'],
             array_column($items, 'icon')
         );
     }

@@ -27,8 +27,8 @@ class GridRowMenu implements ArgumentInterface
     // Words in an action's key or label and the icon that says what the action does; the first match wins.
     private const ICONS = [
         'quick' => 'compatibility/sliders-horizontal',
-        'edit' => 'compatibility/pencil',
-        'open' => 'compatibility/pencil',
+        'edit' => 'menu/square-pen',
+        'open' => 'menu/square-pen',
         'view' => 'menu/eye',
         'preview' => 'menu/eye',
         'show' => 'menu/eye',
