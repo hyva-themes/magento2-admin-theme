@@ -92,8 +92,9 @@
        composer.phtml) at the bottom of the window, so the bar rests 16px above the window's edge as it does while a
        long page scrolls, and the footer waits just below the fold, as it does at the end of a long page. It follows
        the root's data-composer (appearance.js sets it in the head), so the footer is in place from the first paint,
-       before composer.js shows the bar. */
-    :root:not([data-composer='off']) .ha-main:has(> [data-admin-composer]) > .ha-main-content {
+       before composer.js shows the bar; a bar summoned with its shortcut while Appearance turns it off does the same. */
+    :root:not([data-composer='off']) .ha-main:has(> [data-admin-composer]) > .ha-main-content,
+    .ha-main:has(> [data-admin-composer][data-summoned]) > .ha-main-content {
         min-height: calc(100% - var(--spacing) * 16);
     }
 
