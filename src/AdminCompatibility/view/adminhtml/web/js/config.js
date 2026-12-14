@@ -434,6 +434,15 @@ document.addEventListener('alpine:init', () => {
             focus?.focus();
         },
 
+        // "N settings are set higher up · Show": unfold or fold a group's read-only rows.
+        toggleLocked(event) {
+            const button = event.currentTarget;
+            const folded = button.closest('.ha-config-fields').toggleAttribute('data-config-locked-folded');
+            const word = button.querySelector('[data-show]');
+            button.setAttribute('aria-expanded', String(!folded));
+            word.textContent = folded ? word.dataset.show : word.dataset.hide;
+        },
+
         groupToggled(event) {
             storeGroupState(event.target);
         },

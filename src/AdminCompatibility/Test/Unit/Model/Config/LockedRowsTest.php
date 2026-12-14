@@ -1,0 +1,137 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+declare(strict_types=1);
+
+namespace Hyva\AdminCompatibility\Test\Unit\Model\Config;
+
+use Hyva\AdminCompatibility\Model\Config\LockedRows;
+use Hyva\AdminCompatibility\Model\Config\PreparedForm;
+use Magento\Config\Model\Config\Backend\Encrypted;
+use Magento\Config\Model\Config\Structure\Element\Field;
+use Magento\Config\Model\Config\Structure\Element\FieldFactory;
+use Magento\Config\Model\Config\TypePool;
+use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Store\Api\Data\StoreInterface;
+use Magento\Store\Model\StoreManagerInterface;
+use PHPUnit\Framework\TestCase;
+
+class LockedRowsTest extends TestCase
+{
+    public function testDefaultOnlySettingsOfAStoreViewBecomeRowsInPlace(): void
+    {
+        $rows = $this->collect([
+            'name' => ['type' => 'text', 'showInStore' => 1],
+            'mode' => ['type' => 'select', 'options' => ['1' => 'Grid', '2' => 'List']],
+            'title' => ['type' => 'text', 'showInWebsite' => 1],
+        ], ['sales/group/mode' => '2', 'sales/group/title' => 'Shop']);
+
+        $this->assertSame(['sales_group_mode', 'sales_group_title'], array_column($rows, 'id'));
+        $this->assertSame(['List', 'Shop'], array_column($rows, 'value'));
+        $this->assertSame(['default', 'website'], array_column($rows, 'editAt'));
+        $this->assertSame([null, 4], array_column($rows, 'website'));
+        // Both come after the field on the page; nothing follows them.
+        $this->assertSame([null, null], array_column($rows, 'before'));
+    }
+
+    public function testSecretOrCustomFieldsNeverShowOrReadAValue(): void
+    {
+        $rows = $this->collect([
+            'obscured' => ['type' => 'obscure'],
+            'password' => ['type' => 'password'],
+            'encrypted' => ['type' => 'text', 'backend_model' => Encrypted::class],
+            'sensitive' => ['type' => 'text'],
+            'custom' => ['type' => 'text', 'frontend_model' => 'Vendor\Module\Block\Field'],
+            'file' => ['type' => 'image'],
+        ], [], ['sales/group/sensitive']);
+
+        $this->assertCount(6, $rows);
+        $this->assertSame(array_fill(0, 6, null), array_column($rows, 'value'));
+        $this->assertSame([], $this->read, 'No secret or custom value is read.');
+    }
+
+    public function testManySelectedOptionsAreShortened(): void
+    {
+        $rows = $this->collect([
+            'days' => ['type' => 'multiselect', 'options' => ['0' => 'Sunday', '1' => 'Monday', '2' => 'Tuesday', '6' => 'Saturday']],
+        ], ['sales/group/days' => '0,1,6']);
+
+        $this->assertSame('Sunday, Monday +1', $rows[0]['value']);
+    }
+
+    public function testDefaultScopeHasNoRows(): void
+    {
+        $this->assertSame([], $this->collect(['mode' => ['type' => 'text']], [], [], 'default'));
+    }
+
+    private array $read = [];
+
+    /**
+     * One group "sales/group" on a store view page; each field is shown at the default only unless it says otherwise.
+     */
+    private function collect(array $fields, array $values, array $sensitive = [], string $scope = 'stores'): array
+    {
+        $children = [];
+        $order = 0;
+        foreach ($fields as $id => $field) {
+            $children[$id] = $field + [
+                'id' => $id, 'path' => 'sales/group', 'label' => ucfirst($id), '_elementType' => 'field',
+                'showInDefault' => 1, 'sortOrder' => ++$order,
+            ];
+        }
+
+        $factory = $this->createStub(FieldFactory::class);
+        $factory->method('create')->willReturnCallback(fn () => $this->field());
+        $config = $this->createStub(ScopeConfigInterface::class);
+        $config->method('getValue')->willReturnCallback(function (string $path) use ($values) {
+            $this->read[] = $path;
+            return $values[$path] ?? null;
+        });
+        $types = $this->createStub(TypePool::class);
+        $types->method('isPresent')->willReturnCallback(static fn (string $path): bool => in_array($path, $sensitive, true));
+        $store = $this->createStub(StoreInterface::class);
+        $store->method('getWebsiteId')->willReturn(4);
+        $stores = $this->createStub(StoreManagerInterface::class);
+        $stores->method('getStore')->willReturn($store);
+        $form = $this->createStub(PreparedForm::class);
+        $form->method('getScope')->willReturn($scope);
+        $form->method('getScopeId')->willReturn(7);
+        $form->method('getGroupData')->willReturn(['sales_group' => ['children' => $children]]);
+
+        // "name" is on the page.
+        $rows = (new LockedRows($factory, $config, $types, $stores))->collect($form, ['sales_group_name' => 'x']);
+
+        return $rows['sales_group'] ?? [];
+    }
+
+    /** A structure field that is visible where its data says so, as Field::isVisible() decides by scope. */
+    private function field(): Field
+    {
+        $state = new \ArrayObject(['data' => [], 'scope' => '']);
+        $field = $this->createStub(Field::class);
+        $field->method('setData')->willReturnCallback(static function (array $data, string $scope) use ($state): void {
+            $state['data'] = $data;
+            $state['scope'] = $scope;
+        });
+        $field->method('isVisible')->willReturnCallback(static fn (): bool => !empty($state['data'][match ($state['scope']) {
+            'store' => 'showInStore',
+            'website' => 'showInWebsite',
+            default => 'showInDefault',
+        }] ?? null));
+        $field->method('getLabel')->willReturnCallback(static fn (): string => (string) $state['data']['label']);
+        $field->method('getOptions')->willReturnCallback(static function () use ($state): array {
+            $options = [];
+            foreach ($state['data']['options'] ?? [] as $value => $label) {
+                $options[] = ['value' => (string) $value, 'label' => $label];
+            }
+            return $options;
+        });
+        $field->method('getDependencies')->willReturn([]);
+
+        return $field;
+    }
+}

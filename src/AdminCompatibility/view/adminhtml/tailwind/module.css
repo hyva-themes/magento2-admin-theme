@@ -267,6 +267,12 @@
     display: none;
 }
 
+/* A setting set at a wider scope is never overridden or changed here, so the Scene's other filters leave it out. */
+:root:is([data-scope-filter-own], [data-scope-filter-changed]) :is([data-config-locked-row], [data-config-locked-toggle]),
+[data-config-locked-folded] > [data-config-locked-row] {
+    display: none;
+}
+
 /* Configuration's "On this page" (config-index.js) shows beside the form once the editor has room for it and for a
    form that keeps its two-column rows (34rem): from 58rem of editor. Narrower, the groups themselves are enough.
    Unlayered, so it wins over the index's own display utility. */

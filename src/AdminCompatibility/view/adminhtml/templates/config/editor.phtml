@@ -30,7 +30,9 @@ $fieldBlock = $block->getChildBlock('field');
 $activationLinks = $section['paypalActivationLinks'] ?? [];
 $tabLabel = $block->getTabLabel($tabs);
 $groupCount = $hasNativeForm ? count($section['groups']) : 0;
-$settingCount = $hasNativeForm ? $block->countSettings($section['groups']) : 0;
+$locked = $hasNativeForm ? $section['locked'] ?? [] : [];
+// Settings set at a wider scope count too: they are on the page, read-only.
+$settingCount = $hasNativeForm ? $block->countSettings($section['groups']) + array_sum(array_map('count', $locked)) : 0;
 $fact = $styles->get('record-header.fact');
 $messages = [
     'required-entry' => (string) __('This is a required field.'),
@@ -62,8 +64,37 @@ $messages = [
     'validate-google-map-style' => (string) __('Google Maps Style JSON is invalid. Please paste the valid JSON style.'),
     'validate-default-grid-size' => (string) __('Default grid size must be less than the maximum grid size.'),
 ];
-$renderGroup = static function (array $group) use ($styles, 
+// A setting set at a wider scope (LockedRows): its label, the value in effect where it is safe to show, and a way to
+// the scope where it can be changed. No form element, so nothing of it is posted.
+$renderLocked = static function (array $row) use ($styles, $block, $escaper, $icons): void {
+    $where = $row['editAt'] === 'website' ? __('Website') : __('Default configuration');
+    ?>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?> ha-config-field ha-config-locked gap-x-[1.375rem] gap-y-1 py-2.5"
+         data-config-locked-row
+        <?php if ($row['depends']): ?>
+            data-config-depends="<?= $escaper->escapeHtmlAttr(json_encode($row['depends'], JSON_THROW_ON_ERROR)) ?>"
+            <?= $row['dependencyHidden'] ? 'hidden' : '' ?>
+        <?php endif; ?>>
+        <div class="ha-config-field-label flex min-w-0 flex-wrap items-center gap-x-1.5">
+            <span class="text-sm text-secondary"><?= $escaper->escapeHtml($row['label']) ?></span>
+            <a class="ha-aside is-locked no-underline hover:no-underline" href="<?= $escaper->escapeUrl($block->getLockedRowUrl($row)) ?>"
+               aria-label="<?= $escaper->escapeHtmlAttr(__('%1: set in %2. Change it there', $row['label'], $where)) ?>">
+                <span class="ha-aside-lock"><?= $icons->renderHtml('scope/lock', 'size-3') ?></span>
+                <span class="ha-aside-word"><?= $escaper->escapeHtml($where) ?></span>
+            </a>
+        </div>
+        <?php if ($row['value'] !== null): ?>
+            <p class="m-0 min-w-0 self-center text-sm wrap-anywhere text-muted">
+                <?= $row['value'] === '' ? $escaper->escapeHtml(__('Not set')) : $escaper->escapeHtml($row['value']) ?>
+            </p>
+        <?php endif; ?>
+    </div>
+    <?php
+};
+$renderGroup = static function (array $group) use ($styles,
     &$renderGroup,
+    $renderLocked,
+    $locked,
     $block,
     $fieldBlock,
     $escaper,
@@ -73,6 +104,11 @@ $renderGroup = static function (array $group) use ($styles,
 ): void {
     $isOpen = $block->isGroupOpen($group);
     $id = $group['id'];
+    $lockedHere = $locked[$id] ?? [];
+    $itemIds = array_column($group['items'], 'id');
+    // More than three settings set higher up stay in place but folded, behind one line at the group's end.
+    $lockedCount = count(array_filter($lockedHere, static fn (array $row): bool => !$row['dependencyHidden']));
+    $foldLocked = $lockedCount > 3;
     ?>
     <details class="ha-config-section" data-config-group id="<?= $escaper->escapeHtmlAttr($id) ?>"
         <?php if ($group['depends']): ?>
@@ -86,11 +122,14 @@ $renderGroup = static function (array $group) use ($styles,
         </summary>
         <input type="hidden" data-config-state name="config_state[<?= $escaper->escapeHtmlAttr($id) ?>]"
                value="<?= $isOpen ? '1' : '0' ?>">
-        <div class="ha-config-fields px-4 pb-3.5">
+        <div class="ha-config-fields px-4 pb-3.5"<?= $foldLocked ? ' data-config-locked-folded' : '' ?>>
             <?php if ($group['comment'] !== ''): ?>
                 <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?> ha-config-group-help"><?= /* @noEscape */ $block->getHelpHtml($group['comment']) ?></div>
             <?php endif; ?>
             <?php foreach ($group['items'] as $item): ?>
+                <?php foreach ($lockedHere as $row): ?>
+                    <?php if ($row['before'] === $item['id']): ?><?php $renderLocked($row); ?><?php endif; ?>
+                <?php endforeach; ?>
                 <?php if ($item['kind'] === 'group'): ?>
                     <?php $renderGroup($item); ?>
                 <?php else: ?>
@@ -98,6 +137,22 @@ $renderGroup = static function (array $group) use ($styles,
                     <?= $block->getChildHtml('field', false) ?>
                 <?php endif; ?>
             <?php endforeach; ?>
+            <?php foreach ($lockedHere as $row): ?>
+                <?php if (!in_array($row['before'], $itemIds, true)): ?><?php $renderLocked($row); ?><?php endif; ?>
+            <?php endforeach; ?>
+            <?php if ($foldLocked): ?>
+                <p class="m-0 py-2.5" data-config-locked-toggle>
+                    <button type="button" class="inline-flex cursor-pointer items-center gap-1.5 rounded-control border-0 bg-transparent p-0
+                                   text-sm text-secondary hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2
+                                   focus-visible:outline-focus" aria-expanded="false" @click="toggleLocked">
+                        <?= $icons->renderHtml('scope/lock', 'size-3.5 flex-none text-muted') ?>
+                        <span><?= $escaper->escapeHtml(__('%1 settings are set higher up', $lockedCount)) ?></span>
+                        <span aria-hidden="true">·</span>
+                        <span class="font-medium text-accent" data-show="<?= $escaper->escapeHtmlAttr(__('Show')) ?>"
+                              data-hide="<?= $escaper->escapeHtmlAttr(__('Hide')) ?>"><?= $escaper->escapeHtml(__('Show')) ?></span>
+                    </button>
+                </p>
+            <?php endif; ?>
             <?php if (isset($activationLinks[$id])): ?>
                 <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>">
                     <a class="text-accent underline"

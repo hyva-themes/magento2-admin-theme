@@ -23,11 +23,15 @@ class SectionForm
         private readonly RendererRegistry $renderers,
         private readonly PreparedFormFactory $formFactory,
         private readonly PaymentSection $payment,
-        private readonly FallbackDiagnostics $diagnostics
+        private readonly FallbackDiagnostics $diagnostics,
+        private readonly LockedRows $lockedRows
     ) {
     }
 
-    public function get(string $section): ?array
+    /**
+     * @param bool $withLocked Also the settings set at a wider scope, as read-only rows ('locked', see LockedRows).
+     */
+    public function get(string $section, bool $withLocked = false): ?array
     {
         if (!preg_match('/\A[a-zA-Z0-9_]+\z/', $section)) {
             return null;
@@ -64,7 +68,8 @@ class SectionForm
             }
         }
 
-        $groups = $this->markDependencyHidden($groups, $this->valuesById($groups));
+        $values = $this->valuesById($groups);
+        $groups = $this->markDependencyHidden($groups, $values);
 
         return [
             'id' => $section,
@@ -74,6 +79,7 @@ class SectionForm
             'scopeCode' => (string) $form->getScopeCode(),
             'scopeId' => (int) $form->getScopeId(),
             'groups' => $groups,
+            'locked' => $withLocked ? $this->lockedRows->collect($form, $values) : [],
             'partial' => $payment['partial'] ?? false,
             'paypalActivation' => $payment['activation'] ?? null,
             'paypalActivationLinks' => $payment['activationLinks'] ?? [],

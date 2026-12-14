@@ -39,7 +39,7 @@ class Editor extends Template
 
     public function getSectionForm(): ?array
     {
-        $section = $this->sectionForm->get($this->getSectionId());
+        $section = $this->sectionForm->get($this->getSectionId(), true);
         if ($section === null) {
             return null;
         }
@@ -204,6 +204,17 @@ class Editor extends Template
     {
         return $this->getUrl(self::EDIT, ['section' => $this->getSectionId(), '_query' => $query]
             + $this->getScopeParameters());
+    }
+
+    /**
+     * Where a setting set at a wider scope (LockedRows) can be changed: this section at the default or at the store
+     * view's website, at the setting.
+     */
+    public function getLockedRowUrl(array $row): string
+    {
+        return $this->getUrl(self::EDIT, ['section' => $this->getSectionId()]
+            + ($row['website'] !== null ? ['website' => $row['website']] : [])
+            + $this->getCountryParameters()) . '#' . rawurlencode((string) $row['id']);
     }
 
     public function getGroupStateUrl(): string

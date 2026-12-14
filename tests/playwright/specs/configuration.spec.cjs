@@ -52,6 +52,12 @@ test('the scope switcher opens the section for a website, where values are inher
     // Nothing is set at the website, so the field follows the default configuration until it is overridden.
     await expect(field).toBeDisabled();
     await expect(page.getByRole('button', { name: /^Store Hours of Operation: Inherited from/ })).toBeVisible();
+    // A setting kept at the default is shown read-only, never as a control, and leads to where it can be changed.
+    const locked = page.locator('[data-config-locked-row]');
+    await expect(locked.filter({ hasText: 'European Union Countries' })).toHaveCount(1);
+    await expect(locked.locator('input, select, textarea, button')).toHaveCount(0);
+    await expect(locked.getByRole('link', { name: /^European Union Countries: set in Default configuration/ }))
+        .toHaveAttribute('href', /\/section\/general\/(?!.*\/(website|store)\/).*#general_country_eu_countries$/);
 
     await scopeButton(page).click();
     await scopes.getByRole('option', { name: /^Default configuration/ }).click();
