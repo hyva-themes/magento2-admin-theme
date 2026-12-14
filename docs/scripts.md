@@ -239,6 +239,14 @@ Returns `true` when motion should be reduced: the admin's Appearance setting whe
 element.scrollIntoView({ behavior: reducedMotion() ? 'instant' : 'smooth' });
 ```
 
+### setText(element, value)
+
+Puts `value` in `element` as its only text by rewriting the text node already there. Use it for text that changes as the admin works (counts, summaries, status lines): assigning `textContent` swaps the node, and each added or removed node makes the browser recheck the `:has()` rules on every ancestor.
+
+```js
+setText(form.querySelector('[data-vendor-count]'), String(rows.length));
+```
+
 ### setStatus(element, message, error = false)
 
 Shows `message` in a status line: the text in red for an error, muted otherwise.
