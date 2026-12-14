@@ -44,7 +44,6 @@
                         <argument name="grid_id" xsi:type="string">hyva-admin-order</argument>
                     </arguments>
                 </block>
-                <block name="hyva.admin.order.context" as="context" template="Hyva_AdminCompatibility::order/context.phtml"/>
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.order.activity" as="activity" template="Hyva_AdminCompatibility::order/activity.phtml"/>
                 <block name="hyva.admin.order.overview.side" as="overview_side" template="Hyva_AdminCompatibility::order/overview-side.phtml">
                     <container name="hyva.admin.order.payment.extensions" as="payment_extensions"/>
@@ -60,19 +59,10 @@
                         <argument name="standalone" xsi:type="boolean">true</argument>
                     </arguments>
                 </block>
-                <block name="hyva.admin.order.items" as="items" template="Hyva_AdminCompatibility::order/items.phtml">
-                    <block name="hyva.admin.order.items.options" as="item_options"
-                           template="Hyva_AdminCompatibility::order/item-options.phtml"/>
-                </block>
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.order.gifts" as="gifts"
                        template="Hyva_AdminCompatibility::order/gifts.phtml">
                     <block name="hyva.admin.order.gifts.fields" as="fields" template="Hyva_AdminCompatibility::order/gift-fields.phtml"/>
                 </block>
-                <block name="hyva.admin.order.history" as="history" template="Hyva_AdminCompatibility::order/history.phtml">
-                    <block class="Magento\Backend\Block\Template" name="hyva.admin.order.comment" as="comment"
-                           template="Hyva_AdminCompatibility::order/comment.phtml"/>
-                </block>
-                <block name="hyva.admin.order.totals" as="totals" template="Hyva_AdminCompatibility::order/totals.phtml"/>
                 <block name="hyva.admin.order.items.card" as="items_card" template="Hyva_AdminCompatibility::order/view-items.phtml"/>
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.order.tabs" as="tabs"
                        template="Hyva_AdminCompatibility::order/tabs.phtml"/>
