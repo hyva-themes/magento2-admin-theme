@@ -4107,31 +4107,8 @@
             </argument>
         </arguments>
     </type>
-    <!--
-        Mage-OS Page Builder Template Import/Export adds an Import Template modal to Content > Templates. The native
-        grid handle (hyva_admin_pagebuilder_templates.xml) removes that modal and its button and supplies its own.
-    -->
-    <type name="Hyva\AdminCompatibility\Model\Ui\LayoutPresentation">
-        <arguments>
-            <argument name="replacedGridBlocks" xsi:type="array">
-                <item name="pagebuilder.template.import" xsi:type="array">
-                    <item name="class" xsi:type="string">Magento\Backend\Block\Template</item>
-                    <item name="template" xsi:type="string">MageOS_PageBuilderTemplateImportExport::import/modal.phtml</item>
-                </item>
-            </argument>
-        </arguments>
-    </type>
     <type name="Hyva\AdminCompatibility\Model\Grid\DiscoveredListingControls">
         <arguments>
-            <argument name="listings" xsi:type="array">
-                <item name="pagebuilder_template_grid" xsi:type="array">
-                    <item name="buttons" xsi:type="array">
-                        <item name="import_pagebuilder_template" xsi:type="array">
-                            <item name="replaced" xsi:type="boolean">true</item>
-                        </item>
-                    </item>
-                </item>
-            </argument>
             <!-- Filters components that behave like Magento_Ui/js/grid/filters/filters. hide_scoped_filters: the component
                  also hides the filter of a field the page address fixes (a scoped listing). -->
             <argument name="filterComponents" xsi:type="array">

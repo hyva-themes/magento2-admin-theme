@@ -292,7 +292,7 @@ The visual editor offers Paragraph and Heading 1–6, plus left, center, right, 
 
 The visual editor can insert tables and add or remove rows and columns. It keeps supported authored table markup and preserves untouched source through a save. Tables with captions or custom unequal column groups open in the HTML source editor.
 
-Content → Templates uses the prepared Page Builder grid with previews, filters, and confirmed deletion. Page Builder's authoring controls save and apply templates. With Mage-OS Page Builder Template Import/Export enabled, **Import Template** uploads an exported zip archive or imports a synchronized remote template through the module’s signed actions.
+Content → Templates uses the prepared Page Builder grid with previews, filters, and confirmed deletion. Page Builder's authoring controls save and apply templates. A module that adds its own control to the template grid, such as an import dialog, keeps Magento’s original page inside the Hyvä shell wherever that control is shown.
 
 In the Page Builder editor, **Apply Template** searches Magento’s prepared template listing and filters by Created For. Confirming a selection loads the current template into Magento’s stage. If the template was deleted or access changed, the current content stays available. **Apply changes** returns the stage content to the editor for Magento’s original save.
 
