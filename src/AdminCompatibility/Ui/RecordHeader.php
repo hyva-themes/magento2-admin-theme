@@ -87,6 +87,9 @@ class RecordHeader
     /** The unsaved note, last in the meta line and in the slim bar. */
     public const DIRTY = 'inline-flex items-center gap-1 text-small font-medium whitespace-nowrap text-warning';
 
+    /** The slim bar's unsaved note: gives way on a phone with the name, so the actions keep the bar. */
+    public const SLIM_DIRTY = self::DIRTY . ' @max-[35rem]/header:sr-only';
+
     /** One line for a dated or explained state: an icon, the state in bold, the details, a View link. */
     public const STATUS = 'm-0 flex min-w-0 flex-wrap items-center gap-x-[calc(.875rem+.29em)] gap-y-1 text-small'
         . ' text-secondary [clip-path:inset(-100vmax_-100vmax_-100vmax_0)]'
