@@ -21,7 +21,7 @@ class LayoutControl implements FieldRendererInterface
             return null;
         }
 
-        // The normalised field (name, value, configPath, scope, inherit and disabled state) is passed as a second
+        // The normalised field (name, value, configPath, validation, inherit and disabled state) is passed as a second
         // argument; a frontend model may declare `getHyvaAdminField(AbstractElement $element, array $field = [])`.
         $control = $renderer->getHyvaAdminField($element, $field);
         return is_array($control) && !empty($control['controlBlock']) ? array_replace($field, $control) : null;
