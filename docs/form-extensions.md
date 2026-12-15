@@ -255,7 +255,9 @@ Each of these is declared, never guessed. Anything undeclared keeps the original
 
 Content > Design > Themes > edit renders natively when every toolbar button and General field is known. Magento's General tab is required. The editor is editable when the toolbar has a save button, so a module that saves its own tabs for a physical theme can add Save to it.
 
-Every other tab renders one of two ways. A tab with a tab adapter renders natively. A tab without one, Magento's deprecated CSS and JavaScript tabs included, renders as a legacy tab: Magento's own editor in a frame, showing only that tab. The native save posts the fields of that tab with its own, so one save still covers the theme. A read-only theme shows every tab beyond General as a legacy tab.
+Every other tab renders one of two ways. A tab with a tab adapter renders natively. A tab without one renders as a legacy tab: Magento's own editor in a frame, showing only that tab. The native save posts the fields of that tab with its own, so one save still covers the theme. A read-only theme shows every tab beyond General as a legacy tab.
+
+Magento's CSS and JavaScript tabs are removed in both admins, as CSS and JavaScript an admin user writes there reach the storefront unchecked. Magento deprecated them in 2.2 and 2.3. Their uploads answer with a 404, and a theme save never writes custom CSS, so an existing `custom.css` stays as it is.
 
 ```xml
 <!-- A tab block, keyed by class: the same contract as a tab of a discovered PHP form. -->

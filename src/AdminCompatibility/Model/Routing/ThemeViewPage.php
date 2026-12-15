@@ -48,7 +48,6 @@ use Magento\Theme\Block\Adminhtml\System\Design\Theme\Edit;
 use Magento\Theme\Block\Adminhtml\System\Design\Theme\Edit\Tab;
 use Magento\Theme\Block\Adminhtml\System\Design\Theme\Edit\Tabs;
 use Magento\Theme\Controller\Adminhtml\System\Design\Theme as ThemeController;
-use Magento\Theme\Helper\Theme as ThemeAssets;
 use Magento\Theme\Model\Theme;
 use Psr\Log\LoggerInterface;
 use ReflectionProperty;
@@ -76,7 +75,6 @@ class ThemeViewPage implements ThemeRouteCapabilityInterface, ArgumentInterface,
         private readonly VirtualTheme $virtualTheme,
         private readonly VirtualThemeDraft $drafts,
         private readonly ManagerInterface $messageManager,
-        private readonly ThemeAssets $assets,
         private readonly ThemeEditorExtensions $extensions,
         private readonly LegacyFormExtensions $legacyExtensions,
         private readonly LegacyFormElements $elements,
@@ -186,11 +184,6 @@ class ThemeViewPage implements ThemeRouteCapabilityInterface, ArgumentInterface,
         $buttons = $this->readButtons($layout, $editor);
         $editable = isset($buttons['save_button']);
         $header = ['title' => (string) $editor->getHeaderText(), 'back' => $editor->getBackUrl()];
-        $css = $layout->getBlock('theme_edit_tabs_tab_css_tab');
-        if ($css instanceof Tab\Css && $css->canShowTab()) {
-            // As Magento's edit action does: the deprecated CSS tab cannot render without the theme's files.
-            $css->setFiles($this->assets->getCssAssets($theme));
-        }
         $order = $this->readTabs($tabs, $general, $theme, $editable);
         if (!$editable) {
             return $this->readOnly($general, $theme, $header)
