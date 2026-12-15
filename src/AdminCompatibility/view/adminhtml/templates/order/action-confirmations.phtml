@@ -1,0 +1,57 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\DialogHeader;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminShell\Ui\Styles;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/**
+ * What the order's changes without a form ask before they happen (OrderActionDialogs::confirmation()): one template
+ * per action, which order-actions.js shows in the order page's action dialog. Printed with the actions, so a refresh of
+ * the header brings the confirmations for the order's new state.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ */
+$styles = $viewModels->require(Styles::class);
+?>
+<?php foreach ((array) $block->getData('confirmations') as $key => $confirmation): ?>
+    <?php $titleId = 'hyva-order-confirm-' . preg_replace('/[^a-z0-9_-]+/i', '-', (string) $key); ?>
+    <template data-order-confirm-template="<?= $escaper->escapeHtmlAttr($key) ?>"
+              data-url="<?= $escaper->escapeUrl($confirmation['url']) ?>"
+              data-method="<?= $escaper->escapeHtmlAttr($confirmation['method']) ?>"
+              data-title-id="<?= $escaper->escapeHtmlAttr($titleId) ?>">
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'title' => $confirmation['title'],
+            'titleId' => $titleId,
+            'description' => $confirmation['description'],
+            'close' => ['attributes' => ['data-order-dialog-close' => true]],
+        ]) ?>
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('order-dialog.body')) ?>">
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('order-dialog.error')) ?>" role="alert" tabindex="-1" data-order-dialog-error hidden></p>
+            <?php if ($confirmation['notes']): ?>
+                <ul class="<?= $escaper->escapeHtmlAttr($styles->get('order-dialog.notes')) ?>">
+                    <?php foreach ($confirmation['notes'] as $note): ?>
+                        <li><?= $escaper->escapeHtml($note) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+        </div>
+        <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+            <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" type="button" data-order-dialog-close autofocus>
+                <?= $escaper->escapeHtml($confirmation['keep']) ?>
+            </button>
+            <button class="<?= $escaper->escapeHtmlAttr($confirmation['destructive'] ? $styles->button('default', 'destructive') : $styles->get('control.primary-button')) ?>"
+                    type="button" data-order-confirm-submit>
+                <?= $escaper->escapeHtml($confirmation['confirm']) ?>
+            </button>
+        </footer>
+    </template>
+<?php endforeach; ?>

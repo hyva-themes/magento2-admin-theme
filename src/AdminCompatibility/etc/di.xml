@@ -50,6 +50,7 @@
                 <item name="image-gallery" xsi:type="string">Hyva\AdminCompatibility\Ui\ImageGallery</item>
                 <item name="image-row" xsi:type="string">Hyva\AdminCompatibility\Ui\ImageRow</item>
                 <item name="image-upload" xsi:type="string">Hyva\AdminCompatibility\Ui\ImageUpload</item>
+                <item name="order-dialog" xsi:type="string">Hyva\AdminCompatibility\Ui\OrderDialog</item>
                 <item name="picker" xsi:type="string">Hyva\AdminCompatibility\Ui\PickerConfig</item>
                 <item name="product-list" xsi:type="string">Hyva\AdminCompatibility\Ui\ProductList</item>
                 <item name="record-header" xsi:type="string">Hyva\AdminCompatibility\Ui\RecordHeader</item>

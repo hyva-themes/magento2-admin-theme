@@ -4650,4 +4650,12 @@
             <argument name="behavior" xsi:type="object">Hyva\AdminCompatibility\Model\Form\FieldBehavior</argument>
         </arguments>
     </type>
+    <!-- The order page's document dialogs leave out blocks that only concern another payment provider's orders. -->
+    <type name="Hyva\AdminCompatibility\Model\Sales\OrderActionDialogs">
+        <arguments>
+            <argument name="paymentBlocks" xsi:type="array">
+                <item name="mollie.payment.hold.warning" xsi:type="string">mollie_</item>
+            </argument>
+        </arguments>
+    </type>
 </config>

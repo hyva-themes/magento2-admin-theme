@@ -21,9 +21,12 @@ $preview = !empty($order['preview']);
 $embedded = (bool) $block->getData('embedded');
 // Embedded under a table of items (a document's page): the right 60% of its card, the whole width where it is narrow.
 $panel = $embedded ? 'min-w-0 border-t border-line py-3 pe-5 ps-[40%] @max-[40rem]/card:ps-5' : 'ha-card px-4.5 py-4 max-xl:row-start-1';
+// A document dialog on the order page prints its own totals beside the order's: its own heading id and frame.
+$panel = (string) ($block->getData('panel_class') ?: $panel);
+$headingId = (string) ($block->getData('heading_id') ?: 'hyva-order-totals');
 ?>
-<section class="<?= $escaper->escapeHtmlAttr($panel) ?>" aria-labelledby="hyva-order-totals" data-order-totals>
-    <h2 id="hyva-order-totals" class="<?= $embedded ? 'sr-only' : 'ha-card-title' ?>" <?= $preview ? ' tabindex="-1"' : '' ?>>
+<section class="<?= $escaper->escapeHtmlAttr($panel) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($headingId) ?>" data-order-totals>
+    <h2 id="<?= $escaper->escapeHtmlAttr($headingId) ?>" class="<?= $embedded ? 'sr-only' : 'ha-card-title' ?>" <?= $preview ? ' tabindex="-1"' : '' ?>>
         <?= $escaper->escapeHtml($order['totalsLabel'] ?? __('Order totals')) ?>
     </h2>
     <dl class="<?= $embedded ? 'grid' : 'mt-2 grid' ?> text-[.84375rem] tabular-nums" <?= $preview ? ' data-draft-totals-list' : '' ?>>

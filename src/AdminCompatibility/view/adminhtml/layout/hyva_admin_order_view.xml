@@ -17,6 +17,8 @@
         <remove src="Magento_Sales::js/bootstrap/order-post-action.js"/>
         <script src="Hyva_AdminCompatibility::js/grid-actions.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/order-view.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/sales-document-draft.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/order-actions.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/slim-header.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/order-tabs.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/customer-assistance.js" defer="defer"/>
@@ -44,6 +46,10 @@
                         <argument name="grid_id" xsi:type="string">hyva-admin-order</argument>
                     </arguments>
                 </block>
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.order.action.confirmations" as="action_confirmations"
+                       template="Hyva_AdminCompatibility::order/action-confirmations.phtml"/>
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.order.action.dialog" as="action_dialog"
+                       template="Hyva_AdminCompatibility::order/action-dialog.phtml"/>
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.order.activity" as="activity" template="Hyva_AdminCompatibility::order/activity.phtml"/>
                 <block name="hyva.admin.order.overview.side" as="overview_side" template="Hyva_AdminCompatibility::order/overview-side.phtml">
                     <container name="hyva.admin.order.payment.extensions" as="payment_extensions"/>

@@ -7,7 +7,11 @@
 (() => {
     'use strict';
 
-    for (const form of document.querySelectorAll('[data-sales-draft]')) {
+    // Binds a new-document form: the full page's, or the one the order page loads into its dialog (order-actions.js
+    // calls window.hyvaAdminSalesDraft.bind(form) and sends `hyva:admin-sales-draft:reset` when a save it sent failed).
+    function bind(form) {
+        if (form.dataset.salesDraftBound !== undefined) return;
+        form.dataset.salesDraftBound = '';
         const amounts = [...form.querySelectorAll('[data-draft-amount]')];
         const submits = [...form.querySelectorAll('[data-draft-submit]')];
         const update = form.querySelector('[data-draft-update]');
@@ -174,7 +178,7 @@
                 if (amounts.some((field, index) => field.value !== requested[index])) return;
                 renderPreview(result);
                 message(status, form.dataset.previewSuccess);
-                form.querySelector('#hyva-order-totals').focus({ preventScroll: true });
+                form.querySelector('[data-order-totals] h2')?.focus({ preventScroll: true });
             } catch {
                 message(error, form.dataset.previewError);
             } finally {
@@ -205,14 +209,19 @@
             packagingSubmitted = submitted = true;
             sync();
         });
-        addEventListener('pageshow', () => {
+        const reset = () => {
             submitted = packagingSubmitted;
             for (const button of submits) button.removeAttribute('aria-disabled');
             sync();
-        });
+        };
+        addEventListener('pageshow', reset);
+        form.addEventListener('hyva:admin-sales-draft:reset', reset);
         syncRelated();
         syncControls();
         if (needsPreview) message(status, form.dataset.previewRequired);
         sync();
     }
+
+    window.hyvaAdminSalesDraft = { bind };
+    document.querySelectorAll('[data-sales-draft]').forEach(bind);
 })();

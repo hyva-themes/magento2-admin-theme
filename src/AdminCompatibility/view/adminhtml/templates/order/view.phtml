@@ -7,6 +7,7 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminCompatibility\Model\Sales\OrderActionDialogs;
 use Hyva\AdminCompatibility\Ui\StatusPill;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
@@ -81,8 +82,23 @@ usort($groups[1], static fn (array $a, array $b): int => (array_search($a['key']
 $menuItem = $styles->get('control.view-menu-item') . ' group/item';
 $menuIcon = static fn (?string $icon, bool $red = false): string => $icon
     ? $icons->renderHtml($icon, $styles->get($red ? 'control.menu-icon-destructive' : 'control.menu-icon')) : '';
-// One action as a control: a link, a form that posts it, or a button that asks first (grid-actions.js).
-$control = function (array $action, string $class, string $content, string $attributes = '') use ($escaper, $block, $destructive): string {
+// One action as a control: a link, a form that posts it, or a button that asks first (grid-actions.js). Invoice, Ship
+// and Create credit memo open their form in a dialog, and changes without a form ask first in a dialog that says what
+// happens (order-actions.js); their templates are printed with the actions, as they change with the order.
+$dialogs = $viewModels->require(OrderActionDialogs::class);
+$confirmations = [];
+$control = function (array $action, string $class, string $content, string $attributes = '') use ($escaper, $block, $destructive, $dialogs, $order, &$confirmations): string {
+    $confirmation = $dialogs->confirmation($action, $order);
+    if ($confirmation !== null) {
+        $key = (string) $action['key'];
+        $confirmations[$key] = $confirmation;
+        return '<button type="button" ' . $attributes . ' class="' . $escaper->escapeHtmlAttr($class) . '"'
+            . ' data-order-confirm="' . $escaper->escapeHtmlAttr($key) . '">' . $content
+            . ($destructive($action) ? '…' : '') . '</button>';
+    }
+    if ($document = $dialogs->document($action)) {
+        $attributes .= ' data-order-dialog="' . $escaper->escapeHtmlAttr($document) . '"';
+    }
     if (isset($action['message'])) {
         return '<button type="button" ' . $attributes . ' class="' . $escaper->escapeHtmlAttr($class) . '" '
             . ($action['post'] ? 'data-grid-action-post' : 'data-grid-action-get') . '="' . $escaper->escapeUrl($action['url']) . '" '
@@ -325,6 +341,9 @@ $statusLine = $order['statusLine'] ?? null;
                 <?php if (array_filter($order['actions'], static fn (array $action): bool => isset($action['message']))): ?>
                     <?= $block->getChildHtml('confirm') ?>
                 <?php endif; ?>
+                <?php if ($confirmations && ($confirmBlock = $block->getChildBlock('action_confirmations'))): ?>
+                    <?= $confirmBlock->setData('confirmations', $confirmations)->toHtml() ?>
+                <?php endif; ?>
             </nav>
             </div>
         </div>
@@ -415,4 +434,5 @@ $statusLine = $order['statusLine'] ?? null;
     <?php endforeach; ?>
     </div>
     <?php endif; ?>
+    <?= $block->getChildHtml('action_dialog') ?>
 </article>

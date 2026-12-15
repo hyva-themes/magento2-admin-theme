@@ -19,6 +19,11 @@ $draft = $block->getData('view_model')->getPrepared();
 if ($draft === null) {
     return;
 }
+// Asked for by the order page's dialog (order-actions.js): the same form in the dialog's shape.
+if ($block->getData('view_model')->isDialog()) {
+    echo /* @noEscape */ $block->fetchView($block->getTemplateFile('Hyva_AdminCompatibility::order/create-dialog.phtml'));
+    return;
+}
 
 $type = $draft['type'];
 $invoice = $type === 'invoice';

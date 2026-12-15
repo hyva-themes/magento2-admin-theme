@@ -19,17 +19,20 @@
 
     // The Details column sticks under the slim bar beside the items. Taller than the pane, it sticks only once its
     // end is in view, so all of it can be read: its top is pulled up by what does not fit.
-    const side = order.querySelector('[data-order-side]');
     const pane = order.closest('.ha-main');
-    if (side && pane) {
+    let sizes = null;
+    function bindSide(side) {
+        sizes?.disconnect();
+        if (!side || !pane) return;
         const place = () => {
             const top = Math.min(120, pane.clientHeight - side.offsetHeight - 16);
             side.style.setProperty('--ha-order-side-top', top + 'px');
         };
-        const sizes = new ResizeObserver(place);
+        sizes = new ResizeObserver(place);
         sizes.observe(side);
         sizes.observe(pane);
     }
+    bindSide(order.querySelector('[data-order-side]'));
 
     function parse(html) {
         const markup = document.createElement('template');
@@ -131,6 +134,43 @@
         bindHistory(newSidebar);
         return newSidebar;
     }
+
+    // After an action changed the order (order-actions.js sends the order page Magento answered with): the header,
+    // the slim bar's tabs and every panel come from that page, so the status, the totals, the items' quantities and
+    // the documents' counts are current. The tab on show stays on show; a tab's content loads again. Sets
+    // detail.replaced, or leaves it false when the page is not this order's (the caller then reloads).
+    order.addEventListener('hyva:admin-order:replace', event => {
+        const updated = event.detail?.document?.querySelector?.('[data-order-detail]');
+        const toolbar = order.querySelector(toolbarSelector);
+        const newToolbar = updated?.querySelector(toolbarSelector);
+        const panels = order.querySelector('[data-order-panels]');
+        if (!updated || updated.dataset.orderId !== order.dataset.orderId || !toolbar || !newToolbar || !panels) return;
+        const regions = [[toolbar, newToolbar]];
+        const slimTabs = order.querySelector('[data-order-slim-tabs]');
+        const newSlimTabs = updated.querySelector('[data-order-slim-tabs]');
+        if (slimTabs && newSlimTabs) regions.push([slimTabs, newSlimTabs]);
+        const shown = panels.querySelector(':scope > [data-order-panel]:not([hidden])')?.dataset.orderPanel;
+        const previous = new Map([...panels.querySelectorAll(':scope > [data-order-panel]')].map(panel => [panel.dataset.orderPanel, panel]));
+        const next = [...updated.querySelectorAll('[data-order-panels] > [data-order-panel]')];
+        if (next.length !== previous.size || next.some(panel => !previous.has(panel.dataset.orderPanel))) return;
+        for (const panel of next) regions.push([previous.get(panel.dataset.orderPanel), panel]);
+        if (regions.some(([, region]) => region.querySelector('script, iframe, object, embed'))) return;
+        const timeline = order.querySelector(timelineSelector)?.open === true;
+        for (const [before, after] of regions) {
+            before.dispatchEvent(new CustomEvent('hyva:admin-picker:unmounting', { bubbles: true }));
+            before.replaceWith(after);
+            after.dispatchEvent(new CustomEvent('hyva:admin-picker:mounted', { bubbles: true }));
+        }
+        const newTimeline = order.querySelector(timelineSelector);
+        if (newTimeline) newTimeline.open = timeline;
+        newToolbar.dispatchEvent(new CustomEvent('hyva:admin-order:toolbar-updated', { bubbles: true }));
+        bindHistory(order.querySelector(sidebarSelector));
+        bindSide(order.querySelector('[data-order-side]'));
+        // The tab on show loads its content again (order-tabs.js loads a panel from its retry button).
+        const current = panels.querySelector(`:scope > [data-order-panel="${CSS.escape(shown ?? '')}"]`);
+        if (current && !current.hidden) current.querySelector('[data-order-tab-retry]')?.click();
+        event.detail.replaced = true;
+    });
 
     // The slim bar is slim-header.js's; after a refresh it copies the new header's status badge.
     order.addEventListener('hyva:admin-order:toolbar-updated', () => {
