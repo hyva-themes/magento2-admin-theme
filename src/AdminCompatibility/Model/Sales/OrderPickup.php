@@ -14,27 +14,35 @@ use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
 use Magento\Backend\Model\Session;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Framework\Module\Manager;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\Framework\View\LayoutInterface;
-use Magento\InventoryApi\Api\SourceRepositoryInterface;
-use Magento\InventoryInStorePickupSales\Model\Order\GetPickupLocationCode;
 use Magento\InventoryInStorePickupSalesAdminUi\Block\Adminhtml\Order\View\ReadyForPickup;
 use Magento\InventoryInStorePickupSalesAdminUi\Controller\Adminhtml\Order\NotifyPickup;
-use Magento\InventoryInStorePickupSalesAdminUi\Model\IsRenderReadyForPickupButtonFactory;
 use Magento\Sales\Block\Adminhtml\Order\View;
 use Magento\Sales\Model\Order;
 
+/**
+ * The pickup location and "Ready for Pickup" action of an in-store pickup order.
+ *
+ * In-Store Pickup and the rest of MSI are often removed with a composer replace, so their classes are referenced by
+ * name and resolved only when the module is enabled; without it a pickup order shows neither.
+ */
 class OrderPickup
 {
     public const PROOF = 'hyva_admin_pickup';
     public const STOCK_BUTTON = 'sales_order_ready_for_pickup-ready_for_pickup_button';
     private const STOCK_BLOCK = 'sales_order_ready_for_pickup';
+    private const MODULE = 'Magento_InventoryInStorePickupSalesAdminUi';
+    private const LOCATION_CODE = \Magento\InventoryInStorePickupSales\Model\Order\GetPickupLocationCode::class;
+    private const SOURCES = \Magento\InventoryApi\Api\SourceRepositoryInterface::class;
+    private const ELIGIBILITY = \Magento\InventoryInStorePickupSalesAdminUi\Model\IsRenderReadyForPickupButton::class;
 
     public function __construct(
-        private readonly GetPickupLocationCode $locationCode,
-        private readonly SourceRepositoryInterface $sources,
+        private readonly Manager $modules,
+        private readonly ObjectManagerInterface $objects,
         private readonly AuthorizationInterface $authorization,
-        private readonly IsRenderReadyForPickupButtonFactory $eligibility,
         private readonly Session $session,
         private readonly Serialize $serializer
     ) {
@@ -48,12 +56,12 @@ class OrderPickup
 
     public function location(Order $order): string
     {
-        $code = self::matches($order) ? (string) $this->locationCode->execute($order) : '';
+        $code = self::matches($order) ? $this->locationCode($order) : '';
         if ($code === '') {
             return '';
         }
         try {
-            return (string) $this->sources->get($code)->getName() ?: $code;
+            return (string) $this->objects->get(self::SOURCES)->get($code)->getName() ?: $code;
         } catch (NoSuchEntityException) {
             return $code;
         }
@@ -64,12 +72,12 @@ class OrderPickup
         $order = $view->getOrder();
         $pickup = $layout->getBlock(self::STOCK_BLOCK);
         $button = $layout->getBlock(self::STOCK_BUTTON);
-        if (!self::matches($order)) {
+        if (!self::matches($order) || !$this->isAvailable()) {
             return $button ? null : [];
         }
         if (!$pickup instanceof ReadyForPickup
             || !StockClass::is($pickup, ReadyForPickup::class)
-            || !$this->locationCode->execute($order)
+            || !$this->locationCode($order)
         ) {
             return null;
         }
@@ -115,8 +123,20 @@ class OrderPickup
 
     private function eligible(Order $order): bool
     {
-        return $this->authorization->isAllowed(NotifyPickup::ADMIN_RESOURCE) && self::matches($order)
-            && $this->eligibility->create()->execute($order);
+        return self::matches($order) && $this->isAvailable()
+            && $this->authorization->isAllowed(NotifyPickup::ADMIN_RESOURCE)
+            && $this->objects->create(self::ELIGIBILITY)->execute($order);
+    }
+
+    private function isAvailable(): bool
+    {
+        return $this->modules->isEnabled(self::MODULE) && class_exists(self::LOCATION_CODE)
+            && class_exists(self::ELIGIBILITY) && interface_exists(self::SOURCES);
+    }
+
+    private function locationCode(Order $order): string
+    {
+        return $this->isAvailable() ? (string) $this->objects->get(self::LOCATION_CODE)->execute($order) : '';
     }
 
     private function proof(Order $order, bool $shipped): string
@@ -141,7 +161,7 @@ class OrderPickup
     {
         return hash('sha256', $this->serializer->serialize([
             $order->getStoreId(), $order->getState(), $order->getStatus(), $order->getCustomerEmail(),
-            $this->locationCode->execute($order), $shipped,
+            $this->locationCode($order), $shipped,
         ]));
     }
 }
