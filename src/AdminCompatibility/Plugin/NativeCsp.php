@@ -46,7 +46,8 @@ class NativeCsp
         }
 
         foreach ($policies as $index => $policy) {
-            if ($policy instanceof FetchPolicy && in_array($policy->getId(), ['script-src', 'style-src', 'default-src'], true)) {
+            // style-src keeps inline: style tags and attributes, from the server or from scripts, stay allowed.
+            if ($policy instanceof FetchPolicy && in_array($policy->getId(), ['script-src', 'default-src'], true)) {
                 $policies[$index] = new FetchPolicy(
                     id: $policy->getId(),
                     noneAllowed: $policy->isNoneAllowed(),
