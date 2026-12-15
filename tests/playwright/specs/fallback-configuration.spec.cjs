@@ -17,7 +17,8 @@ const COMPATIBILITY_PARAM = 'hyva_admin_compatibility';
 test('A section shown as Magento\'s original form posts through Magento\'s save', async ({ adminPage: page }) => {
     expect(FIELD, 'Set HYVA_FALLBACK_CONFIG_FIELD with HYVA_FALLBACK_CONFIG_SECTION').not.toBe('');
     await openFromMenu(page, 'admin/system_config/');
-    const sections = page.getByRole('navigation', { name: 'Configuration sections' });
+    // The Hyvä page's Tree panel (an aside titled Configuration), whether shown beside the page or folded away.
+    const sections = page.getByRole('complementary', { name: 'Configuration', exact: true });
     const link = sections.locator(`a[href*="/section/${SECTION}/"]`).first();
     test.skip(!(await link.count()), `Configuration section ${SECTION} is not in this admin.`);
     // The link can sit in a collapsed group, so read its text rather than what is rendered.
@@ -38,7 +39,7 @@ test('A section shown as Magento\'s original form posts through Magento\'s save'
     let form;
     if (EMBEDDED) {
         // The Hyvä page keeps its section list and title; the original form is in a frame titled after the section.
-        await expect(sections).toBeVisible();
+        await expect(sections).toBeAttached();
         await expect(page.getByRole('heading', { level: 1, name: label })).toBeVisible();
         form = page.frameLocator(`iframe[title="Configuration: ${label}"]`).locator('form#config-edit-form');
     } else {
@@ -60,7 +61,8 @@ test('A section shown as Magento\'s original form posts through Magento\'s save'
     const changed = /^\d+$/.test(current) ? String(Number(current) + 1) : `${current}-playwright`;
     await field.fill(changed);
     const posted = await capturePost(page, /\/system_config\/save\//,
-        () => page.getByRole('button', { name: 'Save Config', exact: true }).click());
+        // The Hyvä page's Save hands over to the frame's own; Magento's whole page keeps its Save Config.
+        () => page.getByRole('button', { name: EMBEDDED ? 'Save' : 'Save Config', exact: true }).click());
     expect(posted.url).toContain(`/section/${SECTION}/`);
     expect(posted.get(FIELD)).toBe(changed);
 });

@@ -233,6 +233,6 @@ test('checkout address fields: the width of a field is chosen from a list box an
     expect(after, `${label} changed`).not.toBe(before);
 
     const name = await select.getAttribute('name');
-    const posted = await capturePost(page, /\/system_config\/save\//, () => page.getByRole('button', { name: 'Save Config' }).click());
+    const posted = await capturePost(page, /\/system_config\/save\//, () => page.getByRole('button', { name: 'Save', exact: true }).click());
     expect(posted.get(name)).toBe(after);
 });
