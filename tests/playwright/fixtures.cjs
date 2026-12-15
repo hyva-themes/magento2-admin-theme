@@ -39,6 +39,8 @@ const READ_ONLY_REQUESTS = [
     /\/cms\/wysiwyg\/directive\//,
     // A page of Visual Merchandiser's product order for the native category editor (read back from its cache).
     /\/hyva_admin_config\/category\/merchandiser\//,
+    // Configuration's Find a setting (posted for its form key; it only reads).
+    /\/hyva_admin_config\/search\/index\//,
 ];
 
 /** The write guard of each browser context: the matchers a test allowed and the writes it blocked. */
