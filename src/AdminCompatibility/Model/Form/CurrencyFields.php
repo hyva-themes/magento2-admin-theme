@@ -81,6 +81,8 @@ class CurrencyFields
             'action' => $matrix->getRatesFormAction(),
             'importAction' => $block->getImportFormAction(),
             'reset' => $block->getUrl('adminhtml/system_currency/index'),
+            // Imported rates are shown before they are saved: the form starts with unsaved changes.
+            'draft' => (bool) $import,
         ];
     }
 

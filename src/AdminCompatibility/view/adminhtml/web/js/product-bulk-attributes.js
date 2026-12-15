@@ -20,6 +20,8 @@
     const hasChanges = () => changes.some(control => control.checked && !control.disabled)
         || websites.some(control => control.value && !control.disabled);
     const serialized = () => new URLSearchParams(new FormData(form)).toString();
+    // The page asked or saved already: leave-guard.js lets it go without asking again.
+    const leave = () => document.dispatchEvent(new Event('hyva:admin-editor:leave'));
 
     function sync() {
         for (const change of changes) {
@@ -37,7 +39,10 @@
             const value = document.getElementById(timestamp.dataset.bulkTimestamp).value;
             timestamp.value = value.length === 16 ? `${value.replace('T', ' ')}:00` : value.replace('T', ' ');
         }
-        save.disabled = saving || !hasChanges();
+        const changed = hasChanges();
+        save.disabled = saving || !changed;
+        // The form's data-leave-guard: leave-guard.js asks before a page with changes is left.
+        if (form.hasAttribute('data-dirty') !== changed) form.toggleAttribute('data-dirty', changed);
         save.setAttribute('aria-busy', String(saving));
         if (scope) scope.disabled = saving;
         for (const link of discardLinks) link.setAttribute('aria-disabled', String(saving));
@@ -58,10 +63,12 @@
             scope.dispatchEvent(new Event('change', { bubbles: true }));
             return;
         }
+        leave();
         location.assign(scope.value);
     });
     for (const link of discardLinks) {
         link.addEventListener('click', event => {
+            // Confirmed (or nothing to lose): its data-discard-changes lets leave-guard.js go without asking again.
             if (saving || (hasChanges() && !window.confirm(form.dataset.discard))) event.preventDefault();
         });
     }
@@ -87,6 +94,7 @@
                 return;
             }
             if (!form.reportValidity()) return;
+            leave();
             HTMLFormElement.prototype.submit.call(form);
             submitted = true;
         } catch {

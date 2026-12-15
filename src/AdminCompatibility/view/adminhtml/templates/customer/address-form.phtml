@@ -19,9 +19,11 @@ $address = $block->getData('address');
 $fieldBlock = $block->getChildBlock('field');
 $attachmentBlock = $block->getChildBlock('attachment');
 ?>
+<?php // customer-address.js marks data-leave-guard once a field changes; leave-guard.js asks before the page is left then. ?>
 <form method="post" action="<?= $escaper->escapeUrl($address['save']) ?>"
       class="grid w-full max-w-4xl min-w-0 gap-5 pb-5" aria-labelledby="hyva-customer-address-title"
-      data-customer-address-form data-validate-url="<?= $escaper->escapeUrl($address['validate']) ?>"
+      data-customer-address-form data-leave-guard <?= !empty($address['draft']) ? 'data-dirty' : '' ?>
+      data-validate-url="<?= $escaper->escapeUrl($address['validate']) ?>"
       data-return-url="<?= $escaper->escapeUrl($address['backUrl']) ?>"
       data-attachment-wait="<?= $escaper->escapeHtmlAttr(__('Wait until attachment uploads finish before saving.')) ?>"
       data-error-message="<?= $escaper->escapeHtmlAttr(__('The address could not be saved. Review its details and try again.')) ?>"
@@ -43,11 +45,12 @@ $attachmentBlock = $block->getChildBlock('attachment');
                href="<?= $escaper->escapeUrl($address['backUrl']) ?>"><?= $escaper->escapeHtml(__('Cancel')) ?></a>
             <?php if ($address['reset']): ?>
                 <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>"
-                   href="<?= $escaper->escapeUrl($address['reset']) ?>" data-customer-address-reset>
+                   href="<?= $escaper->escapeUrl($address['reset']) ?>" data-customer-address-reset data-discard-changes>
                     <?= $escaper->escapeHtml(__('Reset')) ?>
                 </a>
             <?php endif; ?>
-            <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" type="submit" disabled>
+            <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" type="submit" disabled
+                    data-admin-save aria-keyshortcuts="Meta+S Control+S">
                 <?= $escaper->escapeHtml(__('Save Address')) ?>
             </button>
         </div>

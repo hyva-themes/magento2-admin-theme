@@ -20,9 +20,19 @@
         confirmation.setCustomValidity(value === confirmation.value ? '' : settings.dataset.confirmationMessage);
     }
 
+    // Any edit marks the form's data-leave-guard, so leave-guard.js asks before the page is left; Reset puts it back.
+    const edited = () => {
+        if (!form.hasAttribute('data-dirty')) form.setAttribute('data-dirty', '');
+    };
+
     form.addEventListener('input', validate);
+    form.addEventListener('input', edited);
+    form.addEventListener('change', edited);
     // The fields hold their restored values only after the reset listeners (and their microtasks) have run.
-    form.addEventListener('reset', () => setTimeout(validate));
+    form.addEventListener('reset', () => setTimeout(() => {
+        validate();
+        form.removeAttribute('data-dirty');
+    }));
     form.addEventListener('submit', event => {
         validate();
         if (!form.reportValidity()) event.preventDefault();

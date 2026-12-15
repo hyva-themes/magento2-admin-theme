@@ -16,6 +16,13 @@
     let saving = false;
     save.disabled = false;
 
+    // Any edit marks the form's data-leave-guard, so leave-guard.js asks before the page is left.
+    const edited = () => {
+        if (!form.hasAttribute('data-dirty')) form.setAttribute('data-dirty', '');
+    };
+    form.addEventListener('input', edited);
+    form.addEventListener('change', edited);
+
     const serialise = () => {
         const data = new URLSearchParams(new FormData(form));
         const region = form.querySelector('select[name="region_id"]:not(:disabled)');

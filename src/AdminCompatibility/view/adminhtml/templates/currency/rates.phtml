@@ -53,15 +53,17 @@ if (!$data) {
             <?php endif; ?>
         </div>
     <?php else: ?>
+        <?php // legacy-form.js marks data-leave-guard once a rate changes; leave-guard.js asks before the page is left then. ?>
         <form id="hyva-admin-currency-rates" method="post" action="<?= $escaper->escapeUrl($data['action']) ?>"
-              class="grid min-w-0 gap-5" data-legacy-form>
+              class="grid min-w-0 gap-5" data-legacy-form data-leave-guard
+              <?= !empty($data['draft']) ? 'data-legacy-draft data-dirty' : '' ?>>
             <div class="sticky top-0 z-4 flex flex-wrap justify-end gap-2 border-b border-line bg-surface/95 py-2 backdrop-blur-sm">
                 <?php if ($data['options']): ?>
                     <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?> mr-auto"
                        href="<?= $escaper->escapeUrl($data['options']) ?>"><?= $escaper->escapeHtml(__('Currency Setup')) ?></a>
                 <?php endif; ?>
                 <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>"
-                   href="<?= $escaper->escapeUrl($data['reset']) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></a>
+                   href="<?= $escaper->escapeUrl($data['reset']) ?>" data-discard-changes><?= $escaper->escapeHtml(__('Reset')) ?></a>
                 <button type="submit" data-legacy-save data-admin-save aria-keyshortcuts="Meta+S Control+S" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>">
                     <?= $escaper->escapeHtml(__('Save Currency Rates')) ?>
                 </button>

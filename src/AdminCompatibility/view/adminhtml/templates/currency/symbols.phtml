@@ -17,8 +17,9 @@ if (!$data) {
     return;
 }
 ?>
+<?php // legacy-form.js marks data-leave-guard once a symbol changes; leave-guard.js asks before the page is left then. ?>
 <form id="hyva-admin-currency-symbols" method="post" action="<?= $escaper->escapeUrl($data['action']) ?>"
-      class="grid w-full min-w-0 gap-5" data-legacy-form
+      class="grid w-full min-w-0 gap-5" data-legacy-form data-leave-guard
       data-currency-symbols="<?= $escaper->escapeHtmlAttr(__('Enter a currency symbol.')) ?>">
     <div class="sticky top-0 z-4 flex flex-wrap justify-end gap-2 border-b border-line bg-surface/95 py-2 backdrop-blur-sm">
         <?php if ($data['options']): ?>
