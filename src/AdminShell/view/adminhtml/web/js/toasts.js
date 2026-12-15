@@ -267,7 +267,8 @@
             + ' place-items-center bg-action text-accent-ink" aria-hidden="true"><span class="ha-countdown-label"></span></span>';
         keep.querySelectorAll('.ha-countdown-label').forEach(span => { span.textContent = label; });
         foot.append(undo, keep);
-        toast.append(head, details, foot);
+        // Without Before and Now (a change with no values to show, such as a cleared list) there is no details band.
+        toast.append(head, ...(details.children.length ? [details] : []), foot);
 
         let settled = false;
         const settle = kept => {
