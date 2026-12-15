@@ -75,7 +75,7 @@ bin/magento setup:static-content:deploy -f --area adminhtml --theme Acme/operati
 bin/magento cache:clean config layout block_html
 ```
 
-Open a native page such as a supported Products listing. Confirm the footer label and the child theme path in its static asset URLs. Use **Original Magento page** to check the legacy view. The compatibility shell renders on the active legacy theme, so put shared layout contributions in an enabled module. When Magento's **Admin Design** already selects a child of `Hyva/admin`, that selection takes precedence over `admin/hyva_admin/theme`. To switch back, restore the previous theme selection and clean the same caches.
+Open a native page such as a supported Products listing. Confirm the footer label and the child theme path in its static asset URLs. Use **Original Magento page** to check the legacy view. The compatibility shell renders on the active legacy theme, so put shared layout contributions in an enabled module. Select the child with `admin/hyva_admin/theme` only: Mage-OS's **Admin Design** select does not list Hyvä Admin themes, and its theme applies to the pages Hyvä Admin opens in the original admin. To switch back, restore the previous `admin/hyva_admin/theme` value and clean the same caches.
 
 ## What a child theme can change
 

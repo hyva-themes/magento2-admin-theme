@@ -30,7 +30,7 @@ Three files and two commands give an installation its own look. This was walked 
 
 1. Create the theme: `app/design/adminhtml/Acme/operations/registration.php` and `theme.xml` with `<parent>Hyva/admin</parent>`, as in [Create an admin child theme](child-theme.md#register-the-theme). In developer mode Magento registers it on the next admin page load (the `theme` table gets its row); in production run `bin/magento setup:upgrade`.
 2. Add the one layout file, `Acme/operations/Hyva_AdminShell/layout/hyva_admin_styles.xml`, with the styles to change (example above). `bin/magento hyva:admin:styles:list --theme Acme/operations --overridden` shows each changed style next to its default before you open a page.
-3. Select and build it: `bin/magento config:set admin/hyva_admin/theme Acme/operations`, `bin/magento cache:clean config layout block_html full_page`, `bin/magento hyva:admin:build --theme Acme/operations`. When **Admin Design** (`admin/system_admin_design/active_theme`) selects a child of `Hyva/admin`, it wins over `admin/hyva_admin/theme`, on every request type: Hyvä pages, original pages in the compatibility shell and AJAX fragments use the same theme, stylesheet and overrides.
+3. Select and build it: `bin/magento config:set admin/hyva_admin/theme Acme/operations`, `bin/magento cache:clean config layout block_html full_page`, `bin/magento hyva:admin:build --theme Acme/operations`. Hyvä pages, original pages in the compatibility shell and AJAX fragments use this theme's stylesheet and overrides. Mage-OS's **Admin Design** select (`admin/system_admin_design/active_theme`) does not list Hyvä Admin themes; `bin/magento setup:upgrade` moves one stored there to `admin/hyva_admin/theme`.
 
 What the run taught:
 
@@ -38,7 +38,7 @@ What the run taught:
 - **Component CSS needs `!`.** A few parts have rules of their own in the admin stylesheet, such as the dialog's border. A plain utility loses to them; write it with Tailwind's important modifier (`border-4! border-accent!`).
 - **Know which part a name is.** `button.primary` is the colour part every primary button is built from; the shape (radius, height, padding) is `button.size` and `button.size.small|large|xl`, and the frame is `button`. Removing `rounded-*` from `button.primary` changes nothing; the list command shows each style's parts.
 - **Clean `layout` after each edit and rebuild** when you add classes the stylesheet has not seen; the build reads the theme's `layout` folder.
-- **To remove the theme**, restore the previous `admin/hyva_admin/theme` (and Admin Design) value, delete the theme folder, its `theme` table row and its built stylesheet under `pub/static/_cache/admin/<hash>` (the `manifest.json` there names the build), then clean the caches.
+- **To remove the theme**, restore the previous `admin/hyva_admin/theme` value, delete the theme folder, its `theme` table row and its built stylesheet under `pub/static/_cache/admin/<hash>` (the `manifest.json` there names the build), then clean the caches.
 
 ## Find a name
 

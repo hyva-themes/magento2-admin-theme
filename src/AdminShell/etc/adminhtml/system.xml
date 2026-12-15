@@ -15,6 +15,9 @@
                 <label>Hyvä Admin</label>
                 <field id="enabled" translate="label" type="select" sortOrder="10" showInDefault="1" canRestore="1">
                     <label>Enable Hyvä Admin</label>
+                    <comment>
+                        <model>Hyva\AdminShell\Model\Config\AdminDesignComment</model>
+                    </comment>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
                 </field>
                 <field id="theme" translate="label comment" type="text" sortOrder="20" showInDefault="1" canRestore="1">
@@ -30,6 +33,14 @@
                     <depends>
                         <field id="enabled">1</field>
                     </depends>
+                </field>
+            </group>
+            <!-- Adds a comment to Mage-OS's Admin Design theme select. Without that module this fragment declares no
+                 label or scope and the field requires the module, so nothing is shown. -->
+            <group id="system_admin_design">
+                <field id="active_theme" translate="label comment">
+                    <comment>While Hyvä Admin is enabled, this theme applies only to pages that open in the original admin.</comment>
+                    <if_module_enabled>MageOS_ThemeAdminhtmlSwitcher</if_module_enabled>
                 </field>
             </group>
         </section>

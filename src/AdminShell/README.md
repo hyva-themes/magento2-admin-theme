@@ -56,7 +56,7 @@ The shell serves its Inter Hum font files locally. [Font definitions](view/admin
 
 ## Extending the shell
 
-[Register an admin child theme](../../docs/child-theme.md) with `Hyva/admin` as its parent. Select the child in **Admin Design** or set `admin/hyva_admin/theme` to the child path when the active admin theme is a legacy theme.
+[Register an admin child theme](../../docs/child-theme.md) with `Hyva/admin` as its parent. Select it by setting `admin/hyva_admin/theme` (**Admin Theme** under Hyvä Admin) to the child path.
 
 Use `hyva.admin.sidebar`, `hyva.admin.sidebar.tools` (search and notifications above the menu), `hyva.admin.sidebar.footer` (Needs attention, the account menu and the collapse button), `hyva.admin.topbar.title`, `hyva.admin.topbar.controls`, and `hyva.admin.main` to place blocks with layout XML. On wide screens there is no top bar: the top bar containers only show on narrow screens, and the page title heads the content unless the page renders its own heading. The shell also exposes Magento’s `content`, `page.messages`, and `page.main.actions` containers and the `messages` and `formkey` blocks. Templates under `Magento_Backend/templates/admin` can be overridden through normal theme inheritance.
 
