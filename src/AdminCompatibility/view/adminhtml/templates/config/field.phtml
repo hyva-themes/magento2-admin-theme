@@ -15,18 +15,29 @@ use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
-/** @var Template $block */
-/** @var Escaper $escaper */
-/** @var Editor $editor */
-/** @var ViewModelRegistry $viewModels */
+/**
+ * One setting of a configuration section, as a field of its card's two-column field grid (design: Configuration,
+ * Quick wins F2): the label above the control, the scope's Aside inside the control's end (beside the label for
+ * controls that have no room for it), and an on/off setting as one row with the label first and the switch at the end.
+ * Wide controls (lists, long options, a switch row, custom controls) take the grid's whole width.
+ *
+ * An inherited value stays editable: changing it makes the field overridden (config.js clears its inherit flag), and
+ * while it inherits, its controls are left out of what the form posts, as Magento expects.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ * @var Editor $editor
+ * @var ViewModelRegistry $viewModels
+ */
 $styles = $viewModels->require(Styles::class);
+$scopeContext = $viewModels->require(ScopeContext::class);
 $editor = $block->getParentBlock();
 $field = $block->getData('field');
 $id = $field['id'];
 $type = $field['type'];
 if ($type === 'heading') {
     ?>
-    <h3 id="<?= $escaper->escapeHtmlAttr($id) ?>" class="py-3 text-sm font-semibold text-ink">
+    <h3 id="<?= $escaper->escapeHtmlAttr($id) ?>" class="col-span-full m-0 pt-2 text-small font-semibold text-ink">
         <?= $escaper->escapeHtml($field['label']) ?>
     </h3>
     <?php
@@ -53,7 +64,8 @@ $values = $isMultiselect && !is_array($value) ? explode(',', (string) $value) : 
 $selected = array_map('strval', array_filter($values, 'is_scalar'));
 $unsetSelect = $type === 'select' && $value === null;
 $multiple = $isMultiselect ? ' multiple' : '';
-$isControlDisabled = $disabled || $field['inherit'];
+// An inherited value is not disabled: the merchant changes it in place and it becomes an override (config.js).
+$isControlDisabled = $disabled;
 $requiredAttr = $field['required'] ? ' required' : '';
 $control = ' id="' . $escaper->escapeHtmlAttr($id) . '" name="' . $escaper->escapeHtmlAttr($field['name']) . '"'
     . ' data-config-input data-validation="' . $escaper->escapeHtmlAttr(implode(' ', $field['validation'])) . '"'
@@ -106,8 +118,98 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
         . (isset($option['title']) ? ' title="' . $escaper->escapeHtmlAttr($option['title']) . '"' : '')
         . '>' . $escaper->escapeHtml($option['label'] ?? '') . '</option>';
 };
+$optionGroups = in_array($type, ['select', 'multiselect'], true) ? PickerConfig::optionGroups($options) : [];
+// Choice chips are printed with the select (inside picker.js's wrapper), so the field paints in its final shape; the
+// script attaches to them. A Yes/No select's switch is printed the same way.
+$chips = $type === 'select' && !$isYesNo && !$steps && count($optionGroups) === 1 && !$controlBlock
+    ? PickerConfig::choices($optionGroups[''] ?? [], $selected, null, $isControlDisabled) : null;
+$switch = $isYesNo && !$controlBlock ? PickerConfig::switchChoice($optionGroups[''] ?? [], $selected, $isControlDisabled) : null;
+$colour = $type === 'text' && !$controlBlock && ($colourFormat = ColourField::configFormat($field)) !== null;
+
+// Wide (the grid's whole width): a switch row, a list, long text, long options or label, or a custom control.
+$longOption = false;
+foreach ($optionGroups as $group) {
+    foreach ($group as $option) {
+        $longOption = $longOption || mb_strlen(trim((string) ($option['label'] ?? ''))) > 24;
+    }
+}
+$wide = $switch !== null || $isMultiselect || $controlBlock || $longOption || !empty($field['wide'])
+    || in_array($type, ['textarea', 'rows', 'label', 'display', 'action'], true)
+    || mb_strlen((string) $field['label']) > 34;
+
+// The Aside. At the default configuration nothing is inherited: a field that uses Magento's system value has none,
+// and one with a value of its own has a quiet one whose Cue Card puts the system value back. At a website or store
+// view every field says where its value comes from: inherited (Default, Website), overridden here, or locked.
+$level = $editor->getScopeLevel();
+$canInherit = $type !== 'action' && $field['canInherit'];
+$systemValue = $canInherit && $level === 'default'
+    && mb_strtolower(trim((string) $field['inheritLabel'])) === mb_strtolower((string) __('Use system value'));
+$asideState = null;
+$asideHidden = false;
+if ($systemValue) {
+    $asideState = $field['inheritDisabled'] ? ['state' => 'locked', 'word' => (string) __('System value')]
+        : ['state' => 'custom', 'word' => (string) __('Custom')];
+    $asideHidden = (bool) $field['inherit'] && !$field['inheritDisabled'];
+} elseif ($canInherit) {
+    $asideState = $scopeContext->asideState(
+        (string) $field['inheritLabel'],
+        (string) $field['inheritName'],
+        (bool) $field['inherit'],
+        (bool) $field['inheritDisabled']
+    );
+}
+$hint = $block->getChildBlock('scopeHint');
+$aside = '';
+if ($hint && ($canInherit || $level !== 'default') && $type !== 'hidden') {
+    $aside = trim((string) $hint->setData('scope_label', $field['scopeLabel'])
+        ->setData('path', $field['configPath'] ?? '')
+        ->setData('id', $id)
+        ->setData('state', $asideState)
+        ->setData('hidden', $asideHidden)
+        ->toHtml());
+}
+// Where it sits: before the switch; inside a text box, textarea, dropdown or list at its end (website and store view,
+// where every field has one); otherwise at the end of the label's line.
+$asideIn = '';
+if ($aside !== '' && $switch === null && $level !== 'default' && !$controlBlock && !$colour) {
+    $asideIn = match (true) {
+        $type === 'textarea' => 'top',
+        ($type === 'select' && !$chips) || $isMultiselect => 'select',
+        in_array($type, ['text', 'password', 'obscure'], true) => 'input',
+        default => '',
+    };
+}
+$asideBox = match ($asideIn) {
+    'top' => 'pointer-events-none absolute end-2 top-2 flex max-w-[calc(100%-1rem)] [&>*]:pointer-events-auto',
+    'select' => 'pointer-events-none absolute inset-y-0 end-9 flex max-w-[calc(100%-3rem)] items-center [&>*]:pointer-events-auto',
+    'input' => 'pointer-events-none absolute inset-y-0 end-2 flex max-w-[calc(100%-1rem)] items-center [&>*]:pointer-events-auto',
+    default => '',
+};
+$controlBox = match ($asideIn) {
+    'select' => 'relative grid min-w-0 [&_select.ha-input]:pe-40 [&_button.ha-input>span:first-child]:me-28 [&_.ha-aside]:max-w-30',
+    'top', 'input' => 'relative grid min-w-0 [&_.ha-input]:pe-32 [&_.ha-aside]:max-w-30',
+    default => 'grid min-w-0',
+};
+$label = static function (string $extra = '') use ($escaper, $styles, $field, $id, $type): void {
+    if (in_array($type, ['rows', 'display', 'label'], true)) {
+        ?>
+        <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-label') . $extra) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>">
+            <?= $escaper->escapeHtml($field['label']) ?>
+        </span>
+        <?php
+        return;
+    }
+    ?>
+    <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-label') . $extra) ?>" for="<?= $escaper->escapeHtmlAttr($id) ?>"
+           id="<?= $escaper->escapeHtmlAttr($id . '-picker-label-0') ?>">
+        <span data-config-label><?= $escaper->escapeHtml($field['label']) ?></span>
+        <?php if ($field['required']): ?><span aria-hidden="true">*</span><?php endif; ?>
+    </label>
+    <?php
+};
 ?>
-<div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?> ha-config-field gap-x-[1.375rem] gap-y-2 py-3.5" data-config-field data-scope-field
+<div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?> ha-config-field min-w-0 content-start<?= $wide ? ' col-span-full' : '' ?>"
+     data-config-field data-scope-field
     <?php if ($dependencyData !== ''): ?>data-config-depends="<?= $escaper->escapeHtmlAttr($dependencyData) ?>"<?php endif; ?>
     <?php // Hidden from the start when the current values do not meet its dependencies (SectionForm), as config.js would. ?>
     <?= $dependencyData !== '' && !empty($field['dependencyHidden']) ? ' hidden' : '' ?>
@@ -115,46 +217,44 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
     <?= !empty($field['optionalForActivation']) ? ' data-config-activation-optional' : '' ?>
     <?= $type === 'hidden' ? ' data-config-hidden-field' : '' ?>
     <?= !empty($field['postWhenHidden']) ? ' data-config-post-hidden' : '' ?>
-    <?= !empty($field['wide']) ? ' data-config-wide' : '' ?>>
-    <?php if (!in_array($type, ['hidden', 'action'], true)): ?>
-        <div class="ha-config-field-label flex min-w-0 flex-wrap items-center gap-x-1.5">
-            <?php if (in_array($type, ['rows', 'display', 'label'], true)): ?>
-                <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>">
-                    <?= $escaper->escapeHtml($field['label']) ?>
-                </span>
-            <?php else: ?>
-                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>" for="<?= $escaper->escapeHtmlAttr($id) ?>"
-                       id="<?= $escaper->escapeHtmlAttr($id . '-picker-label-0') ?>">
-                    <span data-config-label><?= $escaper->escapeHtml($field['label']) ?></span>
-                    <?php if ($field['required']): ?><span aria-hidden="true">*</span><?php endif; ?>
-                </label>
-            <?php endif; ?>
-            <?php if ($hint = $block->getChildBlock('scopeHint')): ?>
-                <?php $hint->setData('scope_label', $field['scopeLabel'])
-                    ->setData('path', $field['configPath'] ?? '')
-                    ->setData('id', $id)
-                    ->setData('state', $type !== 'action' && $field['canInherit']
-                        ? $viewModels->require(ScopeContext::class)->asideState(
-                            (string) $field['inheritLabel'],
-                            (string) $field['inheritName'],
-                            (bool) $field['inherit'],
-                            (bool) $field['inheritDisabled']
-                        ) : null); ?>
-                <?= $block->getChildHtml('scopeHint', false) ?>
-            <?php endif; ?>
+    <?= !empty($field['wide']) ? ' data-config-wide' : '' ?>
+    <?= $switch !== null ? ' data-config-switch-row' : '' ?>>
+    <?php if ($switch !== null): ?>
+        <?php // On or off: one row, the label first, its Aside, then the switch at the end (Record inputs I-06). The
+              // switch's Yes/No word is left out: every switch of a card ends on the same edge. ?>
+        <div class="flex min-w-0 items-center gap-3">
+            <?php $label(' min-w-0 flex-1'); ?>
+            <?= /* @noEscape */ $aside ?>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('picker.field')) ?> shrink-0 [&_.ha-picker-track~span]:hidden" data-picker-field>
+                <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.input') . ' ha-picker-source') ?>"
+                        <?= /* @noEscape */ PickerConfig::sourceAttributes() ?>
+                        data-config-picker <?= /* @noEscape */ $control ?> data-config-yesno>
+                    <?php foreach ($optionGroups[''] ?? [] as $option): ?><?php $renderOption($option); ?><?php endforeach; ?>
+                </select>
+                <?= /* @noEscape */ PickerConfig::renderChoices($block, [
+                    'id' => $id, 'chips' => [], 'switch' => $switch, 'labelledby' => $id . '-picker-label-0',
+                    'describedby' => $description !== '' ? $id . '-help' : '',
+                ]) ?>
+            </div>
+        </div>
+    <?php elseif ($type !== 'hidden' && $type !== 'action'): ?>
+        <div class="flex min-w-0 items-center gap-1.5">
+            <?php $label(' min-w-0' . ($aside !== '' && $asideIn === '' ? ' me-auto' : '')); ?>
+            <?php if ($asideIn === ''): ?><?= /* @noEscape */ $aside ?><?php endif; ?>
         </div>
     <?php endif; ?>
-    <div class="ha-config-control grid min-w-0 content-start gap-1.5">
-        <div class="ha-config-value flex flex-wrap items-start gap-x-3.5 gap-y-1.5">
+    <?php if ($switch === null): ?>
+        <div class="<?= $escaper->escapeHtmlAttr($controlBox) ?>">
             <?php if ($isMultiselect && $field['canBeEmpty']): ?>
                 <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['valueName']) ?>" value=""
                        data-config-empty<?= $isControlDisabled ? ' disabled' : '' ?>>
             <?php endif; ?>
             <?php if (!empty($field['multiselectDisabledMarker'])): ?>
-                <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['valueName'] . '_disabled') ?>" value="">
+                <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['valueName'] . '_disabled') ?>" value="" data-config-always-post>
             <?php endif; ?>
             <?php if ($controlBlock): ?>
-                <?php $controlBlock->setData('field', $field)->setData('control_attributes', $control); ?>
+                <?php // Custom controls are printed open for editing too; config.js treats them as the field's value. ?>
+                <?php $controlBlock->setData('field', ['inherit' => false] + $field)->setData('control_attributes', $control); ?>
                 <?= $block->getChildHtml($controlAlias, false) ?>
             <?php elseif ($type === 'action'): ?>
                 <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>" role="status"><?= $escaper->escapeHtml(__('This action is unavailable.')) ?></p>
@@ -165,19 +265,12 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
                     </span>
                 <?php endif; ?>
             <?php elseif ($type === 'select' || $isMultiselect): ?>
-                <?php
-                // Choice chips are printed with the select (inside picker.js's wrapper), so the field paints in its
-                // final shape; the script attaches to them.
-                $optionGroups = PickerConfig::optionGroups($options);
-                $chips = !$isMultiselect && !$isYesNo && !$steps && count($optionGroups) === 1
-                    ? PickerConfig::choices($optionGroups[''] ?? [], $selected, null, $isControlDisabled) : null;
-                ?>
                 <?php if ($chips): ?><div class="<?= $escaper->escapeHtmlAttr($styles->get('picker.field')) ?>" data-picker-field><?php endif; ?>
                 <?php /* picker.js turns a multiselect into a one-line trigger: take its height before then, not eight rows. */ ?>
                 <select class="<?= $escaper->escapeHtmlAttr(($isMultiselect ? $styles->get('control.multiselect') . ' h-(--size-field)! min-h-(--size-field)!' : $styles->get('control.input')) . ($chips ? ' ha-picker-source' : '')) ?>"
                         <?= /* @noEscape */ $chips ? PickerConfig::sourceAttributes() : '' ?>
                         data-config-picker <?= /* @noEscape */ $control . $multiple ?>
-                        <?= $isYesNo ? 'data-config-yesno' : (!$isMultiselect ? 'data-config-choices' : '') ?>
+                        <?= !$isMultiselect ? 'data-config-choices' : '' ?>
                         <?php if ($steps): ?>data-picker-steps="<?= (int) count($steps) ?>"<?php endif; ?>
                         <?php if ($isMultiselect): ?>size="<?= (int) max(3, min(8, count($options))) ?>"<?php endif; ?>>
                     <?php foreach ($optionGroups as $heading => $group): ?>
@@ -198,43 +291,49 @@ $renderOption = static function (array $option) use ($escaper, $selected, $unset
                        value="<?= $escaper->escapeHtmlAttr((string) $value) ?>"
                        <?php if ($type === 'password'): ?>autocomplete="new-password"<?php endif; ?>
                        <?php if (in_array('validate-digits', $field['validation'], true)): ?>inputmode="numeric"<?php endif; ?>
-                       <?php if ($type === 'text' && ($colourFormat = ColourField::configFormat($field)) !== null): ?>data-colour-field data-colour-field-format="<?= $escaper->escapeHtmlAttr($colourFormat) ?>"<?php endif; ?>>
+                       <?php if ($colour): ?>data-colour-field data-colour-field-format="<?= $escaper->escapeHtmlAttr($colourFormat) ?>"<?php endif; ?>>
             <?php endif; ?>
-            <?php if ($type !== 'action' && $field['canInherit']): ?>
-                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> ha-config-inherit ha-scope-inherit min-h-(--size-control) items-center text-[.8125rem] text-muted<?= $viewModels->require(ScopeContext::class)->scenePrinted() ? ' hidden!' : '' ?>">
-                    <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" type="checkbox" data-config-inherit value="1"
-                           name="<?= $escaper->escapeHtmlAttr($field['inheritName']) ?>"
-                        <?= $field['inherit'] ? 'checked' : '' ?><?= $field['inheritDisabled'] ? ' disabled data-config-locked' : '' ?>>
-                    <?= $escaper->escapeHtml($field['inheritLabel']) ?>
-                </label>
+            <?php if ($asideIn !== ''): ?>
+                <span class="<?= $escaper->escapeHtmlAttr($asideBox) ?>"><?= /* @noEscape */ $aside ?></span>
             <?php endif; ?>
         </div>
-        <?php if ($description !== ''): ?>
-            <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-help') ?>">
-                <?= /* @noEscape */ $editor->getHelpHtml($description) ?>
-            </div>
-        <?php endif; ?>
-        <?php if (!empty($field['paypalActivation'])): ?>
-            <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>" data-config-activation-notice role="status" hidden>
-                <?= $escaper->escapeHtml(__('Complete the required PayPal credentials to enable this solution.')) ?>
-            </p>
-        <?php endif; ?>
-        <?php if (!empty($field['paypalSwitchLabel']) || !empty($field['paypalDisablesStandalone'])): ?>
-            <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>" data-config-paypal-switch hidden>
-                <span role="status">
-                    <?php if (!empty($field['paypalSwitchLabel'])): ?>
-                        <?= $escaper->escapeHtml(__('%1 will be disabled when you save.', $field['paypalSwitchLabel'])) ?>
-                    <?php endif; ?>
-                    <?php if (!empty($field['paypalDisablesStandalone'])): ?>
-                        <?= $escaper->escapeHtml(__('Standalone Express Checkout will be disabled when you save.')) ?>
-                    <?php endif; ?>
-                </span>
-                <button type="button" class="ms-2 text-accent underline hover:no-underline" data-config-paypal-undo>
-                    <?= $escaper->escapeHtml(__('Undo switch')) ?>
-                </button>
-            </div>
-        <?php endif; ?>
-    </div>
+    <?php endif; ?>
+    <?php if ($description !== ''): ?>
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?> max-w-[64ch] leading-[1.55] wrap-anywhere [&_a]:underline [&_a]:underline-offset-2"
+             id="<?= $escaper->escapeHtmlAttr($id . '-help') ?>">
+            <?= /* @noEscape */ $editor->getHelpHtml($description) ?>
+        </div>
+    <?php endif; ?>
+    <?php if (!empty($field['paypalActivation'])): ?>
+        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>" data-config-activation-notice role="status" hidden>
+            <?= $escaper->escapeHtml(__('Complete the required PayPal credentials to enable this solution.')) ?>
+        </p>
+    <?php endif; ?>
+    <?php if (!empty($field['paypalSwitchLabel']) || !empty($field['paypalDisablesStandalone'])): ?>
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>" data-config-paypal-switch hidden>
+            <span role="status">
+                <?php if (!empty($field['paypalSwitchLabel'])): ?>
+                    <?= $escaper->escapeHtml(__('%1 will be disabled when you save.', $field['paypalSwitchLabel'])) ?>
+                <?php endif; ?>
+                <?php if (!empty($field['paypalDisablesStandalone'])): ?>
+                    <?= $escaper->escapeHtml(__('Standalone Express Checkout will be disabled when you save.')) ?>
+                <?php endif; ?>
+            </span>
+            <button type="button" class="ms-2 text-accent underline hover:no-underline" data-config-paypal-undo>
+                <?= $escaper->escapeHtml(__('Undo switch')) ?>
+            </button>
+        </div>
+    <?php endif; ?>
+    <?php if ($canInherit): ?>
+        <?php // Magento's own inherit flag ("Use Website", "Use system value"): what is saved. The Aside and its Cue Card
+              // change it; changing the value clears it (config.js). Shown only where the page has no scope context. ?>
+        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> ha-config-inherit ha-scope-inherit min-h-(--size-control) items-center text-[.8125rem] text-muted<?= $scopeContext->scenePrinted() ? ' hidden!' : '' ?>">
+            <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0" type="checkbox" data-config-inherit value="1"
+                   name="<?= $escaper->escapeHtmlAttr($field['inheritName']) ?>"
+                <?= $field['inherit'] ? 'checked' : '' ?><?= $field['inheritDisabled'] ? ' disabled data-config-locked' : '' ?>>
+            <?= $escaper->escapeHtml($field['inheritLabel']) ?>
+        </label>
+    <?php endif; ?>
 </div>
 <?php if ($regionsJson !== ''): ?>
     <script type="application/json" data-config-regions="<?= /* @noEscape */ $widget['regions'] ?>"><?= /* @noEscape */ $regionsJson ?></script>
