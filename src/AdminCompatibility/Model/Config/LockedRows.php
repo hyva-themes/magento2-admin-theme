@@ -175,16 +175,24 @@ class LockedRows
             ? $this->gwsRole->allowsScope(ScopeInterface::SCOPE_WEBSITES, $website)
             : $this->gwsRole->allowsScope(ScopeConfigInterface::SCOPE_TYPE_DEFAULT);
 
+        $shown = $canOpen
+            ? $this->display($field, $data, $type, $frontend, $path, (string) $form->getScope(), (int) $form->getScopeId())
+            : null;
+
         return [
             'kind' => 'locked',
             'id' => $elementId,
             'label' => (string) $field->getLabel(),
-            'value' => $canOpen
-                ? $this->display($field, $data, $type, $frontend, $path, (string) $form->getScope(), (int) $form->getScopeId())
-                : null,
+            'value' => $shown['text'] ?? null,
+            // How the row is drawn: the kind of control it stands for, shown disabled ('switch' for a Yes/No select,
+            // with 'on' its state where its value is read).
+            'control' => ($shown['switch'] ?? false) ? 'switch'
+                : (in_array($type, ['select', 'multiselect', 'textarea'], true) ? $type : 'text'),
+            'on' => $shown['on'] ?? null,
             'editAt' => $editAt,
             'canOpen' => $canOpen,
             'website' => $editAt === ScopeInterface::SCOPE_WEBSITE ? $website : null,
+            'websiteName' => $editAt === ScopeInterface::SCOPE_WEBSITE ? $this->websiteName($website) : '',
             'depends' => $depends,
             'dependencyHidden' => !array_reduce(
                 $depends,
@@ -195,8 +203,21 @@ class LockedRows
         ];
     }
 
+    /** The website's name, for the lock Aside's "Change it on …"; empty when it cannot be read. */
+    private function websiteName(int $website): string
+    {
+        try {
+            return (string) $this->storeManager->getWebsite($website)->getName();
+        } catch (\Throwable) {
+            return '';
+        }
+    }
+
     /**
-     * The value in effect here as plain text, or null where none is shown.
+     * The value in effect here as plain text, or null where none is shown; for a select whose options are Yes and
+     * No, also that it is one ('switch') and whether it is on.
+     *
+     * @return array{text: string, switch: bool, on: ?bool}|null
      */
     private function display(
         Field $field,
@@ -206,7 +227,7 @@ class LockedRows
         string $path,
         string $scope,
         int $scopeId
-    ): ?string {
+    ): ?array {
         if (!$this->plainValue->isReadable(
             $type,
             $frontend,
@@ -221,17 +242,20 @@ class LockedRows
             return null;
         }
         $value = (string) $value;
-        if ($value === '') {
-            return '';
-        }
         if ($type === 'text') {
-            return mb_strlen($value) > self::TEXT_LIMIT ? mb_substr($value, 0, self::TEXT_LIMIT - 1) . '…' : $value;
+            return ['text' => mb_strlen($value) > self::TEXT_LIMIT ? mb_substr($value, 0, self::TEXT_LIMIT - 1) . '…' : $value,
+                'switch' => false, 'on' => null];
         }
 
         try {
             $labels = $this->labels($field->getOptions());
         } catch (Throwable) {
             return null;
+        }
+        $switch = $type === 'select' && ($labels === ['1' => (string) __('Yes'), '0' => (string) __('No')]
+            || $labels === ['0' => (string) __('No'), '1' => (string) __('Yes')]);
+        if ($value === '') {
+            return ['text' => '', 'switch' => $switch, 'on' => $switch ? false : null];
         }
         $chosen = $type === 'multiselect' ? array_filter(explode(',', $value), 'strlen') : [$value];
         $names = [];
@@ -244,7 +268,11 @@ class LockedRows
         $shown = array_slice($names, 0, self::LABELS);
         $more = count($names) - count($shown);
 
-        return implode(', ', $shown) . ($more > 0 ? ' +' . $more : '');
+        return [
+            'text' => implode(', ', $shown) . ($more > 0 ? ' +' . $more : ''),
+            'switch' => $switch,
+            'on' => $switch ? $value === '1' : null,
+        ];
     }
 
     /**

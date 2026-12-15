@@ -117,6 +117,18 @@ class LockedRowsTest extends TestCase
     {
         $this->assertSame([], $this->collect(['mode' => ['type' => 'text']], [], [], 'default'));
     }
+    public function testAYesNoSettingIsDrawnAsASwitchWithItsState(): void
+    {
+        $rows = $this->collect([
+            'active' => ['type' => 'select', 'options' => ['1' => 'Yes', '0' => 'No']],
+            'mode' => ['type' => 'select', 'options' => ['grid' => 'Grid', 'list' => 'List']],
+            'title' => ['type' => 'text'],
+            'secret' => ['type' => 'obscure'],
+        ], ['sales/group/active' => '1', 'sales/group/mode' => 'list', 'sales/group/title' => 'Shop']);
+
+        $this->assertSame(['switch', 'select', 'text', 'text'], array_column($rows, 'control'));
+        $this->assertSame([true, null, null, null], array_column($rows, 'on'));
+    }
 
     private array $read = [];
 
