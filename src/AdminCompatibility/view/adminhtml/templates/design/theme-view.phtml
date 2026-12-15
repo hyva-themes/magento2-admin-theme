@@ -55,4 +55,7 @@ if (!$details) {
             </dl>
         </div>
     <?php endforeach; ?>
+    <?php foreach ($details['tabs'] as $tab): ?>
+        <?= $block->getChildBlock('legacy')->setData('tab', $tab)->toHtml() ?>
+    <?php endforeach; ?>
 </section>

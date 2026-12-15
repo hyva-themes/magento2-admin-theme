@@ -9,194 +9,226 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction;
+use Magento\Backend\Block\Widget\Button\Item;
 use Magento\Backend\Block\Widget\Form\Renderer\Fieldset\Element as FieldRenderer;
-use Magento\Backend\Block\Widget\Form\Renderer\Fieldset as FieldsetRenderer;
+use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Data\Form;
 use Magento\Framework\Data\Form\Element\AbstractElement;
 use Magento\Theme\Block\Adminhtml\System\Design\Theme\Edit;
 use Magento\Theme\Block\Adminhtml\System\Design\Theme\Edit\Form\Element\Image;
-use Magento\Theme\Block\Adminhtml\System\Design\Theme\Edit\Form\Element\Links;
 use Magento\Theme\Block\Adminhtml\System\Design\Theme\Edit\Tab;
-use Magento\Theme\Helper\Theme as ThemeAssets;
-use Magento\Theme\Helper\Storage as ThemeStorage;
 use Magento\Theme\Model\Theme;
-use Magento\Theme\Model\Wysiwyg\Storage;
 
+/**
+ * The General tab and toolbar of an editable theme. Editable means the toolbar has a save button, which Magento adds
+ * for virtual themes and a module can add for a physical theme whose own tabs save through the same controller.
+ */
 class VirtualTheme
 {
-    public function __construct(private readonly ThemeAssets $assets)
-    {
+    private const SAVE = 'adminhtml/system_design_theme/save';
+    private const DELETE = 'adminhtml/system_design_theme/delete';
+    private const LITERAL = '\'((?:[^\'\x22\x5c\x00-\x1f]|\x5cu[0-9a-fA-F]{4})+)\'';
+
+    public function __construct(
+        private readonly ThemeEditorExtensions $extensions,
+        private readonly PreparedAdminAction $actions,
+        private readonly AuthorizationInterface $authorization
+    ) {
     }
 
-    public function prepare(Edit $editor, Tab\General $general, Tab\Css $css, Tab\Js $js, Theme $theme, array $buttons): array
+    /**
+     * @param array<string, Item> $buttons the toolbar buttons by button key
+     * @throws LegacyFormRejected
+     */
+    public function prepare(Edit $editor, Tab\General $general, Theme $theme, array $buttons): array
     {
         $form = $editor->getChildBlock('form');
         if (!$form instanceof Edit\Form || $form->getTemplate() !== 'Magento_Backend::widget/form.phtml'
-            || $css->getTemplate() !== 'Magento_Theme::tabs/css.phtml'
-            || !isset($buttons['save_button'], $buttons['save_and_continue_button'], $buttons['reset_button'])
+            || !isset($buttons['save_button'], $buttons['save_and_continue_button'])
         ) {
-            return [];
+            throw new LegacyFormRejected('theme.editor.form');
         }
 
         $post = $this->prepareForm($form);
-        $action = $editor->getUrl('adminhtml/system_design_theme/save');
+        $action = $editor->getUrl(self::SAVE);
         if (!$post || $post->getMethod() !== 'post' || $post->getEnctype() !== 'multipart/form-data'
             || $post->getAction() !== $action || $post->getElements()->count() !== 0
         ) {
-            return [];
+            throw new LegacyFormRejected('theme.editor.form');
         }
 
         $details = $this->prepareForm($general);
-        $css->setFiles($this->assets->getCssAssets($theme));
-        $styles = $this->prepareForm($css);
-        $scripts = $this->prepareScripts($js, $theme);
-        $readOnly = array_keys(array_filter(['parent_title' => $theme->getParentId(), 'theme_path' => $theme->getThemePath()]));
-        if (!$details || !$styles || !$scripts || $details->getElements()->count() !== 1 || $styles->getElements()->count() !== 2
-            || !$this->matchesFields($details, 'theme', ['theme_id', ...$readOnly, 'theme_title', 'preview_image'])
-            || !$this->matchesFields($styles, 'theme_css', ['theme_css_view_assets'])
-            || !$this->matchesFields($styles, 'custom_css', [
-                'css_file_uploader', 'css_uploader_button', 'css_download_button',
-                'css_browse_image_button', 'css_browse_font_button', 'custom_css_content',
-            ])
-        ) {
-            return [];
-        }
-
-        $id = $details->getElement('theme_id');
-        $title = $details->getElement('theme_title');
-        $preview = $details->getElement('preview_image');
-        $source = $styles->getElement('custom_css_content');
-        $assets = $styles->getElement('theme_css_view_assets');
-        $upload = $styles->getElement('css_file_uploader');
-        if ($id->getType() !== 'hidden' || $id->getName() !== 'theme[theme_id]' || (int) $id->getValue() !== (int) $theme->getId()
-            || $title->getType() !== 'text' || $title->getName() !== 'theme[theme_title]'
-            || !$preview instanceof Image || $preview->getName() !== 'preview'
-            || $source->getType() !== 'textarea' || $source->getName() !== 'custom_css_content'
-            || !$assets instanceof Links || $upload->getName() !== 'css_file_uploader'
-            || !$this->supportedControl($title) || !$this->supportedControl($preview) || !$this->supportedControl($source)
-        ) {
-            return [];
+        if (!$details || $details->getElements()->count() !== 1) {
+            throw new LegacyFormRejected('theme.editor.field', ['tab' => 'general_section']);
         }
 
         $themeId = ['id' => $theme->getId()];
-        $assetId = ['theme_id' => $theme->getId()];
-        $fields = [];
-        foreach ($readOnly as $fieldId) {
-            $field = $details->getElement($fieldId);
-            $fields[] = [
-                'label' => (string) $field->getLabel(),
-                'value' => (string) ($field->getType() === 'note' ? $field->getText() : $field->getValue()),
-            ];
+        $labels = [];
+        foreach ($buttons as $key => $button) {
+            $labels[$key] = (string) $button->getLabel();
         }
 
         return [
             'action' => $action,
-            'continue' => $editor->getUrl('adminhtml/system_design_theme/save', ['back' => 'edit']),
-            'reset' => $editor->getUrl('adminhtml/system_design_theme/edit', $themeId),
-            'delete' => isset($buttons['delete_button']) ? $editor->getUrl('adminhtml/system_design_theme/delete', $themeId) : '',
-            'deleteMessage' => $theme->hasChildThemes() ? __('Are you sure you want to delete this theme?') : __('Are you sure you want to do this?'),
-            'labels' => $buttons,
-            'id' => (int) $id->getValue(),
-            'scripts' => $scripts,
-            'general' => [
-                'heading' => (string) $details->getElement('theme')->getLegend(),
-                'fields' => $fields,
-                'title' => ['label' => (string) $title->getLabel(), 'value' => (string) $title->getValue(), 'required' => (bool) $title->getRequired()],
-                'preview' => [
-                    'label' => (string) $preview->getLabel(),
-                    'value' => (string) $preview->getValue(),
-                    'url' => $theme->hasPreviewImage() ? $theme->getThemeImage()->getPreviewImageUrl() : '',
-                    'hint' => (string) $preview->getNote(),
-                ],
-            ],
-            'css' => [
-                'heading' => (string) $styles->getElement('custom_css')->getLegend(),
-                'assetLabel' => (string) $assets->getLabel(),
-                'assets' => (array) $assets->getValues(),
-                'label' => (string) $source->getLabel(),
-                'content' => (string) $source->getValue(),
-                'upload' => $css->getUrl('adminhtml/system_design_theme/uploadcss'),
-                'uploadLabel' => (string) $upload->getLabel(),
-                'uploadHint' => (string) $upload->getNote(),
-                'browsers' => $this->assetBrowsers($css, (int) $theme->getId()),
-                'download' => $styles->getElement('css_download_button')->getDisabled() || !(string) $source->getValue()
-                    ? '' : $css->getUrl('adminhtml/system_design_theme/downloadCustomCss', $assetId),
-            ],
-        ];
+            'continue' => $editor->getUrl(self::SAVE, ['back' => 'edit']),
+            'reset' => isset($buttons['reset_button']) ? $editor->getUrl('adminhtml/system_design_theme/edit', $themeId) : '',
+            'labels' => $labels,
+            'id' => (int) $theme->getId(),
+            'general' => $this->readGeneral($details, $theme),
+        ] + $this->readDelete($editor, $buttons['delete_button'] ?? null, $theme);
     }
 
-    private function assetBrowsers(Tab\Css $css, int $themeId): array
+    /**
+     * @throws LegacyFormRejected
+     */
+    private function readGeneral(Form $details, Theme $theme): array
     {
-        $browsers = [];
-        foreach ([Storage::TYPE_IMAGE => __('Images Assets'), Storage::TYPE_FONT => __('Fonts Assets')] as $type => $label) {
-            $params = [ThemeStorage::PARAM_THEME_ID => $themeId, ThemeStorage::PARAM_CONTENT_TYPE => $type,
-                ThemeAssetDirectory::PARAM => '1'];
-            $routes = [];
-            foreach (['contents', 'upload', 'newFolder', 'deleteFiles', 'deleteFolder', 'onInsert'] as $action) {
-                $routes[$action] = $css->getUrl('adminhtml/system_design_wysiwyg_files/' . $action, $params);
-            }
-            $browsers[$type] = ['label' => (string) $label, 'routes' => $routes];
+        $fieldset = $details->getElement('theme');
+        if (!$fieldset instanceof Form\Element\Fieldset) {
+            throw new LegacyFormRejected('theme.editor.field', ['tab' => 'general_section']);
         }
-        return $browsers;
+
+        $general = ['heading' => (string) $fieldset->getLegend(), 'fields' => [], 'title' => null, 'preview' => null];
+        $found = [];
+        foreach ($fieldset->getElements() as $element) {
+            $id = (string) $element->getId();
+            $found[$id] = true;
+            switch ($id) {
+                case 'theme_id':
+                    if ($element->getType() !== 'hidden' || $element->getName() !== 'theme[theme_id]'
+                        || (int) $element->getValue() !== (int) $theme->getId()
+                    ) {
+                        throw new LegacyFormRejected('theme.editor.field', ['field' => $id]);
+                    }
+                    break;
+                case 'parent_title':
+                case 'theme_path':
+                    $general['fields'][] = $this->readOnly($element);
+                    break;
+                case 'theme_title':
+                    if ($element->getType() === 'text' && $element->getName() === 'theme[theme_title]'
+                        && $this->supportedControl($element)
+                    ) {
+                        $general['title'] = [
+                            'label' => (string) $element->getLabel(),
+                            'value' => (string) $element->getValue(),
+                            'required' => (bool) $element->getRequired(),
+                        ];
+                    } else {
+                        $general['fields'][] = $this->readOnly($element);
+                    }
+                    break;
+                case 'preview_image':
+                    $general['preview'] = $this->readPreview($element, $theme);
+                    break;
+                default:
+                    if (!$this->extensions->ignoresField($id) || !in_array($element->getType(), ['note', 'label'], true)) {
+                        throw new LegacyFormRejected('theme.editor.field', ['field' => $id]);
+                    }
+            }
+        }
+        if (!isset($found['theme_id'], $found['theme_title'])) {
+            throw new LegacyFormRejected('theme.editor.field', ['tab' => 'general_section']);
+        }
+
+        return $general;
     }
 
-    private function prepareScripts(Tab\Js $block, Theme $theme): array
+    /**
+     * @throws LegacyFormRejected
+     */
+    private function readOnly(AbstractElement $element): array
     {
-        $renderer = $block->getChildBlock('theme_edit_tabs_tab_js_tab_content');
-        if ($block->getTemplate() !== 'Magento_Theme::tabs/js.phtml' || !$renderer instanceof FieldsetRenderer
-            || $renderer->getTemplate() !== 'Magento_Theme::tabs/fieldset/js.phtml'
+        if (!in_array($element->getType(), ['note', 'label'], true) || $element->getBeforeElementHtml()
+            || $element->getAfterElementHtml() || !$this->supportedRenderer($element)
         ) {
-            return [];
+            throw new LegacyFormRejected('theme.editor.field', ['field' => (string) $element->getId()]);
         }
-        $form = $this->prepareForm($block);
-        $endpoint = $block->getJsUploadUrl();
-        if (!$form || $form->getElements()->count() !== 1
-            || !$this->matchesFields($form, 'theme_js', ['js_fieldset_javascript_content', 'js_files_uploader', 'js_uploader_button'])
-            || $form->getElement('js_fieldset_javascript_content')->getRenderer() !== $renderer
-            || $endpoint !== $block->getUrl('adminhtml/system_design_theme/uploadjs', ['id' => $theme->getId()])
-        ) {
-            return [];
+        $value = $element->getType() === 'note' ? $element->getText() : $element->getValue();
+
+        return ['label' => (string) $element->getLabel(), 'value' => (string) $value];
+    }
+
+    /**
+     * @throws LegacyFormRejected
+     */
+    private function readPreview(AbstractElement $element, Theme $theme): array
+    {
+        $reject = new LegacyFormRejected('theme.editor.field', ['field' => (string) $element->getId()]);
+        $url = $theme->hasPreviewImage() ? (string) $theme->getThemeImage()->getPreviewImageUrl() : '';
+        if ($element instanceof Image) {
+            if ($element->getName() !== 'preview' || !$this->supportedControl($element)) {
+                throw $reject;
+            }
+            return [
+                'label' => (string) $element->getLabel(),
+                'value' => (string) $element->getValue(),
+                'url' => $url,
+                'hint' => (string) $element->getNote(),
+            ];
         }
 
-        $files = [];
-        foreach ((array) $renderer->getJsFiles() as $file) {
-            if (!is_array($file) || array_diff_key($file, ['id' => true, 'name' => true, 'temporary' => true])
-                || !ctype_digit((string) ($file['id'] ?? '')) || (int) $file['id'] < 1 || isset($files[(int) $file['id']])
-                || !is_string($file['name'] ?? null) || $file['name'] === '' || !ctype_digit((string) ($file['temporary'] ?? ''))
-            ) {
-                return [];
-            }
-            $files[(int) $file['id']] = $file;
+        // A theme Magento does not let you edit shows its preview as a note with a thumbnail link.
+        $stock = '<a href="' . $url . '" onclick="imagePreview(\'theme_preview_image\'); return false;">'
+            . '<img width="50" src="' . $url . '" id="theme_preview_image" /></a>';
+
+        if ($element->getType() !== 'note' || $url === '' || $element->getAfterElementHtml() !== $stock
+            || $element->getBeforeElementHtml() || !$this->supportedRenderer($element)
+        ) {
+            throw $reject;
         }
-        $upload = $form->getElement('js_files_uploader');
+
+        return ['label' => (string) $element->getLabel(), 'image' => $url];
+    }
+
+    /**
+     * @throws LegacyFormRejected
+     */
+    private function readDelete(Edit $editor, ?Item $button, Theme $theme): array
+    {
+        $stock = $editor->getUrl(self::DELETE, ['id' => $theme->getId()]);
+        $message = $theme->hasChildThemes() ? __('Are you sure you want to delete this theme?') : __('Are you sure you want to do this?');
+        if ($button === null) {
+            return ['delete' => '', 'deletePost' => false, 'deleteMessage' => (string) $message];
+        }
+
+        $match = [];
+        if (!preg_match(
+            '~\AdeleteConfirm\(\s*' . self::LITERAL . '\s*,\s*' . self::LITERAL . '(\s*,\s*\{(?:"data"|data):\s*\{\}\})?\s*\);?\z~D',
+            (string) $button->getOnclick(),
+            $match
+        )) {
+            throw new LegacyFormRejected('theme.editor.button', ['button' => 'delete_button']);
+        }
+        $text = json_decode('"' . $match[1] . '"', true);
+        $url = json_decode('"' . $match[2] . '"', true);
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Compares the URL of a button with Magento's own.
+        if (is_string($url) && str_contains((string) parse_url($url, PHP_URL_PATH), '/system_design_theme/delete/')) {
+            // Magento's delete action only accepts GET, whatever its default button sends.
+            return ['delete' => $stock, 'deletePost' => false, 'deleteMessage' => (string) $message];
+        }
+
+        // A module's own delete action, which must be an admin action this user may call with that method.
+        $post = !empty($match[3]);
+        $resource = is_string($url) ? $this->actions->getResource($url, $post ? 'POST' : 'GET') : null;
+        if (!is_string($text) || $resource === null || !$this->authorization->isAllowed($resource)) {
+            throw new LegacyFormRejected('theme.editor.button', ['button' => 'delete_button']);
+        }
 
         return [
-            'heading' => (string) $form->getElement('theme_js')->getLegend(),
-            'files' => array_values($files),
-            'upload' => $endpoint,
-            'uploadLabel' => (string) $upload->getLabel(),
-            'uploadHint' => (string) $upload->getNote(),
+            'delete' => $url,
+            'deletePost' => $post,
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento markup before rendering it as plain text.
+            'deleteMessage' => html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
         ];
     }
 
-    private function prepareForm(Edit\Form|Tab\General|Tab\Css|Tab\Js $block): ?Form
+    private function prepareForm(Edit\Form|Tab\General $block): ?Form
     {
         $block->setTemplate('')->toHtml();
         $form = $block->getForm();
         return $form instanceof Form ? $form : null;
-    }
-
-    private function matchesFields(Form $form, string $fieldset, array $expected): bool
-    {
-        $group = $form->getElement($fieldset);
-        if (!$group instanceof Form\Element\Fieldset) {
-            return false;
-        }
-        $actual = [];
-        foreach ($group->getElements() as $element) {
-            $actual[] = $element->getId();
-        }
-        return $actual === $expected;
     }
 
     private function supportedControl(AbstractElement $element): bool
@@ -204,5 +236,11 @@ class VirtualTheme
         return $element->getRenderer() instanceof FieldRenderer && !$element->getBeforeElementHtml()
             && !$element->getAfterElementHtml() && !$element->getDisabled() && !$element->getReadonly()
             && !$element->getOnchange() && !$element->getOnclick();
+    }
+
+    private function supportedRenderer(AbstractElement $element): bool
+    {
+        $renderer = $element->getRenderer();
+        return !$renderer || $renderer instanceof FieldRenderer;
     }
 }

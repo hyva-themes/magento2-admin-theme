@@ -332,7 +332,7 @@ Design Configuration uses Magento’s prepared theme, HTML head, email, and desi
 
 Design Schedule retains the theme, store view, and localized dates in their original form when Magento rejects a save before the schedule is stored. Reset clears that form’s draft. Corrections use Magento’s original signed Save.
 
-Existing virtual frontend themes can edit the title, preview image, and custom CSS. JavaScript uploads use Magento’s signed action. Reorder files with the keyboard or by dragging, then save the order and any removals through Magento’s original action. Magento validation errors keep the title, CSS, and pending file changes in the same editor across refresh. Reset discards that draft, and a preview upload needs to be selected again. Images and Fonts browse theme-specific folders, preview and upload assets, and insert Magento’s asset paths at the CSS cursor. Confirmed deletion uses Magento’s original actions.
+Existing virtual frontend themes can edit the title and preview image. Every other tab renders too: natively when a module declares an adapter, otherwise as Magento’s own tab in a frame, and one Save covers them all ([Extend the theme editor](form-extensions.md#extend-the-theme-editor)). Magento’s deprecated CSS and JavaScript tabs show as such frames. Magento validation errors keep the title and preview choice in the same editor across refresh. Reset discards that draft, and a preview upload needs to be selected again. Confirmed deletion uses Magento’s original actions.
 
 The Media Gallery picker these editors open is described in [Use and extend the media picker](media-picker.md).
 

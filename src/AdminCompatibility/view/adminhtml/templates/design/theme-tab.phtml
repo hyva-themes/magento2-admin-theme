@@ -1,0 +1,46 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\Styles;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/**
+ * One theme editor tab that a tab adapter on LegacyFormExtensions translated: its groups of fields, or a group's own
+ * section template, as the discovered legacy forms show them.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ */
+$styles = $viewModels->require(Styles::class);
+$section = $block->getData('section');
+$fieldBlock = $block->getChildBlock('field');
+?>
+<?php foreach ($section['hidden'] as $field): ?>
+    <?= $fieldBlock->setData('field', $field)->toHtml() ?>
+<?php endforeach; ?>
+<?php foreach ($section['groups'] as $group): ?>
+    <fieldset class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.card')) ?> scroll-mt-20" data-editor-find-section
+              data-theme-tab="<?= $escaper->escapeHtmlAttr($section['id']) ?>">
+        <?php if (($group['label'] ?? '') !== ''): ?>
+            <legend class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.legend')) ?>"><?= $escaper->escapeHtml($group['label']) ?></legend>
+        <?php endif; ?>
+        <?php if (isset($group['section'])): ?>
+            <div class="clear-both pt-3">
+                <?= /* @noEscape */ $block->getLayout()->createBlock(Template::class)->setTemplate($group['section']['template'])
+                    ->setData('section', $group['section']['data'])->toHtml() ?>
+            </div>
+        <?php else: ?>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-group')) ?> clear-both gap-x-4 pt-3 ha-field-pairs
+                        [&>:not(.ha-field)]:col-span-full" data-editor-find-fields>
+                <?php foreach ($group['fields'] as $field): ?>
+                    <?= $fieldBlock->setData('field', $field)->toHtml() ?>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+    </fieldset>
+<?php endforeach; ?>

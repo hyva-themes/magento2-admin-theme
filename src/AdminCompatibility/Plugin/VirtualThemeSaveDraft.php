@@ -13,8 +13,8 @@ use Hyva\AdminCompatibility\Model\Draft\SaveGuard;
 use Hyva\AdminCompatibility\Model\Form\VirtualThemeDraft;
 use Magento\Backend\Model\Session;
 use Magento\Framework\App\Area;
-use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\Response\HttpInterface;
+use Magento\Framework\Controller\ResultInterface;
 use Magento\Theme\Controller\Adminhtml\System\Design\Theme\Save;
 use Magento\Theme\Model\ThemeFactory;
 
@@ -37,7 +37,7 @@ class VirtualThemeSaveDraft
             return $proceed();
         }
         $post = $request->getPostValue();
-        if (!is_array($post['theme'] ?? null) || !$this->matchesPost($request, $post)) {
+        if (!is_array($post['theme'] ?? null) || $post['theme'] !== $request->getParam('theme')) {
             return $proceed();
         }
         $id = filter_var($post['theme']['theme_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -46,9 +46,14 @@ class VirtualThemeSaveDraft
             return $proceed();
         }
 
-        $previous = [$this->session->getThemeData(), $this->session->getThemeCustomCssData()];
+        $previous = $this->session->getThemeData();
         $before = $this->guard->snapshot();
         $result = $proceed();
+        if ($result instanceof ResultInterface) {
+            // A save plugin may answer with a result object; read its redirect like Magento's own.
+            $result->renderResult($response);
+            $result = $response;
+        }
         $location = $response->getHeader('Location');
         // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep the original encoded URI components for the redirect check.
         $path = $location ? (string) parse_url($location->getFieldValue(), PHP_URL_PATH) : '';
@@ -59,7 +64,6 @@ class VirtualThemeSaveDraft
             $this->draft->clear($id, $flow);
         } elseif (preg_match('~/system_design_theme/edit/id/' . $id . '(?:/|$)~i', $path)
             && $this->session->getThemeData() === $post['theme']
-            && $this->session->getThemeCustomCssData() === ($post['custom_css_content'] ?? null)
             && $this->guard->failed($before)
         ) {
             $theme = $this->themes->create()->load($id);
@@ -68,22 +72,11 @@ class VirtualThemeSaveDraft
             ) {
                 $preview = $request->getFiles('preview');
                 $this->draft->remember($id, $flow, $post, is_array($preview) && ($preview['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE);
-                $this->session->setThemeData($previous[0])->setThemeCustomCssData($previous[1]);
+                $this->session->setThemeData($previous);
                 $response->setRedirect($this->draft->editUrl($id, $flow));
             }
         }
 
         return $result;
-    }
-
-    private function matchesPost(Http $request, array $post): bool
-    {
-        foreach (['theme', 'custom_css_content', 'js_order', 'js_removed_files'] as $field) {
-            if (($post[$field] ?? null) !== $request->getParam($field)) {
-                return false;
-            }
-        }
-
-        return true;
     }
 }
