@@ -19,6 +19,7 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\DataObject;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Module\Manager;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Quote\Api\CartRepositoryInterface;
 use Magento\Quote\Model\Quote;
@@ -36,7 +37,7 @@ use Magento\Sales\Model\Order\Item as OrderItem;
 use Magento\Sales\ViewModel\Order\Create\SidebarPermissionCheck;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\Wishlist\Model\Item as WishlistItem;
-use Magento\Wishlist\Model\WishlistFactory;
+use Magento\Wishlist\Model\Wishlist as WishlistModel;
 
 class OrderCustomerActivity
 {
@@ -60,7 +61,7 @@ class OrderCustomerActivity
         private readonly SidebarPermissionCheck $permission,
         private readonly QuoteSession $session,
         private readonly CartRepositoryInterface $carts,
-        private readonly WishlistFactory $wishlists,
+        private readonly ObjectManagerInterface $objects,
         private readonly Manager $modules,
         private readonly StoreManagerInterface $stores
     ) {
@@ -229,7 +230,8 @@ class OrderCustomerActivity
                 && (int) $cart->getCustomerId() === (int) $quote->getCustomerId()
                 && (int) $cart->getStoreId() === (int) $quote->getStoreId() ? $cart->getAllVisibleItems() : []);
         } elseif ($block instanceof Wishlist) {
-            $wishlist = $this->wishlists->create()->loadByCustomerId((int) $quote->getCustomerId());
+            // Only reached with Magento_Wishlist enabled (see the sidebar groups), which is optional.
+            $wishlist = $this->objects->create(WishlistModel::class)->loadByCustomerId((int) $quote->getCustomerId());
             $items = [];
             if ($wishlist->getId()) {
                 $store = $quote->getStore();

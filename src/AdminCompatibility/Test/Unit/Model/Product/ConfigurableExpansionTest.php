@@ -9,13 +9,13 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Test\Unit\Model\Product;
 
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableExpansion;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\ResourceModel\Product\Collection;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
 use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
 use Magento\Framework\Api\SearchCriteriaBuilder;
-use Magento\InventoryApi\Api\SourceItemRepositoryInterface;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -126,7 +126,7 @@ class ConfigurableExpansionTest extends TestCase
         $factory->method('create')->willReturn($collection);
         return new ConfigurableExpansion(
             $factory,
-            $this->createStub(SourceItemRepositoryInterface::class),
+            $this->createStub(InventorySources::class),
             $this->createStub(SearchCriteriaBuilder::class)
         );
     }

@@ -13,23 +13,29 @@ use Hyva\AdminCompatibility\Model\Grid\ListingFilterAdapterInterface;
 use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\MediaGalleryApi\Api\GetAssetsByIdsInterface;
 use Magento\MediaGalleryUi\Controller\Adminhtml\Asset\Search;
 use Magento\MediaGalleryUi\Ui\Component\Listing\Filters\Asset;
 
+/**
+ * Every Magento UI listing builds the listing filter adapters, and the Media Gallery modules are often removed with a
+ * composer replace, so their asset service is built only for a listing that has the gallery's asset filter.
+ */
 class AssetFilter implements ListingFilterAdapterInterface
 {
     public function __construct(
         private readonly AuthorizationInterface $authorization,
-        private readonly GetAssetsByIdsInterface $assets,
+        private readonly ObjectManagerInterface $objects,
         private readonly UrlInterface $urls
     ) {
     }
 
     public function isAllowed(): bool
     {
-        return $this->authorization->isAllowed(Search::ADMIN_RESOURCE);
+        // Asked for every listing of the namespaces below, including the product grid, with or without the gallery.
+        return class_exists(Search::class) && $this->authorization->isAllowed(Search::ADMIN_RESOURCE);
     }
 
     public function normalise(mixed $value): ?string
@@ -64,7 +70,7 @@ class AssetFilter implements ListingFilterAdapterInterface
         }
         $selected = $this->ids($value);
         $options = array_fill_keys($selected, '');
-        foreach ($selected ? $this->assets->execute($selected) : [] as $asset) {
+        foreach ($selected ? $this->objects->get(GetAssetsByIdsInterface::class)->execute($selected) : [] as $asset) {
             $options[$asset->getId()] = $asset->getTitle();
         }
 

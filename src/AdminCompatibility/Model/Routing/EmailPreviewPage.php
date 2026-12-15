@@ -26,17 +26,17 @@ use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Newsletter\Block\Adminhtml\Queue\Preview\Form as QueueForm;
 use Magento\Newsletter\Block\Adminhtml\Template\Preview\Form as TemplateForm;
-use Magento\Newsletter\Controller\Adminhtml\Queue;
-use Magento\Newsletter\Controller\Adminhtml\Template as TemplateController;
 use Psr\Log\LoggerInterface;
 
 class EmailPreviewPage implements PostPageCapabilityInterface, PageHooksInterface
 {
     private const TRANSACTIONAL = 'adminhtml_email_template_preview';
+    // Newsletter's Template and Queue ADMIN_RESOURCE, spelled out: Newsletter may be removed with a composer replace,
+    // and reading its constants would then break transactional email previews too.
     private const ACTIONS = [
         self::TRANSACTIONAL => [EmailController::ADMIN_RESOURCE],
-        'newsletter_template_preview' => [TemplateController::ADMIN_RESOURCE],
-        'newsletter_queue_preview' => [TemplateController::ADMIN_RESOURCE, Queue::ADMIN_RESOURCE],
+        'newsletter_template_preview' => ['Magento_Newsletter::template'],
+        'newsletter_queue_preview' => ['Magento_Newsletter::template', 'Magento_Newsletter::queue'],
     ];
 
     private bool $controllerReady = false;

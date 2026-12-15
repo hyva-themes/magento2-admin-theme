@@ -19,6 +19,7 @@ use Magento\Cms\Controller\Adminhtml\Wysiwyg\Images\OnInsert as InsertFromStorag
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Module\Manager;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\UrlInterface as FrameworkUrl;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\MediaContentApi\Model\Config;
@@ -35,7 +36,7 @@ class MediaPicker implements ArgumentInterface
     public function __construct(
         private readonly AuthorizationInterface $authorization,
         private readonly Manager $modules,
-        private readonly Config $gallery,
+        private readonly ObjectManagerInterface $objects,
         private readonly StoreManagerInterface $stores,
         private readonly UrlInterface $urls
     ) {
@@ -61,7 +62,9 @@ class MediaPicker implements ArgumentInterface
     public function getConfig(?int $storeId = null): ?array
     {
         $params = $storeId ? ['store' => $storeId] : [];
-        if (!$this->modules->isEnabled('Magento_MediaGalleryUi') || !$this->gallery->isEnabled()) {
+        // The shell builds this view model on every page, and the Media Gallery modules are often removed with a
+        // composer replace: their config is read only when they are enabled; otherwise the picker uses file storage.
+        if (!$this->modules->isEnabled('Magento_MediaGalleryUi') || !$this->objects->get(Config::class)->isEnabled()) {
             return $this->authorization->isAllowed(MediaStorage::ADMIN_RESOURCE)
                 && $this->authorization->isAllowed(InsertFromStorage::ADMIN_RESOURCE) ? [
                 'filesystem' => true,

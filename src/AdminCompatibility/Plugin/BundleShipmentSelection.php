@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Hyva\AdminCompatibility\Model\Sales\BundleShipmentSourceSelection;
 use Hyva\AdminCompatibility\Model\Sales\ShipmentSourcePage;
 use Hyva\AdminFoundation\Model\Value;
@@ -36,7 +37,7 @@ class BundleShipmentSelection
     public function __construct(
         private readonly OrderRepositoryInterfaceFactory $orders,
         private readonly BundleShipmentSourceSelection $selection,
-        private readonly IsWebsiteInMultiSourceMode $multiSource,
+        private readonly InventorySources $inventory,
         private readonly AuthorizationInterface $authorization,
         private readonly Validator $formKey,
         private readonly LockManagerInterface $locks,
@@ -64,9 +65,8 @@ class BundleShipmentSelection
         } catch (NoSuchEntityException) {
             $order = null;
         }
-        if (!$order instanceof Order || !$this->selection->hasTogetherBundles($order)
-            || !$this->multiSource->execute((int) $order->getStore()->getWebsiteId())
-        ) {
+        // Multi-source first: the selection (an MSI-only proxy) is not built on a store without MSI.
+        if (!$order instanceof Order || !$this->isMultiSource($order) || !$this->selection->hasTogetherBundles($order)) {
             return $marked ? $this->reject($action, $request, $id) : $proceed();
         }
 
@@ -103,6 +103,12 @@ class BundleShipmentSelection
                 $this->locks->unlock($lock);
             }
         }
+    }
+
+    private function isMultiSource(Order $order): bool
+    {
+        return $this->inventory->has(IsWebsiteInMultiSourceMode::class)
+            && $this->inventory->get(IsWebsiteInMultiSourceMode::class)->execute((int) $order->getStore()->getWebsiteId());
     }
 
     private function allocationQuantities(Http $request, string $source, bool $marked): ?array

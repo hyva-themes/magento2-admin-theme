@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Routing;
 
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Hyva\AdminCompatibility\Model\Product\Form;
 use Hyva\AdminCompatibility\Model\Product\EditConflictDraft;
 use Hyva\AdminCompatibility\Model\Product\EditRevision;
@@ -16,7 +17,6 @@ use Hyva\AdminCompatibility\Model\Product\RejectedSave;
 use Hyva\AdminCompatibility\Model\Product\ScopedComposite;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
-use Magento\Bundle\Model\Product\Type as Bundle;
 use Magento\Catalog\Api\Data\ProductAttributeInterface;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Controller\Adminhtml\Product\Builder;
@@ -31,9 +31,6 @@ use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Registry;
-use Magento\GroupedProduct\Model\Product\Type\Grouped;
-use Magento\InventoryCatalogApi\Model\IsSingleSourceModeInterface;
-use Magento\InventoryConfigurationApi\Model\IsSourceItemManagementAllowedForProductTypeInterface;
 use Magento\Store\Model\Store;
 use Magento\Store\Model\StoreManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -45,6 +42,9 @@ class ProductFormPage implements RouteCapabilityInterface
     public const ATTRIBUTE_SET_PREVIEW = 'hyva_admin_product_set_preview';
     private const SOURCE_TYPES = [Type::TYPE_SIMPLE, Type::TYPE_VIRTUAL, DownloadableType::TYPE_DOWNLOADABLE];
     private const NATIVE_TYPES = [...self::SOURCE_TYPES, ...ScopedComposite::TYPES];
+    // Grouped::TYPE_CODE and Bundle::TYPE_CODE, spelled out: reading the constants would load those optional modules.
+    private const GROUPED = 'grouped';
+    private const BUNDLE = 'bundle';
 
     private ?array $prepared = null;
 
@@ -54,7 +54,7 @@ class ProductFormPage implements RouteCapabilityInterface
         private readonly StoreManagerInterface $stores,
         private readonly Form $form,
         private readonly AuthorizationInterface $authorization,
-        private readonly IsSingleSourceModeInterface $inventoryMode,
+        private readonly InventorySources $inventoryMode,
         private readonly DataPersistorInterface $draft,
         private readonly LoggerInterface $logger,
         private readonly AttributeSetRepositoryInterface $attributeSets,
@@ -63,7 +63,6 @@ class ProductFormPage implements RouteCapabilityInterface
         private readonly RejectedSave $rejectedSave,
         private readonly EditRevision $editRevision,
         private readonly EditConflictDraft $conflicts,
-        private readonly IsSourceItemManagementAllowedForProductTypeInterface $sourceManagement,
         private readonly FallbackDiagnostics $diagnostics,
         private readonly array $sourceTypes = []
     ) {
@@ -322,14 +321,14 @@ class ProductFormPage implements RouteCapabilityInterface
 
     private function supportsInventory(string $type, int $store): bool
     {
-        return $store !== Store::DEFAULT_STORE_ID || $this->inventoryMode->execute()
+        return $store !== Store::DEFAULT_STORE_ID || $this->inventoryMode->isSingleSourceMode()
             || $this->isSourceType($type) || $this->usesChildInventory($type);
     }
 
     private function hasInventoryControls(array $prepared, string $type, bool $existing = false): bool
     {
         $groups = array_column($prepared['groups'], null, 'id');
-        return $prepared['scoped'] || $this->inventoryMode->execute() || isset($groups['sources'])
+        return $prepared['scoped'] || $this->inventoryMode->isSingleSourceMode() || isset($groups['sources'])
             || ($this->usesChildInventory($type)
                 && ($type !== Configurable::TYPE_CODE || !empty($groups['configurable']['data'][
                     $existing ? 'sourceMatrix' : 'generationSourcePicker'
@@ -338,7 +337,7 @@ class ProductFormPage implements RouteCapabilityInterface
 
     private function usesChildInventory(string $type): bool
     {
-        return in_array($type, [Grouped::TYPE_CODE, Bundle::TYPE_CODE, Configurable::TYPE_CODE], true)
-            && !$this->sourceManagement->execute($type);
+        return in_array($type, [self::GROUPED, self::BUNDLE, Configurable::TYPE_CODE], true)
+            && !$this->inventoryMode->isSourceItemManagementAllowed($type);
     }
 }

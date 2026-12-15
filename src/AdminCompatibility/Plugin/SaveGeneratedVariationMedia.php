@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Hyva\AdminCompatibility\Model\Product\Configurations;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableConversion;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableLinks;
@@ -21,13 +22,12 @@ use Magento\Framework\App\Request\Http;
 use Magento\Framework\Controller\Result\RedirectFactory;
 use Magento\Framework\Lock\LockManagerInterface;
 use Magento\Framework\Message\ManagerInterface;
-use Magento\InventoryCatalogApi\Model\IsSingleSourceModeInterface;
 
 class SaveGeneratedVariationMedia
 {
     public function __construct(
         private readonly VariationMediaStage $media,
-        private readonly IsSingleSourceModeInterface $inventoryMode,
+        private readonly InventorySources $inventoryMode,
         private readonly LockManagerInterface $locks,
         private readonly ManagerInterface $messages,
         private readonly RedirectFactory $redirects,
@@ -54,7 +54,7 @@ class SaveGeneratedVariationMedia
         if (!is_string($reference) || strlen($reference) > 512
             || (int) $request->getParam('id') !== $id || (int) $request->getParam('store') || !$set
             || !in_array($type, $id ? [Type::TYPE_SIMPLE, Type::TYPE_VIRTUAL, Configurable::TYPE_CODE] : [Configurable::TYPE_CODE], true)
-            || !$this->inventoryMode->execute()
+            || !$this->inventoryMode->isSingleSourceMode()
             || ($id && !$expansion && !is_string($post[ConfigurableConversion::PROOF] ?? null))
             || ($expansion && (!is_string($post[ConfigurableLinks::PROOF] ?? null) || isset($post[ConfigurableConversion::PROOF])))
             || ($post['product']['attribute_set_id'] ?? null) !== (string) $set

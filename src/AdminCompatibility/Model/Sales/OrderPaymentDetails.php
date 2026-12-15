@@ -18,29 +18,30 @@ use Magento\Paypal\Block\Hosted\Pro\Info as HostedPaymentInfo;
 use Magento\Paypal\Block\Payment\Info as PaypalPaymentInfo;
 use Magento\Paypal\Block\Payment\Info\Billing\Agreement as AgreementPaymentInfo;
 use Magento\Paypal\Model\Bml as ExpressCredit;
-use Magento\Paypal\Model\Config as PaypalConfig;
 use Magento\Paypal\Model\Payflow\Bml as PayflowCredit;
-use Magento\Paypal\Model\Payflow\Pro as PayflowPro;
 use Magento\Sales\Block\Adminhtml\Order\Payment;
 use Magento\Sales\Model\Order;
 use Magento\Sales\Model\Order\Payment\Transaction;
 
 class OrderPaymentDetails
 {
+    // PayPal's method codes and Payflow Pro's TRANSPORT_PAYFLOW_TXN_ID, spelled out: PayPal is often removed with a
+    // composer replace, and reading its constants would then break every order page, not only PayPal orders.
+    private const PAYFLOW_TXN_ID = 'payflow_trxid';
     private const PAYPAL_INFO = [
-        PaypalConfig::METHOD_WPP_EXPRESS => PaypalPaymentInfo::class,
-        PaypalConfig::METHOD_WPP_BML => PaypalPaymentInfo::class,
-        PaypalConfig::METHOD_BILLING_AGREEMENT => AgreementPaymentInfo::class,
-        PaypalConfig::METHOD_PAYFLOWPRO => PaypalPaymentInfo::class,
-        PaypalConfig::METHOD_PAYFLOWLINK => PaypalPaymentInfo::class,
-        PaypalConfig::METHOD_PAYFLOWADVANCED => PaypalPaymentInfo::class,
-        PaypalConfig::METHOD_WPP_PE_EXPRESS => PaypalPaymentInfo::class,
-        PaypalConfig::METHOD_WPP_PE_BML => PaypalPaymentInfo::class,
-        PaypalConfig::METHOD_HOSTEDPRO => HostedPaymentInfo::class,
+        'paypal_express' => PaypalPaymentInfo::class,
+        'paypal_express_bml' => PaypalPaymentInfo::class,
+        'paypal_billing_agreement' => AgreementPaymentInfo::class,
+        'payflowpro' => PaypalPaymentInfo::class,
+        'payflow_link' => PaypalPaymentInfo::class,
+        'payflow_advanced' => PaypalPaymentInfo::class,
+        'payflow_express' => PaypalPaymentInfo::class,
+        'payflow_express_bml' => PaypalPaymentInfo::class,
+        'hosted_pro' => HostedPaymentInfo::class,
     ];
     private const CREDIT_METHODS = [
-        PaypalConfig::METHOD_WPP_BML => ExpressCredit::class,
-        PaypalConfig::METHOD_WPP_PE_BML => PayflowCredit::class,
+        'paypal_express_bml' => ExpressCredit::class,
+        'payflow_express_bml' => PayflowCredit::class,
     ];
 
     public function __construct(
@@ -69,14 +70,14 @@ class OrderPaymentDetails
     public static function usesPayflowGateway(Order $order): bool
     {
         return in_array($order->getPayment()?->getMethod(), [
-            PaypalConfig::METHOD_PAYFLOWPRO, PaypalConfig::METHOD_PAYFLOWLINK, PaypalConfig::METHOD_PAYFLOWADVANCED,
+            'payflowpro', 'payflow_link', 'payflow_advanced',
         ], true);
     }
 
     // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Payment and invoice actions use the same transaction reference lookup.
     public static function payflowExpressReference(Transaction $transaction): ?string
     {
-        $reference = $transaction->getAdditionalInformation(PayflowPro::TRANSPORT_PAYFLOW_TXN_ID);
+        $reference = $transaction->getAdditionalInformation(self::PAYFLOW_TXN_ID);
         return is_string($reference) && $reference !== '' ? $reference : null;
     }
 

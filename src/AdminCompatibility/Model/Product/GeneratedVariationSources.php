@@ -9,13 +9,13 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Product;
 
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Attribute\Backend\Sku;
 use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\InventoryApi\Api\SourceRepositoryInterface;
-use Magento\InventoryCatalogApi\Model\IsSingleSourceModeInterface;
 
 class GeneratedVariationSources
 {
@@ -29,8 +29,7 @@ class GeneratedVariationSources
         private readonly ScopedSaveToken $tokens,
         private readonly ConfigurableGenerationChoices $choices,
         private readonly AuthorizationInterface $authorization,
-        private readonly IsSingleSourceModeInterface $inventoryMode,
-        private readonly SourceRepositoryInterface $sources,
+        private readonly InventorySources $inventoryMode,
         private readonly ConfigurableExpansion $expansion
     ) {
     }
@@ -199,7 +198,7 @@ class GeneratedVariationSources
             }
             if (!isset($sourceNames[$code])) {
                 try {
-                    $item = $this->sources->get($code);
+                    $item = $this->inventoryMode->get(SourceRepositoryInterface::class)->get($code);
                 } catch (NoSuchEntityException) {
                     return false;
                 }
@@ -224,7 +223,7 @@ class GeneratedVariationSources
     private function canGenerate(Product $product): bool
     {
         return $product->getTypeId() === Configurable::TYPE_CODE && !(int) $product->getStoreId()
-            && !$product->isReadonly() && !$this->inventoryMode->execute()
+            && !$product->isReadonly() && !$this->inventoryMode->isSingleSourceMode()
             && $this->authorization->isAllowed('Magento_Catalog::products')
             && $this->authorization->isAllowed('Magento_InventoryApi::source');
     }

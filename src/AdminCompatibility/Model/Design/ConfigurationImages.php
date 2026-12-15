@@ -14,6 +14,7 @@ use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Filesystem;
 use Magento\Framework\Filesystem\Io\File as FileIo;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\UrlInterface as MediaUrl;
 use Magento\MediaContentApi\Model\Config;
 use Magento\MediaGalleryUi\Controller\Adminhtml\Image\OnInsert;
@@ -32,7 +33,7 @@ class ConfigurationImages
         private readonly FileIo $fileIo,
         private readonly MetadataProviderInterface $metadata,
         private readonly AuthorizationInterface $authorization,
-        private readonly Config $gallery,
+        private readonly ObjectManagerInterface $objects,
         private readonly StoreManagerInterface $stores,
         private readonly UrlInterface $urls,
         private readonly Filesystem $filesystem,
@@ -67,8 +68,9 @@ class ConfigurationImages
         ) {
             return null;
         }
-        $gallery = $media && $this->gallery->isEnabled() && $this->authorization->isAllowed(Index::ADMIN_RESOURCE)
-            && $this->authorization->isAllowed(OnInsert::ADMIN_RESOURCE);
+        // Only the Media Gallery modules (optional, often removed with a composer replace) add `mediaGallery`.
+        $gallery = $media && $this->objects->get(Config::class)->isEnabled()
+            && $this->authorization->isAllowed(Index::ADMIN_RESOURCE) && $this->authorization->isAllowed(OnInsert::ADMIN_RESOURCE);
         $disabled = !empty($config['disabled']);
 
         return [

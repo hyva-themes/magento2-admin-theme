@@ -9,13 +9,13 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Test\Unit\Plugin;
 
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Hyva\AdminCompatibility\Model\Product\SaveRequest\NativeSaveRequest;
 use Hyva\AdminCompatibility\Model\Product\VariationMediaStage;
 use Hyva\AdminCompatibility\Plugin\SaveGeneratedVariationMedia;
 use Magento\Framework\Controller\Result\RedirectFactory;
 use Magento\Framework\Lock\LockManagerInterface;
 use Magento\Framework\Message\ManagerInterface;
-use Magento\InventoryCatalogApi\Model\IsSingleSourceModeInterface;
 use PHPUnit\Framework\TestCase;
 
 class SaveGeneratedVariationMediaTest extends TestCase
@@ -53,7 +53,7 @@ class SaveGeneratedVariationMediaTest extends TestCase
     {
         $plugin = new SaveGeneratedVariationMedia(
             $this->createStub(VariationMediaStage::class),
-            $this->createStub(IsSingleSourceModeInterface::class),
+            $this->createStub(InventorySources::class),
             $this->createStub(LockManagerInterface::class),
             $this->createStub(ManagerInterface::class),
             $this->createStub(RedirectFactory::class),

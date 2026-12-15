@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\ViewModel;
 
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableConversion;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableExpansion;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableGenerationChoices;
@@ -22,7 +23,6 @@ use Magento\Catalog\Model\Product\Attribute\Backend\Sku;
 use Magento\Catalog\Model\Product\AttributeSet\Options as AttributeSets;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
-use Magento\InventoryCatalogApi\Model\IsSingleSourceModeInterface;
 use Magento\Store\Model\StoreManagerInterface;
 
 class ConfigurableGeneration implements ArgumentInterface
@@ -33,7 +33,7 @@ class ConfigurableGeneration implements ArgumentInterface
      * @param ConfigurableGenerationChoices $choices
      * @param GeneratedVariationSources $sources
      * @param AuthorizationInterface $authorization
-     * @param IsSingleSourceModeInterface $inventoryMode
+     * @param InventorySources $inventoryMode
      * @param LocatorInterface $locator
      * @param ConfigurableConversion $conversion
      * @param VariationMediaStage $media
@@ -46,7 +46,7 @@ class ConfigurableGeneration implements ArgumentInterface
         private readonly ConfigurableGenerationChoices $choices,
         private readonly GeneratedVariationSources $sources,
         private readonly AuthorizationInterface $authorization,
-        private readonly IsSingleSourceModeInterface $inventoryMode,
+        private readonly InventorySources $inventoryMode,
         private readonly LocatorInterface $locator,
         private readonly ConfigurableConversion $conversion,
         private readonly VariationMediaStage $media,
@@ -74,7 +74,7 @@ class ConfigurableGeneration implements ArgumentInterface
         ?array $sourcePicker = null,
         bool $expand = false
     ): array {
-        $multipleSources = !$this->inventoryMode->execute();
+        $multipleSources = !$this->inventoryMode->isSingleSourceMode();
         if (!$attributeSet || !$this->authorization->isAllowed('Magento_Catalog::products')
             || ($multipleSources && ($productId || !$sourcePicker)) || ($expand && $productId)
         ) {

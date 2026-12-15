@@ -83,84 +83,84 @@
     <type name="Hyva\AdminCompatibility\Model\Config\RendererRegistry">
         <arguments>
             <argument name="types" xsi:type="array">
-                <item name="text" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
-                <item name="textarea" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
-                <item name="select" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
-                <item name="multiselect" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
-                <item name="hidden" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
-                <item name="label" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
-                <item name="allowspecific" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PaymentCountries</item>
-                <item name="password" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
-                <item name="obscure" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
-                <item name="time" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Time</item>
-                <item name="image" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Image</item>
-                <item name="paypal_certificate" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PrivateFile</item>
-                <item name="Magento\OfflineShipping\Block\Adminhtml\Form\Field\Export" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\TableRates</item>
-                <item name="Magento\OfflineShipping\Block\Adminhtml\Form\Field\Import" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\TableRates</item>
+                <item name="text" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
+                <item name="textarea" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
+                <item name="select" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
+                <item name="multiselect" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
+                <item name="hidden" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
+                <item name="label" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
+                <item name="allowspecific" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\PaymentCountries</item>
+                <item name="password" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
+                <item name="obscure" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
+                <item name="time" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Time</item>
+                <item name="image" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Image</item>
+                <item name="paypal_certificate" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\PrivateFile</item>
+                <item name="Magento\OfflineShipping\Block\Adminhtml\Form\Field\Export" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\TableRates</item>
+                <item name="Magento\OfflineShipping\Block\Adminhtml\Form\Field\Import" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\TableRates</item>
             </argument>
             <argument name="frontendModels" xsi:type="array">
-                <item name="Magento\Config\Block\System\Config\Form\Field\Heading" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Heading</item>
-                <item name="Magento\Paypal\Block\Adminhtml\System\Config\Field\Country" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\MerchantCountry</item>
-                <item name="Magento\Paypal\Block\Adminhtml\System\Config\Field\Depends\ButtonStylesLabel" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PaypalButtonLabel</item>
-                <item name="Magento\Paypal\Block\Adminhtml\System\Config\MultiSelect\DisabledFundingOptions" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
-                <item name="Magento\Customer\Block\Adminhtml\System\Config\Validatevat" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ValidateVat</item>
-                <item name="Magento\ReCaptchaAdminUi\Block\Adminhtml\System\Config\Form\Field\Notice" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ReCaptchaNotice</item>
-                <item name="Magento\Paypal\Block\Adminhtml\System\Config\Payflowlink\Info" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PayflowNotice</item>
-                <item name="Magento\Paypal\Block\Adminhtml\System\Config\Payflowlink\Advanced" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PayflowNotice</item>
-                <item name="Magento\Catalog\Block\Adminhtml\Form\Renderer\Config\DateFieldsOrder" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Sequence</item>
-                <item name="Magento\Catalog\Block\Adminhtml\Form\Renderer\Config\YearRange" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Sequence</item>
-                <item name="Magento\Reports\Block\Adminhtml\Config\Form\Field\YtdStart" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Sequence</item>
-                <item name="Magento\Reports\Block\Adminhtml\Config\Form\Field\MtdStart" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Sequence</item>
-                <item name="Magento\Elasticsearch8\Block\Adminhtml\System\Config\TestConnection" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\SearchConnection</item>
-                <item name="Magento\OpenSearch\Block\Adminhtml\System\Config\TestConnection" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\SearchConnection</item>
-                <item name="Magento\AdobeStockAdminUi\Block\Adminhtml\System\Config\HideAdminAdobeImsStatus" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\HiddenControl</item>
-                <item name="Magento\AdobeStockAdminUi\Block\Adminhtml\System\Config\TestConnection" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\AdobeStockConnection</item>
-                <item name="Magento\Directory\Block\Adminhtml\Frontend\Currency\Base" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\BaseCurrency</item>
-                <item name="Magento\Developer\Block\Adminhtml\System\Config\WorkflowType" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\WorkflowType</item>
-                <item name="Magento\TwoFactorAuth\Block\Adminhtml\System\Config\Providers" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\TwoFactorProviders</item>
-                <item name="Magento\PageBuilder\Block\Adminhtml\System\Config\EnableField" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PageBuilderEnable</item>
-                <item name="Magento\PageBuilder\Block\Adminhtml\System\Config\Form\Field\GoogleMapsApiKey" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\GoogleMapsKey</item>
-                <item name="Magento\Tax\Block\Adminhtml\Frontend\Region\Updater" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\TaxRegion</item>
-                <item name="Magento\Dhl\Block\Adminhtml\Unitofmeasure" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\DhlUnits</item>
-                <item name="Magento\Security\Block\Config\Backend\Session\SessionSize" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\SessionSize</item>
-                <item name="Magento\Config\Block\System\Config\Form\Field\Notification" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\NotificationLastCheck</item>
-                <item name="Magento\PageCache\Block\System\Config\Form\Field\Export\Varnish6" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\VarnishExport</item>
-                <item name="Magento\PageCache\Block\System\Config\Form\Field\Export\Varnish7" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\VarnishExport</item>
-                <item name="Magento\MediaStorage\Block\System\Config\System\Storage\Media\Synchronize" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\MediaSynchronization</item>
-                <item name="Magento\AdminAdobeIms\Block\Adminhtml\System\Config\Form\Field\Disabled" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PreparedState</item>
-                <item name="Magento\Analytics\Block\Adminhtml\System\Config\SubscriptionStatusLabel" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PreparedState</item>
-                <item name="Magento\Analytics\Block\Adminhtml\System\Config\CollectionTimeLabel" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PreparedState</item>
-                <item name="Magento\PricePermissions\Block\Adminhtml\Catalog\Product\Price\DefaultPrice" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PreparedState</item>
-                <item name="Magento\Analytics\Block\Adminhtml\System\Config\Vertical" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\AnalyticsVertical</item>
-                <item name="Magento\Analytics\Block\Adminhtml\System\Config\AdditionalComment" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\CommentRow</item>
-                <item name="Magento\Logging\Block\Adminhtml\System\Config\Actions" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\LoggingActions</item>
-                <item name="Magento\PersistentHistory\Block\Adminhtml\System\Config\Customer" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\PersistentCustomer</item>
-                <item name="Magento\ScheduledImportExport\Block\Adminhtml\System\Config\Clean" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ScheduledLogClean</item>
-                <item name="Magento\GiftCardAccount\Block\Adminhtml\System\Config\Generate" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\GiftCardPoolGenerate</item>
+                <item name="Magento\Config\Block\System\Config\Form\Field\Heading" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Heading</item>
+                <item name="Magento\Paypal\Block\Adminhtml\System\Config\Field\Country" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\MerchantCountry</item>
+                <item name="Magento\Paypal\Block\Adminhtml\System\Config\Field\Depends\ButtonStylesLabel" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\PaypalButtonLabel</item>
+                <item name="Magento\Paypal\Block\Adminhtml\System\Config\MultiSelect\DisabledFundingOptions" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
+                <item name="Magento\Customer\Block\Adminhtml\System\Config\Validatevat" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\ValidateVat</item>
+                <item name="Magento\ReCaptchaAdminUi\Block\Adminhtml\System\Config\Form\Field\Notice" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\ReCaptchaNotice</item>
+                <item name="Magento\Paypal\Block\Adminhtml\System\Config\Payflowlink\Info" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\PayflowNotice</item>
+                <item name="Magento\Paypal\Block\Adminhtml\System\Config\Payflowlink\Advanced" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\PayflowNotice</item>
+                <item name="Magento\Catalog\Block\Adminhtml\Form\Renderer\Config\DateFieldsOrder" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Sequence</item>
+                <item name="Magento\Catalog\Block\Adminhtml\Form\Renderer\Config\YearRange" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Sequence</item>
+                <item name="Magento\Reports\Block\Adminhtml\Config\Form\Field\YtdStart" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Sequence</item>
+                <item name="Magento\Reports\Block\Adminhtml\Config\Form\Field\MtdStart" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Sequence</item>
+                <item name="Magento\Elasticsearch8\Block\Adminhtml\System\Config\TestConnection" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\SearchConnection</item>
+                <item name="Magento\OpenSearch\Block\Adminhtml\System\Config\TestConnection" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\SearchConnection</item>
+                <item name="Magento\AdobeStockAdminUi\Block\Adminhtml\System\Config\HideAdminAdobeImsStatus" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\HiddenControl</item>
+                <item name="Magento\AdobeStockAdminUi\Block\Adminhtml\System\Config\TestConnection" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\AdobeStockConnection</item>
+                <item name="Magento\Directory\Block\Adminhtml\Frontend\Currency\Base" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\BaseCurrency</item>
+                <item name="Magento\Developer\Block\Adminhtml\System\Config\WorkflowType" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\WorkflowType</item>
+                <item name="Magento\TwoFactorAuth\Block\Adminhtml\System\Config\Providers" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\TwoFactorProviders</item>
+                <item name="Magento\PageBuilder\Block\Adminhtml\System\Config\EnableField" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\PageBuilderEnable</item>
+                <item name="Magento\PageBuilder\Block\Adminhtml\System\Config\Form\Field\GoogleMapsApiKey" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\GoogleMapsKey</item>
+                <item name="Magento\Tax\Block\Adminhtml\Frontend\Region\Updater" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\TaxRegion</item>
+                <item name="Magento\Dhl\Block\Adminhtml\Unitofmeasure" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\DhlUnits</item>
+                <item name="Magento\Security\Block\Config\Backend\Session\SessionSize" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\SessionSize</item>
+                <item name="Magento\Config\Block\System\Config\Form\Field\Notification" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\NotificationLastCheck</item>
+                <item name="Magento\PageCache\Block\System\Config\Form\Field\Export\Varnish6" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\VarnishExport</item>
+                <item name="Magento\PageCache\Block\System\Config\Form\Field\Export\Varnish7" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\VarnishExport</item>
+                <item name="Magento\MediaStorage\Block\System\Config\System\Storage\Media\Synchronize" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\MediaSynchronization</item>
+                <item name="Magento\AdminAdobeIms\Block\Adminhtml\System\Config\Form\Field\Disabled" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\PreparedState</item>
+                <item name="Magento\Analytics\Block\Adminhtml\System\Config\SubscriptionStatusLabel" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\PreparedState</item>
+                <item name="Magento\Analytics\Block\Adminhtml\System\Config\CollectionTimeLabel" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\PreparedState</item>
+                <item name="Magento\PricePermissions\Block\Adminhtml\Catalog\Product\Price\DefaultPrice" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\PreparedState</item>
+                <item name="Magento\Analytics\Block\Adminhtml\System\Config\Vertical" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\AnalyticsVertical</item>
+                <item name="Magento\Analytics\Block\Adminhtml\System\Config\AdditionalComment" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\CommentRow</item>
+                <item name="Magento\Logging\Block\Adminhtml\System\Config\Actions" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\LoggingActions</item>
+                <item name="Magento\PersistentHistory\Block\Adminhtml\System\Config\Customer" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\PersistentCustomer</item>
+                <item name="Magento\ScheduledImportExport\Block\Adminhtml\System\Config\Clean" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\ScheduledLogClean</item>
+                <item name="Magento\GiftCardAccount\Block\Adminhtml\System\Config\Generate" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\GiftCardPoolGenerate</item>
             </argument>
             <argument name="frontendModelParents" xsi:type="array">
-                <item name="Magento\Config\Block\System\Config\Form\Field\FieldArray\AbstractFieldArray" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Rows</item>
+                <item name="Magento\Config\Block\System\Config\Form\Field\FieldArray\AbstractFieldArray" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Rows</item>
             </argument>
             <argument name="frontendClasses" xsi:type="array">
-                <item name="general/store_information/country_id:countries" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
-                <item name="shipping/origin/country_id:countries" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
-                <item name="catalog/seo/generate_category_product_rewrites:generate_category_product_rewrites" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\CategoryRewrites</item>
-                <item name="shipping-applicable-country" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ShippingCountries</item>
-                <item name="shipping-skip-hide" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
-                <item name="free-method" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ShippingFreeMethod</item>
-                <item name="sales/magento_rma/country_id:countries" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
-                <item name="magento-grant-select" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
-                <item name="magento-grant-select browsing-catagories" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
+                <item name="general/store_information/country_id:countries" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
+                <item name="shipping/origin/country_id:countries" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
+                <item name="catalog/seo/generate_category_product_rewrites:generate_category_product_rewrites" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\CategoryRewrites</item>
+                <item name="shipping-applicable-country" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\ShippingCountries</item>
+                <item name="shipping-skip-hide" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
+                <item name="free-method" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\ShippingFreeMethod</item>
+                <item name="sales/magento_rma/country_id:countries" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
+                <item name="magento-grant-select" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
+                <item name="magento-grant-select browsing-catagories" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
             </argument>
             <argument name="paths" xsi:type="array">
-                <item name="general/store_information/region_id" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\CountryRegion</item>
-                <item name="shipping/origin/region_id" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\CountryRegion</item>
-                <item name="carriers/ups/type" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\UpsType</item>
-                <item name="sales/magento_rma/region_id" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\CountryRegion</item>
-                <item name="catalog/magento_catalogpermissions/grant_catalog_category_view_groups" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ScriptedDependency</item>
-                <item name="catalog/magento_catalogpermissions/restricted_landing_page" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ScriptedDependency</item>
-                <item name="catalog/magento_catalogpermissions/grant_catalog_product_price_groups" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ScriptedDependency</item>
-                <item name="catalog/magento_catalogpermissions/grant_checkout_items_groups" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\ScriptedDependency</item>
+                <item name="general/store_information/region_id" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\CountryRegion</item>
+                <item name="shipping/origin/region_id" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\CountryRegion</item>
+                <item name="carriers/ups/type" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\UpsType</item>
+                <item name="sales/magento_rma/region_id" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\CountryRegion</item>
+                <item name="catalog/magento_catalogpermissions/grant_catalog_category_view_groups" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\ScriptedDependency</item>
+                <item name="catalog/magento_catalogpermissions/restricted_landing_page" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\ScriptedDependency</item>
+                <item name="catalog/magento_catalogpermissions/grant_catalog_product_price_groups" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\ScriptedDependency</item>
+                <item name="catalog/magento_catalogpermissions/grant_checkout_items_groups" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\ScriptedDependency</item>
             </argument>
             <argument name="cloneModels" xsi:type="array">
                 <item name="Magento\Catalog\Model\Config\CatalogClone\Media\Image" xsi:type="boolean">true</item>
@@ -2522,12 +2522,13 @@
     <type name="Magento\Framework\App\Request\DataPersistor">
         <plugin name="hyva_admin_form_provider_draft" type="Hyva\AdminCompatibility\Model\Form\ProviderDraft"/>
     </type>
+    <!-- Optional product types are named, not built: OrderProductConfiguration builds a helper for a quote item of that type. -->
     <virtualType name="HyvaAdminOrderConfigurationPool" type="Magento\Catalog\Helper\Product\ConfigurationPool">
         <arguments>
             <argument name="instancesByType" xsi:type="array">
                 <item name="default" xsi:type="object">Magento\Catalog\Helper\Product\Configuration</item>
-                <item name="bundle" xsi:type="object">Magento\Bundle\Helper\Catalog\Product\Configuration</item>
-                <item name="downloadable" xsi:type="object">Magento\Downloadable\Helper\Catalog\Product\Configuration</item>
+                <item name="bundle" xsi:type="string">Magento\Bundle\Helper\Catalog\Product\Configuration</item>
+                <item name="downloadable" xsi:type="string">Magento\Downloadable\Helper\Catalog\Product\Configuration</item>
             </argument>
         </arguments>
     </virtualType>
@@ -2821,6 +2822,12 @@
     </type>
     <type name="Magento\InventoryShippingAdminUi\Controller\Adminhtml\SourceSelection\Validate">
         <plugin name="hyva_admin_bundle_shipment_selection" type="Hyva\AdminCompatibility\Plugin\BundleShipmentSelection"/>
+    </type>
+    <!-- The plugin also runs on Magento_Shipping's shipment actions; the MSI-only selection is built only for multi-source stores. -->
+    <type name="Hyva\AdminCompatibility\Plugin\BundleShipmentSelection">
+        <arguments>
+            <argument name="selection" xsi:type="object">Hyva\AdminCompatibility\Model\Sales\BundleShipmentSourceSelection\Proxy</argument>
+        </arguments>
     </type>
     <type name="Magento\InventoryShippingAdminUi\Observer\NewShipmentLoadBefore">
         <plugin name="hyva_admin_shipment_retry_source" type="Hyva\AdminCompatibility\Plugin\ShipmentDraftSource"/>

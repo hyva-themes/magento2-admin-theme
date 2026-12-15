@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Test\Unit\Model\Product;
 
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableDraft;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableSourceQuantities;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableVariantValues;
@@ -18,7 +19,6 @@ use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\AttributeSet\Options as AttributeSets;
 use Magento\CatalogInventory\Api\StockRegistryInterface;
-use Magento\InventoryCatalogApi\Model\IsSingleSourceModeInterface;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -117,7 +117,7 @@ class ConfigurableDraftVariantEditsTest extends TestCase
             $this->createStub(ConfigurableSourceQuantities::class),
             new ConfigurableVariantValues(
                 $this->createStub(ScopedSaveToken::class),
-                $this->createStub(IsSingleSourceModeInterface::class),
+                $this->createStub(InventorySources::class),
                 $this->createStub(ProductRepositoryInterface::class),
                 $this->createStub(StockRegistryInterface::class)
             ),

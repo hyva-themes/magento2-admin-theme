@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Test\Unit\Model\Routing;
 
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Hyva\AdminCompatibility\Model\Product\EditConflictDraft;
 use Hyva\AdminCompatibility\Model\Product\EditRevision;
 use Hyva\AdminCompatibility\Model\Product\Form;
@@ -24,8 +25,6 @@ use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Registry;
-use Magento\InventoryCatalogApi\Model\IsSingleSourceModeInterface;
-use Magento\InventoryConfigurationApi\Model\IsSourceItemManagementAllowedForProductTypeInterface;
 use Magento\Store\Api\Data\StoreInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -112,8 +111,8 @@ class ProductFormPageTest extends TestCase
         $authorization = $this->createMock(AuthorizationInterface::class);
         $authorization->method('isAllowed')->willReturn(true);
         // Stops the preparation right after the checks this test is about, as Magento's page would be shown.
-        $inventory = $this->createMock(IsSingleSourceModeInterface::class);
-        $inventory->method('execute')->willThrowException(new \RuntimeException('stop'));
+        $inventory = $this->createMock(InventorySources::class);
+        $inventory->method('isSingleSourceMode')->willThrowException(new \RuntimeException('stop'));
 
         return new ProductFormPage(
             $products,
@@ -130,7 +129,6 @@ class ProductFormPageTest extends TestCase
             $rejected ?? $this->createMock(RejectedSave::class),
             $this->createMock(EditRevision::class),
             $this->createMock(EditConflictDraft::class),
-            $this->createMock(IsSourceItemManagementAllowedForProductTypeInterface::class),
             $diagnostics
         );
     }

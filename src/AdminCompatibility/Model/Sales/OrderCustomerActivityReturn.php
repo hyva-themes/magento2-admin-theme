@@ -16,6 +16,7 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\DB\Adapter\AdapterInterface;
 use Magento\Framework\DB\Select;
 use Magento\Framework\Exception\InputException;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\Quote\Item;
@@ -43,7 +44,7 @@ class OrderCustomerActivityReturn
         private readonly QuoteSession $session,
         private readonly AuthorizationInterface $authorization,
         private readonly QuoteResource $quotes,
-        private readonly WishlistResource $wishlists,
+        private readonly ObjectManagerInterface $objects,
         private readonly OrderCustomerActivityReturnJournal $journal,
         private readonly OrderQuoteConfigurationResult $configurationResult,
         private readonly LoggerInterface $logger,
@@ -626,18 +627,18 @@ class OrderCustomerActivityReturn
             return $this->quoteRows($db, $select, $lock);
         }
 
-        if ($group !== 'wishlist' || $db !== $this->wishlists->getConnection()) {
+        if ($group !== 'wishlist' || $db !== $this->wishlists()->getConnection()) {
             return [];
         }
-        $select = $db->select()->from(['item' => $this->wishlists->getMainTable()])
-            ->joinInner(['owner' => $this->wishlists->getTable('wishlist')], 'owner.wishlist_id = item.wishlist_id', [])
+        $select = $db->select()->from(['item' => $this->wishlists()->getMainTable()])
+            ->joinInner(['owner' => $this->wishlists()->getTable('wishlist')], 'owner.wishlist_id = item.wishlist_id', [])
             ->where('owner.customer_id = ?', (int) $quote->getCustomerId())
             ->where('item.store_id IN (?)', $quote->getStore()->getWebsite()->getStoreIds())
             ->where('item.wishlist_item_id IN (?)', $ids)->order('item.wishlist_item_id')->forUpdate($lock);
         $rows = $db->fetchAll($select);
         $options = $this->options(
             $db,
-            $this->wishlists->getTable('wishlist_item_option'),
+            $this->wishlists()->getTable('wishlist_item_option'),
             'wishlist_item_id',
             array_column($rows, 'wishlist_item_id'),
             $lock
@@ -756,5 +757,13 @@ class OrderCustomerActivityReturn
     private function changed(): InputException
     {
         return new InputException(__('The draft item or its source changed. Reload Products before trying again.'));
+    }
+
+    /**
+     * Magento_Wishlist is often removed with a composer replace, so its resource is built only for a wish-list item.
+     */
+    private function wishlists(): WishlistResource
+    {
+        return $this->objects->get(WishlistResource::class);
     }
 }

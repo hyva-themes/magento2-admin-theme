@@ -20,9 +20,10 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Data\Form\FormKey\Validator;
 use Magento\Framework\Exception\AuthorizationException;
 use Magento\Framework\Message\ManagerInterface;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\Result\Layout;
 use Magento\Store\Model\System\Store;
-use Magento\Wishlist\Model\ResourceModel\Item\CollectionFactory;
+use Magento\Wishlist\Model\ResourceModel\Item\Collection as WishlistItems;
 
 class CustomerItemRemoval
 {
@@ -30,7 +31,7 @@ class CustomerItemRemoval
         private readonly AuthorizationInterface $authorization,
         private readonly Validator $formKey,
         private readonly Store $websites,
-        private readonly CollectionFactory $wishlistItems,
+        private readonly ObjectManagerInterface $objects,
         private readonly ManagerInterface $messages,
         private readonly RedirectFactory $redirect
     ) {
@@ -63,7 +64,8 @@ class CustomerItemRemoval
         }
         if (!$customerId || !$itemId || ($cart && !isset($params['website_id']))
             || (!$cart && ($itemId !== $this->positiveId($request->getParam('delete'))
-                || !$this->wishlistItems->create()->addCustomerIdFilter($customerId)
+                // Magento_Wishlist is optional; its collection is built only for a wish-list removal.
+                || !$this->objects->create(WishlistItems::class)->addCustomerIdFilter($customerId)
                     ->addFieldToFilter('main_table.wishlist_item_id', $itemId)->getSize()))
         ) {
             $this->messages->addErrorMessage(__('This item is unavailable. Refresh the customer and try again.'));

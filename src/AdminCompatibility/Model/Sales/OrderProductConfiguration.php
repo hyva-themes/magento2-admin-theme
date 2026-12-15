@@ -28,6 +28,7 @@ use Magento\ConfigurableProduct\Model\Product\Type\Configurable as ConfigurableT
 use Magento\Framework\DataObject;
 use Magento\Framework\Exception\InputException;
 use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Framework\Model\AbstractModel;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Layout\ProcessorFactory;
@@ -235,12 +236,15 @@ class OrderProductConfiguration
     /**
      * Collect the files a wishlist item's file options hold, for adding the item to the order.
      *
+     * The item is typed loosely because this class has a generated proxy, which cannot be generated for a signature
+     * naming a class of Magento_Wishlist, an optional module often removed with a composer replace.
+     *
      * @param Product $product
      * @param WishlistItem $item
      * @param DataObject $request
      * @return array|null
      */
-    public function wishlistFiles(Product $product, WishlistItem $item, DataObject $request): ?array
+    public function wishlistFiles(Product $product, AbstractModel $item, DataObject $request): ?array
     {
         return $this->files->wishlistFiles((array) $product->getOptions(), $item, $request);
     }
@@ -329,7 +333,10 @@ class OrderProductConfiguration
         $store = $this->stores->getStore()->getId();
         $this->stores->setCurrentStore($item->getQuote()->getStoreId());
         try {
-            $options = $this->configurations->getByProductType($item->getProductType())->getOptions($item);
+            $helper = $this->configurations->getByProductType($item->getProductType());
+            // An optional product type's helper is registered by class name (see di.xml) and built on first use.
+            $helper = is_string($helper) ? $this->configurations->get($helper) : $helper;
+            $options = $helper->getOptions($item);
             if ($item->getProductType() === ConfigurableType::TYPE_CODE) {
                 $product = $item->getProduct();
                 $options = array_merge(

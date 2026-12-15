@@ -48,6 +48,19 @@ class RendererRegistry
         'validate-not-negative-number' => 'validate-zero-or-greater',
     ];
 
+    /**
+     * Renderer maps take a renderer class name (built on first use) or a renderer object; `false` in `frontendModels`
+     * keeps the original form. Class names keep a renderer for an optional module, such as UPS, from being built
+     * before a field of that module is shown, so a removed module cannot break the whole editor.
+     *
+     * @param array<string, FieldRendererInterface|string> $types
+     * @param array<string, FieldRendererInterface|string|false> $frontendModels
+     * @param array<string, FieldRendererInterface|string> $frontendClasses
+     * @param array<string, FieldRendererInterface|string> $paths
+     * @param array<string, bool> $cloneModels
+     * @param array<string, mixed> $frontendGroups
+     * @param array<string, FieldRendererInterface|string> $frontendModelParents
+     */
     public function __construct(
         private readonly FallbackDiagnostics $diagnostics,
         private readonly ObjectManagerInterface $objects,
@@ -114,13 +127,16 @@ class RendererRegistry
             return null;
         }
         if (PaypalActivation::supports($configuration)) {
-            return $this->types[$type] ?? $this->unsupportedFieldType($path, $type);
+            return $this->renderer($this->types[$type] ?? null, 'types', $type)
+                ?? $this->unsupportedFieldType($path, $type);
         }
         if ($model !== '' && ($model !== FieldRenderer::class || isset($this->frontendModels[$model]))) {
             if (isset($this->frontendModels[$model])) {
                 // An explicit entry wins over parent detection; `false` keeps the original form for that frontend model.
-                if ($this->frontendModels[$model] instanceof FieldRendererInterface) {
-                    return $this->frontendModels[$model];
+                $entry = $this->frontendModels[$model];
+                $renderer = is_string($entry) ? $this->renderer($entry, 'frontendModels', $model) : $entry;
+                if ($renderer instanceof FieldRendererInterface) {
+                    return $renderer;
                 }
                 $this->diagnostics->record('config-unsupported-frontend-model', ['path' => $path, 'frontendModel' => $model]);
                 return null;
@@ -150,7 +166,10 @@ class RendererRegistry
         if ($credential && $type === 'file') {
             $type = 'paypal_certificate';
         }
-        return $this->getClassRenderer($configuration) ?? $this->paths[$path] ?? $this->types[$type]
+        $class = trim($configuration['frontend_class'] ?? '');
+        return $this->renderer($this->getClassRenderer($configuration), 'frontendClasses', $class)
+            ?? $this->renderer($this->paths[$path] ?? null, 'paths', $path)
+            ?? $this->renderer($this->types[$type] ?? null, 'types', $type)
             ?? $this->unsupportedFieldType($path, $type);
     }
 
@@ -227,7 +246,8 @@ class RendererRegistry
     {
         foreach ($this->frontendModelParents as $parent => $renderer) {
             if (is_subclass_of($model, $parent)) {
-                return $this->inheritsOutput($model, $parent) ? $renderer : null;
+                return $this->inheritsOutput($model, $parent)
+                    ? $this->renderer($renderer, 'frontendModelParents', $parent) : null;
             }
         }
 
@@ -257,12 +277,43 @@ class RendererRegistry
         return null;
     }
 
-    private function getClassRenderer(array $configuration): ?FieldRendererInterface
+    /**
+     * The registered entry for the field's frontend class, without building it.
+     */
+    private function getClassRenderer(array $configuration): FieldRendererInterface|string|null
     {
         $class = trim($configuration['frontend_class'] ?? '');
 
         return $this->frontendClasses[$this->getPath($configuration) . ':' . $class]
             ?? $this->frontendClasses[$class] ?? null;
+    }
+
+    /**
+     * A renderer from a map entry: an object as given, a class or virtual type name built on first use.
+     *
+     * A missing, empty or `false` entry is null. A name that builds something else is a DI mistake and fails here, as
+     * an object entry that is not a renderer fails on the return type.
+     */
+    private function renderer(mixed $entry, string $map, string $key): ?FieldRendererInterface
+    {
+        if ($entry === null || $entry === false || $entry === '') {
+            return null;
+        }
+        if (is_string($entry)) {
+            $renderer = $this->objects->get($entry);
+            if (!$renderer instanceof FieldRendererInterface) {
+                throw new \LogicException(sprintf(
+                    'RendererRegistry %s entry "%s" names %s, which does not implement %s.',
+                    $map,
+                    $key,
+                    $entry,
+                    FieldRendererInterface::class
+                ));
+            }
+            return $renderer;
+        }
+
+        return $entry;
     }
 
     private function getPath(array $configuration): string

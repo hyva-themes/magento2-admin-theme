@@ -27,9 +27,7 @@ use Magento\Framework\Registry;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Paypal\Block\Adminhtml\Customer\Edit\Tab\Agreement as AgreementGrid;
-use Magento\Paypal\Controller\Adminhtml\Billing\Agreement\CustomerGrid;
 use Magento\Review\Block\Adminhtml\Edit\Tab\Reviews as ReviewGrid;
-use Magento\Review\Controller\Adminhtml\Customer\ProductReviews;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\Store\Model\System\Store;
 
@@ -39,7 +37,11 @@ class Activity
     public const REMOVE = 'hyva_customer_remove_item';
     public const REVIEWS = 'reviews';
     public const AGREEMENTS = 'agreements';
-    public const RESOURCES = [self::REVIEWS => ProductReviews::ADMIN_RESOURCE, self::AGREEMENTS => CustomerGrid::ADMIN_RESOURCE];
+    // The ADMIN_RESOURCE of Review's ProductReviews and PayPal's CustomerGrid, spelled out: either module may be
+    // removed with a composer replace, and reading its constant would then break the customer editor.
+    public const RESOURCES = [
+        self::REVIEWS => 'Magento_Review::reviews_all', self::AGREEMENTS => 'Magento_Paypal::billing_agreement',
+    ];
 
     public function __construct(
         private readonly ProcessorFactory $updates,

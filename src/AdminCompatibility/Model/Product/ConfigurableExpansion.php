@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Product;
 
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
 use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
@@ -22,7 +23,7 @@ class ConfigurableExpansion
 
     public function __construct(
         private readonly CollectionFactory $products,
-        private readonly SourceItemRepositoryInterface $sourceItems,
+        private readonly InventorySources $inventory,
         private readonly SearchCriteriaBuilder $criteria
     ) {
     }
@@ -131,7 +132,11 @@ class ConfigurableExpansion
         if ($this->products->create()->addAttributeToFilter('sku', ['in' => $skus])->getSize()) {
             return false;
         }
+        if (!$this->inventory->has(SourceItemRepositoryInterface::class)) {
+            // Without MSI there are no source items to collide with.
+            return true;
+        }
         $criteria = $this->criteria->addFilter('sku', $skus, 'in')->setPageSize(1)->create();
-        return !$this->sourceItems->getList($criteria)->getItems();
+        return !$this->inventory->get(SourceItemRepositoryInterface::class)->getList($criteria)->getItems();
     }
 }
