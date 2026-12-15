@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Model\Grid\Column;
 
 use Hyva\AdminCompatibility\Model\Form\IntegrationExchange;
 use Hyva\AdminFoundation\Model\StockClass;
+use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Backend\Block\Widget\Grid\Column;
 use Magento\Framework\DataObject;
 use Magento\Integration\Block\Adminhtml\Widget\Grid\Column\Renderer\Button\Edit;
@@ -43,7 +44,11 @@ class IntegrationActions implements LegacyRowLinkRendererInterface
         ]];
         if ($item->getEndpoint() && $item->getIdentityLinkUrl() && !IntegrationExchange::supports($item->getData())) {
             $actions['authorize'] = [
-                'href' => $column->getUrl('adminhtml/integration/index', ['_query' => ['hyva_admin_legacy' => 1]]),
+                // Magento's Integrations grid in the compatibility shell runs its own authorization popup.
+                'href' => $column->getUrl(
+                    'adminhtml/integration/index',
+                    ['_query' => [SelectTheme::COMPATIBILITY_PARAM => 1]]
+                ),
                 'label' => __('Manage authorization in Magento'),
             ];
         } else {

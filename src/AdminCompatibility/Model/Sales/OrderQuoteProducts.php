@@ -157,7 +157,8 @@ class OrderQuoteProducts
                 'reorder' => $this->url('cancel'),
                 default => '',
             },
-            'original' => $this->url('index', [SelectTheme::LEGACY_PARAM => 1]),
+            // Magento's order entry page in the compatibility shell, for what the native steps hand over to it.
+            'original' => $this->url('index', ['_query' => [SelectTheme::COMPATIBILITY_PARAM => 1]]),
             'action' => $this->url('loadBlock', [
                 'store_id' => (int) $quote->getStoreId(), 'block' => 'message', 'json' => 1, '_query' => ['isAjax' => 'true'],
             ]),

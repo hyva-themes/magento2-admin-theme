@@ -16,6 +16,7 @@ use Hyva\AdminCompatibility\Model\Form\LegacyFields;
 use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Model\Session;
 use Magento\Framework\App\Area;
@@ -234,7 +235,8 @@ class IntegrationPage implements ThemeRouteCapabilityInterface, ArgumentInterfac
                     ? __('Reauthorization revokes the current access token and issues replacement credentials.')
                     : __('Activation issues credentials with the permissions currently saved for this integration.'),
                 'url' => $editor->getUrl($exchangeRoute, $params + ['reauthorize' => (int) $reauthorize]),
-                'reviewUrl' => $legacyExchange ? $editor->getUrl('adminhtml/integration/index', ['_query' => ['hyva_admin_legacy' => 1]])
+                'reviewUrl' => $legacyExchange
+                    ? $editor->getUrl('adminhtml/integration/index', ['_query' => [SelectTheme::COMPATIBILITY_PARAM => 1]])
                     : $editor->getUrl($edit, $params + ['_query' => ['hyva_admin_integration_review' => 1]]),
                 'external' => $external,
             ],
