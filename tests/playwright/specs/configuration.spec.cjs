@@ -122,6 +122,58 @@ test('leaving with unsaved changes asks: Stay keeps the page, Discard goes', asy
     await expect(page.getByRole('heading', { level: 1, name: 'Web', exact: true })).toBeVisible();
 });
 
+/**
+ * Answers the section's save as Magento would, without sending it: `accept` redirects back to the section (the save
+ * held), otherwise the section comes back with Magento's error message (the save was refused).
+ */
+async function answerSave(page, accept) {
+    const sectionUrl = page.url();
+    let posted = null;
+    await page.route(/\/system_config\/save\//, async route => {
+        posted = route.request();
+        if (accept) {
+            await route.fulfill({ status: 302, headers: { location: sectionUrl } });
+            return;
+        }
+        const html = (await (await page.request.get(sectionUrl)).text()).replace('<div id="anchor-content">',
+            '<div class="ha-notices ha-page-messages"><div id="messages"><div class="messages"><div class="message message-error error">'
+            + '<div data-ui-id="messages-message-error">Something went wrong while saving this configuration.</div>'
+            + '</div></div></div></div><div id="anchor-content">');
+        await route.fulfill({ status: 200, contentType: 'text/html; charset=UTF-8', body: html });
+    });
+    return () => posted;
+}
+
+test('leaving with unsaved changes and Save goes on only once Magento took the save', async ({ adminPage: page }) => {
+    const leaveBySaving = async () => {
+        const field = page.getByRole('textbox', { name: 'Store Hours of Operation', exact: true });
+        await field.fill(uniqueValue('Hours'));
+        await configurationTree(page).getByRole('treeitem', { name: 'Web', exact: true }).click();
+        const dialog = page.getByRole('alertdialog', { name: 'Leave with unsaved changes?' });
+        await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    };
+
+    // Refused: the section stays, with Magento's error; nothing goes on to Web.
+    await openGeneral(page);
+    let posted = await answerSave(page, false);
+    await leaveBySaving();
+    await expect(page.locator('.message-error')).toContainText('Something went wrong while saving this configuration.');
+    await expect(page.getByRole('heading', { level: 1, name: 'General', exact: true })).toBeVisible();
+    await page.waitForTimeout(1_000);
+    await expect(page.getByRole('heading', { level: 1, name: 'General', exact: true })).toBeVisible();
+    expect(posted()?.method()).toBe('POST');
+    await page.unrouteAll({ behavior: 'wait' });
+
+    // Taken: the section comes back without errors, and the page goes on to where the admin was going.
+    await openGeneral(page);
+    posted = await answerSave(page, true);
+    await leaveBySaving();
+    await expect(page).toHaveURL(/\/section\/web\//);
+    await expect(page.getByRole('heading', { level: 1, name: 'Web', exact: true })).toBeVisible();
+    expect(posted()?.method()).toBe('POST');
+    await page.unrouteAll({ behavior: 'wait' });
+});
+
 test('the Tree panel and its search work from the keyboard', async ({ adminPage: page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openGeneral(page);
