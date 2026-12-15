@@ -58,6 +58,23 @@ class PlacementTest extends TestCase
         self::assertSame(['vendor_flag'], $this->names($page['extras']['cards']['extras_main']));
     }
 
+    public function testAFieldEntryWithoutASectionStaysWithItsFieldset(): void
+    {
+        $placement = new Placement([], [], ['vendor_flag' => ['label' => 'Flag']]);
+
+        // PHP 8.5 deprecates a null array offset, and developer mode turns the deprecation into an exception.
+        set_error_handler(static function (int $errno, string $message, string $file, int $line): never {
+            throw new \ErrorException($message, 0, $errno, $file, $line);
+        }, E_DEPRECATED | E_USER_DEPRECATED);
+        try {
+            $page = $this->index($placement->arrange([$this->group('general', 'Category Information', ['vendor_flag'])]));
+        } finally {
+            restore_error_handler();
+        }
+
+        self::assertSame(['vendor_flag'], $this->names($page['general']['cards']['more-general']));
+    }
+
     /**
      * @param list<string> $names
      * @return array{id: string, label: string, fields: list<array<string, mixed>>}

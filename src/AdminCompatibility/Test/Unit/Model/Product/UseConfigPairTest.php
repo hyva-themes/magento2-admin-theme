@@ -260,7 +260,8 @@ class UseConfigPairTest extends TestCase
         $group->method('getChildComponents')->willReturn($children);
         $extensions = $this->createStub(FieldExtensions::class);
         $extensions->method('configuration')->willReturnCallback(
-            static fn (UiComponentInterface $field): array => $configs[$field->getName()] ?? []
+            // The group itself is a stub with no name; no field is keyed ''.
+            static fn (UiComponentInterface $field): array => $configs[(string) $field->getName()] ?? []
         );
 
         return [$group, $extensions];

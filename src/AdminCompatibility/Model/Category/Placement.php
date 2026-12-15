@@ -96,7 +96,8 @@ class Placement implements ArgumentInterface
                 $code = (string) ($field['scope'] ?? $field['name']);
                 $place = $fields[$code] ?? null;
                 $sectionId = $place['section'] ?? null;
-                if (!$place || !isset($page[$sectionId])) {
+                // An entry may only relabel a field and name no section (PHP 8.5 deprecates a null offset).
+                if (!$place || $sectionId === null || !isset($page[$sectionId])) {
                     $sectionId = $groupSections[$group['id']] ?? null;
                     if ($sectionId === null || !isset($page[$sectionId])) {
                         // A module's own fieldset: its own section, after the mapped ones.
