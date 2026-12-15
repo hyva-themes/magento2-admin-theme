@@ -209,6 +209,9 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
                 tabSlots: ['sales_order_tabs' => ['order_tab_info']]
             );
             $documents = $layout ? $this->documents->prepare($layout, $order, $request) : null;
+            if ($documents !== null && $documents['documentTab'] === '') {
+                $documents = $this->prepareModuleGrid($layout, $order, $request, $documents);
+            }
             if ($documents !== null) {
                 $overview = !$documents['documentGrid'];
                 $details = $this->details->prepare($order, $layout, $overview);
@@ -275,6 +278,40 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
         }
 
         return 'information';
+    }
+
+    /**
+     * The order's list of another module's grid tab (?active_tab=order_rma: Adobe Commerce's Returns), read by the
+     * grid translation like the document lists; its filters, sorting and pages reload it from this page.
+     *
+     * @param LegacyLayout $layout
+     * @param Order $order
+     * @param Http $request
+     * @param array $documents The document tabs, none of them open.
+     * @return array|null The documents with the module's grid open; unchanged when no grid tab is asked for; null
+     *     when its grid cannot be translated, so Magento's page (in the compatibility shell) shows it with that tab.
+     */
+    private function prepareModuleGrid(LegacyLayout $layout, Order $order, Http $request, array $documents): ?array
+    {
+        $active = $request->getParam('active_tab');
+        $tab = is_string($active) && $active !== '' ? $this->tabs->moduleGrid($layout, $active) : null;
+        if ($tab === null) {
+            return $documents;
+        }
+
+        $route = ['order_id' => (int) $order->getId(), 'active_tab' => $active];
+        $grid = $tab['grid'];
+        // The listing reloads the grid from this page, not from the tab's own AJAX route.
+        $grid->setUseAjax(false)->setData('row_link_label', __('View'));
+        $prepared = $this->grids->prepare($grid, $request, $route);
+        if ($prepared === null) {
+            return null;
+        }
+
+        return [
+            'documentTab' => $active,
+            'documentGrid' => $prepared + ['routeParams' => $route, 'listingLabel' => $tab['label']],
+        ] + $documents;
     }
 
     /**

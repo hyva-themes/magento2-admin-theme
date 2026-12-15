@@ -1060,6 +1060,10 @@
                 <item name="Magento\Rma\Block\Adminhtml\Customer\Edit\Tab\Rma" xsi:type="array">
                     <item name="container" xsi:type="string">magento_rma</item>
                 </item>
+                <!-- The order's Returns tab (?active_tab=order_rma, Model\Sales\OrderPage) holds the same container. -->
+                <item name="Magento\Rma\Block\Adminhtml\Order\View\Tab\Rma" xsi:type="array">
+                    <item name="container" xsi:type="string">magento_rma</item>
+                </item>
             </argument>
             <argument name="rowClickCallbacks" xsi:type="array">
                 <item name="Magento\Integration\Block\Adminhtml\Integration\Grid" xsi:type="string"/>

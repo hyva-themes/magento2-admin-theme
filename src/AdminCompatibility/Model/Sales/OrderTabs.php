@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Model\Sales;
 
 use Hyva\AdminCompatibility\Plugin\OrderHistoryFragment;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
+use Magento\Backend\Block\Widget\Grid;
 use Magento\Backend\Block\Widget\Tab\TabInterface;
 use Magento\Backend\Block\Widget\Tabs;
 use Magento\Framework\AuthorizationInterface;
@@ -30,7 +31,12 @@ use Magento\Sales\Model\Order;
  * Comments history), each with its count, even when it has nothing to list yet (its panel says so and offers the
  * next step); Transactions follows only when the payment has some. Any other tab a module registers follows in
  * Magento's order whenever Magento would show it: its content is Magento's own (the tab's block, or its AJAX URL
- * loaded into the panel), with a link to the original page for controls that need Magento's scripts.
+ * loaded into the panel), with a link to Magento's page in the compatibility shell for controls that need Magento's
+ * scripts. A tab that is a grid (Adobe Commerce's Returns) opens as the order's list of its records
+ * (?active_tab=order_rma), read by the grid translation like the document lists (OrderPage).
+ *
+ * None of these links leave Hyvä Admin: the original admin (hyva_admin_legacy=1) is only for the admin who asks for
+ * it (the footer's Original Magento page).
  *
  * The invoice, shipment and credit memo pages show the same row (forDocument()) with their own tab current.
  */
@@ -122,10 +128,20 @@ class OrderTabs
             }
             $slug = $this->slug($id, $taken);
             $taken[] = $slug;
-            $original = $this->url($layout, 'sales/order/view', [
-                'order_id' => (int) $order->getId(),
-                'active_tab' => $id,
-                '_query' => [SelectTheme::LEGACY_PARAM => 1],
+            $params = ['order_id' => (int) $order->getId(), 'active_tab' => $id];
+            if ($tab instanceof Grid) {
+                $tabs[$id] = [
+                    'id' => $id,
+                    'slug' => $slug,
+                    'label' => $label,
+                    'kind' => 'module',
+                    'count' => null,
+                    'href' => $this->url($layout, 'sales/order/view', $params),
+                ];
+                continue;
+            }
+            $original = $this->url($layout, 'sales/order/view', $params + [
+                '_query' => [SelectTheme::COMPATIBILITY_PARAM => 1],
             ]);
             $tabs[$id] = [
                 'id' => $id,
@@ -138,6 +154,27 @@ class OrderTabs
         }
 
         return array_values($tabs);
+    }
+
+    /**
+     * Another module's tab that is a grid, by its tab ID, with its label: the order's list of its records.
+     *
+     * @param LayoutInterface $layout
+     * @param string $id
+     * @return array{grid:Grid,label:string}|null Null for Magento's own tabs, a tab Magento would not show, or one
+     *     that is not a grid.
+     */
+    public function moduleGrid(LayoutInterface $layout, string $id): ?array
+    {
+        $tab = isset(self::STOCK[$id]) ? null : ($this->registered($layout)[$id] ?? null);
+        if (!$tab instanceof Grid || !$this->visible($tab)) {
+            return null;
+        }
+        $label = trim(strip_tags((string) (
+            $tab instanceof TabInterface ? $tab->getTabLabel() : $tab->getData('label')
+        )));
+
+        return $label === '' ? null : ['grid' => $tab, 'label' => $label];
     }
 
     /**
@@ -355,11 +392,11 @@ class OrderTabs
     /**
      * A module's tab: its AJAX URL (loaded into the panel when opened) or its rendered content.
      *
-     * Content that runs Magento's scripts (an inline script, a RequireJS widget, such as Adobe Commerce's Returns
-     * grid) cannot work on this page, so the tab links to the original page with that tab open instead.
+     * Content that runs Magento's scripts (an inline script, a RequireJS widget) cannot work on this page, so the tab
+     * links to Magento's order page in the compatibility shell with that tab open instead.
      *
      * @param DataObject $tab
-     * @param string $original The order page with this tab open in the original admin.
+     * @param string $original Magento's order page with this tab open, in the compatibility shell.
      * @return array{url?:string,html?:string,href?:string}
      */
     private function moduleContent(DataObject $tab, string $original): array

@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Test\Unit\Model\Sales;
 
 use Hyva\AdminCompatibility\Model\Sales\OrderTabs;
 use Hyva\AdminCompatibility\Plugin\OrderHistoryFragment;
+use Magento\Backend\Block\Widget\Grid;
 use Magento\Backend\Block\Widget\Tab;
 use Magento\Backend\Block\Widget\Tabs;
 use Magento\Framework\AuthorizationInterface;
@@ -138,24 +139,55 @@ class OrderTabsTest extends TestCase
         self::assertArrayNotHasKey('html', $tabs[3]);
         self::assertSame('<table>claims</table>', $tabs[4]['html']);
         self::assertSame('module', $tabs[4]['kind']);
-        self::assertSame('sales/order/view|order_warranty', $tabs[4]['original']);
+        // Magento's page with the tab open, in the compatibility shell: never the original admin.
+        self::assertSame('sales/order/view|order_warranty?hyva_admin_compatibility=1', $tabs[4]['original']);
     }
 
-    public function testAModulesTabThatRunsMagentosScriptsLinksToTheOriginalPage(): void
+    public function testAModulesTabThatRunsMagentosScriptsLinksToMagentosPageInTheCompatibilityShell(): void
     {
-        $returns = $this->tab(['label' => 'Returns']);
-        $returns->method('toHtml')->willReturn(
-            '<div id="order_rma"><table></table></div><script>order_rmaJsObject = 1;</script>'
-        );
+        $script = $this->tab(['label' => 'Fraud check']);
+        $script->method('toHtml')->willReturn('<div id="fraud"></div><script>fraudJsObject = 1;</script>');
         $widget = $this->tab(['label' => 'Notes']);
         $widget->method('toHtml')->willReturn('<div data-mage-init=\'{"notes":{}}\'></div>');
 
-        $tabs = $this->prepare(['order_rma' => $returns, 'vendor_notes' => $widget], []);
+        $tabs = $this->prepare(['vendor_fraud' => $script, 'vendor_notes' => $widget], []);
 
-        self::assertSame(['information', 'rma', 'vendor-notes'], array_column($tabs, 'slug'));
-        foreach ([1 => 'order_rma', 2 => 'vendor_notes'] as $index => $id) {
+        self::assertSame(['information', 'vendor-fraud', 'vendor-notes'], array_column($tabs, 'slug'));
+        foreach ([1 => 'vendor_fraud', 2 => 'vendor_notes'] as $index => $id) {
             self::assertArrayNotHasKey('html', $tabs[$index]);
-            self::assertSame('sales/order/view|' . $id, $tabs[$index]['href']);
+            self::assertSame('sales/order/view|' . $id . '?hyva_admin_compatibility=1', $tabs[$index]['href']);
+            self::assertStringNotContainsString('hyva_admin_legacy', $tabs[$index]['original']);
+        }
+    }
+
+    public function testAModulesGridTabOpensTheOrdersListOfItsRecords(): void
+    {
+        // Adobe Commerce's Returns tab is a grid that Magento renders with its own scripts.
+        $returns = $this->grid(['label' => 'Returns']);
+        $returns->expects(self::never())->method('toHtml');
+
+        $tabs = $this->prepare(['order_rma' => $returns], []);
+
+        self::assertSame(['information', 'rma'], array_column($tabs, 'slug'));
+        self::assertSame(['id' => 'order_rma', 'slug' => 'rma', 'label' => 'Returns', 'kind' => 'module',
+            'count' => null, 'href' => 'sales/order/view|order_rma'], $tabs[1]);
+    }
+
+    public function testModuleGridIsAVisibleGridTabOfAnotherModule(): void
+    {
+        $returns = $this->grid(['label' => 'Returns']);
+        $hidden = $this->grid(['label' => 'Hidden', 'is_hidden' => true]);
+        $layout = $this->layout([
+            'order_rma' => $returns,
+            'vendor_hidden' => $hidden,
+            'vendor_notes' => $this->tab(['label' => 'Notes']),
+            'order_invoices' => $this->grid(['label' => 'Invoices']),
+        ]);
+        $orderTabs = new OrderTabs($this->createStub(AuthorizationInterface::class), $this->createStub(Registry::class));
+
+        self::assertSame(['grid' => $returns, 'label' => 'Returns'], $orderTabs->moduleGrid($layout, 'order_rma'));
+        foreach (['vendor_hidden', 'vendor_notes', 'order_invoices', 'unknown'] as $id) {
+            self::assertNull($orderTabs->moduleGrid($layout, $id), $id);
         }
     }
 
@@ -233,13 +265,7 @@ class OrderTabsTest extends TestCase
      */
     private function prepare(array $registered, array $counts, bool $content = true): array
     {
-        $tabs = $this->getMockBuilder(Tabs::class)->disableOriginalConstructor()->onlyMethods(['getUrl'])->getMock();
-        $tabs->method('getUrl')->willReturnCallback(
-            static fn (string $route, array $params): string => $route . '|' . $params['active_tab']
-        );
-        (new \ReflectionProperty(Tabs::class, '_tabs'))->setValue($tabs, $registered);
-        $layout = $this->createStub(LayoutInterface::class);
-        $layout->method('getBlock')->willReturnMap([['sales_order_tabs', $tabs]]);
+        $layout = $this->layout($registered);
         $authorization = $this->createStub(AuthorizationInterface::class);
         $authorization->method('isAllowed')->willReturn(true);
         $order = $this->createStub(Order::class);
@@ -247,6 +273,31 @@ class OrderTabsTest extends TestCase
 
         return (new OrderTabs($authorization, $this->createStub(Registry::class)))
             ->prepare($layout, $order, $counts, $content);
+    }
+
+    /**
+     * @param array<string, DataObject> $registered
+     */
+    private function layout(array $registered): LayoutInterface
+    {
+        $tabs = $this->getMockBuilder(Tabs::class)->disableOriginalConstructor()->onlyMethods(['getUrl'])->getMock();
+        $tabs->method('getUrl')->willReturnCallback(
+            static fn (string $route, array $params): string => $route . '|' . $params['active_tab']
+                . (isset($params['_query']) ? '?' . http_build_query($params['_query']) : '')
+        );
+        (new \ReflectionProperty(Tabs::class, '_tabs'))->setValue($tabs, $registered);
+        $layout = $this->createStub(LayoutInterface::class);
+        $layout->method('getBlock')->willReturnMap([['sales_order_tabs', $tabs]]);
+
+        return $layout;
+    }
+
+    private function grid(array $data): Grid
+    {
+        $grid = $this->getMockBuilder(Grid::class)->disableOriginalConstructor()->onlyMethods(['toHtml'])->getMock();
+        $grid->setData($data);
+
+        return $grid;
     }
 
     private function tab(array $data): Tab
