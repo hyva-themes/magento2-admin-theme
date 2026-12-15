@@ -11,11 +11,14 @@
 //   sales-document-draft.js drives it as on the full page. The form posts to Magento's save controller with the same
 //   fields. Magento answers with the order (saved) or the form again with its messages (not saved). Where the form
 //   holds what the dialog cannot carry ([data-sales-dialog-fallback]), the full page opens instead.
-// - Hold, Release hold, Cancel order, Send order email and the payment's actions ([data-order-confirm]) ask first in
-//   the dialog (order/action-confirmations.phtml), then send the request Magento's button sends.
+// - Hold, Release hold and Send order email ([data-order-act]) send Magento's request at once, as the Order view
+//   design has them; Hold's toast offers Undo, which sends Release hold. Magento's refusal shows in the dialog.
+// - Cancel order and the payment's actions ([data-order-confirm]) ask first in the dialog
+//   (order/action-confirmations.phtml), then send the request Magento's button sends.
 //
 // Once the order changed, order-view.js puts the order Magento answered with in place (hyva:admin-order:replace) and a
-// toast says what happened; the focus goes back to the action, or to what took its place.
+// toast says what happened, in the design's words only where Magento's answer shows it (the new document, the new
+// state), else in Magento's own message; the focus goes back to the action, or to what took its place.
 (() => {
     'use strict';
 
@@ -27,6 +30,7 @@
     const loadingTemplate = dialog.querySelector('[data-order-dialog-loading]');
     loadingTemplate.remove();
     let trigger = null;
+    let triggerMenu = '';
     let busy = false;
     let request = null;
 
@@ -67,12 +71,13 @@
 
     function open(button, className) {
         trigger = button;
+        triggerMenu = button.closest('[popover]')?.id ?? '';
         dialog.className = `${dialog.dataset.baseClass ??= dialog.className.replace(dialog.dataset.formClass, '').trim()} ${className}`;
         // An "⋯" menu item: the menu closes, and the focus later goes back to the "⋯".
         const menu = button.closest('[popover]');
         if (menu?.matches(':popover-open')) {
             menu.hidePopover();
-            trigger = menu.previousElementSibling ?? button;
+            trigger = menuButton(button) ?? menu.previousElementSibling ?? button;
         }
         if (!dialog.open) dialog.showModal();
     }
@@ -85,20 +90,36 @@
     }
 
     // The action, or what took its place after the header was refreshed, or the header's heading.
-    function returnFocus() {
-        let target = trigger;
+    // An action in the "⋯" menu: the menu's button.
+    const menuButton = node => {
+        const menu = node?.closest('[popover]');
+        return menu?.id ? order.querySelector(`[popovertarget="${CSS.escape(menu.id)}"]`) : null;
+    };
+
+    function focusAfter(previous, menuId) {
+        let target = previous;
         if (!target?.isConnected || !target.checkVisibility()) {
-            const key = trigger?.dataset.orderConfirm;
-            const type = trigger?.dataset.orderDialog;
+            const key = previous?.dataset.orderConfirm;
+            const type = previous?.dataset.orderDialog;
+            const act = previous?.dataset.orderAct;
             target = (key && order.querySelector(`[data-order-confirm="${CSS.escape(key)}"]`))
                 || (type && order.querySelector(`[data-order-dialog="${CSS.escape(type)}"]`))
+                || (act && order.querySelector(`[data-order-act="${CSS.escape(act)}"]`))
                 || null;
-            if (target && !target.checkVisibility()) target = target.closest('[popover]')?.previousElementSibling ?? null;
-            target ??= order.querySelector('[data-order-toolbar] h1');
+            if (target && !target.checkVisibility()) target = menuButton(target);
+            // Hold became Release hold: the menu that held it.
+            if (!target?.checkVisibility() && menuId) target = order.querySelector(`[popovertarget="${CSS.escape(menuId)}"]`);
+            if (!target?.checkVisibility()) target = order.querySelector('[data-order-toolbar] h1');
             if (target && target.tabIndex < 0 && !target.matches('a, button')) target.tabIndex = -1;
         }
-        trigger = null;
         target?.focus({ preventScroll: true });
+    }
+
+    function returnFocus() {
+        const previous = trigger;
+        trigger = null;
+        focusAfter(previous, triggerMenu);
+        triggerMenu = '';
     }
 
     dialog.addEventListener('cancel', event => {
@@ -129,28 +150,66 @@
         });
     });
 
+    // The documents the order lists (order/tab-documents.phtml), by kind and number.
+    const documents = root => [...root.querySelectorAll('[data-order-document]')];
+    const documentKey = node => `${node.dataset.orderDocument}:${node.dataset.number}`;
+    const format = (text, value) => (text ?? '').replace('%1', value);
+
+    // The new document Magento's answer lists that this page did not, or null.
+    function created(page, kind) {
+        const known = new Set(documents(order).map(documentKey));
+        return documents(page).find(node => node.dataset.orderDocument === kind && !known.has(documentKey(node))) ?? null;
+    }
+
+    // What the toast says after a form was saved: the design's words where the answer shows the new document.
+    function documentToast(page, form, data, success) {
+        const fallback = { title: success.join(' ') || dialog.dataset.done };
+        if (!success.length || !form) return fallback;
+        const type = form.dataset.salesDraft;
+        if (type === 'shipment') {
+            const shipment = created(page, 'shipment');
+            if (!shipment) return fallback;
+            const emailed = data.get('shipment[send_email]') === '1';
+            return {
+                title: format(form.dataset.doneTitle, shipment.dataset.number),
+                text: !emailed ? form.dataset.doneSilent
+                    : Number(shipment.dataset.tracks) > 0 ? form.dataset.doneTracked : form.dataset.doneEmailed,
+            };
+        }
+        if (type === 'invoice') {
+            const invoice = created(page, 'invoice');
+            if (!invoice) return fallback;
+            const canShip = !!page.querySelector('[data-order-toolbar] [data-order-dialog="shipment"]');
+            return {
+                title: format(form.dataset.doneTitle, invoice.dataset.detail),
+                text: invoice.dataset.state === 'warning' ? form.dataset.doneWaits
+                    : invoice.dataset.state === 'success' && canShip ? form.dataset.doneNext : '',
+            };
+        }
+        return fallback;
+    }
+
     // After a change: the order Magento answered with goes in place, and a toast says what happened.
-    function done(page, success) {
+    function done(page, toast) {
         const detail = { document: page, replaced: false };
         order.dispatchEvent(new CustomEvent('hyva:admin-order:replace', { detail }));
         setBusy(false);
         dialog.close();
-        const text = success.join(' ') || dialog.dataset.done;
         if (!detail.replaced) {
             // Not this order's page after all: show the order as it is now.
             location.assign(order.dataset.orderUrl || location.href);
             return;
         }
-        window.hyvaAdminToasts?.show(text);
+        window.hyvaAdminToasts?.show(toast);
     }
 
-    async function send(url, init) {
-        request = new AbortController();
+    async function send(url, init, controller = null) {
+        if (!controller) controller = request = new AbortController();
         const response = await fetch(url, {
             credentials: 'same-origin',
             redirect: 'follow',
             cache: 'no-store',
-            signal: AbortSignal.any([request.signal, AbortSignal.timeout(60000)]),
+            signal: AbortSignal.any([controller.signal, AbortSignal.timeout(60000)]),
             ...init,
         });
         if (!response.ok || !sameOrigin(response.url)) throw new Error();
@@ -247,7 +306,7 @@
                 form.dispatchEvent(new CustomEvent('hyva:admin-sales-draft:reset'));
                 return;
             }
-            done(page, success);
+            done(page, documentToast(page, form, data, success));
             return;
         }
         setBusy(false);
@@ -284,6 +343,8 @@
         fill([content], template.dataset.titleId);
         dialog.dataset.confirmUrl = template.dataset.url;
         dialog.dataset.confirmMethod = template.dataset.method;
+        dialog.dataset.confirmKey = key;
+        dialog.dataset.confirmDone = template.dataset.doneTitle ?? '';
         focusFirst();
         return true;
     }
@@ -317,11 +378,97 @@
             showError(errors.join(' '));
             return;
         }
-        done(page, success);
+        // Cancel order: the design's words once Magento's answer no longer offers it.
+        const key = dialog.dataset.confirmKey;
+        const gone = !page.querySelector(`[data-order-toolbar] [data-order-confirm="${CSS.escape(key)}"]`);
+        done(page, dialog.dataset.confirmDone && success.length && gone
+            ? { title: dialog.dataset.confirmDone }
+            : { title: success.join(' ') || dialog.dataset.done });
     });
+
+    // Hold, Release hold, Send order email: Magento's request at once, then a toast with what Magento did.
+    const acting = new WeakSet();
+    async function act(button) {
+        const url = button.dataset.url;
+        if (!url || !sameOrigin(url) || acting.has(button)) return;
+        acting.add(button);
+        const menuId = button.closest('[popover]')?.id ?? '';
+        const menu = button.closest('[popover]');
+        if (menu?.matches(':popover-open')) menu.hidePopover();
+        button.setAttribute('aria-disabled', 'true');
+        button.setAttribute('aria-busy', 'true');
+        const kind = button.dataset.orderAct;
+        const failed = text => {
+            button.removeAttribute('aria-disabled');
+            button.removeAttribute('aria-busy');
+            acting.delete(button);
+            refused(button, text, menuId);
+        };
+        let page;
+        try {
+            page = await send(url, {
+                method: 'POST',
+                body: new URLSearchParams({ form_key: window.hyvaAdminUtils.formKey() }),
+            }, new AbortController());
+        } catch {
+            failed(dialog.dataset.saveError);
+            return;
+        }
+        const { errors, success } = messages(page);
+        if (!isOrderPage(page)) {
+            failed(errors.join(' ') || dialog.dataset.saveError);
+            return;
+        }
+        const detail = { document: page, replaced: false };
+        order.dispatchEvent(new CustomEvent('hyva:admin-order:replace', { detail }));
+        if (errors.length) {
+            failed(errors.join(' '));
+            return;
+        }
+        if (!detail.replaced) {
+            location.assign(order.dataset.orderUrl || location.href);
+            return;
+        }
+        acting.delete(button);
+        const release = order.querySelector('[data-order-toolbar] [data-order-act="unhold"]');
+        // Magento's answer shows the change: the order on hold offers Release hold, a released one no longer does.
+        const changed = kind === 'hold' ? !!release : kind === 'unhold' ? !release : success.length > 0;
+        const toast = changed
+            ? { title: button.dataset.doneTitle, text: button.dataset.doneText ?? '' }
+            : { title: success.join(' ') || dialog.dataset.done };
+        if (changed && kind === 'hold' && button.dataset.undoLabel) {
+            toast.action = { label: button.dataset.undoLabel, run: () => {
+                const now = order.querySelector('[data-order-toolbar] [data-order-act="unhold"]');
+                if (now) act(now);
+            } };
+        }
+        window.hyvaAdminToasts?.show(toast);
+        focusAfter(button, menuId);
+    }
+
+    // Magento refused (or could not be reached): its words in the dialog, with Close.
+    function refused(button, text, menuId) {
+        open(button, dialog.dataset.confirmClass);
+        triggerMenu = menuId;
+        const content = loadingTemplate.content.cloneNode(true);
+        content.querySelector('[data-order-dialog-loading-title]').textContent = button.textContent.replace(/[\s…]+/g, ' ').trim();
+        content.querySelector('[aria-busy]')?.removeAttribute('aria-busy');
+        content.querySelector('[role="status"]')?.remove();
+        content.querySelector('[data-order-dialog-loading-bars]')?.remove();
+        const close = content.querySelector('footer [data-order-dialog-close]');
+        close.textContent = dialog.dataset.closeLabel;
+        fill([content], 'hyva-order-dialog-loading-title');
+        showError(text);
+    }
 
     order.addEventListener('click', event => {
         if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const now = event.target.closest('[data-order-act]');
+        if (now && !dialog.contains(now)) {
+            event.preventDefault();
+            act(now);
+            return;
+        }
         const confirm = event.target.closest('[data-order-confirm]');
         if (confirm && !dialog.contains(confirm)) {
             if (openConfirmation(confirm)) event.preventDefault();

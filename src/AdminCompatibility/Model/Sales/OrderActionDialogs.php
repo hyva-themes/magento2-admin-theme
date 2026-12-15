@@ -16,9 +16,11 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
  *
  * - Invoice, Ship and Create credit memo open Magento's own new-document form in a dialog
  *   ({@see DocumentCreatePage::DIALOG_HEADER}); the form posts to Magento's save controller as the full page does.
- * - Changes without a form (Hold, Release hold, Cancel order, Send order email, the payment's Void, Accept and Deny,
- *   and another module's action that Magento confirms and posts) ask first in a confirmation dialog that says what
- *   happens, then send the request Magento's button sends.
+ * - Hold, Release hold and Send order email act at once, as Magento's buttons do, and a toast says what Magento did
+ *   ({@see immediate()}); Hold offers Undo, which sends Release hold.
+ * - The other changes without a form (Cancel order, the payment's Void, Accept and Deny, and another module's action
+ *   that Magento confirms and posts) ask first in a confirmation dialog that says what happens, then send the request
+ *   Magento's button sends.
  *
  * Anything else (Edit order, Reorder, another module's page) keeps opening its page. A document whose form holds what
  * the dialog cannot carry opens its full page too ({@see fallback()}).
@@ -123,18 +125,56 @@ class OrderActionDialogs implements ArgumentInterface
     }
 
     /**
+     * Hold, Release hold or Send order email: sent at once with Magento's request, then a toast with what Magento did.
+     * The toast's words are used only once Magento's answer shows the change (order-actions.js); otherwise its own
+     * message shows.
+     *
+     * @param array $action An action of the prepared order (OrderDetails).
+     * @param array $order The prepared order: number, and email where known.
+     * @return array{kind: string, url: string, title: string, text: string, undo: string}|null
+     */
+    public function immediate(array $action, array $order): ?array
+    {
+        $key = (string) ($action['key'] ?? '');
+        $url = $action['url'] ?? null;
+        if (!is_string($url) || $url === '' || empty($action['post']) || isset($action['assistance'])) {
+            return null;
+        }
+        $number = (string) ($order['number'] ?? '');
+        $toast = match (true) {
+            in_array($key, self::HOLD, true) => [
+                'hold', __('Order %1 is on hold', $number), __('Nothing can be invoiced or shipped.'), __('Undo'),
+            ],
+            in_array($key, self::UNHOLD, true) => ['unhold', __('Hold released'), '', ''],
+            $key === 'send_notification' => ['email', __('Order confirmation sent'), (string) ($order['email'] ?? ''), ''],
+            default => null,
+        };
+        if ($toast === null) {
+            return null;
+        }
+
+        return [
+            'kind' => $toast[0],
+            'url' => $url,
+            'title' => (string) $toast[1],
+            'text' => (string) $toast[2],
+            'undo' => (string) $toast[3],
+        ];
+    }
+
+    /**
      * The confirmation for an action that changes the order without a form, or null when it keeps Magento's way.
      *
      * @param array $action An action of the prepared order (OrderDetails).
-     * @param array $order The prepared order: number, and email and tabs where known.
+     * @param array $order The prepared order: number and tabs where known.
      * @return array{title: string, description: string, notes: string[], confirm: string, keep: string,
-     *     destructive: bool, method: string, url: string}|null
+     *     destructive: bool, method: string, url: string, done: string}|null
      */
     public function confirmation(array $action, array $order): ?array
     {
         $key = (string) ($action['key'] ?? '');
         $url = $action['url'] ?? null;
-        if (!is_string($url) || $url === '' || isset($action['assistance'])) {
+        if (!is_string($url) || $url === '' || isset($action['assistance']) || $this->immediate($action, $order) !== null) {
             return null;
         }
         $post = !empty($action['post']);
@@ -143,35 +183,12 @@ class OrderActionDialogs implements ArgumentInterface
         $label = (string) ($action['label'] ?? '');
         $keep = (string) __('Cancel');
         $dialog = match (true) {
-            in_array($key, self::HOLD, true) && $post => [
-                __('Put order %1 on hold?', $number),
-                __('Nothing can be invoiced, shipped or refunded until you release the hold.'),
-                [],
-                __('Hold'),
-                false,
-            ],
-            in_array($key, self::UNHOLD, true) && $post => [
-                __('Release the hold on order %1?', $number),
-                __('The order can be invoiced, shipped and refunded again.'),
-                [],
-                __('Release hold'),
-                false,
-            ],
             $key === 'order-view-cancel-button' && $post => [
                 __('Cancel order %1?', $number),
                 __('This can’t be undone.'),
                 $this->cancelNotes($order),
                 __('Cancel order'),
                 true,
-            ],
-            $key === 'send_notification' && $post => [
-                __('Send the order email?'),
-                ($order['email'] ?? '') !== ''
-                    ? __('The order confirmation goes to %1 again.', $order['email'])
-                    : __('The order confirmation goes to the customer again.'),
-                [],
-                __('Send email'),
-                false,
             ],
             $key === 'void_payment' && $post => [
                 __('Void the payment for order %1?', $number),
@@ -209,8 +226,11 @@ class OrderActionDialogs implements ArgumentInterface
             return null;
         }
         [$title, $description, $notes, $confirm, $destructive] = $dialog;
+        // The toast's title once Magento's answer shows the order canceled (order-actions.js).
+        $done = '';
         if ($key === 'order-view-cancel-button') {
             $keep = (string) __('Keep the order');
+            $done = (string) __('Order %1 canceled', $number);
         }
 
         return [
@@ -222,6 +242,7 @@ class OrderActionDialogs implements ArgumentInterface
             'destructive' => $destructive,
             'method' => $post ? 'post' : 'get',
             'url' => $url,
+            'done' => $done,
         ];
     }
 

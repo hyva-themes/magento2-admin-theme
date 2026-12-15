@@ -7,6 +7,7 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminCompatibility\Model\Sales\OrderActionDialogs;
 use Hyva\AdminCompatibility\Model\Sales\TrackingDetails;
 use Hyva\AdminCompatibility\Ui\StatusPill;
 use Hyva\AdminShell\Ui\Styles;
@@ -108,7 +109,14 @@ foreach ($order['overviewDocuments'] ?? [] as $document) {
                         <p class="m-0 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-small text-warning" data-order-email-not-sent>
                             <?= $icons->renderHtml('records/mail-x', 'size-3.5 flex-none') ?>
                             <span><?= $escaper->escapeHtml(__('Order confirmation not sent')) ?></span>
-                            <?php if ($sendEmail && ($confirm = $block->getChildBlock('confirm'))): ?>
+                            <?php if ($sendEmail && ($now = $viewModels->require(OrderActionDialogs::class)->immediate($sendEmail, $order))): ?>
+                                <?php // Sent at once; a toast says what Magento did (order-actions.js). ?>
+                                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status-link')) ?>"
+                                        data-order-act="<?= $escaper->escapeHtmlAttr($now['kind']) ?>" data-url="<?= $escaper->escapeUrl($now['url']) ?>"
+                                        data-done-title="<?= $escaper->escapeHtmlAttr($now['title']) ?>"
+                                        <?= $now['text'] !== '' ? 'data-done-text="' . $escaper->escapeHtmlAttr($now['text']) . '"' : '' ?>
+                                        aria-label="<?= $escaper->escapeHtmlAttr($sendEmail['label']) ?>"><?= $escaper->escapeHtml(__('Send')) ?></button>
+                            <?php elseif ($sendEmail && ($confirm = $block->getChildBlock('confirm'))): ?>
                                 <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status-link')) ?>"
                                         data-grid-action-post="<?= $escaper->escapeUrl($sendEmail['url']) ?>" data-grid-action-neutral
                                         data-grid-action-title="<?= $escaper->escapeHtmlAttr($sendEmail['label']) ?>"

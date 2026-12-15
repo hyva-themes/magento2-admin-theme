@@ -83,11 +83,22 @@ $menuItem = $styles->get('control.view-menu-item') . ' group/item';
 $menuIcon = static fn (?string $icon, bool $red = false): string => $icon
     ? $icons->renderHtml($icon, $styles->get($red ? 'control.menu-icon-destructive' : 'control.menu-icon')) : '';
 // One action as a control: a link, a form that posts it, or a button that asks first (grid-actions.js). Invoice, Ship
-// and Create credit memo open their form in a dialog, and changes without a form ask first in a dialog that says what
-// happens (order-actions.js); their templates are printed with the actions, as they change with the order.
+// and Create credit memo open their form in a dialog; Hold, Release hold and Send order email act at once and a toast
+// says what Magento did; other changes without a form ask first in a dialog that says what happens (order-actions.js).
+// Their templates and words are printed with the actions, as they change with the order.
 $dialogs = $viewModels->require(OrderActionDialogs::class);
 $confirmations = [];
 $control = function (array $action, string $class, string $content, string $attributes = '') use ($escaper, $block, $destructive, $dialogs, $order, &$confirmations): string {
+    $immediate = $dialogs->immediate($action, $order);
+    if ($immediate !== null) {
+        return '<button type="button" ' . $attributes . ' class="' . $escaper->escapeHtmlAttr($class) . '"'
+            . ' data-order-act="' . $escaper->escapeHtmlAttr($immediate['kind']) . '"'
+            . ' data-url="' . $escaper->escapeUrl($immediate['url']) . '"'
+            . ' data-done-title="' . $escaper->escapeHtmlAttr($immediate['title']) . '"'
+            . ($immediate['text'] !== '' ? ' data-done-text="' . $escaper->escapeHtmlAttr($immediate['text']) . '"' : '')
+            . ($immediate['undo'] !== '' ? ' data-undo-label="' . $escaper->escapeHtmlAttr($immediate['undo']) . '"' : '')
+            . '>' . $content . '</button>';
+    }
     $confirmation = $dialogs->confirmation($action, $order);
     if ($confirmation !== null) {
         $key = (string) $action['key'];

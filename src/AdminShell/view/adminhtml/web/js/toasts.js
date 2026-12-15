@@ -177,20 +177,44 @@
         return toast;
     }
 
-    function show(text) {
+    /* A success toast: show('Saved'), or show({ title, text, action: { label, run } }) for a title with a second line
+       and one action (Undo), which runs and dismisses the toast. */
+    function show(message) {
+        const options = message !== null && typeof message === 'object' ? message : { title: message };
         const toast = document.createElement('li');
         toast.className = `${toastClass} items-center gap-3 py-2.5 ps-2.5 pe-2`;
         toast.setAttribute('role', 'status');
         toast.innerHTML = `<span class="${tileClass} bg-success-subtle text-success hm-appear">${icons.success}</span>`
-            + '<p class="m-0 min-w-0 grow wrap-anywhere"></p>'
+            + '<div class="grid min-w-0 grow justify-items-start gap-0.5"><p class="m-0 max-w-full wrap-anywhere"></p></div>'
             + '<button type="button" class="relative grid size-9 flex-none cursor-pointer place-items-center rounded-full'
             + ' text-muted hover:bg-control-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1'
             + ' focus-visible:outline-focus">'
             + '<svg class="ha-toast-ring absolute inset-0 size-full -rotate-90" viewBox="0 0 36 36" aria-hidden="true">'
             + '<circle cx="18" cy="18" r="16"/></svg>'
             + `${icons.close}</button>`;
-        toast.querySelector('p').textContent = text;
-        const close = toast.querySelector('button');
+        const body = toast.querySelector('div');
+        const title = body.querySelector('p');
+        title.textContent = String(options.title ?? options.message ?? '');
+        if (options.text) {
+            title.classList.add('font-medium');
+            const text = document.createElement('p');
+            text.className = 'm-0 max-w-full text-small text-secondary wrap-anywhere';
+            text.textContent = options.text;
+            body.append(text);
+        }
+        if (options.action?.label) {
+            const action = document.createElement('button');
+            action.type = 'button';
+            action.className = 'mt-1 -ms-2 min-h-(--size-control-sm) cursor-pointer rounded-control-sm px-2 text-small'
+                + ' font-[560] text-accent-strong hover:bg-control-hover focus-visible:outline-2 focus-visible:outline-focus';
+            action.textContent = options.action.label;
+            action.addEventListener('click', () => {
+                dismiss(toast, false);
+                options.action.run?.();
+            });
+            body.append(action);
+        }
+        const close = toast.querySelector(':scope > button');
         close.setAttribute('aria-label', labels.dismiss);
         close.addEventListener('click', () => dismiss(toast, false));
         return add(toast, duration);

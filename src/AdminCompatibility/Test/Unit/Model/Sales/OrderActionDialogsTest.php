@@ -30,15 +30,40 @@ class OrderActionDialogsTest extends TestCase
         self::assertNull($dialogs->document(['key' => 'order_edit', 'url' => '/edit']));
     }
 
-    public function testChangesWithoutAFormAskFirstAndSendWhatMagentoSends(): void
+    public function testHoldReleaseAndEmailActAtOnceWithTheDesignsToast(): void
+    {
+        $dialogs = new OrderActionDialogs();
+        $order = ['number' => '000000013', 'email' => 'jo@example.com'];
+
+        $hold = ['key' => 'order-view-hold-button', 'url' => '/hold?proof=1', 'post' => true];
+        self::assertSame(
+            ['kind' => 'hold', 'url' => '/hold?proof=1', 'title' => 'Order 000000013 is on hold',
+                'text' => 'Nothing can be invoiced or shipped.', 'undo' => 'Undo'],
+            $dialogs->immediate($hold, $order)
+        );
+        self::assertNull($dialogs->confirmation($hold, $order));
+
+        $release = $dialogs->immediate(['key' => 'order_unhold', 'url' => '/unhold', 'post' => true], $order);
+        self::assertSame(['unhold', 'Hold released', '', ''], [$release['kind'], $release['title'], $release['text'], $release['undo']]);
+
+        // Magento asks before it sends the email; the design sends it at once.
+        $email = ['key' => 'send_notification', 'url' => '/email', 'post' => true, 'message' => 'Send?'];
+        self::assertSame(['email', 'Order confirmation sent', 'jo@example.com'], array_values(array_intersect_key(
+            $dialogs->immediate($email, $order),
+            ['kind' => 1, 'title' => 1, 'text' => 1]
+        )));
+        self::assertNull($dialogs->confirmation($email, $order));
+
+        // Not posted (another module's link), or a customer-assistance action: Magento's way.
+        self::assertNull($dialogs->immediate(['key' => 'order-view-hold-button', 'url' => '/hold'], $order));
+        self::assertNull($dialogs->immediate($email + ['assistance' => true], $order));
+        self::assertNull($dialogs->immediate(['key' => 'order-view-cancel-button', 'url' => '/cancel', 'post' => true], $order));
+    }
+
+    public function testOtherChangesWithoutAFormAskFirstAndSendWhatMagentoSends(): void
     {
         $dialogs = new OrderActionDialogs();
         $order = ['number' => '000000013', 'email' => 'jo@example.com', 'tabs' => [['kind' => 'invoice', 'count' => 1]]];
-
-        $hold = $dialogs->confirmation(['key' => 'order-view-hold-button', 'url' => '/hold?proof=1', 'post' => true], $order);
-        self::assertSame(['Put order 000000013 on hold?', 'Hold', 'post', '/hold?proof=1', false], [
-            $hold['title'], $hold['confirm'], $hold['method'], $hold['url'], $hold['destructive'],
-        ]);
 
         $cancel = $dialogs->confirmation(
             ['key' => 'order-view-cancel-button', 'url' => '/cancel', 'post' => true, 'message' => 'Are you sure?'],
@@ -49,10 +74,10 @@ class OrderActionDialogsTest extends TestCase
         self::assertTrue($cancel['destructive']);
         self::assertCount(2, $cancel['notes']);
         self::assertStringContainsString('credit memo', $cancel['notes'][1]);
+        self::assertSame('Order 000000013 canceled', $cancel['done']);
 
-        $email = $dialogs->confirmation(['key' => 'send_notification', 'url' => '/email', 'post' => true, 'message' => 'Send?'], $order);
-        self::assertStringContainsString('jo@example.com', $email['description']);
-        self::assertFalse($email['destructive']);
+        $void = $dialogs->confirmation(['key' => 'void_payment', 'url' => '/void', 'post' => true, 'message' => 'Void?'], $order);
+        self::assertSame(['Void payment', true, ''], [$void['confirm'], $void['destructive'], $void['done']]);
 
         // Magento's payment review asks with a GET.
         self::assertSame('get', $dialogs->confirmation(

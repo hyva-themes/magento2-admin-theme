@@ -27,7 +27,8 @@ $styles = $viewModels->require(Styles::class);
     <template data-order-confirm-template="<?= $escaper->escapeHtmlAttr($key) ?>"
               data-url="<?= $escaper->escapeUrl($confirmation['url']) ?>"
               data-method="<?= $escaper->escapeHtmlAttr($confirmation['method']) ?>"
-              data-title-id="<?= $escaper->escapeHtmlAttr($titleId) ?>">
+              data-title-id="<?= $escaper->escapeHtmlAttr($titleId) ?>"
+              <?= ($confirmation['done'] ?? '') !== '' ? 'data-done-title="' . $escaper->escapeHtmlAttr($confirmation['done']) . '"' : '' ?>>
         <?= /* @noEscape */ DialogHeader::render($block, [
             'title' => $confirmation['title'],
             'titleId' => $titleId,

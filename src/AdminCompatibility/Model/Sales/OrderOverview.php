@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
-use Magento\Catalog\Helper\Image;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Sales\Block\Adminhtml\Order\View\History;
 use Magento\Sales\Block\Adminhtml\Order\View\Info;
@@ -36,7 +35,7 @@ class OrderOverview
      * Takes the ACL check, product images, the customer's orders, sales tax display, item notes and date formats.
      *
      * @param AuthorizationInterface $authorization
-     * @param Image $images
+     * @param OrderItemImage $images
      * @param OrderCollectionFactory $orders
      * @param TaxConfig $tax
      * @param StockSalesLayout $salesLayout
@@ -44,7 +43,7 @@ class OrderOverview
      */
     public function __construct(
         private readonly AuthorizationInterface $authorization,
-        private readonly Image $images,
+        private readonly OrderItemImage $images,
         private readonly OrderCollectionFactory $orders,
         private readonly TaxConfig $tax,
         private readonly StockSalesLayout $salesLayout,
@@ -258,7 +257,7 @@ class OrderOverview
                 ])),
                 'url' => $editProducts && $item->getProductId()
                     ? $info->getUrl('catalog/product/edit', ['id' => (int) $item->getProductId()]) : '',
-                'image' => $this->image($item),
+                'image' => $this->images->url($item),
                 'price' => $order->formatPriceTxt($price),
                 'ordered' => $this->qty($ordered),
                 // Where the quantity is: "3 invoiced · 2 shipped · 1 refunded", each only when there is some.
@@ -317,28 +316,6 @@ class OrderOverview
         }
 
         return array_values(array_filter($values, static fn (string $value): bool => $value !== ''));
-    }
-
-    /**
-     * The URL of the item's product thumbnail, or '' when it has none.
-     *
-     * @param Order\Item $item
-     * @return string
-     */
-    private function image(Order\Item $item): string
-    {
-        try {
-            $product = $item->getProduct();
-            $file = $product?->getData('thumbnail') ?: $product?->getData('small_image');
-            if (!$product || !$file || $file === 'no_selection') {
-                return '';
-            }
-
-            return $this->images->init($product, 'product_listing_thumbnail')
-                ->setImageFile($file)->resize(88, 88)->getUrl();
-        } catch (\Throwable) {
-            return '';
-        }
     }
 
     /**

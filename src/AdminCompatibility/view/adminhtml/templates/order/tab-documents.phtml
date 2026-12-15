@@ -5,6 +5,7 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Model\Sales\OrderActionDialogs;
 use Hyva\AdminCompatibility\Ui\StatusPill;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
@@ -46,7 +47,9 @@ $titleId = 'hyva-order-' . $tab['slug'] . '-title';
             <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.tab-count')) ?>"><?= count($documents) ?></span>
         <?php endif; ?>
         <?php if ($create): ?>
-            <a class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary')) ?> ms-auto gap-1.5" href="<?= $escaper->escapeUrl($create['url']) ?>">
+            <?php $dialog = $viewModels->require(OrderActionDialogs::class)->document($create); ?>
+            <a class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary')) ?> ms-auto gap-1.5" href="<?= $escaper->escapeUrl($create['url']) ?>"
+               <?= $dialog ? 'data-order-dialog="' . $escaper->escapeHtmlAttr($dialog) . '"' : '' ?>>
                 <?= $icons->renderHtml('plus', 'size-3.5') ?>
                 <?= $escaper->escapeHtml($createLabel) ?>
             </a>
@@ -58,7 +61,12 @@ $titleId = 'hyva-order-' . $tab['slug'] . '-title';
         <?php else: ?>
             <ul class="m-0 grid list-none divide-y divide-line p-0" data-order-documents-list="<?= $escaper->escapeHtmlAttr($kind) ?>">
                 <?php foreach ($documents as $document): ?>
-                    <li class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1 px-5 py-2.5 max-sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+                    <?php // The order page's dialogs tell the document they created from these (order-actions.js). ?>
+                    <li class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-1 px-5 py-2.5 max-sm:grid-cols-[auto_minmax(0,1fr)_auto]"
+                        data-order-document="<?= $escaper->escapeHtmlAttr($kind) ?>" data-number="<?= $escaper->escapeHtmlAttr($document['number']) ?>"
+                        data-detail="<?= $escaper->escapeHtmlAttr($document['detail']) ?>"
+                        data-state="<?= $escaper->escapeHtmlAttr($document['state']['tone'] ?? '') ?>"
+                        data-tracks="<?= count($document['tracking']) ?>">
                         <span class="grid size-8 flex-none place-items-center rounded-tile bg-subtle text-secondary" aria-hidden="true">
                             <?= $icons->renderHtml($icon, 'size-4') ?>
                         </span>

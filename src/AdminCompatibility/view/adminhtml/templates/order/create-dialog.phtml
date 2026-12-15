@@ -7,6 +7,7 @@
 
 use Hyva\AdminCompatibility\Model\Sales\DocumentFormDraft;
 use Hyva\AdminCompatibility\Model\Sales\OrderActionDialogs;
+use Hyva\AdminCompatibility\Model\Sales\OrderItemImage;
 use Hyva\AdminCompatibility\Ui\ChoiceCards;
 use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\ViewModel\Icons;
@@ -54,6 +55,8 @@ if ($unsupported) {
     return;
 }
 $blockGroups = $dialogs->submitBlockGroups($draft);
+// The items' product pictures, as the order page's item list shows them.
+$thumbnails = $viewModels->require(OrderItemImage::class)->forDocument($type, array_column($draft['items'], 'orderItemId'));
 
 $number = (string) ($draft['orderNumber'] ?? '');
 $requirePreview = !empty($draft['requirePreview']);
@@ -119,7 +122,7 @@ $switch = function (string $id, string $name, string $label, string $hint, bool 
     return '<label class="' . $escaper->escapeHtmlAttr($styles->get('order-dialog.switch-row')) . '">'
         . '<span class="' . $escaper->escapeHtmlAttr($styles->get('order-dialog.switch-text')) . '">' . $escaper->escapeHtml($label)
         . ($hint !== '' ? '<small class="' . $escaper->escapeHtmlAttr($styles->get('order-dialog.switch-hint')) . '">' . $escaper->escapeHtml($hint) . '</small>' : '')
-        . '</span><span class="' . $escaper->escapeHtmlAttr($styles->get('control.switch-label')) . ' mt-0.5 flex-none">'
+        . '</span><span class="' . $escaper->escapeHtmlAttr($styles->get('control.switch-label')) . ' -my-2 flex flex-none">'
         . '<input type="checkbox" role="switch" value="1" id="' . $escaper->escapeHtmlAttr($id) . '" name="' . $escaper->escapeHtmlAttr($name) . '"'
         . ' class="' . $escaper->escapeHtmlAttr($styles->get('control.switch-input')) . '" ' . $hook . ($checked ? ' checked' : '') . '>'
         . '<span class="' . $escaper->escapeHtmlAttr($styles->get('control.switch-track')) . '" aria-hidden="true"></span></span></label>';
@@ -139,7 +142,18 @@ $switch = function (string $id, string $name, string $label, string $hint, bool 
           data-preview-required="<?= $escaper->escapeHtmlAttr(__('Update the totals before submitting.')) ?>"
           data-preview-success="<?= $escaper->escapeHtmlAttr(__('Totals updated.')) ?>"
           data-preview-error="<?= $escaper->escapeHtmlAttr(__('Could not update the totals. Try again.')) ?>"
-          data-count-label="<?= $escaper->escapeHtmlAttr($countLabel) ?>">
+          data-count-label="<?= $escaper->escapeHtmlAttr($countLabel) ?>"
+          <?php // What the toast says once Magento's answer shows the new document (order-actions.js). ?>
+          <?php if ($shipment): ?>
+              data-done-title="<?= $escaper->escapeHtmlAttr(__('Shipped: shipment %1')) ?>"
+              data-done-tracked="<?= $escaper->escapeHtmlAttr($customer !== '' ? __('%1 gets the tracking link.', $customer) : __('The customer gets the tracking link.')) ?>"
+              data-done-emailed="<?= $escaper->escapeHtmlAttr($customer !== '' ? __('%1 gets the shipment email.', $customer) : __('The customer gets the shipment email.')) ?>"
+              data-done-silent="<?= $escaper->escapeHtmlAttr(__('The customer wasn’t told.')) ?>"
+          <?php elseif ($invoice): ?>
+              data-done-title="<?= $escaper->escapeHtmlAttr(__('Invoiced: %1')) ?>"
+              data-done-next="<?= $escaper->escapeHtmlAttr(__('Next: ship it.')) ?>"
+              data-done-waits="<?= $escaper->escapeHtmlAttr(__('The invoice waits for the payment.')) ?>"
+          <?php endif; ?>>
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
         <input type="hidden" name="<?= $escaper->escapeHtmlAttr(DocumentFormDraft::formField($type)) ?>" value="1">
         <?php if (!empty($draft['sourceCode'])): ?>
@@ -167,6 +181,13 @@ $switch = function (string $id, string $name, string $label, string $hint, bool 
                             ?>
                             <li class="<?= $escaper->escapeHtmlAttr($styles->get('order-dialog.row')) ?> <?= isset($item['bundleOption']) ? 'ps-6' : '' ?>"
                                 data-draft-item="<?= (int) $item['orderItemId'] ?>">
+                                <span class="<?= $escaper->escapeHtmlAttr($styles->get('order-dialog.thumb')) ?>" aria-hidden="true">
+                                    <?php if (isset($thumbnails[(int) $item['orderItemId']])): ?>
+                                        <img class="size-full object-cover" src="<?= $escaper->escapeUrl($thumbnails[(int) $item['orderItemId']]) ?>" alt="" width="40" height="40" loading="lazy">
+                                    <?php else: ?>
+                                        <?= $icons->renderHtml('package', 'size-4') ?>
+                                    <?php endif; ?>
+                                </span>
                                 <span class="<?= $escaper->escapeHtmlAttr($styles->get('order-dialog.row-text')) ?>">
                                     <?php if (!empty($item['showBundleOption'])): ?>
                                         <span class="<?= $escaper->escapeHtmlAttr($styles->get('order-dialog.row-option')) ?>"><?= $escaper->escapeHtml($item['bundleOption']) ?></span>
@@ -229,6 +250,14 @@ $switch = function (string $id, string $name, string $label, string $hint, bool 
                         <?php endforeach; ?>
                     </ul>
                 <?php endif; ?>
+                <?php if ($invoice && $block->getChildBlock('totals')): ?>
+                    <?php // What the invoice adds up to, under its items (od-tot is-dlg). ?>
+                    <?= $block->getChildBlock('totals')->setData('order', $draft + [
+                        'totalsLabel' => __('Invoice totals'),
+                        'preview' => true,
+                    ])->setData('embedded', true)->setData('heading_id', 'hyva-order-dialog-totals')
+                        ->setData('panel_class', 'min-w-0')->toHtml() ?>
+                <?php endif; ?>
             </section>
 
             <?php if ($shipment && $draft['carriers'] && $block->getChildBlock('tracking')): ?>
@@ -239,7 +268,7 @@ $switch = function (string $id, string $name, string $label, string $hint, bool 
                             <span class="<?= /* @noEscape */ $headingMeta ?>"><?= $escaper->escapeHtml($draft['shippingMethod']) ?></span>
                         <?php endif; ?>
                     </h3>
-                    <?= $block->getChildBlock('tracking')->setData('draft', $draft)->toHtml() ?>
+                    <?= $block->getChildBlock('tracking')->setData('draft', ['trackingInline' => true] + $draft)->toHtml() ?>
                 </section>
             <?php endif; ?>
 
@@ -318,9 +347,9 @@ $switch = function (string $id, string $name, string $label, string $hint, bool 
                 </fieldset>
             <?php endif; ?>
 
-            <?php if (!$shipment && $block->getChildBlock('totals')): ?>
+            <?php if ($creditmemo && $block->getChildBlock('totals')): ?>
                 <?= $block->getChildBlock('totals')->setData('order', $draft + [
-                    'totalsLabel' => $invoice ? __('Invoice totals') : __('Refund totals'),
+                    'totalsLabel' => __('Refund totals'),
                     'preview' => true,
                 ])->setData('embedded', true)->setData('heading_id', 'hyva-order-dialog-totals')
                     ->setData('panel_class', 'min-w-0 border-t border-line pt-3')->toHtml() ?>

@@ -28,8 +28,12 @@ class OrderDialog
         . ' text-ink';
     public const HEADING_META = 'text-small font-normal text-muted';
     public const LIST = 'm-0 grid list-none rounded-panel p-0 shadow-[inset_0_0_0_1px_var(--color-line)]';
-    public const ROW = 'grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-3 not-first:border-t'
+    // An item: its thumbnail, its name and line, then what is asked of it (od-dlist li).
+    public const ROW = 'grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 p-3 not-first:border-t'
         . ' not-first:border-line';
+    // The product's picture in a 40px tile, sized before it loads (rthumb od-th); a package where there is none.
+    public const THUMB = 'grid size-10 flex-none place-items-center overflow-hidden rounded-tile bg-subtle'
+        . ' text-muted';
     public const ROW_TEXT = 'grid min-w-0';
     public const ROW_OPTION = 'text-small font-medium text-muted wrap-anywhere';
     public const ROW_NAME = 'font-medium wrap-anywhere text-ink';
@@ -40,7 +44,8 @@ class OrderDialog
     public const QTY = 'flex w-28 min-w-0 items-stretch';
     public const QTY_INPUT = 'ha-input min-w-0 flex-1 rounded-s-control-sm rounded-e-none border border-line-strong'
         . ' bg-surface px-2 py-1 text-end text-small tabular-nums min-h-(--size-control-sm)'
-        . ' pointer-coarse:min-h-(--size-field) focus-visible:relative focus-visible:z-1';
+        . ' pointer-coarse:min-h-(--size-field) focus-visible:relative focus-visible:z-1 [appearance:textfield]'
+        . ' [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none';
     public const QTY_ADDON = '-ms-px flex shrink-0 items-center rounded-e-control-sm border border-line-strong bg-subtle px-2'
         . ' text-small whitespace-nowrap text-muted tabular-nums';
     // The comment and the email, set apart by a line (od-dnote).
@@ -50,6 +55,8 @@ class OrderDialog
         . ' has-disabled:opacity-60';
     public const SWITCH_TEXT = 'grid gap-0.5 text-body text-ink';
     public const SWITCH_HINT = 'text-small text-muted';
+    // Tracking in the Ship dialog: Carrier and Tracking number side by side (field-grid), on one column when narrow.
+    public const TRACK_ROW = 'grid min-w-0 gap-3 sm:grid-cols-2';
     public const NOTES = 'm-0 grid list-disc gap-1.5 ps-5 text-body text-secondary marker:text-muted';
     public const FOOT_SUMMARY = 'me-auto text-small text-muted';
     public const ERROR = 'm-0 rounded-control bg-danger-subtle px-3 py-2 text-small text-danger wrap-anywhere'

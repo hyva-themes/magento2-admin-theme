@@ -130,6 +130,17 @@
             sync();
         });
         ship?.addEventListener('change', syncRelated);
+        // A carrier other than Custom Value names the track; the dialog's first row shows Title only for Custom Value.
+        function wireTrackingRow(row) {
+            const carrier = row.querySelector('select');
+            const title = row.querySelector('[data-track-name="title"]');
+            const titleField = row.querySelector('[data-track-title-field]');
+            carrier.addEventListener('change', () => {
+                title.value = carrier.value === 'custom' ? '' : carrier.selectedOptions[0].label;
+                if (titleField) titleField.hidden = carrier.value !== 'custom';
+            });
+            return carrier;
+        }
         function addTrackingRow(values = {}) {
             const row = trackTemplate.content.firstElementChild.cloneNode(true);
             const index = ++shippingRow;
@@ -138,11 +149,7 @@
                 field.name = `tracking[${index}][${name}]`;
                 if (Object.hasOwn(values, name)) field.value = values[name];
             }
-            const carrier = row.querySelector('select');
-            const title = row.querySelector('[data-track-name="title"]');
-            carrier.addEventListener('change', () => {
-                title.value = carrier.value === 'custom' ? '' : carrier.selectedOptions[0].label;
-            });
+            const carrier = wireTrackingRow(row);
             row.querySelector('[data-draft-remove-track]').addEventListener('click', () => {
                 row.remove();
                 addTrack.focus();
@@ -151,6 +158,18 @@
             return carrier;
         }
         if (tracking) {
+            // Rows the server printed (the dialog's first row) keep their numbers; added rows follow them.
+            for (const row of tracks.querySelectorAll(':scope > [data-draft-track]')) {
+                wireTrackingRow(row);
+                shippingRow++;
+            }
+            // An optional row left without a number sends nothing, as when no tracking was added.
+            form.addEventListener('formdata', ({ formData }) => {
+                for (const row of tracks.querySelectorAll(':scope > [data-draft-track-optional]')) {
+                    if (row.querySelector('[data-track-name="number"]').value.trim() !== '') continue;
+                    for (const field of row.querySelectorAll('[name]')) formData.delete(field.name);
+                }
+            });
             JSON.parse(tracking.dataset.initialTracks).forEach(addTrackingRow);
             addTrack.addEventListener('click', () => addTrackingRow().focus());
         }
