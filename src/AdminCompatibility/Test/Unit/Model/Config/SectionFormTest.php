@@ -43,6 +43,17 @@ class SectionFormTest extends TestCase
         $this->assertTrue($judged['locked']['web_group'][0]['dependencyHidden']);
     }
 
+    public function testAGroupLegendWithMarkupSplitsIntoATitleAndADescription(): void
+    {
+        $this->assertSame(
+            ['PayPal All-in-One Payment Solutions', 'Accept and process credit cards and PayPal payments.'],
+            SectionForm::splitLegend('PayPal All-in-One Payment Solutions&nbsp;<i>Accept and process credit cards and PayPal payments.</i>')
+        );
+        $this->assertSame(['Country Options', ''], SectionForm::splitLegend('Country Options'));
+        $this->assertSame(['Fish & Chips', ''], SectionForm::splitLegend('Fish &amp; Chips'));
+        $this->assertSame(['Bold title', ''], SectionForm::splitLegend('<b>Bold title</b>'));
+    }
+
     private function form(): SectionForm
     {
         return new SectionForm(

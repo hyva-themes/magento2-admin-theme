@@ -191,10 +191,12 @@ class SectionForm
                 if ($children === null) {
                     return null;
                 }
+                [$label, $description] = self::splitLegend((string) $element->getLegend());
                 $items[] = [
                     'kind' => 'group',
                     'id' => $id,
-                    'label' => (string) $element->getLegend(),
+                    'label' => $label,
+                    'description' => $description,
                     'comment' => (string) $element->getComment(),
                     'expanded' => (bool) $element->getExpanded(),
                     'depends' => $form->getDependencies($id),
@@ -273,6 +275,33 @@ class SectionForm
             ]);
         }
         return $translated;
+    }
+
+    /**
+     * A group's legend as plain text: its title, and the description some modules put after it in markup (PayPal's
+     * "PayPal All-in-One Payment Solutions&nbsp;<i>Accept and process credit cards…</i>", which Magento prints as
+     * the title with a smaller line beside it).
+     *
+     * @return array{0: string, 1: string} The title and the description ('' when there is none).
+     */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- A pure text helper, also used by tests.
+    public static function splitLegend(string $legend): array
+    {
+        $plain = static fn (string $html): string => trim((string) preg_replace(
+            '/\s+/u',
+            ' ',
+            str_replace("\u{00A0}", ' ', html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'))
+        ));
+        $tag = strpos($legend, '<');
+        if ($tag === false) {
+            return [$plain($legend), ''];
+        }
+        $title = $plain(substr($legend, 0, $tag));
+        if ($title === '') {
+            return [$plain($legend), ''];
+        }
+
+        return [$title, $plain(substr($legend, $tag))];
     }
 
     private function getInheritLabel(AbstractElement $field): string
