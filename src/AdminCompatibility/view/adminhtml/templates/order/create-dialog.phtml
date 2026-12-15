@@ -102,7 +102,7 @@ foreach ($draft['totals'] ?? [] as $total) {
         $amount = (string) $total['value'];
     }
 }
-$titleId = 'hyva-order-dialog-' . $prefix . '-title';
+$titleId = 'hyva-order-dialog-' . $type . '-title';
 // Other modules' blocks around the submit buttons (a payment's warning), printed as the full page prints them;
 // a block that runs a script opens the full page instead (OrderActionDialogs::fallback()).
 $panel = $styles->get('section-frame.panel') . ' p-4';
