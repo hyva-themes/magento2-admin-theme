@@ -68,6 +68,29 @@ class LockedRowsTest extends TestCase
         $this->assertSame('Sunday, Monday +1', $rows[0]['value']);
     }
 
+    public function testAStoredValueThatIsNoLongerAnOptionIsLeftOutOfAMultiselect(): void
+    {
+        // Allowed Countries keeps codes the country list dropped (AN, FX); Magento's control leaves them out too.
+        $rows = $this->collect([
+            'countries' => ['type' => 'multiselect', 'options' => ['BE' => 'Belgium', 'IE' => 'Ireland']],
+            'country' => ['type' => 'select', 'options' => ['BE' => 'Belgium', 'IE' => 'Ireland']],
+        ], ['sales/group/countries' => 'AN,BE,FX,IE', 'sales/group/country' => 'AN']);
+
+        $this->assertSame(['Belgium, Ireland', null], array_column($rows, 'value'));
+    }
+
+    public function testAPaymentMethodOfAMerchantCountryReadsItsStoredPath(): void
+    {
+        $rows = $this->collect([
+            'allowspecific' => ['type' => 'allowspecific', 'path' => 'payment_us/checkmo',
+                'options' => ['0' => 'All Allowed Countries', '1' => 'Specific Countries']],
+            'mailing_address' => ['type' => 'textarea', 'path' => 'payment_us/checkmo'],
+        ], ['payment/checkmo/allowspecific' => '0', 'payment/checkmo/mailing_address' => "1 Main St\nDublin"]);
+
+        $this->assertSame(['All Allowed Countries', "1 Main St\nDublin"], array_column($rows, 'value'));
+        $this->assertSame(['select', 'textarea'], array_column($rows, 'control'));
+    }
+
     public function testAFieldWithoutALabelIsNoRow(): void
     {
         // Customer's Validate VAT Number: a button with only a button label, kept at the website.
@@ -206,6 +229,11 @@ class LockedRowsTest extends TestCase
             return $options;
         });
         $field->method('getDependencies')->willReturn([]);
+        $field->method('getPath')->willReturnCallback(static fn (): string => $state['data']['path'] . '/' . $state['data']['id']);
+        // As PayPal's plugin maps a merchant country's payment section back to the stored path.
+        $field->method('getConfigPath')->willReturnCallback(static fn (): ?string => ($state['data']['config_path'] ?? null)
+            ?: (str_starts_with($state['data']['path'], 'payment_us/')
+                ? 'payment/' . substr($state['data']['path'], 11) . '/' . $state['data']['id'] : null));
 
         return $field;
     }

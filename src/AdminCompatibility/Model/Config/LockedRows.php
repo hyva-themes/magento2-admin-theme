@@ -29,8 +29,8 @@ use Throwable;
  * are not on the page are unmet is left out, as Magento's dependency mapper would hide it; dependencies on fields of the
  * page are kept for config.js. Groups Magento hides entirely at this scope are not added.
  *
- * The value shown is the one in effect at this scope, and only where it is safe and simple: a text field's text, a
- * select's option labels, nothing for anything else. Nothing is read for a field PlainValue does not allow: obscured,
+ * The value shown is the one in effect at this scope, and only where it is safe and simple: a text field's or text
+ * area's text, a select's option labels, nothing for anything else. Nothing is read for a field PlainValue does not allow: obscured,
  * password, sensitive, drawn by its own renderer, or with a backend model that changes the value when it loads.
  *
  * An Adobe Commerce role limited to some websites sees neither the value nor the way to a scope it cannot open (the
@@ -136,6 +136,10 @@ class LockedRows
         int $website
     ): ?array {
         $type = (string) ($data['type'] ?? 'text');
+        // A payment method's "Applicable Countries" is a select of its own type.
+        if ($type === 'allowspecific') {
+            $type = 'select';
+        }
         $frontend = ltrim((string) ($data['frontend_model'] ?? ''), '\\');
         if (in_array($type, ['hidden', 'label'], true) || ($frontend !== '' && is_a($frontend, Heading::class, true))) {
             return null;
@@ -170,7 +174,9 @@ class LockedRows
                 'negative' => (bool) $dependency->isNegative(),
             ];
         }
-        $path = (string) (($data['config_path'] ?? '') ?: $data['path'] . '/' . $data['id']);
+        // Through the field, as Magento's form reads it: PayPal maps a merchant country's section (payment_us/…) back
+        // to the stored path (payment/…) in a plugin on getConfigPath().
+        $path = (string) ($field->getConfigPath() ?: $field->getPath());
         $canOpen = $editAt === ScopeInterface::SCOPE_WEBSITE
             ? $this->gwsRole->allowsScope(ScopeInterface::SCOPE_WEBSITES, $website)
             : $this->gwsRole->allowsScope(ScopeConfigInterface::SCOPE_TYPE_DEFAULT);
@@ -233,7 +239,7 @@ class LockedRows
             $frontend,
             (string) ($data['backend_model'] ?? ''),
             $path,
-            ['text', 'select', 'multiselect']
+            ['text', 'textarea', 'select', 'multiselect']
         )) {
             return null;
         }
@@ -242,7 +248,7 @@ class LockedRows
             return null;
         }
         $value = (string) $value;
-        if ($type === 'text') {
+        if ($type === 'text' || $type === 'textarea') {
             return ['text' => mb_strlen($value) > self::TEXT_LIMIT ? mb_substr($value, 0, self::TEXT_LIMIT - 1) . '…' : $value,
                 'switch' => false, 'on' => null];
         }
@@ -260,10 +266,14 @@ class LockedRows
         $chosen = $type === 'multiselect' ? array_filter(explode(',', $value), 'strlen') : [$value];
         $names = [];
         foreach ($chosen as $option) {
-            if (!isset($labels[$option])) {
+            if (isset($labels[$option])) {
+                $names[] = $labels[$option];
+            } elseif ($type !== 'multiselect') {
+                // A select whose value is not one of its options: Magento's own select would show another option.
                 return null;
             }
-            $names[] = $labels[$option];
+            // A multiselect leaves out a stored value that is no longer an option, as Magento's control does (Allowed
+            // Countries keeps codes such as AN and FX that the country list dropped).
         }
         $shown = array_slice($names, 0, self::LABELS);
         $more = count($names) - count($shown);
