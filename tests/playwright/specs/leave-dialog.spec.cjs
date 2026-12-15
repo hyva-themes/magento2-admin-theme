@@ -1,4 +1,4 @@
-const { test, expect, openFromMenu, gotoLink, navigation, expectNative, allowWrites } = require('../fixtures.cjs');
+const { test, expect, openFromMenu, gotoLink, navigation, expectNative, allowWrites, parseFormBody } = require('../fixtures.cjs');
 
 // Read-only: every save is answered by the test (answerSave()), nothing is stored. The dialog is the shared one
 // (ui/leave-dialog.phtml, leave-guard.js); Configuration's own cases are in configuration.spec.cjs.
@@ -175,6 +175,94 @@ test('a category asks: Stay keeps it, Discard goes', async ({ adminPage: page })
     await choice(page, 'Stay').click();
     await expect(page).toHaveURL(url);
     await dashboardLink(page).click();
+    await choice(page, 'Discard').click();
+    await expect(page).toHaveURL(/\/admin\/dashboard\//);
+});
+
+async function openFirstCustomer(page) {
+    await openFromMenu(page, 'customer/index/');
+    await gotoLink(page, await page.getByRole('table').first().locator('a[href*="/customer/index/edit/"]').first().getAttribute('href'));
+    await expectNative(page);
+    return page.url();
+}
+
+/** Opens a customer tab and waits for its panel (tabs other than the first load on demand). */
+async function openCustomerTab(page, name) {
+    const tab = page.getByRole('tab', { name, exact: true });
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator(`#${await tab.getAttribute('aria-controls')}`)).toBeVisible();
+}
+
+const taxVat = page => page.getByRole('region', { name: 'Account Information' })
+    .getByRole('textbox', { name: 'Tax/VAT Number (optional)', exact: true });
+
+// Each customer tab is its own form with its own Save, and a form with changes stays on the page in a hidden tab.
+test('a customer with unsaved Account changes offers Save only for the Account form, from its own tab', async ({ adminPage: page }) => {
+    const customerUrl = await openFirstCustomer(page);
+    await openCustomerTab(page, 'Account');
+    const value = (await taxVat(page).inputValue()) + '1';
+    await taxVat(page).fill(value);
+    await expect(page.locator('#hyva-admin-customer-form[data-customer-dirty]')).toBeAttached();
+
+    // Another tab open: its Save would post that tab's form, and the Account form's Save is hidden with its tab.
+    await openCustomerTab(page, 'Newsletter');
+    await dashboardLink(page).click();
+    await expect(leaveDialog(page)).toBeVisible();
+    await expect(choice(page, 'Save')).toBeHidden();
+    await expect(leaveDialog(page)).toContainText('Save them on the page first, or discard them.');
+    await choice(page, 'Stay').click();
+    await expect(page).toHaveURL(/\/customer\/index\/edit\//);
+
+    // On the Account tab, Save posts the Account form with the change, and the page goes on once it held.
+    await openCustomerTab(page, 'Account');
+    const posted = await answerSave(page, /\/customer\/index\/save\//, true, customerUrl);
+    await dashboardLink(page).click();
+    await expect(choice(page, 'Save')).toBeVisible();
+    await choice(page, 'Save').click();
+    await expect(page).toHaveURL(/\/admin\/dashboard\//);
+    expect(parseFormBody(posted()).find(([name]) => name === 'customer[taxvat]')?.[1]).toBe(value);
+    await page.unrouteAll({ behavior: 'wait' });
+});
+
+test('a customer with unsaved changes in two tabs offers no Save', async ({ adminPage: page }) => {
+    await openFirstCustomer(page);
+    await openCustomerTab(page, 'Account');
+    await taxVat(page).fill((await taxVat(page).inputValue()) + '1');
+    await openCustomerTab(page, 'Newsletter');
+    const newsletter = page.locator('#hyva-admin-customer-newsletter-form');
+    await newsletter.locator('input[type="checkbox"]:not(:disabled)').first().click();
+    await expect(newsletter).toHaveAttribute('data-customer-dirty', '');
+    for (const tab of ['Newsletter', 'Account']) {
+        await openCustomerTab(page, tab);
+        await dashboardLink(page).click();
+        await expect(leaveDialog(page)).toBeVisible();
+        await expect(choice(page, 'Save')).toBeHidden();
+        await expect(leaveDialog(page)).toContainText('Save them on the page first, or discard them.');
+        await choice(page, 'Stay').click();
+    }
+    await dashboardLink(page).click();
+    await choice(page, 'Discard').click();
+    await expect(page).toHaveURL(/\/admin\/dashboard\//);
+});
+
+test('a customer address form offers its own Save, and none once a tab form has changes too', async ({ adminPage: page }) => {
+    await openFirstCustomer(page);
+    await openCustomerTab(page, 'Addresses');
+    await gotoLink(page, await page.getByRole('link', { name: 'Add Address', exact: true }).getAttribute('href'));
+    const address = page.locator('form[data-customer-address-form]');
+    await expect(address).toBeVisible();
+    await address.locator('input[type="text"]:not(:disabled)').first().fill('claude-tmp-leave');
+    await expect(address).toHaveAttribute('data-dirty', '');
+    await dashboardLink(page).click();
+    await expect(choice(page, 'Save')).toBeVisible();
+    await choice(page, 'Stay').click();
+
+    await openCustomerTab(page, 'Account');
+    await taxVat(page).fill((await taxVat(page).inputValue()) + '1');
+    await dashboardLink(page).click();
+    await expect(leaveDialog(page)).toBeVisible();
+    await expect(choice(page, 'Save')).toBeHidden();
     await choice(page, 'Discard').click();
     await expect(page).toHaveURL(/\/admin\/dashboard\//);
 });

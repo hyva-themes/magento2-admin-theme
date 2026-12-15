@@ -18,10 +18,27 @@
         editor.querySelectorAll(saveSelector).forEach(button => { button.disabled = saving; });
     }
 
+    // The save bar is the page's unsaved-changes marker; its data-leave-save tells the leave dialog (leave-guard.js)
+    // which Save saves them: the one form with changes' own Save, or none while several tabs' forms have changes.
+    const bar = editor.querySelector('[data-editor-toolbar]');
+    function leaveSave(forms) {
+        if (forms.length !== 1) return forms.length ? 'none' : null;
+        const form = forms[0];
+        const selector = `[data-customer-save][form="${CSS.escape(form.id)}"]`;
+        const buttons = form.id ? document.querySelectorAll(selector) : [];
+        return buttons.length === 1 && buttons[0].form === form ? selector : 'none';
+    }
+
     function syncState() {
-        const dirty = Boolean(editor.querySelector('[data-customer-form][data-customer-dirty]'));
+        const forms = editor.querySelectorAll('[data-customer-form][data-customer-dirty]');
+        const dirty = forms.length > 0;
         editor.toggleAttribute('data-customer-dirty', dirty);
         if (state) window.hyvaAdminUtils.setText(state, submitting ? state.dataset.saving : (dirty ? state.dataset.unsaved : ''));
+        const save = leaveSave(forms);
+        if (bar && bar.getAttribute('data-leave-save') !== save) {
+            if (save === null) bar.removeAttribute('data-leave-save');
+            else bar.setAttribute('data-leave-save', save);
+        }
     }
 
     function bind(form) {

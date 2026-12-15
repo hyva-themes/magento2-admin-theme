@@ -12,11 +12,12 @@
  * - a plain click on a link that takes this tab to another page of the admin (also Enter on a link and a script's
  *   link.click(): Quick Search, the Tree, grid rows) opens "Leave with unsaved changes?" (ui/leave-dialog.phtml),
  *   and so does a script through window.hyvaAdminLeaveGuard.ask() (a store view switch). Stay, Escape or × keeps
- *   the page and puts focus back. Discard goes, and the next page says "Changes discarded". Save, offered when the
- *   page has a Save it can click (the dirty element's data-leave-save names it or says "none"; otherwise the first
- *   shown [data-admin-save] that is not disabled or busy), clicks it, so the editor's own checks run; the page that
- *   comes back goes on to the link only when that save held: a normal page load, soon after, from the page that
- *   saved, with no error message and no unsaved changes. Its success message goes along as a toast;
+ *   the page and puts focus back. Discard goes, and the next page says "Changes discarded". Save, offered when one
+ *   shown Save saves everything unsaved (the dirty elements are one editor's; their data-leave-save names it or says
+ *   "none", otherwise the first shown [data-admin-save] that is not disabled or busy; it posts the dirty form), clicks
+ *   it, so the editor's own checks run; the page that comes back goes on to the link only when that save held: a
+ *   normal page load, soon after, from the page that saved, with no error message and no unsaved changes. Its
+ *   success message goes along as a toast;
  * - links that open elsewhere (a new tab, a modifier key, a download, another site, a fragment of this page) and
  *   reload, back and closing the tab keep the browser's own leave prompt;
  * - the page leaves without asking when a form is submitted, on Discard ([data-discard-changes]), after a link's own
@@ -102,10 +103,20 @@
         }
     });
 
-    /* The page's Save, when the dialog can offer it. */
-    function saveControl(marker) {
-        const named = marker?.getAttribute('data-leave-save') ?? '';
-        if (named === 'none') return null;
+    /*
+     * The page's Save, when clicking it saves everything unsaved: the dirty elements belong to one editor (each sits
+     * in the outermost one), none says data-leave-save="none" and they name at most one Save; without a name, the
+     * first shown [data-admin-save]. That control is shown (a Save in a hidden tab could not show its errors), usable,
+     * and posts the form a dirty element is or sits in.
+     */
+    function saveControl() {
+        const markers = [...document.querySelectorAll(DIRTY)];
+        if (!markers.length || markers.filter(marker => !markers.some(other => other !== marker && other.contains(marker))).length > 1) {
+            return null;
+        }
+        const names = new Set(markers.map(marker => marker.getAttribute('data-leave-save') ?? '').filter(name => name !== ''));
+        if (names.has('none') || names.size > 1) return null;
+        const [named = ''] = names;
         let control = null;
         try {
             control = named !== '' ? document.querySelector(named)
@@ -113,8 +124,13 @@
         } catch {
             return null;
         }
-        return control && !control.disabled && control.getAttribute('aria-disabled') !== 'true'
-            && !control.closest('[aria-busy="true"]') ? control : null;
+        if (!control || !control.getClientRects().length || control.disabled || control.getAttribute('aria-disabled') === 'true'
+            || control.closest('[aria-busy="true"]')) return null;
+        const owner = control.form ?? null;
+        return markers.every(marker => {
+            const form = marker instanceof HTMLFormElement ? marker : marker.closest('form');
+            return !form || !owner || form === owner;
+        }) ? control : null;
     }
 
     let request = null;
@@ -129,7 +145,7 @@
         }
         if (dialog.open) return true;
         const marker = dirtyMarker();
-        const save = saveControl(marker);
+        const save = saveControl();
         const subject = marker?.getAttribute('data-leave-subject')?.trim() ?? '';
         const text = dialog.dataset[(save ? 'text' : 'textUnsaveable') + (subject ? 'Subject' : '')] ?? '';
         if (note) setText(note, fill(text, subject));
@@ -152,7 +168,7 @@
             go(current.to);
             return;
         }
-        const save = choice === 'save' ? saveControl(dirtyMarker()) : null;
+        const save = choice === 'save' ? saveControl() : null;
         if (save) {
             armed = { to: current.to, until: Date.now() + 30000 };
             save.click();
