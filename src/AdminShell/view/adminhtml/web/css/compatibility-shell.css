@@ -49,6 +49,14 @@
         font: var(--text-sm) / 1.5 var(--font-sans);
     }
 
+    /* The original theme's menu.wrapper renders as soon as any block is left in it (the shell takes the menu and the
+       logo out). Its fixed ::before, the original menu's backdrop, sits at z-index 699 over the shell's sidebar. Hidden
+       rather than removed in layout, so the blocks' scripts still run and themes without the container log nothing;
+       this layer outranks magento-legacy whatever the theme's selector weight. */
+    .ha-compatibility-shell > .menu-wrapper {
+        display: none;
+    }
+
     .ha-compatibility-shell .ha-main {
         color: var(--color-canvas-ink);
     }
