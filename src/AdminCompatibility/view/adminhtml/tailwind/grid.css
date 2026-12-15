@@ -33,15 +33,16 @@
     }
 
     /* While grid.js fetches the next page, sort or filter the table dims, but only once the wait is long enough to
-       notice, so quick responses don't flash. The refreshed grid arrives undimmed. */
-    [data-admin-grid][aria-busy="true"] [data-grid-table] {
+       notice, so quick responses don't flash. The refreshed grid arrives undimmed. The "no results" message dims
+       too, or a search that had matched nothing would show no change until the next rows arrive. */
+    [data-admin-grid][aria-busy="true"] :is([data-grid-table], [data-grid-empty]) {
         opacity: 0.6;
         cursor: progress;
         transition: opacity var(--duration-base) var(--ease-out) var(--delay-skeleton);
     }
 
     @media (prefers-reduced-motion: reduce) {
-        :root:not([data-motion="full"]) [data-admin-grid][aria-busy="true"] [data-grid-table] {
+        :root:not([data-motion="full"]) [data-admin-grid][aria-busy="true"] :is([data-grid-table], [data-grid-empty]) {
             transition-duration: 0s;
         }
     }

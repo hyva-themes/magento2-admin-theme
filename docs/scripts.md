@@ -306,14 +306,14 @@ A grid's root element is `[data-admin-grid]`. Its rows are `[data-grid-row]`. It
 | Event | Use | Target | Bubbles / cancelable | `detail` |
 | --- | --- | --- | --- | --- |
 | `hyva:admin-grid:before-refresh` | Listen | Grid root | Bubbles, cancelable | `href`, `followHistory` |
-| `hyva:admin-grid:updated` | Listen | New grid root | Bubbles | `href`, `previous`, `replace` after a refresh; `{}` after a mount |
+| `hyva:admin-grid:updated` | Listen | New grid root | Bubbles | `href`, `previous`, `replace`, `searchSent` after a refresh; `{}` after a mount |
 | `hyva:admin-grid:control-replaced` | Listen | Grid root | Bubbles | `previous`, `control` |
 | `hyva:admin-grid:inline-edit-rows` | Listen | Grid root | Bubbles | `rows`, `remove` |
 | `hyva:admin-grid:refresh` | Dispatch | Grid root | Bubbles | `href` (optional), `replace` (optional) |
 | `hyva:admin-grid:mount` | Dispatch | Grid root, or an element inside it | Bubbles | None |
 
 - **before-refresh** fires before the grid fetches new rows. Call `preventDefault()` to stop the refresh.
-- **updated** fires after the grid replaced its root with fresh markup. `event.target` is the new root. `detail.previous` is the old root, no longer in the page. The grid does not fire it for its first render, so handle grids already on the page when your script runs.
+- **updated** fires after the grid replaced its root with fresh markup. `event.target` is the new root. `detail.previous` is the old root, no longer in the page. `detail.searchSent` is what the search box held when the request left (undefined without a search box); the grid keeps only text typed after that. The grid does not fire it for its first render, so handle grids already on the page when your script runs.
 - **control-replaced** fires when an action's option control is swapped for a new one.
 - **inline-edit-rows** fires when rows open for inline editing (`remove: false`) and when they close (`remove: true`). `rows` holds the row elements.
 - **refresh** reloads the grid. The event's target must be the grid root itself. `href` must be a URL of the grid's own endpoint. Without `href` the grid reloads its current state (`data-grid-state-url`). `replace: true` replaces the history entry instead of adding one.

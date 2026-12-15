@@ -306,7 +306,7 @@ foreach ($ordered as $key => $column) {
         $filtered = $grid['query']['filters'] || $grid['query']['search'] !== '';
         $clearUrl = $block->getData('clear_url');
         ?>
-        <div class="sticky start-0 rounded-panel border-line max-lg:border">
+        <div class="sticky start-0 rounded-panel border-line max-lg:border" data-grid-empty>
             <div class="ha-empty is-entering" role="status">
                 <span class="ha-empty-icon" aria-hidden="true">
                     <?= $icons->renderHtml($filtered ? 'compatibility/list-filter' : 'compatibility/box', 'size-5') ?>

@@ -34,10 +34,22 @@ test('Catalog > Products is native and searches, sorts, pages and opens a produc
         await expect(page).toHaveURL((url) => param('search')(url) === term);
         await expect(names.filter({ hasText: target }).first()).toBeVisible();
         await expect.poll(() => recordCount(region)).toBeLessThan(total);
-        await search.fill('');
-        await search.press('Enter');
+
+        // Clear all empties the box and reloads once, unfiltered, also with more text typed but not sent yet.
+        const gridRequests = [];
+        const countRequest = (request) => request.headers()['x-hyva-admin-grid'] && gridRequests.push(request.url());
+        page.on('request', countRequest);
+        await search.press('End');
+        await search.pressSequentially('x');
+        await region.getByRole('link', { name: 'Clear all', exact: true }).click();
         await expect(page).toHaveURL((url) => !param('search')(url));
         await expect.poll(() => recordCount(region)).toBe(total);
+        // Past the search box's 500 ms debounce, so a typed search that was still pending would have been sent.
+        await page.waitForTimeout(1000);
+        page.off('request', countRequest);
+        await expect(region.getByRole('searchbox', { name: 'Search Products' })).toHaveValue('');
+        expect(gridRequests, 'Clear all sends one unfiltered request').toHaveLength(1);
+        expect(new URL(gridRequests[0]).searchParams.get('search') ?? '').toBe('');
 
         // Sorting by ID twice reverses the order.
         const idHeader = region.getByRole('columnheader', { name: /^ID\b/ }).getByRole('link', { name: 'ID', exact: true });

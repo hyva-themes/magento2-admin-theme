@@ -10,19 +10,25 @@
     const requestHeader = 'X-Hyva-Admin-Grid';
     const searchDelay = 500;
     // The refreshed grid replaces the search box, so keep anything typed while the request was running
-    // and leave the caret at the end of the text.
+    // and leave the caret at the end of the text. Text that was already there when the request left is not
+    // kept: the response has the search it asked for (Clear all, a chip or Back may have changed it).
     document.addEventListener('hyva:admin-grid:updated', event => {
         const before = event.detail?.previous?.querySelector('[data-grid-search]');
         const after = event.target.querySelector('[data-grid-search]');
         if (!before || !after) return;
-        const typedSince = before.value !== after.value && before.value.trim() !== after.value.trim();
-        if (before.value !== after.value) after.value = before.value;
+        const sent = event.detail.searchSent ?? after.value;
+        const typed = before.value !== sent;
+        const typedSince = typed && before.value.trim() !== sent.trim() && before.value.trim() !== after.value.trim();
+        if (typed && before.value !== after.value) after.value = before.value;
+        // Always: the new box's caret would otherwise sit at its start, ahead of the text the server printed.
         requestAnimationFrame(() => {
             if (document.activeElement === after) after.setSelectionRange(after.value.length, after.value.length);
             if (typedSince) after.dispatchEvent(new Event('input', { bubbles: true }));
         });
     });
     const viewportSelector = '[data-grid-viewport]';
+    // Per grid: cancels the search box's debounced submit.
+    const pendingSearch = new WeakMap();
 
     // A click on a quiet part of a row opens the row's own link (the real <a> stays the accessible control);
     // Cmd/Ctrl-click and middle-click open it in a new tab. Controls, actions and selected text keep their own click.
@@ -89,6 +95,9 @@
                 }, searchDelay);
             });
             search.form.addEventListener('submit', () => clearTimeout(timer));
+            // Any other refresh (Clear all, a chip, sort, Back) wins over typing that has not been sent yet;
+            // left pending, it would fire mid-request and put the old search back.
+            pendingSearch.set(grid, () => clearTimeout(timer));
         }
     }
 
@@ -170,6 +179,8 @@
                 return;
             }
             clearTimeout(pageJumpTimer);
+            pendingSearch.get(grid)?.();
+            const searchSent = grid.querySelector('[data-grid-search]')?.value;
             request?.abort();
             const active = new AbortController();
             request = active;
@@ -211,7 +222,7 @@
                 if (!customerSection && originalPage && grid.dataset.gridOriginalUrl) originalPage.href = grid.dataset.gridOriginalUrl;
                 grid.dispatchEvent(new CustomEvent('hyva:admin-grid:updated', {
                     bubbles: true,
-                    detail: { href: destination, previous, replace },
+                    detail: { href: destination, previous, replace, searchSent },
                 }));
                 const viewport = grid.querySelector(viewportSelector);
                 if (viewport) viewport.scrollLeft = scrolledAcross;
