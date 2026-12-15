@@ -10,12 +10,15 @@ declare(strict_types=1);
 namespace Hyva\AdminHyvaGrid\Observer;
 
 use Hyva\AdminHyvaGrid\Model\UpstreamVersion;
+use Magento\Framework\DataObject;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
 use Magento\Framework\View\Page\Config;
 
 class GridAssets implements ObserverInterface
 {
+    private const UPSTREAM_STYLES = 'Hyva_Admin::css/styles.css';
+
     public function __construct(
         private readonly UpstreamVersion $version,
         private readonly Config $page
@@ -33,6 +36,14 @@ class GridAssets implements ObserverInterface
             return;
         }
 
+        $assets = $this->page->getAssetCollection();
+        $upstreamStyles = isset($assets->getAll()[self::UPSTREAM_STYLES]);
+        // The compatibility shell already imports page stylesheets into its magento-legacy layer.
+        if ($upstreamStyles && !$shell->getData('compatibility')) {
+            $assets->remove(self::UPSTREAM_STYLES);
+            $this->addStylesheet($shell, 'upstream_grid_styles', 'Hyva_AdminHyvaGrid::css/upstream-styles.css');
+        }
+
         $require = $layout->getBlock('require.js');
         $gridScript = 'Hyva_Admin::js/grid.js';
         if ($require && $require->getTemplate() === 'Hyva_Admin::page/js/require_js.phtml') {
@@ -43,15 +54,20 @@ class GridAssets implements ObserverInterface
                 $shell->setData('alpine_runtime', $runtime);
             }
             $require->unsetData('grid_js_path')->unsetData('alpinejs_path');
-        } elseif ($require || !isset($this->page->getAssetCollection()->getAll()['Hyva_Admin::css/styles.css'])) {
+        } elseif ($require || !$upstreamStyles) {
             return;
         }
 
         if ($gridScript) {
             $this->page->addPageAsset($gridScript, ['attributes' => ['defer' => 'defer']]);
         }
+        $this->addStylesheet($shell, 'upstream_grid', 'Hyva_AdminHyvaGrid::css/grid.css');
+    }
+
+    private function addStylesheet(DataObject $shell, string $key, string $file): void
+    {
         $stylesheets = $shell->getData('additional_stylesheets') ?? [];
-        $stylesheets['upstream_grid'] = 'Hyva_AdminHyvaGrid::css/grid.css';
+        $stylesheets[$key] = $file;
         $shell->setData('additional_stylesheets', $stylesheets);
     }
 }

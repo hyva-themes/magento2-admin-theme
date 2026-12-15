@@ -19,6 +19,8 @@ class LayerCompatibilityStyles
 {
     /** magento-runtime: style elements the page's scripts add (js/legacy-styles.js), above Hyvä's layers. */
     private const LAYERS = '@layer properties, theme, base, magento-legacy, components, utilities, magento-runtime;';
+    /** Script attributes a `<css>` layout node may carry (Hyvä Admin grid 2.x sets defer); a link ignores them. */
+    private const INERT_ATTRIBUTES = ['defer', 'async'];
     private const LINK = '~<!--.*?-->|<link((?:\s+[a-z][\w:-]*="[^"]*")+)\s*/?>~is';
 
     public function __construct(
@@ -60,6 +62,9 @@ class LayerCompatibilityStyles
         $link = [];
         foreach ($matches as [, $name, $value]) {
             $name = strtolower($name);
+            if (in_array($name, self::INERT_ATTRIBUTES, true)) {
+                continue;
+            }
             // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode the rendered link attribute once before parsing its URL.
             $value = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
             if (!in_array($name, ['rel', 'href', 'type', 'media'], true)

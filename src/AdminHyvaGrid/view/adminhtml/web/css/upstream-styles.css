@@ -1,0 +1,15 @@
+/* Hyvä Themes - https://hyva.io. Copyright © Hyvä Themes. See COPYING.txt. */
+/*
+ * The upstream Tailwind 2 build has no layers, so unlayered it beats the Shell (its `svg { display: block }` shows
+ * the rail chevrons). Linked after the Shell stylesheet, this sublayer sits above `base`, whose resets would undo the
+ * grid's spacing, and below the Shell's component rules and utilities. No layer order statement: minifiers and
+ * merging move imports ahead of it.
+ */
+@import url("Hyva_Admin::css/styles.css") layer(components.hyva-upstream-grid);
+
+/* Its preflight gives `html` a system font and makes `body` inherit it, over the Shell's `base` body font. */
+@layer components {
+    body {
+        font-family: var(--font-sans);
+    }
+}
