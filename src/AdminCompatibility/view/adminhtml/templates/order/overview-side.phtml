@@ -7,171 +7,254 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminCompatibility\Model\Sales\OrderActionDialogs;
 use Hyva\AdminCompatibility\Model\Sales\TrackingDetails;
 use Hyva\AdminCompatibility\Ui\StatusPill;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
-// Order page side column: Customer, Payment, Delivery and Documents.
+// The order page's Details section: Customer, Addresses, Payment and Shipping, one card each in one frame.
 $order = $block->getData('order');
-$link = 'wrap-anywhere font-medium text-ink underline-offset-3 hover:text-accent hover:underline focus-visible:outline-2 focus-visible:outline-focus';
-$kv = 'grid grid-cols-[minmax(5.5rem,40%)_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[.8125rem] [&_dt]:text-muted [&_dd]:m-0 [&_dd]:wrap-anywhere [&_dd]:text-ink';
+$link = 'wrap-anywhere font-medium text-accent-strong underline-offset-3 hover:underline focus-visible:outline-2 focus-visible:outline-focus rounded-control';
+$quietLink = 'ha-card-link w-fit';
+$kv = 'm-0 grid grid-cols-[minmax(5.5rem,40%)_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-small [&_dt]:text-secondary [&_dd]:m-0 [&_dd]:wrap-anywhere [&_dd]:text-ink';
+$card = $styles->get('section-frame.card');
+$head = $styles->get('section-frame.card-head');
+$title = $styles->get('section-frame.card-title');
+$body = $styles->get('section-frame.card-body') . ' gap-3! pt-3!';
 // Formatted addresses keep a line for every empty field; drop those.
 $address = static fn (string $text): string => trim((string) preg_replace('/\n\s*(?=\n)/', '', str_replace("\r", '', $text)));
 $order['billing'] = $address((string) $order['billing']);
 $order['shipping'] = $address((string) $order['shipping']);
 $billingSame = !$order['virtual'] && $order['billing'] !== '' && $order['billing'] === $order['shipping'];
-$iconNames = [
-    'invoice' => 'records/file-text',
-    'shipment' => 'records/truck',
-    'creditmemo' => 'records/refund',
-];
+$assistanceLabel = $block->getData('assistance_label');
+$sendEmail = array_values(array_filter(
+    $order['actions'] ?? [],
+    static fn (array $action): bool => ($action['key'] ?? '') === 'send_notification' && isset($action['message'])
+))[0] ?? null;
+$tracking = [];
+foreach ($order['overviewDocuments'] ?? [] as $document) {
+    if ($document['kind'] === 'shipment') {
+        array_push($tracking, ...$document['tracking']);
+    }
+}
 ?>
-<aside class="grid min-w-0 content-start gap-4" aria-label="<?= $escaper->escapeHtmlAttr(__('Order information')) ?>">
-    <section class="ha-card" aria-labelledby="hyva-order-customer">
-        <?php $assistanceLabel = $block->getData('assistance_label'); ?>
-        <div class="ha-card-head">
-            <h2 id="hyva-order-customer" class="ha-card-title"><?= $escaper->escapeHtml(__('Customer')) ?></h2>
-            <?php if ($order['customerUrl'] || $assistanceLabel): ?>
-                <?php $item = 'flex w-full items-center gap-2 rounded-control px-2.5 py-2 text-start text-sm text-ink hover:bg-accent-subtle hover:text-accent-strong'; ?>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> -me-1.5"
-                        popovertarget="hyva-order-customer-menu" data-grid-actions-trigger data-admin-tooltip
-                        aria-label="<?= $escaper->escapeHtmlAttr(__('Customer actions')) ?>">
-                    <?= $icons->ellipsisHtml('size-4') ?>
-                </button>
-                <div id="hyva-order-customer-menu" popover="auto" data-grid-actions-menu role="menu"
-                     class="ha-pop fixed inset-auto m-0 w-56 max-w-[calc(100vw-1rem)] rounded-panel border border-line bg-surface p-1 text-ink shadow-(--shadow-overlay)">
-                    <?php if ($order['customerUrl']): ?>
-                        <a class="<?= $escaper->escapeHtmlAttr($item) ?>" role="menuitem" href="<?= $escaper->escapeUrl($order['customerUrl']) ?>">
-                            <?= $escaper->escapeHtml(__('View customer')) ?>
-                        </a>
+<section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.frame')) ?>" aria-labelledby="hyva-order-details">
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.band')) ?>">
+        <h2 id="hyva-order-details" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?>"><?= $escaper->escapeHtml(__('Details')) ?></h2>
+    </div>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.cards')) ?>">
+        <?php // Its own scope: Send asks first in the card's own dialog, and Customer assistance returns to the card's "⋯". ?>
+        <section class="<?= $escaper->escapeHtmlAttr($card) ?>" aria-labelledby="hyva-order-customer" data-grid-action-scope>
+            <div class="<?= $escaper->escapeHtmlAttr($head) ?>">
+                <h3 id="hyva-order-customer" class="<?= $escaper->escapeHtmlAttr($title) ?>"><?= $escaper->escapeHtml(__('Customer')) ?></h3>
+                <?php if ($order['customerUrl'] || $assistanceLabel): ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?> -me-1.5 -mt-1"
+                            popovertarget="hyva-order-customer-menu" aria-haspopup="menu" data-grid-actions-trigger data-admin-tooltip
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('Customer actions')) ?>">
+                        <?= $icons->ellipsisHtml('size-4') ?>
+                    </button>
+                    <div id="hyva-order-customer-menu" popover="auto" data-grid-actions-menu role="menu"
+                         aria-label="<?= $escaper->escapeHtmlAttr(__('Customer actions')) ?>"
+                         class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu')) ?> text-start">
+                        <?php if ($order['customerUrl']): ?>
+                            <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-item')) ?>" role="menuitem" href="<?= $escaper->escapeUrl($order['customerUrl']) ?>">
+                                <?= $escaper->escapeHtml(__('View customer')) ?>
+                            </a>
+                        <?php endif; ?>
+                        <?php if ($assistanceLabel): ?>
+                            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-item')) ?>" role="menuitem" data-customer-assistance-open
+                                    aria-haspopup="dialog" aria-controls="hyva-admin-customer-assistance">
+                                <?= $escaper->escapeHtml($assistanceLabel) ?>
+                            </button>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+            <div class="<?= $escaper->escapeHtmlAttr($body) ?>" data-order-customer>
+                <div class="grid gap-1 text-body">
+                    <p class="m-0 flex min-w-0 flex-wrap items-center gap-2">
+                        <?php if ($order['customerUrl']): ?>
+                            <a class="<?= /* @noEscape */ $link ?>" href="<?= $escaper->escapeUrl($order['customerUrl']) ?>"><?= $escaper->escapeHtml($order['customer']) ?></a>
+                        <?php else: ?>
+                            <span class="font-medium text-ink wrap-anywhere"><?= $escaper->escapeHtml($order['customer']) ?></span>
+                        <?php endif; ?>
+                        <?php if ($order['customerGroup']): ?>
+                            <?= /* @noEscape */ StatusPill::render($block, $order['customerGroup'], 'neutral', 'before:hidden') ?>
+                        <?php endif; ?>
+                    </p>
+                    <?php if ($order['email'] !== ''): ?>
+                        <p class="m-0 flex min-w-0 items-center gap-1 text-secondary">
+                            <span class="min-w-0 truncate" title="<?= $escaper->escapeHtmlAttr($order['email']) ?>"><?= $escaper->escapeHtml($order['email']) ?></span>
+                            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.copy')) ?>"
+                                    aria-label="<?= $escaper->escapeHtmlAttr(__('Copy the email address')) ?>" data-admin-tooltip
+                                    data-order-copy="<?= $escaper->escapeHtmlAttr($order['email']) ?>"
+                                    data-copied-label="<?= $escaper->escapeHtmlAttr(__('Email address copied')) ?>">
+                                <?= $icons->renderHtml('records/copy', 'size-3.5') ?>
+                            </button>
+                        </p>
                     <?php endif; ?>
-                    <?php if ($assistanceLabel): ?>
-                        <button type="button" class="<?= $escaper->escapeHtmlAttr($item) ?>" role="menuitem" data-customer-assistance-open
-                                aria-haspopup="dialog" aria-controls="hyva-admin-customer-assistance">
-                            <?= $escaper->escapeHtml($assistanceLabel) ?>
-                        </button>
+                    <?php if (isset($order['customerOrders'])): ?>
+                        <p class="m-0 text-small text-secondary">
+                            <?= $escaper->escapeHtml($order['customerOrders'] === 1 ? __('1 order') : __('%1 orders', $order['customerOrders'])) ?>
+                        </p>
+                    <?php endif; ?>
+                    <?php if (empty($order['emailSent'])): ?>
+                        <p class="m-0 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-small text-warning" data-order-email-not-sent>
+                            <?= $icons->renderHtml('records/mail-x', 'size-3.5 flex-none') ?>
+                            <span><?= $escaper->escapeHtml(__('Order confirmation not sent')) ?></span>
+                            <?php if ($sendEmail && ($now = $viewModels->require(OrderActionDialogs::class)->immediate($sendEmail, $order))): ?>
+                                <?php // Sent at once; a toast says what Magento did (order-actions.js). ?>
+                                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status-link')) ?>"
+                                        data-order-act="<?= $escaper->escapeHtmlAttr($now['kind']) ?>" data-url="<?= $escaper->escapeUrl($now['url']) ?>"
+                                        data-done-title="<?= $escaper->escapeHtmlAttr($now['title']) ?>"
+                                        <?= $now['text'] !== '' ? 'data-done-text="' . $escaper->escapeHtmlAttr($now['text']) . '"' : '' ?>
+                                        aria-label="<?= $escaper->escapeHtmlAttr($sendEmail['label']) ?>"><?= $escaper->escapeHtml(__('Send')) ?></button>
+                            <?php elseif ($sendEmail && ($confirm = $block->getChildBlock('confirm'))): ?>
+                                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status-link')) ?>"
+                                        data-grid-action-post="<?= $escaper->escapeUrl($sendEmail['url']) ?>" data-grid-action-neutral
+                                        data-grid-action-title="<?= $escaper->escapeHtmlAttr($sendEmail['label']) ?>"
+                                        data-grid-action-message="<?= $escaper->escapeHtmlAttr($sendEmail['message']) ?>"
+                                        aria-label="<?= $escaper->escapeHtmlAttr($sendEmail['label']) ?>"><?= $escaper->escapeHtml(__('Send')) ?></button>
+                                <?= $confirm->toHtml() ?>
+                            <?php endif; ?>
+                        </p>
                     <?php endif; ?>
                 </div>
-            <?php endif; ?>
-        </div>
-        <div class="ha-card-body gap-3!" data-order-customer>
-            <div class="grid gap-0.5 text-[.8125rem]">
-                <?php if ($order['customerUrl']): ?>
-                    <a class="<?= /* @noEscape */ $link ?>" href="<?= $escaper->escapeUrl($order['customerUrl']) ?>"><?= $escaper->escapeHtml($order['customer']) ?></a>
-                <?php else: ?>
-                    <p class="m-0 font-medium text-ink"><?= $escaper->escapeHtml($order['customer']) ?></p>
-                <?php endif; ?>
-                <p class="m-0 wrap-anywhere text-muted">
-                    <?= $escaper->escapeHtml(implode(' · ', array_filter([$order['email'],
-                        isset($order['customerOrders']) ? (string) ($order['customerOrders'] === 1 ? __('1 order') : __('%1 orders', $order['customerOrders'])) : '']))) ?>
-                </p>
-            </div>
-            <dl class="<?= /* @noEscape */ $kv ?>">
-                <?php if ($order['customerGroup']): ?>
-                    <dt><?= $escaper->escapeHtml(__('Group')) ?></dt><dd><?= $escaper->escapeHtml($order['customerGroup']) ?></dd>
-                <?php endif; ?>
-                <?php foreach ($order['customerAttributes'] as $attribute): ?>
-                    <dt><?= $escaper->escapeHtml($attribute['label']) ?></dt><dd class="whitespace-pre-line"><?= $escaper->escapeHtml($attribute['value']) ?></dd>
-                <?php endforeach; ?>
-                <?php if (($order['remoteIp'] ?? '') !== ''): ?>
-                    <dt><?= $escaper->escapeHtml(__('IP address')) ?></dt><dd><?= $escaper->escapeHtml($order['remoteIp']) ?></dd>
-                <?php endif; ?>
-            </dl>
-        </div>
-    </section>
-
-    <section class="ha-card" aria-labelledby="hyva-order-payment">
-        <div class="ha-card-head">
-            <h2 id="hyva-order-payment" class="ha-card-title"><?= $escaper->escapeHtml(__('Payment')) ?></h2>
-            <?= /* @noEscape */ StatusPill::render($block, $order['paymentStatus']['label'], $order['paymentStatus']['tone']) ?>
-        </div>
-        <div class="ha-card-body gap-3!">
-            <dl class="<?= /* @noEscape */ $kv ?>">
-                <dt><?= $escaper->escapeHtml(__('Method')) ?></dt><dd><?= $escaper->escapeHtml($order['payment']) ?></dd>
-                <dt><?= $escaper->escapeHtml(__('Captured')) ?></dt><dd class="tabular-nums"><?= $escaper->escapeHtml($order['captured']) ?></dd>
-                <dt><?= $escaper->escapeHtml(__('Refunded')) ?></dt><dd class="tabular-nums"><?= $escaper->escapeHtml($order['refunded']) ?></dd>
-                <?php if ($order['transaction'] !== ''): ?>
-                    <dt><?= $escaper->escapeHtml(__('Transaction')) ?></dt>
-                    <dd><code class="rounded-[.3125rem] bg-subtle px-1.5 py-0.5 font-mono text-xs"><?= $escaper->escapeHtml($order['transaction']) ?></code></dd>
-                <?php endif; ?>
-                <?php foreach (['purchaseOrder' => __('Purchase order'), 'checkPayable' => __('Payable to'), 'checkAddress' => __('Send check to')] as $key => $label): ?>
-                    <?php if (($order[$key] ?? '') !== ''): ?>
-                        <dt><?= $escaper->escapeHtml($label) ?></dt><dd class="whitespace-pre-line"><?= $escaper->escapeHtml($order[$key]) ?></dd>
-                    <?php endif; ?>
-                <?php endforeach; ?>
-                <?php foreach ($order['paymentDetails'] ?? [] as $field): ?>
-                    <dt><?= $escaper->escapeHtml($field['label']) ?></dt><dd class="whitespace-pre-line" data-order-payment-detail><?= $escaper->escapeHtml($field['value']) ?></dd>
-                <?php endforeach; ?>
-            </dl>
-            <?= $block->getChildHtml('payment_extensions') ?>
-            <div class="grid gap-1 border-t border-line pt-3 text-[.8125rem]">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="font-medium text-ink"><?= $escaper->escapeHtml(__('Billing address')) ?></span>
-                    <?php if (!empty($order['editAddresses']['billing'])): ?>
-                        <a class="ha-card-link" href="<?= $escaper->escapeUrl($order['editAddresses']['billing']) ?>"
-                           aria-label="<?= $escaper->escapeHtmlAttr(__('Edit billing address')) ?>"><?= $escaper->escapeHtml(__('Edit')) ?></a>
-                    <?php endif; ?>
-                </div>
-                <address class="wrap-anywhere whitespace-pre-line text-muted not-italic" data-order-address="billing"><?= $escaper->escapeHtml(
-                    $billingSame ? __('Same as delivery address') : ($order['billing'] ?: __('Unavailable'))
-                ) ?></address>
-            </div>
-        </div>
-    </section>
-
-    <?php if (!$order['virtual']): ?>
-        <section class="ha-card" aria-labelledby="hyva-order-delivery">
-            <div class="ha-card-head">
-                <h2 id="hyva-order-delivery" class="ha-card-title">
-                    <?= $escaper->escapeHtml(empty($order['pickupLocation']) ? __('Delivery') : __('Pickup')) ?>
-                </h2>
-                <?php if (!empty($order['editAddresses']['shipping'])): ?>
-                    <a class="ha-card-link" href="<?= $escaper->escapeUrl($order['editAddresses']['shipping']) ?>"
-                       aria-label="<?= $escaper->escapeHtmlAttr(__('Edit delivery address')) ?>"><?= $escaper->escapeHtml(__('Edit')) ?></a>
-                <?php endif; ?>
-            </div>
-            <div class="ha-card-body gap-2.5! text-[.8125rem]">
-                <address class="wrap-anywhere whitespace-pre-line text-ink not-italic" data-order-address="shipping"><?= $escaper->escapeHtml($order['shipping'] ?: __('Unavailable')) ?></address>
-                <?php $method = array_filter([$order['shippingMethod'], $order['pickupLocation'] ?? '', $order['shippingCharges'] ?? '']); ?>
-                <?php if ($method): ?>
-                    <p class="m-0 whitespace-pre-line text-muted"><?= $escaper->escapeHtml(implode(' · ', $method)) ?></p>
-                <?php endif; ?>
-                <?php if (!empty($order['orderTrackingUrl'])): ?>
-                    <?php $trackingUrl = $block->getUrl(TrackingDetails::ROUTE, ['kind' => 'order', 'id' => $order['id']]); ?>
-                    <a class="ha-card-link w-fit" data-tracking-details="<?= $escaper->escapeUrl($trackingUrl) ?>" aria-haspopup="dialog"
-                       href="<?= $escaper->escapeUrl($order['orderTrackingUrl']) ?>" target="_blank" rel="noopener">
-                        <?= $escaper->escapeHtml(__('Track order')) ?>
-                    </a>
+                <?php if ($order['customerAttributes'] || ($order['remoteIp'] ?? '') !== ''): ?>
+                    <dl class="<?= /* @noEscape */ $kv ?>">
+                        <?php foreach ($order['customerAttributes'] as $attribute): ?>
+                            <dt><?= $escaper->escapeHtml($attribute['label']) ?></dt><dd class="whitespace-pre-line"><?= $escaper->escapeHtml($attribute['value']) ?></dd>
+                        <?php endforeach; ?>
+                        <?php if (($order['remoteIp'] ?? '') !== ''): ?>
+                            <dt><?= $escaper->escapeHtml(__('IP address')) ?></dt><dd><?= $escaper->escapeHtml($order['remoteIp']) ?></dd>
+                        <?php endif; ?>
+                    </dl>
                 <?php endif; ?>
             </div>
         </section>
-    <?php endif; ?>
 
-    <?php if ($order['overviewDocuments'] || !empty($order['originalTabs'])): ?>
-        <section class="ha-card" aria-labelledby="hyva-order-documents">
-            <div class="ha-card-head"><h2 id="hyva-order-documents" class="ha-card-title"><?= $escaper->escapeHtml(__('Documents')) ?></h2></div>
-            <ul class="m-0 grid list-none gap-0.5 px-4.5 pt-2 pb-3.5 text-[.8125rem]" data-order-documents>
-                <?php foreach ($order['overviewDocuments'] as $document): ?>
-                    <li class="flex min-w-0 items-center gap-2.5 py-1">
-                        <?= $icons->renderHtml($iconNames[$document['kind']], 'size-4 flex-none text-muted') ?>
-                        <a class="<?= /* @noEscape */ $link ?> min-w-0 truncate" href="<?= $escaper->escapeUrl($document['url']) ?>"
-                           title="<?= $escaper->escapeHtmlAttr($document['date']) ?>"><?= $escaper->escapeHtml($document['label']) ?></a>
-                        <span class="ms-auto flex-none text-muted tabular-nums"><?= $escaper->escapeHtml($document['detail']) ?></span>
-                    </li>
+        <section class="<?= $escaper->escapeHtmlAttr($card) ?>" aria-labelledby="hyva-order-addresses">
+            <div class="<?= $escaper->escapeHtmlAttr($head) ?>">
+                <h3 id="hyva-order-addresses" class="<?= $escaper->escapeHtmlAttr($title) ?>"><?= $escaper->escapeHtml(__('Addresses')) ?></h3>
+            </div>
+            <div class="<?= $escaper->escapeHtmlAttr($body) ?> gap-0! text-body">
+                <?php
+                $addresses = $order['virtual']
+                    ? ['billing' => [__('Billing'), $order['billing'], __('Edit billing address')]]
+                    : [
+                        'shipping' => [__('Shipping'), $order['shipping'], __('Edit shipping address')],
+                        'billing' => [__('Billing'), $billingSame ? '' : $order['billing'], __('Edit billing address')],
+                    ];
+                ?>
+                <?php foreach ($addresses as $kind => [$label, $text, $editLabel]): ?>
+                    <div class="grid gap-1 not-first:mt-4 not-first:border-t not-first:border-line not-first:pt-4">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="m-0 font-medium text-ink"><?= $escaper->escapeHtml($label) ?></p>
+                            <?php if (!empty($order['editAddresses'][$kind])): ?>
+                                <a class="<?= /* @noEscape */ $quietLink ?>" href="<?= $escaper->escapeUrl($order['editAddresses'][$kind]) ?>"
+                                   aria-label="<?= $escaper->escapeHtmlAttr($editLabel) ?>"><?= $escaper->escapeHtml(__('Edit')) ?></a>
+                            <?php endif; ?>
+                        </div>
+                        <address class="wrap-anywhere whitespace-pre-line text-secondary not-italic" data-order-address="<?= $escaper->escapeHtmlAttr($kind) ?>"><?= $escaper->escapeHtml(
+                            $kind === 'billing' && $billingSame ? __('Same as shipping') : ($text ?: __('Unavailable'))
+                        ) ?></address>
+                    </div>
                 <?php endforeach; ?>
-                <?php foreach ($order['originalTabs'] ?? [] as $tab): ?>
-                    <li class="flex min-w-0 items-center gap-2.5 py-1">
-                        <?= $icons->renderHtml('records/file-text', 'size-4 flex-none text-muted') ?>
-                        <a class="<?= /* @noEscape */ $link ?> min-w-0 truncate" href="<?= $escaper->escapeUrl($tab['url']) ?>"><?= $escaper->escapeHtml($tab['label']) ?></a>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
+            </div>
         </section>
-    <?php endif; ?>
-</aside>
+
+        <section class="<?= $escaper->escapeHtmlAttr($card) ?>" aria-labelledby="hyva-order-payment">
+            <div class="<?= $escaper->escapeHtmlAttr($head) ?>">
+                <h3 id="hyva-order-payment" class="<?= $escaper->escapeHtmlAttr($title) ?>"><?= $escaper->escapeHtml(__('Payment')) ?></h3>
+            </div>
+            <div class="<?= $escaper->escapeHtmlAttr($body) ?>">
+                <div class="grid gap-1 text-body">
+                    <p class="m-0 flex min-w-0 items-center gap-2 text-ink">
+                        <?= $icons->renderHtml('records/wallet', 'size-4 flex-none text-muted') ?>
+                        <span class="wrap-anywhere"><?= $escaper->escapeHtml($order['payment']) ?></span>
+                    </p>
+                    <p class="m-0 text-small text-secondary tabular-nums">
+                        <?= $escaper->escapeHtml(implode(' · ', array_filter([
+                            ($order['paid'] ?? '') !== '' ? (string) __('Paid %1', $order['paid']) : '',
+                            ($order['due'] ?? '') !== '' ? (string) __('%1 due', $order['due']) : '',
+                            ($order['paid'] ?? '') === '' && ($order['due'] ?? '') === '' ? (string) $order['paymentStatus']['label'] : '',
+                        ]))) ?>
+                    </p>
+                </div>
+                <?php
+                $paymentRows = [];
+                if ($order['transaction'] !== '') {
+                    $paymentRows[] = [__('Transaction'), $order['transaction'], true];
+                }
+                foreach (['purchaseOrder' => __('Purchase order'), 'checkPayable' => __('Payable to'), 'checkAddress' => __('Send check to')] as $key => $label) {
+                    if (($order[$key] ?? '') !== '') {
+                        $paymentRows[] = [$label, $order[$key], false];
+                    }
+                }
+                foreach ($order['paymentDetails'] ?? [] as $field) {
+                    $paymentRows[] = [$field['label'], $field['value'], false];
+                }
+                ?>
+                <?php if ($paymentRows): ?>
+                    <dl class="<?= /* @noEscape */ $kv ?>">
+                        <?php foreach ($paymentRows as [$label, $value, $code]): ?>
+                            <dt><?= $escaper->escapeHtml($label) ?></dt>
+                            <?php if ($code): ?>
+                                <dd><code class="rounded-[.3125rem] bg-subtle px-1.5 py-0.5 font-mono text-xs"><?= $escaper->escapeHtml($value) ?></code></dd>
+                            <?php else: ?>
+                                <dd class="whitespace-pre-line" data-order-payment-detail><?= $escaper->escapeHtml($value) ?></dd>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    </dl>
+                <?php endif; ?>
+                <?= $block->getChildHtml('payment_extensions') ?>
+            </div>
+        </section>
+
+        <?php if (!$order['virtual']): ?>
+            <section class="<?= $escaper->escapeHtmlAttr($card) ?>" aria-labelledby="hyva-order-delivery">
+                <div class="<?= $escaper->escapeHtmlAttr($head) ?>">
+                    <h3 id="hyva-order-delivery" class="<?= $escaper->escapeHtmlAttr($title) ?>">
+                        <?= $escaper->escapeHtml(empty($order['pickupLocation']) ? __('Shipping') : __('Pickup')) ?>
+                    </h3>
+                </div>
+                <div class="<?= $escaper->escapeHtmlAttr($body) ?> text-body">
+                    <div class="grid gap-1">
+                        <p class="m-0 flex min-w-0 items-start gap-2 text-ink">
+                            <?= $icons->renderHtml('records/truck', 'mt-0.5 size-4 flex-none text-muted') ?>
+                            <span class="min-w-0 flex-1 wrap-anywhere"><?= $escaper->escapeHtml($order['shippingMethod'] ?: __('No shipping method')) ?></span>
+                            <?php if (($order['shippingCharges'] ?? '') !== ''): ?>
+                                <span class="flex-none tabular-nums"><?= $escaper->escapeHtml($order['shippingCharges']) ?></span>
+                            <?php endif; ?>
+                        </p>
+                        <?php if (!empty($order['pickupLocation'])): ?>
+                            <p class="m-0 whitespace-pre-line text-small text-secondary"><?= $escaper->escapeHtml($order['pickupLocation']) ?></p>
+                        <?php endif; ?>
+                        <?php if ($tracking || !empty($order['orderTrackingUrl'])): ?>
+                            <p class="m-0 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-small text-secondary">
+                                <?php if ($tracking): ?>
+                                    <span class="wrap-anywhere"><?= $escaper->escapeHtml(implode(', ', $tracking)) ?></span>
+                                <?php endif; ?>
+                                <?php if (!empty($order['orderTrackingUrl'])): ?>
+                                    <?php $trackingUrl = $block->getUrl(TrackingDetails::ROUTE, ['kind' => 'order', 'id' => $order['id']]); ?>
+                                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status-link')) ?>"
+                                       data-tracking-details="<?= $escaper->escapeUrl($trackingUrl) ?>" aria-haspopup="dialog"
+                                       href="<?= $escaper->escapeUrl($order['orderTrackingUrl']) ?>" target="_blank" rel="noopener">
+                                        <?= $escaper->escapeHtml(__('Track order')) ?>
+                                    </a>
+                                <?php endif; ?>
+                            </p>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </section>
+        <?php endif; ?>
+    </div>
+</section>

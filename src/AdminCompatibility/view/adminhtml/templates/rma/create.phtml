@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $page = $block->getData('view_model')->getPrepared();
 if (!$page || $page['type'] !== 'rma-new') {
     return;
@@ -20,8 +21,8 @@ $panel = 'ha-card px-4.5 py-4';
 $link = 'font-medium text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus';
 $columns = $page['lineColumns'];
 $fields = $page['fields'];
-$select = static function (string $field, array $definition, string $label) use ($escaper): string {
-    $html = '<select class="' . $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) . ' min-w-28"'
+$select = static function (string $field, array $definition, string $label) use ($styles, $escaper): string {
+    $html = '<select class="' . $escaper->escapeHtmlAttr($styles->get('control.inline-input')) . ' min-w-28"'
         . ' name="items[__line__][' . $field . ']" aria-label="' . $escaper->escapeHtmlAttr($label) . '"'
         . ($definition['required'] ? ' required data-rma-rules="required"' : '')
         . ($field === 'reason' ? ' data-rma-reason' : '') . '>';
@@ -33,7 +34,7 @@ $select = static function (string $field, array $definition, string $label) use 
 $quantityRules = implode(' ', $fields['qty_requested']['rules']);
 ?>
 <article class="grid min-w-0 gap-5 sm:gap-6" aria-labelledby="hyva-rma-title" data-rma-create>
-    <header class="flex min-w-0 flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+    <header class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.page-wide')) ?>">
         <div class="min-w-0">
             <h1 id="hyva-rma-title" class="wrap-anywhere text-3xl font-semibold tracking-tight text-ink"><?= $escaper->escapeHtml(__('New Return')) ?></h1>
             <?php if ($page['heading'] !== ''): ?>
@@ -43,11 +44,11 @@ $quantityRules = implode(' ', $fields['qty_requested']['rules']);
         <nav class="flex flex-wrap gap-2" aria-label="<?= $escaper->escapeHtmlAttr(__('Return actions')) ?>">
             <?php foreach ($page['actions'] as $action): ?>
                 <?php if ($action['kind'] === 'link' || $action['kind'] === 'back'): ?>
-                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($action['url']) ?>">
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" href="<?= $escaper->escapeUrl($action['url']) ?>">
                         <?= $escaper->escapeHtml($action['label']) ?>
                     </a>
                 <?php elseif ($action['kind'] === 'submit'): ?>
-                    <button type="submit" form="<?= /* @noEscape */ $formId ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-rma-submit>
+                    <button type="submit" form="<?= /* @noEscape */ $formId ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-rma-submit>
                         <?= $escaper->escapeHtml($action['label']) ?>
                     </button>
                 <?php endif; ?>
@@ -81,9 +82,9 @@ $quantityRules = implode(' ', $fields['qty_requested']['rules']);
                         <dd class="m-0 wrap-anywhere"><?= $escaper->escapeHtml($page['email']) ?></dd>
                     </div>
                 </dl>
-                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> mt-3">
-                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Contact Email Address')) ?></span>
-                    <input type="email" name="contact_email" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" autocomplete="off">
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?> mt-3">
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Contact Email Address')) ?></span>
+                    <input type="email" name="contact_email" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" autocomplete="off">
                 </label>
             </section>
             <?php foreach (['shippingAddress' => __('Order Shipping Address'), 'returnAddress' => __('Return Address')] as $key => $label): ?>
@@ -124,14 +125,14 @@ $quantityRules = implode(' ', $fields['qty_requested']['rules']);
                     <td class="px-3 py-3 whitespace-nowrap text-secondary" data-rma-line-sku></td>
                     <td class="px-3 py-3 text-secondary" data-rma-line-remaining></td>
                     <td class="px-3 py-3">
-                        <input type="text" inputmode="decimal" size="4" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?>"
+                        <input type="text" inputmode="decimal" size="4" class="<?= $escaper->escapeHtmlAttr($styles->get('control.inline-input')) ?>"
                                name="items[__line__][qty_requested]" aria-label="<?= $escaper->escapeHtmlAttr($columns['qty_requested']) ?>"
                                <?= $quantityRules !== '' ? 'data-rma-rules="' . $escaper->escapeHtmlAttr($quantityRules) . '"' : '' ?>>
                     </td>
                     <td class="px-3 py-3">
                         <div class="grid gap-1.5">
                             <?= /* @noEscape */ $select('reason', $fields['reason'], $columns['reason']) ?>
-                            <input type="text" size="16" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?>" name="items[__line__][reason_other]"
+                            <input type="text" size="16" class="<?= $escaper->escapeHtmlAttr($styles->get('control.inline-input')) ?>" name="items[__line__][reason_other]"
                                    maxlength="<?= (int) $fields['reason_other']['maxlength'] ?>"
                                    aria-label="<?= $escaper->escapeHtmlAttr($fields['reason_other']['label']) ?>"
                                    data-rma-reason-other hidden disabled>
@@ -140,7 +141,7 @@ $quantityRules = implode(' ', $fields['qty_requested']['rules']);
                     <td class="px-3 py-3"><?= /* @noEscape */ $select('condition', $fields['condition'], $columns['condition']) ?></td>
                     <td class="px-3 py-3"><?= /* @noEscape */ $select('resolution', $fields['resolution'], $columns['resolution']) ?></td>
                     <td class="px-3 py-3 pe-4.5">
-                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?>" data-rma-line-delete>
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary')) ?>" data-rma-line-delete>
                             <?= $escaper->escapeHtml($page['deleteLabel']) ?>
                         </button>
                         <input type="hidden" name="items[__line__][order_item_id]" data-rma-line-item>
@@ -173,7 +174,7 @@ $quantityRules = implode(' ', $fields['qty_requested']['rules']);
                                     <td class="px-3 py-3 text-secondary"><?= $escaper->escapeHtml($item['price']) ?></td>
                                     <td class="px-3 py-3 text-secondary"><?= $escaper->escapeHtml($item['remaining']) ?></td>
                                     <td class="px-3 py-3 pe-4.5 text-end">
-                                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?>"
+                                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary')) ?>"
                                                 data-rma-add-item="<?= $escaper->escapeHtmlAttr($item['id']) ?>"
                                                 data-rma-name="<?= $escaper->escapeHtmlAttr($item['name']) ?>"
                                                 data-rma-sku="<?= $escaper->escapeHtmlAttr($item['sku']) ?>"
@@ -192,18 +193,18 @@ $quantityRules = implode(' ', $fields['qty_requested']['rules']);
 
         <section class="<?= /* @noEscape */ $panel ?> grid gap-3" aria-labelledby="hyva-rma-comment">
             <h2 id="hyva-rma-comment" class="ha-card-title"><?= $escaper->escapeHtml(__('RMA History')) ?></h2>
-            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Comment Text')) ?></span>
-                <textarea name="comment[comment]" rows="3" class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>"></textarea>
+            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Comment Text')) ?></span>
+                <textarea name="comment[comment]" rows="3" class="<?= $escaper->escapeHtmlAttr($styles->get('control.textarea')) ?>"></textarea>
             </label>
             <div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
-                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
-                    <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" name="comment[is_visible_on_front]" value="1">
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>">
+                    <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" name="comment[is_visible_on_front]" value="1">
                     <span><?= $escaper->escapeHtml(__('Visible on Storefront')) ?></span>
                 </label>
                 <?php if ($page['canConfirm']): ?>
-                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
-                        <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" name="rma_confirmation" value="1" checked>
+                    <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>">
+                        <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" name="rma_confirmation" value="1" checked>
                         <span><?= $escaper->escapeHtml(__('Email Returns Confirmation')) ?></span>
                     </label>
                 <?php endif; ?>

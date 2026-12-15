@@ -105,6 +105,9 @@ class ImageField
             'label' => (string) ($config['label'] ?? __('Category Image')),
             'scopeLabel' => (string) ($config['scopeLabel'] ?? ''),
             'value' => $value ?? '',
+            // The image rows Magento's form posts for the stored image while it is unchanged (provider data).
+            'posted' => $value !== null && $value !== '' && is_array($record[self::NAME] ?? null)
+                ? array_values($record[self::NAME]) : [],
             'preview' => $preview,
             'defaultPreview' => $defaultPreview,
             'scoped' => $scoped,

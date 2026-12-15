@@ -6,9 +6,11 @@
 
 @layer components {
     /* The picker dialog, trigger and options take utilities in picker.js. Yes/No fields use the shared switch
-       (ha-picker-switch, ha-picker-track) from the shell's switch.css. */
+       (ha-picker-switch, ha-picker-track) from the shell's switch.css. The source select stays rendered (focus
+       and validation reach it) but skips laying out its options: a country list's hundreds of rows otherwise
+       join every layout of the page. */
     select.ha-picker-source.ha-input {
-        @apply pointer-events-none absolute start-0 top-0 size-px min-h-0 overflow-hidden border-0 p-0 [clip-path:inset(50%)];
+        @apply pointer-events-none absolute start-0 top-0 size-px min-h-0 overflow-hidden border-0 p-0 [clip-path:inset(50%)] [content-visibility:hidden];
     }
 
     :root:has(.ha-picker-dialog[open]) {

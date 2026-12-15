@@ -9,9 +9,9 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Store;
 
-use Magento\Framework\App\Request\DataPersistorInterface;
+use Hyva\AdminCompatibility\Model\Draft\DraftSlot;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
 use Magento\Framework\Data\Form\FormKey;
-use Magento\Framework\Encryption\EncryptorInterface;
 
 class FormDraft
 {
@@ -19,15 +19,14 @@ class FormDraft
     public const DISCARD = 'hyva_admin_store_discard';
 
     public function __construct(
-        private readonly DataPersistorInterface $data,
-        private readonly FormKey $formKey,
-        private readonly EncryptorInterface $encryptor
+        private readonly DraftStore $drafts,
+        private readonly FormKey $formKey
     ) {
     }
 
     public function proof(string $type, string $action, int $id): string
     {
-        return $this->encryptor->hash($this->key($type, $action, $id) . ':' . $this->formKey->getFormKey());
+        return $this->slot($type, $action, $id)->sign(self::PROOF);
     }
 
     public function trusted(mixed $post): ?array
@@ -49,7 +48,7 @@ class FormDraft
         $id = $fields[$type . '_id'] ?? null;
         if ((!is_string($id) && !is_int($id)) || !preg_match('/\A(?:0|[1-9][0-9]{0,9})?\z/', (string) $id)
             || ($action === 'add') !== ((int) $id === 0)
-            || !hash_equals($this->proof($type, $action, (int) $id), $post[self::PROOF])
+            || !$this->slot($type, $action, (int) $id)->verifies(self::PROOF, $post[self::PROOF])
         ) {
             return null;
         }
@@ -59,17 +58,17 @@ class FormDraft
 
     public function get(string $type, string $action, int $id): ?array
     {
-        return $this->trusted($this->data->get($this->key($type, $action, $id)));
+        return $this->trusted($this->slot($type, $action, $id)->read());
     }
 
     public function save(array $draft): void
     {
-        $this->data->set($this->key($draft['type'], $draft['action'], $draft['id']), $draft['post']);
+        $this->slot($draft['type'], $draft['action'], $draft['id'])->write($draft['post']);
     }
 
     public function clear(string $type, string $action, int $id): void
     {
-        $this->data->clear($this->key($type, $action, $id));
+        $this->slot($type, $action, $id)->clear();
     }
 
     public function entry(string $type, string $action, int $id): array
@@ -143,8 +142,8 @@ class FormDraft
         return false;
     }
 
-    private function key(string $type, string $action, int $id): string
+    private function slot(string $type, string $action, int $id): DraftSlot
     {
-        return self::PROOF . '_' . $type . '_' . $action . '_' . $id;
+        return $this->drafts->slot(self::PROOF, $type, $action, $id);
     }
 }

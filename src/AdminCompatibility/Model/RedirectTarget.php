@@ -14,8 +14,9 @@ use Magento\Framework\Controller\Result\Redirect;
 /**
  * The URL a redirect result will send the browser to.
  *
- * Mage-OS adds Redirect::getUrl(); Magento Open Source and Adobe Commerce 2.4 keep the URL in a protected
- * property without a getter, so save plugins that inspect where Magento redirects read it through this class.
+ * Framework versions that have Redirect::getUrl() return the URL directly; Magento Open Source and Adobe Commerce
+ * 2.4 keep it in a protected property without a getter, so save plugins that inspect where Magento redirects read
+ * it through this class.
  */
 class RedirectTarget
 {

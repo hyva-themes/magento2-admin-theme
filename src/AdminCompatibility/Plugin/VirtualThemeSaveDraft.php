@@ -9,15 +9,12 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
+use Hyva\AdminCompatibility\Model\Draft\SaveGuard;
 use Hyva\AdminCompatibility\Model\Form\VirtualThemeDraft;
 use Magento\Backend\Model\Session;
 use Magento\Framework\App\Area;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\Response\HttpInterface;
-use Magento\Framework\AuthorizationInterface;
-use Magento\Framework\Data\Form\FormKey\Validator;
-use Magento\Framework\Message\ManagerInterface;
-use Magento\Framework\Message\MessageInterface;
 use Magento\Theme\Controller\Adminhtml\System\Design\Theme\Save;
 use Magento\Theme\Model\ThemeFactory;
 
@@ -27,9 +24,7 @@ class VirtualThemeSaveDraft
         private readonly VirtualThemeDraft $draft,
         private readonly Session $session,
         private readonly ThemeFactory $themes,
-        private readonly AuthorizationInterface $authorization,
-        private readonly Validator $formKey,
-        private readonly ManagerInterface $messages
+        private readonly SaveGuard $guard
     ) {
     }
 
@@ -37,9 +32,7 @@ class VirtualThemeSaveDraft
     {
         $request = $action->getRequest();
         $response = $action->getResponse();
-        if (!$request instanceof Http || !$request->isPost() || !$response instanceof HttpInterface
-            || !$this->authorization->isAllowed(Save::ADMIN_RESOURCE) || !$this->formKey->validate($request)
-            || $request->getPostValue('form_key') !== $request->getParam('form_key')
+        if (!$this->guard->accepts($request, Save::ADMIN_RESOURCE) || !$response instanceof HttpInterface
         ) {
             return $proceed();
         }
@@ -54,7 +47,7 @@ class VirtualThemeSaveDraft
         }
 
         $previous = [$this->session->getThemeData(), $this->session->getThemeCustomCssData()];
-        $before = $this->messages->getMessages()->getItems();
+        $before = $this->guard->snapshot();
         $result = $proceed();
         $location = $response->getHeader('Location');
         // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep the original encoded URI components for the redirect check.
@@ -62,12 +55,12 @@ class VirtualThemeSaveDraft
         if ($response->getHttpResponseCode() !== 302) {
             return $result;
         }
-        if ($this->hasNewMessage(MessageInterface::TYPE_SUCCESS, $before)) {
+        if ($this->guard->succeeded($before)) {
             $this->draft->clear($id, $flow);
         } elseif (preg_match('~/system_design_theme/edit/id/' . $id . '(?:/|$)~i', $path)
             && $this->session->getThemeData() === $post['theme']
             && $this->session->getThemeCustomCssData() === ($post['custom_css_content'] ?? null)
-            && $this->hasNewMessage(MessageInterface::TYPE_ERROR, $before)
+            && $this->guard->failed($before)
         ) {
             $theme = $this->themes->create()->load($id);
             if ((int) $theme->getId() === $id && $theme->getArea() === Area::AREA_FRONTEND
@@ -92,16 +85,5 @@ class VirtualThemeSaveDraft
         }
 
         return true;
-    }
-
-    private function hasNewMessage(string $type, array $before): bool
-    {
-        foreach ($this->messages->getMessages()->getItemsByType($type) as $message) {
-            if (!in_array($message, $before, true)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

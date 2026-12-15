@@ -9,13 +9,14 @@ use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminCompatibility\ViewModel\SharedTemplates;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $dialogId = $block->getData('dialog_id');
 $config = $block->getData('media_config') ?? $block->getData('media_picker')?->getConfig();
@@ -85,7 +86,7 @@ $sortOptions = [
                text-ink backdrop:bg-overlay open:flex max-sm:h-full max-sm:min-h-0"
         data-media-picker data-media-config="<?= $escaper->escapeHtmlAttr(json_encode($config, JSON_THROW_ON_ERROR)) ?>"
         data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-        data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
+        data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>"
         data-loading="<?= $escaper->escapeHtmlAttr(__('Loading media…')) ?>"
         data-load-error="<?= $escaper->escapeHtmlAttr(__('The Media Gallery could not be loaded.')) ?>"
         data-select-error="<?= $escaper->escapeHtmlAttr(__('The image could not be selected.')) ?>"
@@ -109,7 +110,7 @@ $sortOptions = [
         <?php endif; ?>>
     <header class="flex min-w-0 items-center gap-2 border-b border-line px-5 py-3 max-sm:px-4">
         <?php if ($browseFolders || $sidebarViews): ?>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> md:hidden"
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?> md:hidden"
                     aria-controls="<?= $escaper->escapeHtmlAttr($dialogId . '-sidebar') ?>" aria-expanded="false"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Folders')) ?>" data-media-picker-sidebar-toggle data-admin-tooltip>
                 <?= $icons->renderHtml('compatibility/folder', 'size-4') ?>
@@ -118,7 +119,7 @@ $sortOptions = [
         <h2 class="min-w-0 flex-1 truncate text-base font-semibold" id="<?= $escaper->escapeHtmlAttr($dialogId . '-title') ?>">
             <?= $escaper->escapeHtml(__('Choose an image')) ?>
         </h2>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?>"
                 data-media-picker-close data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
             <?= $icons->xHtml('size-4') ?>
         </button>
@@ -129,7 +130,7 @@ $sortOptions = [
             <ol class="flex min-w-0 flex-wrap items-center gap-x-0.5 gap-y-1 text-sm" data-media-picker-crumbs></ol>
             <span class="shrink-0 text-small whitespace-nowrap text-hint" dir="auto" data-media-picker-count></span>
             <?php if ($deleteFolder): ?>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> shrink-0"
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?> shrink-0"
                         aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($deleteId) ?>" data-admin-tooltip
                         aria-label="<?= $escaper->escapeHtmlAttr(__('Delete folder')) ?>" data-media-picker-delete-folder hidden>
                     <?= $icons->renderHtml('compatibility/trash-outline', 'size-4') ?>
@@ -140,13 +141,13 @@ $sortOptions = [
             <label class="relative flex min-w-0 flex-1 items-center max-sm:basis-full sm:w-56 sm:flex-none">
                 <span class="sr-only"><?= $escaper->escapeHtml(__('Search images')) ?></span>
                 <?= $icons->renderHtml('compatibility/search', 'pointer-events-none absolute start-2.5 size-4 text-hint') ?>
-                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> ps-8" type="search" autocomplete="off"
+                <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> ps-8" type="search" autocomplete="off"
                        maxlength="200" autofocus placeholder="<?= $escaper->escapeHtmlAttr($filesystem ? __('Search this folder') : __('Search images')) ?>"
                        data-media-picker-search>
             </label>
             <div class="flex min-w-0 items-center max-sm:flex-1">
                 <label class="sr-only" for="<?= $escaper->escapeHtmlAttr($dialogId . '-sort') ?>"><?= $escaper->escapeHtml(__('Sort images')) ?></label>
-                <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?> max-sm:w-full" data-media-picker-sort
+                <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.inline-input')) ?> max-sm:w-full" data-media-picker-sort
                         id="<?= $escaper->escapeHtmlAttr($dialogId . '-sort') ?>" data-config-picker>
                     <?php foreach ($sortOptions as $value => $label): ?>
                         <option value="<?= $escaper->escapeHtmlAttr($value) ?>"><?= $escaper->escapeHtml($label) ?></option>
@@ -224,7 +225,7 @@ $sortOptions = [
                     <div class="flex flex-wrap items-center gap-2 text-sm text-muted data-[busy]:sr-only data-[error]:text-danger" role="status"
                          data-media-picker-status hidden>
                         <span data-media-picker-status-text></span>
-                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?>"
                                 data-media-picker-retry hidden><?= $escaper->escapeHtml(__('Try again')) ?></button>
                     </div>
                     <div id="<?= $escaper->escapeHtmlAttr($dialogId . '-results') ?>" data-layout="grid"
@@ -244,7 +245,7 @@ $sortOptions = [
                             </div>
                         <?php endfor; ?>
                     </div>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?> justify-self-center"
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small')) ?> justify-self-center"
                             data-media-picker-more hidden><?= $escaper->escapeHtml(__('Show more')) ?></button>
                 </div>
             </div>
@@ -290,18 +291,18 @@ $sortOptions = [
                 </dl>
                 <div class="flex flex-wrap gap-2">
                     <?php if ($details): ?>
-                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>"
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small')) ?>"
                                 aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($detailsId) ?>"
                                 data-media-picker-preview-details hidden><?= $escaper->escapeHtml(__('More details')) ?></button>
                     <?php endif; ?>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary', true)) ?>"
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary', true)) ?>"
                             data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Copy URL')) ?>"
                             data-copied="<?= $escaper->escapeHtmlAttr(__('Image URL copied.')) ?>"
                             data-copy-error="<?= $escaper->escapeHtmlAttr(__('The image URL could not be copied.')) ?>"
                             data-media-picker-preview-copy hidden>
                         <?= $icons->renderHtml('records/copy', 'size-4') ?>
                     </button>
-                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary', true)) ?>" download
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary', true)) ?>" download
                        data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Download')) ?>"
                        data-media-picker-preview-download hidden>
                         <?= $icons->renderHtml('compatibility/download', 'size-4') ?>
@@ -318,10 +319,10 @@ $sortOptions = [
                data-media-picker-notice hidden></p>
         </div>
         <div class="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-media-picker-cancel-dialog>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-media-picker-cancel-dialog>
                 <?= $escaper->escapeHtml(__('Cancel')) ?>
             </button>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-media-picker-choose disabled>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-media-picker-choose disabled>
                 <?= $escaper->escapeHtml(__('Use image')) ?>
             </button>
         </div>
@@ -360,7 +361,7 @@ $sortOptions = [
     <template data-media-picker-crumb>
         <li class="group/crumb flex min-w-0 items-center gap-0.5">
             <?= $icons->renderHtml('compatibility/chevron-right', 'size-3.5 shrink-0 text-hint rtl:rotate-180 group-first/crumb:hidden') ?>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?> max-w-48 truncate
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?> max-w-48 truncate
                                          aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:no-underline"></button>
         </li>
     </template>
@@ -381,14 +382,14 @@ $sortOptions = [
     <?php if ($details || $delete): ?>
         <template data-media-picker-actions-template>
             <?php if ($details): ?>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary', true)) ?>"
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary', true)) ?>"
                         aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($detailsId) ?>" tabindex="-1"
                         aria-label="<?= $escaper->escapeHtmlAttr(__('Asset details')) ?>" data-media-picker-details data-admin-tooltip>
                     <?= $icons->renderHtml('compatibility/circle-info', 'size-4') ?>
                 </button>
             <?php endif; ?>
             <?php if ($delete): ?>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary', true)) ?>"
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary', true)) ?>"
                         aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($deleteId) ?>" tabindex="-1"
                         aria-label="<?= $escaper->escapeHtmlAttr(__('Delete image')) ?>" data-media-picker-delete data-admin-tooltip>
                     <?= $icons->renderHtml('compatibility/trash', 'size-4') ?>
@@ -431,10 +432,10 @@ $sortOptions = [
             <?php endif; ?>
             <p class="mt-2 text-sm text-danger" role="alert" data-media-picker-delete-error hidden></p>
             <div class="mt-5 flex flex-wrap justify-end gap-2">
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-media-picker-cancel autofocus>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-media-picker-cancel autofocus>
                     <?= $escaper->escapeHtml(__('Cancel')) ?>
                 </button>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'destructive')) ?>"
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'destructive')) ?>"
                         data-media-picker-confirm-delete><?= $escaper->escapeHtml(__('Delete image')) ?></button>
             </div>
         </dialog>

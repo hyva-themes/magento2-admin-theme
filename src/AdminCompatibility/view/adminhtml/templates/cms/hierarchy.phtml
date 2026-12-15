@@ -5,16 +5,17 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $field = $block->getData('field');
 $hierarchy = $field['block'];
 $id = $field['id'];
-$renderNodes = static function (array $nodes) use (&$renderNodes, $escaper): string {
+$renderNodes = static function (array $nodes) use ($styles, &$renderNodes, $escaper): string {
     if (!$nodes) {
         return '';
     }
@@ -27,8 +28,8 @@ $renderNodes = static function (array $nodes) use (&$renderNodes, $escaper): str
                 . '<span>' . $escaper->escapeHtml($node['label']) . '</span>'
                 . '<span class="text-micro">' . $escaper->escapeHtml(__('This page')) . '</span></span>';
         } else {
-            $html .= '<label class="' . $escaper->escapeHtmlAttr(ControlClasses::CHOICE) . '">'
-                . '<input type="checkbox" class="' . $escaper->escapeHtmlAttr(ControlClasses::CHECK) . '"'
+            $html .= '<label class="' . $escaper->escapeHtmlAttr($styles->get('control.choice')) . '">'
+                . '<input type="checkbox" class="' . $escaper->escapeHtmlAttr($styles->get('control.check')) . '"'
                 . ' value="' . $escaper->escapeHtmlAttr($node['id']) . '" data-cms-hierarchy-node'
                 . ($node['selected'] ? ' checked' : '') . '>'
                 . '<span>' . $escaper->escapeHtml($node['label'])
@@ -54,8 +55,8 @@ $renderNodes = static function (array $nodes) use (&$renderNodes, $escaper): str
     <input type="hidden" name="assign_to_root" value="" data-cms-hierarchy-assign-root>
     <ul class="m-0 grid list-none gap-1 p-0">
         <li class="grid gap-1">
-            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
-                <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
+            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>">
+                <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>"
                        value="<?= $escaper->escapeHtmlAttr($hierarchy['rootId']) ?>" data-cms-hierarchy-node
                        <?= $hierarchy['rootSelected'] ? 'checked' : '' ?>>
                 <span><?= $escaper->escapeHtml(__('Website Root')) ?></span>
@@ -63,7 +64,7 @@ $renderNodes = static function (array $nodes) use (&$renderNodes, $escaper): str
             <?= /* @noEscape */ $renderNodes($hierarchy['tree']) ?>
         </li>
     </ul>
-    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?> m-0">
+    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?> m-0">
         <?= $escaper->escapeHtml(__('Select the nodes this page appears under in the hierarchy.')) ?>
     </p>
 </div>

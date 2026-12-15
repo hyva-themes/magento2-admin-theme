@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Plugin;
 use Hyva\AdminCompatibility\Model\Sales\OrderFileOptions;
 use Magento\Catalog\Helper\Product as ProductHelper;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Quote\Model\Quote\Item as QuoteItem;
 use Magento\Quote\Model\ResourceModel\Quote;
 use Magento\Sales\Model\AdminOrder\Create;
@@ -23,7 +24,7 @@ class OrderConfiguredWishlistTransfer
 
     public function __construct(
         private readonly Quote $quotes,
-        private readonly Item $wishlistItems,
+        private readonly ObjectManagerInterface $objects,
         private readonly ProductHelper $products,
         private readonly OrderFileOptions $files
     ) {
@@ -119,7 +120,7 @@ class OrderConfiguredWishlistTransfer
         $this->source = null;
         $quote = $order->getQuote();
         $connection = $this->quotes->getConnection();
-        if ($connection !== $this->wishlistItems->getConnection()) {
+        if ($connection !== $this->wishlistItems()->getConnection()) {
             throw new LocalizedException(__('Use the original order editor to transfer this wish-list item.'));
         }
         if ((int) $quote->getId() !== $source['quoteId'] || $quote->getIsActive() || !$quote->getCustomerId()) {
@@ -130,8 +131,8 @@ class OrderConfiguredWishlistTransfer
         $this->quotes->beginTransaction();
         try {
             $select = $connection->select()
-                ->from(['item' => $this->wishlistItems->getMainTable()], ['wishlist_item_id', 'qty'])
-                ->joinInner(['owner' => $this->wishlistItems->getTable('wishlist')], 'owner.wishlist_id = item.wishlist_id', [])
+                ->from(['item' => $this->wishlistItems()->getMainTable()], ['wishlist_item_id', 'qty'])
+                ->joinInner(['owner' => $this->wishlistItems()->getTable('wishlist')], 'owner.wishlist_id = item.wishlist_id', [])
                 ->where('item.wishlist_item_id = ?', $source['itemId'])
                 ->where('item.wishlist_id = ?', $source['wishlistId'])
                 ->where('item.product_id = ?', $source['productId'])
@@ -145,7 +146,7 @@ class OrderConfiguredWishlistTransfer
             if (!empty($source['fileSourceOptions'])) {
                 $options = $source['fileSourceOptions'];
                 $stored = $connection->fetchPairs($connection->select()
-                    ->from($this->wishlistItems->getTable('wishlist_item_option'), ['code', 'value'])
+                    ->from($this->wishlistItems()->getTable('wishlist_item_option'), ['code', 'value'])
                     ->where('wishlist_item_id = ?', $source['itemId'])
                     ->forUpdate());
                 if (count($options) !== count($stored) || array_diff_assoc($options, $stored)) {
@@ -167,5 +168,13 @@ class OrderConfiguredWishlistTransfer
             }
             throw $error;
         }
+    }
+
+    /**
+     * Magento_Wishlist is often removed with a composer replace, so its resource is built only for a wish-list item.
+     */
+    private function wishlistItems(): Item
+    {
+        return $this->objects->get(Item::class);
     }
 }

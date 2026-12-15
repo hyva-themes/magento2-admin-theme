@@ -56,7 +56,7 @@ The shell serves its Inter Hum font files locally. [Font definitions](view/admin
 
 ## Extending the shell
 
-[Register an admin child theme](../../docs/child-theme.md) with `Hyva/admin` as its parent. Select the child in **Admin Design** or set `admin/hyva_admin/theme` to the child path when the active admin theme is a legacy theme.
+[Register an admin child theme](../../docs/child-theme.md) with `Hyva/admin` as its parent. Select it by setting `admin/hyva_admin/theme` (**Admin Theme** under Hyvä Admin) to the child path.
 
 Use `hyva.admin.sidebar`, `hyva.admin.sidebar.tools` (search and notifications above the menu), `hyva.admin.sidebar.footer` (Needs attention, the account menu and the collapse button), `hyva.admin.topbar.title`, `hyva.admin.topbar.controls`, and `hyva.admin.main` to place blocks with layout XML. On wide screens there is no top bar: the top bar containers only show on narrow screens, and the page title heads the content unless the page renders its own heading. The shell also exposes Magento’s `content`, `page.messages`, and `page.main.actions` containers and the `messages` and `formkey` blocks. Templates under `Magento_Backend/templates/admin` can be overridden through normal theme inheritance.
 
@@ -134,7 +134,7 @@ Blocks added to Magento’s `global.notices` container appear in the Needs atten
 
 Add `view/adminhtml/layout/hyva_<handle>.xml` to extend a page under Hyvä Admin. These overrides load after the regular page layout. Use `hyva_default.xml` for shared admin changes. The original Content → Menus handle is `hyva_menu_builder_menu_index`, so its override is `hyva_hyva_menu_builder_menu_index.xml`. **Original Magento page** uses the regular page handles.
 
-Use an optional Magento module to package support for an installed extension. [Admin compatibility modules](docs/compatibility-modules.md)
+Use an optional Magento module to package support for an installed extension. [Ship it as a compatibility module](../../docs/compatibility-playbook.md#ship-it-as-a-compatibility-module)
 
 Change the shell’s layout utilities through the `classes` array argument on `hyva.admin.shell`. Its `root`, `skip`, `sidebar`, `topbar`, `workspace`, `main`, and `content` items each contain a complete Tailwind class list. The `menu` and `hyva.admin.brand` blocks have their own `classes` arrays. Use `htmlClass` for the named containers that render wrappers. Magento's layout schema allows only letters, digits, spaces and `-_/:.[]&@()` there, so put classes with `*`, `!`, `=`, `>` or `%` in a template. For additional Tailwind utilities, place the class sources in a module and add a `view/adminhtml/tailwind/hyva-admin.json` manifest so the stylesheet build scans them. A child theme can also load its own compiled CSS through layout XML.
 

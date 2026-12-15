@@ -67,13 +67,9 @@
 
     async function send(body) {
         body.set('form_key', formKey);
-        const response = await fetch(root.dataset.url, {
-            method: 'POST', body, mode: 'same-origin', redirect: 'error', cache: 'no-store',
-            headers: {'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json'},
-            signal: AbortSignal.timeout(30000),
-        });
-        const result = await response.json().catch(() => null);
-        if (!response.ok || !result?.ok) {
+        const result = await window.hyvaAdminUtils.post(root.dataset.url, body, {cache: 'no-store'})
+            .catch(failure => { if (!failure.response) throw failure; return failure.body; });
+        if (!result?.ok) {
             throw new Error(typeof result?.message === 'string' && result.message ? result.message : root.dataset.saveError);
         }
         return result;

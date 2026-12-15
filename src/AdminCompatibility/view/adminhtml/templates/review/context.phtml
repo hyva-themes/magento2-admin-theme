@@ -5,19 +5,19 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminCompatibility\Ui\FormCard;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 $product = $data['product'];
 $author = $data['author'];
 $choice = 'flex min-h-9 cursor-pointer items-center gap-1.5 rounded-control border border-line px-2.5'
     . ' hover:bg-control-hover has-checked:border-accent has-checked:bg-accent/10 pointer-coarse:min-h-11';
-$radio = ControlClasses::CHECK . ' mt-0!';
+$radio = $styles->get('control.check') . ' mt-0!';
 ?>
 <dl class="grid gap-3 rounded-panel border border-line bg-surface p-4 sm:grid-cols-3">
     <div class="min-w-0">
@@ -63,11 +63,11 @@ $radio = ControlClasses::CHECK . ' mt-0!';
 <?php if (!empty($data['returnToPending'])): ?>
     <input type="hidden" name="ret" value="pending">
 <?php endif; ?>
-<fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?>"
+<fieldset class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.card')) ?>"
           data-review-ratings="<?= $escaper->escapeHtmlAttr($data['ratingsUrl'] ?? '') ?>"
           data-loading="<?= $escaper->escapeHtmlAttr(__('Updating ratings…')) ?>"
           data-error="<?= $escaper->escapeHtmlAttr(__('Could not update ratings for the selected stores.')) ?>">
-    <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml(__('Product Rating')) ?></legend>
+    <legend class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.legend')) ?>"><?= $escaper->escapeHtml(__('Product Rating')) ?></legend>
     <div class="grid min-w-0 gap-3 pt-2" data-rating-groups>
         <?php foreach ($data['ratings'] as $rating): ?>
             <fieldset class="min-w-0">
@@ -89,7 +89,7 @@ $radio = ControlClasses::CHECK . ' mt-0!';
         <?= $escaper->escapeHtml(__('Rating isn’t available')) ?>
     </p>
     <p class="text-sm text-muted" role="status" data-rating-message></p>
-    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
+    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?>"
             data-rating-retry hidden><?= $escaper->escapeHtml(__('Try Again')) ?></button>
     <input type="hidden" name="validate_rating" value="" data-rating-validation <?= $data['ratings'] ? '' : 'disabled' ?>>
     <template data-rating-group-template>

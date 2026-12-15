@@ -12,7 +12,9 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 use Hyva\AdminCompatibility\Model\Cms\EditDraft;
 use Hyva\AdminCompatibility\Model\Cms\Form;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Cms\Controller\Adminhtml\Block\Edit as BlockEdit;
 use Magento\Cms\Controller\Adminhtml\Page\Edit as PageEdit;
 use Magento\Framework\App\Area;
@@ -27,7 +29,7 @@ use Magento\Framework\View\Result\Page;
 use Magento\Framework\View\Result\PageFactory;
 use Psr\Log\LoggerInterface;
 
-class CmsFormPage implements RouteCapabilityInterface
+class CmsFormPage implements RouteCapabilityInterface, PageHooksInterface
 {
     private bool $checked = false;
     private ?array $prepared = null;
@@ -57,7 +59,7 @@ class CmsFormPage implements RouteCapabilityInterface
 
         $idField = $kind . '_id';
         $id = $request->getParam($idField);
-        if ($id !== null && ((!is_string($id) && !is_int($id)) || !ctype_digit((string) $id) || (int) $id < 1)) {
+        if ($id !== null && Value::id($id) === null) {
             return false;
         }
         if (!$this->checked) {

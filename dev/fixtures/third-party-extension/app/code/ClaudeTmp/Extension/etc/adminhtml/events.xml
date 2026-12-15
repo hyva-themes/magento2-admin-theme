@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <event name="catalog_product_save_after"><observer name="claude_tmp_product" instance="ClaudeTmp\Extension\Observer\SaveValues"/></event>
+    <event name="catalog_category_save_after"><observer name="claude_tmp_category" instance="ClaudeTmp\Extension\Observer\SaveValues"/></event>
+    <event name="cms_page_save_after"><observer name="claude_tmp_cms" instance="ClaudeTmp\Extension\Observer\SaveValues"/></event>
+</config>

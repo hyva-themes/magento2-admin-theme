@@ -7,7 +7,7 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
@@ -21,11 +21,12 @@ use Magento\Framework\View\Element\Template;
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $section = $block->getData('section');
-$input = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
-$button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
-$iconButton = $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON);
+$input = $escaper->escapeHtmlAttr($styles->get('control.input'));
+$button = $escaper->escapeHtmlAttr($styles->get('control.button'));
+$iconButton = $escaper->escapeHtmlAttr($styles->get('control.icon-button'));
 $existing = $section['existing'];
 $encode = static fn (mixed $value): string => json_encode($value, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
 $config = [
@@ -58,7 +59,8 @@ $config = [
 ?>
 <section id="category-section-assign_products" aria-labelledby="category-section-assign_products-title"
          class="@container min-w-0 scroll-mt-18 rounded-panel bg-subtle" data-category-section data-editor-find-section
-         data-category-merchandiser="<?= $escaper->escapeHtmlAttr($encode($config)) ?>">
+         data-category-merchandiser="<?= $escaper->escapeHtmlAttr($encode($config)) ?>"
+         <?= !empty($section['draft']) ? 'data-merchandiser-touched' : '' ?>>
     <h2 id="category-section-assign_products-title" class="px-4.5 pt-4 pb-1 text-[.9375rem] font-semibold"
         data-category-section-title tabindex="-1">
         <?= $escaper->escapeHtml($section['label']) ?>
@@ -73,14 +75,14 @@ $config = [
         <?php if ($existing): ?>
             <div class="flex flex-wrap items-center gap-3">
                 <span id="category-merchandiser-smart-label" class="text-sm font-medium"><?= $escaper->escapeHtml(__('Match products by rule')) ?></span>
-                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_LABEL) ?>">
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.switch-label')) ?>">
                     <?php /* Magento's form posts the switch as 1 or 0, and its save observer keeps the rule only when it is posted. */ ?>
                     <input type="hidden" name="is_smart_category" value="0">
-                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_INPUT) ?>" type="checkbox" role="switch"
+                    <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.switch-input')) ?>" type="checkbox" role="switch"
                            name="is_smart_category" value="1" aria-labelledby="category-merchandiser-smart-label"
                            aria-controls="category-merchandiser-rules" data-merchandiser-smart
                         <?= $section['smart'] ? 'checked' : '' ?>>
-                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::SWITCH_TRACK) ?>" aria-hidden="true"></span>
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.switch-track')) ?>" aria-hidden="true"></span>
                 </label>
             </div>
             <div id="category-merchandiser-rules" class="grid min-w-0 gap-4" data-merchandiser-rule-panel
@@ -96,7 +98,7 @@ $config = [
                     ) ?>
                 </p>
                 <label class="grid max-w-xs gap-1.5">
-                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Automatic Sorting')) ?></span>
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Automatic Sorting')) ?></span>
                     <select id="category-merchandiser-automatic-sorting" name="automatic_sorting" class="<?= /* @noEscape */ $input ?>" data-config-picker>
                         <?php foreach ($section['sorting'] as $value => $label): ?>
                             <option value="<?= $escaper->escapeHtmlAttr($value) ?>"
@@ -158,7 +160,7 @@ $config = [
             </button>
             <span class="grow"></span>
             <label class="grid gap-1.5">
-                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Sort order')) ?></span>
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Sort order')) ?></span>
                 <select id="category-merchandiser-sort-order" name="sort_order" class="<?= /* @noEscape */ $input ?> min-w-48" data-merchandiser-sort-order data-config-picker>
                     <?php foreach ($section['sorting'] as $value => $label): ?>
                         <option value="<?= $escaper->escapeHtmlAttr($value) ?>"
@@ -174,12 +176,12 @@ $config = [
         <div class="grid min-w-0 gap-3" data-category-assignments>
             <div class="flex flex-wrap items-center gap-2">
                 <p class="text-sm text-muted" role="status" data-merchandiser-status></p>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?>"
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary')) ?>"
                         data-merchandiser-retry hidden><?= $escaper->escapeHtml(__('Retry')) ?></button>
                 <span class="grow"></span>
                 <label class="flex items-center gap-2 text-sm">
                     <span><?= $escaper->escapeHtml(__('Per page')) ?></span>
-                    <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?>" data-merchandiser-limit>
+                    <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.inline-input')) ?>" data-merchandiser-limit>
                         <?php foreach ($section['pageSizes'] as $size): ?>
                             <option value="<?= (int) $size ?>"><?= (int) $size ?></option>
                         <?php endforeach; ?>
@@ -292,15 +294,15 @@ $config = [
                 </button>
             </header>
             <label class="mt-3 grid gap-1.5">
-                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Product SKUs, one per line')) ?></span>
-                <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>" rows="8" data-merchandiser-sku-input></textarea>
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Product SKUs, one per line')) ?></span>
+                <textarea class="<?= $escaper->escapeHtmlAttr($styles->get('control.textarea')) ?>" rows="8" data-merchandiser-sku-input></textarea>
             </label>
             <p class="mt-2 text-sm text-muted" role="status" data-merchandiser-sku-status></p>
             <footer class="mt-4 flex flex-wrap justify-end gap-2">
                 <button type="button" class="<?= /* @noEscape */ $button ?>" data-merchandiser-sku-action="remove">
                     <?= $escaper->escapeHtml(__('Remove')) ?>
                 </button>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-merchandiser-sku-action="assign">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-merchandiser-sku-action="assign">
                     <?= $escaper->escapeHtml(__('Assign')) ?>
                 </button>
             </footer>

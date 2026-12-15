@@ -6,36 +6,37 @@
  */
 
 use Hyva\AdminCompatibility\Ui\FileField;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $formKey = $escaper->escapeHtmlAttr($block->getFormKey());
 ?>
 <div class="grid w-full min-w-0 gap-4">
     <?php if (!$block->getIsReadonly()): ?>
         <form method="post" enctype="multipart/form-data"
               action="<?= $escaper->escapeUrl($block->getUrl('tax/rate/importPost')) ?>"
-              class="<?= $escaper->escapeHtmlAttr(ControlClasses::PANEL) ?> grid gap-4">
+              class="<?= $escaper->escapeHtmlAttr($styles->get('control.panel')) ?> grid gap-4">
             <input type="hidden" name="form_key" value="<?= /* @noEscape */ $formKey ?>">
-            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="import_rates_file"><?= $escaper->escapeHtml(__('Tax rates CSV file')) ?></label>
-                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>" for="import_rates_file"><?= $escaper->escapeHtml(__('Tax rates CSV file')) ?></label>
+                <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
                        id="import_rates_file" type="file" name="import_rates_file" accept=".csv,text/csv" required
-                    <?= /* @noEscape */ FileField::attribute($escaper) ?>>
+                    <?= /* @noEscape */ FileField::attribute($escaper, [], $styles) ?>>
             </div>
-            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?> justify-self-start" type="submit">
+            <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?> justify-self-start" type="submit">
                 <?= $escaper->escapeHtml(__('Import Tax Rates')) ?>
             </button>
         </form>
     <?php endif; ?>
     <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('tax/rate/exportPost')) ?>"
-          class="<?= $escaper->escapeHtmlAttr(ControlClasses::PANEL) ?> grid gap-2">
+          class="<?= $escaper->escapeHtmlAttr($styles->get('control.panel')) ?> grid gap-2">
         <input type="hidden" name="form_key" value="<?= /* @noEscape */ $formKey ?>">
         <p class="m-0 text-sm text-muted"><?= $escaper->escapeHtml(__('Download the current tax rates as a CSV file.')) ?></p>
-        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start" type="submit">
+        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?> justify-self-start" type="submit">
             <?= $escaper->escapeHtml(__('Export Tax Rates')) ?>
         </button>
     </form>

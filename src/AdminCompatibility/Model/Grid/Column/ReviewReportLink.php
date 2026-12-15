@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid\Column;
 
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Backend\Block\Widget\Grid\Column;
 use Magento\Framework\DataObject;
 use Magento\Reports\Block\Adminhtml\Grid\Column\Renderer\Customer;
@@ -43,7 +44,7 @@ class ReviewReportLink implements LegacyRowLinkRendererInterface
         if ($parameter === 'customerId' && !$id) {
             return [];
         }
-        if ((!is_int($id) && !is_string($id)) || !ctype_digit((string) $id) || (int) $id < 1) {
+        if (Value::id($id) === null) {
             return null;
         }
 

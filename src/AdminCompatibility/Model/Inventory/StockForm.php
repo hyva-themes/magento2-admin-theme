@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Model\Inventory;
 
 use Hyva\AdminCompatibility\Model\Form\InsertListing;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\Api\SearchCriteriaBuilder;
 use Magento\Framework\App\Request\Http;
@@ -37,7 +38,7 @@ use Psr\Log\LoggerInterface;
 
 class StockForm implements RouteCapabilityInterface, ArgumentInterface
 {
-    private const NAMESPACE = 'inventory_stock_form';
+    private const FORM_NAMESPACE = 'inventory_stock_form';
     private const DATA_SOURCE = 'inventory_stock_form_data_source';
     private const SOURCE_LISTING = 'inventory_source_listing';
     private const DELETE_BUTTONS = [
@@ -70,7 +71,7 @@ class StockForm implements RouteCapabilityInterface, ArgumentInterface
             || !$this->authorization->isAllowed(Edit::ADMIN_RESOURCE)
             || !in_array($action, ['inventory_stock_new', 'inventory_stock_edit'], true)
             || ($action === 'inventory_stock_new' ? $id !== null
-                : ((!is_int($id) && !is_string($id)) || !ctype_digit((string) $id) || (int) $id < 1))
+                : (Value::id($id) === null))
         ) {
             return false;
         }
@@ -93,7 +94,7 @@ class StockForm implements RouteCapabilityInterface, ArgumentInterface
 
     private function translate(int $id): ?array
     {
-        $form = $this->fields->create(self::NAMESPACE);
+        $form = $this->fields->create(self::FORM_NAMESPACE);
         if (!$form || $form->getData('config/dataScope') !== 'data') {
             return null;
         }
@@ -106,7 +107,7 @@ class StockForm implements RouteCapabilityInterface, ArgumentInterface
             return null;
         }
 
-        $buttons = $this->fields->config(self::NAMESPACE)['arguments']['data']['buttons'] ?? [];
+        $buttons = $this->fields->config(self::FORM_NAMESPACE)['arguments']['data']['buttons'] ?? [];
         $deleteButton = $buttons['delete'] ?? '';
         if (array_diff(array_keys($buttons), ['back', 'reset', 'save', 'delete'])
             || ($buttons['back']['url'] ?? null) !== $this->urls->getUrl('inventory/stock/index')
@@ -225,7 +226,7 @@ class StockForm implements RouteCapabilityInterface, ArgumentInterface
         $picker = $this->insertListing->translate(
             $button,
             $modal,
-            self::NAMESPACE . '.' . self::NAMESPACE . '.' . $group->getName(),
+            self::FORM_NAMESPACE . '.' . self::FORM_NAMESPACE . '.' . $group->getName(),
             ['Magento_InventoryCatalogAdminUi/stock/assign-sources/button.html']
         );
         if ($picker === null || $picker['namespace'] !== self::SOURCE_LISTING || $picker['identity'] !== 'source_code'

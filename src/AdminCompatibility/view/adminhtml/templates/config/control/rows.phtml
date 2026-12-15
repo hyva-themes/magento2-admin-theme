@@ -5,16 +5,17 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $field = $block->getData('field');
 $locked = $field['disabled'] || $field['readonly'];
 $disabled = $locked || $field['inherit'];
-$renderRow = static function ($key, array $row) use ($block, $field, $escaper, $locked, $disabled): void {
+$renderRow = static function ($key, array $row) use ($styles, $block, $field, $escaper, $locked, $disabled): void {
     ?>
     <div class="flex flex-wrap items-end gap-2" data-config-row>
         <?php foreach ($field['columns'] as $name => $column): ?>
@@ -26,14 +27,14 @@ $renderRow = static function ($key, array $row) use ($block, $field, $escaper, $
             $controlBlock = isset($column['controlBlock']) ? $block->getChildBlock($column['controlBlock']) : null;
             ?>
             <div class="grid min-w-28 flex-1 gap-1">
-                <label class="<?= $escaper->escapeHtmlAttr(Classes::HELP) ?>" for="<?= $escaper->escapeHtmlAttr($id) ?>">
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>" for="<?= $escaper->escapeHtmlAttr($id) ?>">
                     <?= $escaper->escapeHtml($column['label']) ?>
                 </label>
                 <?php if ($controlBlock): ?>
                     <?php $controlBlock->setData('control', compact('id', 'name', 'inputName', 'value', 'validation', 'locked', 'disabled')); ?>
                     <?= $block->getChildHtml($column['controlBlock'], false) ?>
                 <?php elseif ($column['options'] !== null): ?>
-                    <select class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>"
+                    <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
                             id="<?= $escaper->escapeHtmlAttr($id) ?>" name="<?= $escaper->escapeHtmlAttr($inputName) ?>"
                             data-config-input data-config-picker data-validation="<?= $escaper->escapeHtmlAttr($validation) ?>"
                             <?= $locked ? ' data-config-locked' : '' ?><?= $disabled ? ' disabled' : '' ?>>
@@ -46,7 +47,7 @@ $renderRow = static function ($key, array $row) use ($block, $field, $escaper, $
                     </select>
                 <?php else: ?>
                     <input type="<?= $escaper->escapeHtmlAttr($column['inputType'] ?? 'text') ?>"
-                           class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>"
+                           class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
                            id="<?= $escaper->escapeHtmlAttr($id) ?>" name="<?= $escaper->escapeHtmlAttr($inputName) ?>"
                            value="<?= $escaper->escapeHtmlAttr($value) ?>"
                            data-config-row-column="<?= $escaper->escapeHtmlAttr($name) ?>"
@@ -57,12 +58,12 @@ $renderRow = static function ($key, array $row) use ($block, $field, $escaper, $
             </div>
         <?php endforeach; ?>
         <?php if (!empty($field['addAfter'])): ?>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::QUIET_BUTTON) ?>"
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>"
                     data-config-row-action="add-after" <?= $locked ? ' data-config-locked' : '' ?><?= $disabled ? ' disabled' : '' ?>>
                 <?= $escaper->escapeHtml(__('Add after')) ?>
             </button>
         <?php endif; ?>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::QUIET_BUTTON) ?>"
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>"
                 data-config-row-action="remove" <?= $locked ? ' data-config-locked' : '' ?><?= $disabled ? ' disabled' : '' ?>>
             <?= $escaper->escapeHtml(__('Remove')) ?>
         </button>
@@ -84,7 +85,7 @@ $renderRow = static function ($key, array $row) use ($block, $field, $escaper, $
     <template>
         <?php $renderRow('__row__', []); ?>
     </template>
-    <button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::BUTTON . ' justify-self-start') ?>"
+    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button') . ' justify-self-start') ?>"
             data-config-row-action="add" <?= $locked ? ' data-config-locked' : '' ?><?= $disabled ? ' disabled' : '' ?>>
         <?= $escaper->escapeHtml($field['addLabel']) ?>
     </button>

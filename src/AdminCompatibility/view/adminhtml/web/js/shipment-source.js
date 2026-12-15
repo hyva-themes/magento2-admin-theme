@@ -83,15 +83,11 @@
     });
 
     async function request(url, body) {
-        const response = await fetch(url, {
-            method: 'POST',
-            body,
-            mode: 'same-origin',
-            redirect: 'error',
-            headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+        // An OK answer with `error: true` is the caller's to read.
+        return window.hyvaAdminUtils.post(url, body, { timeout: 0 }).catch(failure => {
+            if (failure.response?.ok) return failure.body;
+            throw failure;
         });
-        if (!response.ok) throw new Error('Source selection request failed');
-        return response.json();
     }
 
     function applyBundleRecommendations(result) {

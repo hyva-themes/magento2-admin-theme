@@ -12,7 +12,7 @@
     const saveReview = form.querySelector('[data-integration-save-review]');
     const authorize = form.querySelector('[data-integration-authorize]');
     const dialog = document.querySelector('[data-integration-tokens]');
-    const ajax = { headers: { 'X-Requested-With': 'XMLHttpRequest' }, cache: 'no-store', redirect: 'error' };
+    const { get, post } = window.hyvaAdminUtils;
 
     function sameOrigin(value) {
         const url = new URL(value, location.href);
@@ -32,9 +32,8 @@
             try {
                 const body = new FormData(form);
                 body.set('hyva_admin_integration_save_review', '1');
-                const response = await fetch(sameOrigin(form.action), { ...ajax, method: 'POST', body });
-                if (!response.ok) throw new Error('Integration save failed');
-                const result = await response.json();
+                const result = await post(form.action, body, { timeout: 0 })
+                    .catch(failure => { if (failure.response?.ok) return failure.body; throw failure; });
                 if (!result._redirect && !result.reviewUrl) throw new Error('Missing integration review URL');
                 // Saved: leave-guard.js lets the page go without asking.
                 document.dispatchEvent(new Event('hyva:admin-editor:leave'));
@@ -71,12 +70,9 @@
                 const callback = sameOrigin(authorize.dataset.integrationCallback);
                 const returnTo = sameOrigin(authorize.dataset.integrationReturn);
                 exchange.searchParams.set('form_key', form.elements.namedItem('form_key').value);
-                const response = await fetch(exchange, {
-                    ...ajax,
-                    headers: { ...ajax.headers, 'X-Hyva-Admin-Integration-Exchange': authorize.dataset.integrationExchange },
-                });
-                if (!response.ok) throw new Error('Integration exchange failed');
-                const result = await response.json();
+                const result = await get(exchange, null, {
+                    timeout: 0, headers: { 'X-Hyva-Admin-Integration-Exchange': authorize.dataset.integrationExchange },
+                }).catch(failure => { if (failure.response?.ok) return failure.body; throw failure; });
                 if (result._redirect) {
                     popup.close();
                     location.assign(sameOrigin(result._redirect));
@@ -125,7 +121,7 @@
         authorize.disabled = true;
         error.hidden = true;
         try {
-            const response = await fetch(sameOrigin(authorize.dataset.integrationAuthorize), ajax);
+            const response = await get(authorize.dataset.integrationAuthorize, null, { as: 'response', timeout: 0 });
             if (!response.ok) throw new Error('Integration authorization failed');
             if (response.headers.get('content-type')?.includes('application/json')) {
                 const result = await response.json();

@@ -52,7 +52,8 @@
 
     function render() {
         const shown = enabled() || summoned;
-        composer.hidden = !shown;
+        // Whether the anchor shows comes from the root's data-composer (set in the head); a summoned bar overrides it.
+        composer.toggleAttribute('data-summoned', summoned && !enabled());
         composer.dataset.state = state;
         form.hidden = state !== 'open';
         pill.hidden = state !== 'tucked';

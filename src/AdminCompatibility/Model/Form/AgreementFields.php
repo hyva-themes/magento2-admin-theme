@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Store\Switcher\Form\Renderer\Fieldset\Element as StoreRenderer;
 use Magento\Framework\Data\Form\Element\AbstractElement;
 use Magento\Framework\Data\Form\Element\Editor;
@@ -35,7 +36,7 @@ class AgreementFields extends LegacyFields
         } elseif ($field instanceof Multiselect && $name === 'stores[]') {
             $renderer = $field->getRenderer();
             if (!$renderer instanceof StoreRenderer
-                || !in_array($renderer::class, [StoreRenderer::class, StoreRenderer::class . '\\Interceptor'], true)
+                || !StockClass::is($renderer, StoreRenderer::class)
                 || $renderer->getTemplate() !== 'Magento_Backend::store/switcher/form/renderer/fieldset/element.phtml'
             ) {
                 return null;

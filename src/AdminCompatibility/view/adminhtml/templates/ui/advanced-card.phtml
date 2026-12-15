@@ -1,0 +1,42 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\Partial;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\Styles;
+use Magento\Framework\Escaper;
+
+/**
+ * The "Advanced" card that ends a section (Ui\AdvancedCard::render()): a disclosure ("Show 9 fields" / "Hide") around fields
+ * few people change. The product and category pages print it.
+ *
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ * @var array $hyvaAdminAdvancedCard
+ */
+$styles = $viewModels->require(Styles::class);
+$card = $hyvaAdminAdvancedCard;
+$count = (int) $card['count'];
+$id = (string) ($card['id'] ?? '');
+$titleId = (string) ($card['titleId'] ?? '');
+$label = $card['label'] ?? '';
+?>
+<details class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card') . ' ' . $styles->get('advanced-card.details')) ?>"
+         <?= $id !== '' ? 'id="' . $escaper->escapeHtmlAttr($id) . '"' : '' ?><?= /* @noEscape */ Partial::attributesHtml($escaper, $card['attributes'] ?? []) ?><?= !empty($card['open']) ? ' open' : '' ?>>
+    <summary class="<?= $escaper->escapeHtmlAttr($styles->get('advanced-card.summary')) ?>"<?= /* @noEscape */ Partial::attributesHtml($escaper, $card['summaryAttributes'] ?? []) ?>>
+        <span<?= $titleId !== '' ? ' id="' . $escaper->escapeHtmlAttr($titleId) . '"' : '' ?>><?= $escaper->escapeHtml((string) $label !== '' ? $label : __('Advanced')) ?></span>
+        <span class="<?= $escaper->escapeHtmlAttr($styles->get('advanced-card.count')) ?>">
+            <span class="<?= $escaper->escapeHtmlAttr($styles->get('advanced-card.show')) ?>"><?= $escaper->escapeHtml($count === 1 ? __('Show 1 field') : __('Show %1 fields', $count)) ?></span>
+            <span class="<?= $escaper->escapeHtmlAttr($styles->get('advanced-card.hide')) ?>"><?= $escaper->escapeHtml(__('Hide')) ?></span>
+            <?= $viewModels->require(Icons::class)->renderHtml('compatibility/chevron-down', $styles->get('advanced-card.chevron')) ?>
+        </span>
+    </summary>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-body') . ' ' . $styles->get('advanced-card.body')) ?>">
+        <?= /* @noEscape */ $card['body'] ?>
+    </div>
+</details>

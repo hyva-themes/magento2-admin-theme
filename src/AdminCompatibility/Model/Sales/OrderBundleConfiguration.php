@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Bundle\Block\Adminhtml\Catalog\Product\Composite\Fieldset\Bundle;
 use Magento\Bundle\Block\Adminhtml\Catalog\Product\Composite\Fieldset\Options\Type as Renderers;
 use Magento\Bundle\Model\Product\Type;
@@ -44,7 +45,7 @@ class OrderBundleConfiguration implements OrderCompositeConfigurationInterface
     public function prepare(Product $product, Quote $quote, LayoutInterface $layout, ?DataObject $saved = null): ?array
     {
         $block = $layout->getBlock(self::BLOCK);
-        if (!$this->matches($block, Bundle::class)
+        if (!StockClass::is($block, Bundle::class)
             || $block->getTemplate() !== 'Magento_Bundle::product/composite/fieldset/options/bundle.phtml'
             || ($saved && $saved->getBundleOptionsData())
         ) {
@@ -53,7 +54,7 @@ class OrderBundleConfiguration implements OrderCompositeConfigurationInterface
         $renderers = [];
         foreach (self::RENDERERS as $type => $class) {
             $renderer = $block->getChildBlock($type);
-            if (!$this->matches($renderer, $class)
+            if (!StockClass::is($renderer, $class)
                 || $renderer->getTemplate() !== 'Magento_Bundle::product/composite/fieldset/options/type/' . $type . '.phtml'
                 || $layout->getChildNames($renderer->getNameInLayout())
             ) {
@@ -191,10 +192,5 @@ class OrderBundleConfiguration implements OrderCompositeConfigurationInterface
         return $item->getProductType() === Type::TYPE_CODE
             && $item->getOptionByCode('bundle_option_ids') && $item->getOptionByCode('bundle_selection_ids')
             && is_array($request->getBundleOption()) && $request->getBundleOption() && !$request->getBundleOptionsData();
-    }
-
-    private function matches(mixed $block, string $class): bool
-    {
-        return $block instanceof $class && in_array($block::class, [$class, $class . '\\Interceptor'], true);
     }
 }

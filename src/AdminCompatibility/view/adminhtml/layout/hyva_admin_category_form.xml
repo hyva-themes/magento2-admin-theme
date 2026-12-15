@@ -14,21 +14,19 @@
     <update handle="hyva_admin_inline_widget"/>
     <update handle="hyva_admin_category_tree"/>
     <update handle="tailwind_jit"/>
-    <update handle="hyva_admin_full_width"/>
+    <update handle="hyva_admin_record_editor"/>
     <head>
-        <script src="Hyva_AdminCompatibility::js/grid-actions.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/editor-savebar.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/editor-sections.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/editor-find.js" defer="defer"/>
         <remove src="jquery/uppy/dist/uppy.fileupload-ui.css"/>
         <remove src="Magento_Catalog::js/edit-tree.js"/>
         <remove src="Magento_Backend::js/bootstrap/editor.js"/>
         <remove src="prototype/windows/themes/default.css"/>
+        <script src="Hyva_AdminCompatibility::js/ui-tree.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/category.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/category-navigation.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/slim-header.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/category-assignments.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-selector.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/category-merchandiser.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/category-permissions.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/category-tree-move.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/localized-date.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/category-design.js" defer="defer"/>
@@ -48,25 +46,30 @@
         <referenceBlock name="catalog_category_page_head_components" remove="true"/>
         <referenceBlock name="hyva.category.attribute.liveview" remove="true"/>
         <referenceBlock name="hyva.category.merchandiser.js" remove="true"/>
+        <!-- Hyvä CMS Tailwind JIT's blocks for the original form: its description watcher (RequireJS, named so by that
+             module) and its in-browser compiler. Hyvä CMS compatibility reads the configurations it needs itself. -->
+        <referenceBlock name="product-content-observer" remove="true"/>
+        <referenceBlock name="tailwindcss-configs" display="false"/>
+        <referenceBlock name="tailwindcss-custom-css" display="false"/>
+        <referenceBlock name="tailwindcss-jit-iframe" remove="true"/>
         <!-- Scripts of the original Visual Merchandiser and Catalog Permissions fieldsets. The native page renders only
-             when its own merchandiser section replaced the first, and keeps an enabled permissions fieldset on Magento. -->
+             when its own merchandiser section replaced the first; its own permissions section reads Magento's block. -->
         <referenceBlock name="catalog.category.add.product.content" remove="true"/>
         <referenceBlock name="category.permissions.tab.data" remove="true"/>
         <referenceBlock name="script-alpine-js" remove="true"/>
         <referenceContainer name="content">
             <block class="Hyva\AdminCompatibility\Block\Adminhtml\Category\Editor" name="hyva.admin.category.editor"
                    template="Hyva_AdminCompatibility::category/editor.phtml">
+                <arguments>
+                    <argument name="placement" xsi:type="object">Hyva\AdminCompatibility\Model\Category\Placement</argument>
+                </arguments>
                 <block class="Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar" name="hyva.admin.category.toolbar" as="toolbar"
-                       template="Hyva_AdminCompatibility::toolbar/frame.phtml">
+                       template="Hyva_AdminCompatibility::category/toolbar/header.phtml">
                     <arguments>
                         <argument name="hook" xsi:type="string">category</argument>
                         <argument name="dirty_source" xsi:type="string">[data-category-dirty]</argument>
+                        <argument name="header" xsi:type="object">Hyva\AdminCompatibility\Model\Category\Header</argument>
                     </arguments>
-                    <block name="hyva.admin.category.toolbar.identity" as="identity" template="Hyva_AdminCompatibility::toolbar/identity.phtml">
-                        <block name="hyva.admin.category.toolbar.metadata" as="metadata" template="Hyva_AdminCompatibility::category/toolbar/metadata.phtml"/>
-                    </block>
-                    <block name="hyva.admin.category.toolbar.context" as="context" template="Hyva_AdminCompatibility::toolbar/store.phtml"/>
-                    <block name="hyva.admin.category.toolbar.actions" as="actions" template="Hyva_AdminCompatibility::category/toolbar/actions.phtml"/>
                 </block>
                 <block name="hyva.admin.category.navigation" as="navigation" template="Hyva_AdminCompatibility::category/navigation.phtml"/>
                 <block class="Hyva\AdminCompatibility\Block\Adminhtml\Category\Tree" name="hyva.admin.category.tree"
@@ -100,6 +103,7 @@
                 <block name="hyva.admin.category.image" as="image" template="Hyva_AdminCompatibility::category/image.phtml">
                     <arguments>
                         <argument name="media_picker" xsi:type="object">Hyva\AdminCompatibility\ViewModel\MediaPicker</argument>
+                        <argument name="summary" xsi:type="object">Hyva\AdminCompatibility\Model\Category\ProductsSummary</argument>
                     </arguments>
                     <block name="hyva.admin.category.image-scope-hint" as="scopeHint" template="Hyva_AdminCompatibility::scope/hint.phtml"/>
                     <block name="hyva.admin.category.image.media-picker" as="mediaPicker"
@@ -117,6 +121,11 @@
                 <block name="hyva.admin.category.schedule-date" as="scheduleDate" template="Hyva_AdminCompatibility::form/localized-date.phtml"/>
                 <block name="hyva.admin.category.delete" as="delete" template="Hyva_AdminCompatibility::category/delete.phtml"/>
                 <block name="hyva.admin.category.assignments" as="assignments" template="Hyva_AdminCompatibility::category/assignments.phtml"/>
+                <block name="hyva.admin.category.products" as="products" template="Hyva_AdminCompatibility::category/products.phtml">
+                    <arguments>
+                        <argument name="summary" xsi:type="object">Hyva\AdminCompatibility\Model\Category\ProductsSummary</argument>
+                    </arguments>
+                </block>
                 <container name="hyva.admin.category.sections" as="sections"/>
             </block>
         </referenceContainer>

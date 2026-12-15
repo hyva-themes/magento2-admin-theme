@@ -5,37 +5,34 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
-use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
-$icons = $viewModels->require(Icons::class);
+$styles = $viewModels->require(Styles::class);
 $id = $block->getData('dialog_id');
 ?>
 <dialog id="<?= $escaper->escapeHtmlAttr($id) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
-        class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-picker" data-variable-picker data-url="<?= $escaper->escapeUrl($block->getData('variable_url')) ?>"
+        class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-picker" data-variable-picker data-url="<?= $escaper->escapeUrl($block->getData('variable_url')) ?>"
         data-insert-title="<?= $escaper->escapeHtmlAttr(__('Insert Variable')) ?>"
         data-edit-title="<?= $escaper->escapeHtmlAttr(__('Edit Variable')) ?>"
         data-loading="<?= $escaper->escapeHtmlAttr(__('Loading variables…')) ?>"
         data-empty="<?= $escaper->escapeHtmlAttr(__('No matching variables.')) ?>"
         data-load-error="<?= $escaper->escapeHtmlAttr(__('Variables could not be loaded. Try again.')) ?>"
         data-insert-error="<?= $escaper->escapeHtmlAttr(__('The variable could not be inserted. Close the dialog and check your selection.')) ?>">
-        <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
-            <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" data-variable-title>
-                <?= $escaper->escapeHtml(__('Insert Variable')) ?>
-            </h2>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
-                    data-variable-close data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-                <?= $icons->xHtml('size-4') ?>
-            </button>
-        </header>
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'title' => __('Insert Variable'),
+            'titleId' => $id . '-title',
+            'titleAttributes' => ['data-variable-title' => true],
+            'close' => ['attributes' => ['data-variable-close' => true]],
+        ]) ?>
         <div class="grid shrink-0 gap-2 px-6 pb-3 max-sm:px-5">
-            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="search" autocomplete="off" autofocus data-variable-search
+            <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" type="search" autocomplete="off" autofocus data-variable-search
                    aria-label="<?= $escaper->escapeHtmlAttr(__('Search variables')) ?>" placeholder="<?= $escaper->escapeHtmlAttr(__('Search variables')) ?>">
             <p class="text-sm text-muted data-[error]:text-danger" role="status" data-variable-status hidden></p>
         </div>

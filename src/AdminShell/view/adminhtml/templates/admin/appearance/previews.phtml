@@ -7,7 +7,7 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminShell\Block\Appearance\Section;
-use Hyva\AdminShell\Ui\AppearanceClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Hyva\AdminShell\ViewModel\AppearancePreview;
 use Magento\Framework\Escaper;
 
@@ -18,30 +18,31 @@ use Magento\Framework\Escaper;
  * @var Escaper $escaper
  * @var ViewModelRegistry $viewModels
  */
+$styles = $viewModels->require(Styles::class);
 $previews = $viewModels->require(AppearancePreview::class);
 $id = $block->getSectionId();
 $setting = (string) $block->getData('setting');
 $options = (array) $block->getData('options');
-$columns = count($options) === 3 ? AppearanceClasses::OPTIONS_3 : AppearanceClasses::OPTIONS;
+$columns = count($options) === 3 ? $styles->get('appearance.options-3') : $styles->get('appearance.options');
 ?>
-<section class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::SECTION) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
+<section class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.section')) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
     <?= $block->getData('depends') ? 'data-appearance-depends="' . $escaper->escapeHtmlAttr((string) $block->getData('depends')) . '"' : '' ?>>
-    <h3 class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::TITLE) ?> px-3" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+    <h3 class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.title')) ?> px-3" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
         <?= $escaper->escapeHtml($block->getTitle()) ?>
     </h3>
     <?php if ($block->getHint() !== ''): ?>
-        <p class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::HINT) ?>"><?= $escaper->escapeHtml($block->getHint()) ?></p>
+        <p class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.hint')) ?>"><?= $escaper->escapeHtml($block->getHint()) ?></p>
     <?php endif; ?>
     <div class="<?= $escaper->escapeHtmlAttr($columns) ?>" role="radiogroup" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
         <?php foreach ($options as $value => $option): ?>
-            <label class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::OPTION) ?>">
+            <label class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.option')) ?>">
                 <input class="sr-only" type="radio" name="<?= $escaper->escapeHtmlAttr($setting) ?>"
                        value="<?= $escaper->escapeHtmlAttr((string) $value) ?>" data-appearance-setting>
                 <?= /* @noEscape */ $previews->html((string) ($option['preview'] ?? $value)) ?>
-                <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::OPTION_LABEL) ?>">
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.option-label')) ?>">
                     <span><?= $escaper->escapeHtml((string) ($option['label'] ?? $value)) ?></span>
                     <?php if (!empty($option['description'])): ?>
-                        <small class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::OPTION_HELP) ?>"><?= $escaper->escapeHtml((string) $option['description']) ?></small>
+                        <small class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.option-help')) ?>"><?= $escaper->escapeHtml((string) $option['description']) ?></small>
                     <?php endif; ?>
                 </span>
             </label>

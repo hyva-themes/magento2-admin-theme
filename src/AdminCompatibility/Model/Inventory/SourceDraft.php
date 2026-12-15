@@ -9,12 +9,10 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Inventory;
 
-use Magento\Backend\Model\Auth\Session;
+use Hyva\AdminCompatibility\Model\Draft\DraftSlot;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
 use Magento\Backend\Model\UrlInterface;
-use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\Request\Http;
-use Magento\Framework\Data\Form\FormKey;
-use Magento\Framework\Encryption\EncryptorInterface;
 
 class SourceDraft
 {
@@ -23,52 +21,38 @@ class SourceDraft
     private const DISCARD = 'hyva_admin_source_discard';
 
     public function __construct(
-        private readonly DataPersistorInterface $data,
-        private readonly Session $session,
-        private readonly FormKey $formKey,
-        private readonly EncryptorInterface $encryptor,
+        private readonly DraftStore $drafts,
         private readonly UrlInterface $urls
     ) {
     }
 
     public function flow(Http $request): ?string
     {
-        $flow = $request->getQueryValue(self::FLOW);
-
-        return is_string($flow) && preg_match('/\A[0-9a-f]{32}\z/', $flow) ? $flow : null;
+        return $this->drafts->flow($request, self::FLOW);
     }
 
     public function matches(Http $request, ?string $code, ?string $flow): bool
     {
-        $proof = $request->getQueryValue(self::PROOF);
-
-        return ($code !== null || $flow !== null) && is_string($proof)
-            && hash_equals($this->sign($code, $flow, self::PROOF), $proof);
+        return ($code !== null || $flow !== null)
+            && $this->slot($code, $flow)->verifies(self::PROOF, $request->getQueryValue(self::PROOF));
     }
 
     public function prepare(Http $request, ?string $code): array
     {
-        $flow = $code === null ? ($this->flow($request) ?? bin2hex(random_bytes(16))) : null;
-        $key = $this->key($code, $flow);
-        $draft = $this->data->get($key);
+        $flow = $code === null ? ($this->flow($request) ?? $this->drafts->newFlow()) : null;
+        $slot = $this->slot($code, $flow);
+        $values = $slot->discardIfRequested($request, self::DISCARD) ? [] : $slot->values();
         $reset = $this->parameters($code, $flow);
-        if (is_array($draft)) {
-            $discard = $request->getQueryValue(self::DISCARD);
-            $proof = $this->sign($code, $flow, self::DISCARD . ':' . $draft['revision']);
-            if (is_string($discard) && hash_equals($proof, $discard)) {
-                $this->data->clear($key);
-                $draft = null;
-            } else {
-                $reset['_query'][self::DISCARD] = $proof;
-            }
+        if ($values) {
+            $reset['_query'][self::DISCARD] = $slot->discardProof(self::DISCARD);
         }
 
         $save = ['_query' => $flow === null ? [] : [self::FLOW => $flow]];
-        $save['_query'][self::PROOF] = $this->sign($code, $flow, self::PROOF);
+        $save['_query'][self::PROOF] = $slot->sign(self::PROOF);
         $route = 'inventory/source/save';
 
         return [
-            'values' => $draft['values'] ?? [],
+            'values' => $values,
             'action' => $this->urls->getUrl($route, $save + ['back' => 1]),
             'reset' => $this->urls->getUrl($this->route($code), $reset),
             'saveOptions' => [
@@ -80,16 +64,14 @@ class SourceDraft
 
     public function remember(?string $code, ?string $flow, array $values): void
     {
-        $this->data->set($this->key($code, $flow), [
-            'revision' => bin2hex(random_bytes(16)),
-            'values' => array_diff_key($values, ['id_field_name' => true, 'disable_source_code' => true])
-                + ['latitude' => '', 'longitude' => ''],
-        ]);
+        $this->slot($code, $flow)->save(
+            array_diff_key($values, ['id_field_name' => true, 'disable_source_code' => true]) + ['latitude' => '', 'longitude' => '']
+        );
     }
 
     public function clear(?string $code, ?string $flow): void
     {
-        $this->data->clear($this->key($code, $flow));
+        $this->slot($code, $flow)->clear();
     }
 
     public function editUrl(?string $code, ?string $flow): string
@@ -107,15 +89,8 @@ class SourceDraft
         return $code === null ? ['_query' => [self::FLOW => $flow]] : ['source_code' => $code];
     }
 
-    private function key(?string $code, ?string $flow): string
+    private function slot(?string $code, ?string $flow): DraftSlot
     {
-        $owner = $code === null ? 'new:' . $flow : 'edit:' . $code;
-
-        return self::PROOF . '_' . (int) $this->session->getUser()?->getId() . '_' . hash('sha256', $owner);
-    }
-
-    private function sign(?string $code, ?string $flow, string $intent): string
-    {
-        return $this->encryptor->hash($this->key($code, $flow) . ':' . $intent . ':' . $this->formKey->getFormKey());
+        return $this->drafts->slot(self::PROOF, hash('sha256', $code === null ? 'new:' . $flow : 'edit:' . $code));
     }
 }

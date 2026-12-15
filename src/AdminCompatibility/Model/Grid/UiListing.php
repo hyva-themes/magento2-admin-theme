@@ -69,7 +69,6 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
         private readonly array $bulk = [],
         private readonly ?UiBulkActions $bulkActions = null,
         private readonly ?UiExports $exports = null,
-        private readonly ?ListingColumnProjectionInterface $columnProjection = null,
         private readonly array $filterAdapters = [],
         private readonly int $defaultPageSize = 20,
         private readonly bool $discover = false,
@@ -576,7 +575,7 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
         }
 
         $columns = $this->find($listing, Columns::class);
-        if (!$columns instanceof Columns || ($this->columnProjection && !$this->columnProjection->apply($columns))) {
+        if (!$columns instanceof Columns) {
             $this->reject('grid.columns.configuration');
             return null;
         }

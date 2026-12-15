@@ -65,8 +65,9 @@ class CompactEscaperTest extends TestCase
 
     public function testInheritedMethodsWorkWithoutAParentConstructor(): void
     {
-        // Magento's escaper has no constructor on 2.4.6 or Mage-OS and looks its helpers up through the object
-        // manager when first needed, which is how they reach an instance built with only the InlineInterface.
+        // On framework versions where Magento's escaper has no constructor (2.4.6 among them), it looks its helpers
+        // up through the object manager when first needed, which is how they reach an instance built with only the
+        // InlineInterface.
         $inline = $this->createStub(InlineInterface::class);
         $inline->method('isAllowed')->willReturn(true);
         $objectManager = $this->createStub(ObjectManagerInterface::class);

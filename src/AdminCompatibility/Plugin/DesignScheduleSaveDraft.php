@@ -9,16 +9,12 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
+use Hyva\AdminCompatibility\Model\Draft\SaveGuard;
 use Hyva\AdminCompatibility\Model\Design\ScheduleDraft;
 use Hyva\AdminCompatibility\Model\RedirectTarget;
 use Magento\Backend\Controller\Adminhtml\System\Design\Save;
 use Magento\Backend\Model\Session;
-use Magento\Framework\App\Request\Http;
-use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\Redirect;
-use Magento\Framework\Data\Form\FormKey\Validator;
-use Magento\Framework\Message\ManagerInterface;
-use Magento\Framework\Message\MessageInterface;
 use Magento\Theme\Model\ResourceModel\Design;
 
 class DesignScheduleSaveDraft
@@ -29,18 +25,14 @@ class DesignScheduleSaveDraft
     public function __construct(
         private readonly ScheduleDraft $draft,
         private readonly Session $session,
-        private readonly AuthorizationInterface $authorization,
-        private readonly Validator $formKey,
-        private readonly ManagerInterface $messages
+        private readonly SaveGuard $guard
     ) {
     }
 
     public function aroundExecute(Save $action, callable $proceed): mixed
     {
         $request = $action->getRequest();
-        if (!$request instanceof Http || !$request->isPost() || !$this->authorization->isAllowed(Save::ADMIN_RESOURCE)
-            || !$this->formKey->validate($request) || $request->getPostValue('form_key') !== $request->getParam('form_key')
-        ) {
+        if (!$this->guard->accepts($request, Save::ADMIN_RESOURCE)) {
             return $proceed();
         }
         $post = $request->getPostValue();
@@ -50,7 +42,7 @@ class DesignScheduleSaveDraft
             return $proceed();
         }
 
-        $before = $this->messages->getMessages()->getItems();
+        $before = $this->guard->snapshot();
         $previous = $this->session->getDesignData();
         $this->saving = true;
         try {
@@ -72,7 +64,7 @@ class DesignScheduleSaveDraft
         $path = (string) parse_url(RedirectTarget::url($result), PHP_URL_PATH);
         $stored = $this->session->getDesignData();
         if ($this->matchesEdit($path, $id) && is_array($stored) && $this->matchesPost($post, $stored)
-            && $this->hasNewError($before)
+            && $this->guard->failed($before)
         ) {
             $this->draft->remember($id, $flow, $stored['design']);
             $this->session->setDesignData($previous);
@@ -105,16 +97,5 @@ class DesignScheduleSaveDraft
         return ($post['form_key'] ?? null) === ($stored['form_key'] ?? null)
             && is_array($stored['design'] ?? null)
             && array_diff_key($post['design'], $dates) === array_diff_key($stored['design'], $dates);
-    }
-
-    private function hasNewError(array $before): bool
-    {
-        foreach ($this->messages->getMessages()->getItemsByType(MessageInterface::TYPE_ERROR) as $message) {
-            if (!in_array($message, $before, true)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

@@ -36,6 +36,7 @@ foreach ($stores as $group) {
             'label' => (string) $store['label'],
             'value' => (string) $store['url'],
             'current' => (int) $store['id'] === (int) $form['store'],
+            'offered' => $store['offered'] ?? true,
         ];
     }
 }

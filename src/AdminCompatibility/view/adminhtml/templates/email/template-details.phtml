@@ -5,13 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminCompatibility\Ui\FormCard;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 ?>
 <input type="hidden" name="hyva_admin_email_template" value="1">
@@ -19,18 +19,18 @@ $data = $block->getParentBlock()->getData('view_model')->getPrepared();
     <input type="hidden" name="hyva_admin_email_flow" value="<?= $escaper->escapeHtmlAttr($data['draftFlow']) ?>">
 <?php endif; ?>
 <?php if ($data['loadUrl'] && $data['templateOptions']): ?>
-    <fieldset class="<?= $escaper->escapeHtmlAttr(ControlClasses::PANEL) ?> grid gap-3"
+    <fieldset class="<?= $escaper->escapeHtmlAttr($styles->get('control.panel')) ?> grid gap-3"
               data-email-template-load="<?= $escaper->escapeUrl($data['loadUrl']) ?>"
               data-error="<?= $escaper->escapeHtmlAttr(__('The default template could not be loaded. Try again.')) ?>"
               data-loaded="<?= $escaper->escapeHtmlAttr(__('Default template loaded. Review the fields before saving.')) ?>"
               data-missing="<?= $escaper->escapeHtmlAttr(__('Choose a default template to load.')) ?>">
-        <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml(__('Load Default Template')) ?></legend>
+        <legend class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.legend')) ?>"><?= $escaper->escapeHtml(__('Load Default Template')) ?></legend>
         <div class="flex flex-wrap items-end gap-2">
-            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> grow">
-                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="hyva-email-default-template">
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?> grow">
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>" for="hyva-email-default-template">
                     <?= $escaper->escapeHtml(__('Default Template')) ?>
                 </label>
-                <select id="hyva-email-default-template" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-config-picker>
+                <select id="hyva-email-default-template" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" data-config-picker>
                     <option value=""><?= $escaper->escapeHtml(__('Select a template')) ?></option>
                     <?php foreach ($data['templateOptions'] as $group => $options): ?>
                         <?php if ($group !== ''): ?><optgroup label="<?= $escaper->escapeHtmlAttr($group) ?>"><?php endif; ?>
@@ -44,7 +44,7 @@ $data = $block->getParentBlock()->getData('view_model')->getPrepared();
                     <?php endforeach; ?>
                 </select>
             </div>
-            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="button" data-email-load-button hidden>
+            <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" type="button" data-email-load-button hidden>
                 <?= $escaper->escapeHtml(__('Load Template')) ?>
             </button>
         </div>

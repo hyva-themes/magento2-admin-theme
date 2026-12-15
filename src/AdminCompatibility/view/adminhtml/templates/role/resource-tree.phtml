@@ -7,19 +7,20 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $resources = $block->getData('resources');
 $readOnly = (bool) $block->getData('read_only');
 $prefix = str_replace('.', '-', $block->getNameInLayout()) . '-';
 $sequence = 0;
-$render = static function (array $nodes, bool $nested = false) use (&$render, &$sequence, $prefix, $readOnly, $escaper, $icons): void {
+$render = static function (array $nodes, bool $nested = false) use ($styles, &$render, &$sequence, $prefix, $readOnly, $escaper, $icons): void {
     ?>
     <ul class="<?= $nested ? 'ms-4 border-s border-line ps-2 sm:ms-6 sm:ps-3' : '' ?> grid gap-0.5">
         <?php foreach ($nodes as $node): ?>
@@ -28,7 +29,7 @@ $render = static function (array $nodes, bool $nested = false) use (&$render, &$
                 <div class="flex min-h-9 items-center gap-2 rounded-control pe-2 hover:bg-control-hover">
                     <?php if ($node['children']): ?>
                         <button type="button" data-role-branch data-admin-tooltip
-                                class="group/branch <?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                                class="group/branch <?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?>"
                                 aria-controls="<?= $escaper->escapeHtmlAttr($id . '-children') ?>" aria-expanded="true"
                                 aria-label="<?= $escaper->escapeHtmlAttr(__('Show or hide %1 resources', $node['label'])) ?>">
                             <?= $icons->renderHtml(
@@ -41,7 +42,7 @@ $render = static function (array $nodes, bool $nested = false) use (&$render, &$
                     <?php endif; ?>
                     <label class="flex min-h-9 min-w-0 grow cursor-pointer items-center gap-2.5 wrap-anywhere">
                         <input type="checkbox" name="resource[]" value="<?= $escaper->escapeHtmlAttr($node['id']) ?>"
-                               class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0!"
+                               class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0!"
                                <?= $node['selected'] ? 'checked' : '' ?>
                                <?= $readOnly ? 'disabled' : '' ?> data-role-resource-value>
                         <span><?= $escaper->escapeHtml($node['label']) ?></span>

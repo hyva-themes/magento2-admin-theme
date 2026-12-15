@@ -11,9 +11,11 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 
 use Hyva\AdminCompatibility\Model\Form\LegacyFields;
 use Hyva\AdminCompatibility\Model\Form\VariableDraft;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
 use Magento\Backend\Block\Store\Switcher;
@@ -31,7 +33,6 @@ use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Framework\View\Element\Template;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\Result\Page;
 use Magento\Framework\View\Result\PageFactory;
 use Magento\Variable\Block\System\Variable\Edit as Editor;
@@ -41,7 +42,7 @@ use Magento\Variable\Controller\Adminhtml\System\Variable\Edit;
 use Magento\Variable\Model\Variable;
 use Psr\Log\LoggerInterface;
 
-class VariablePage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class VariablePage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const ACTION = 'adminhtml_system_variable_edit';
     private const FORM = 'hyva.admin.variable.form';
@@ -55,8 +56,7 @@ class VariablePage implements ThemeRouteCapabilityInterface, ArgumentInterface
         private readonly AuthorizationInterface $authorization,
         private readonly DesignInterface $design,
         private readonly ResetTheme $resetTheme,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly LegacyFields $fields,
         private readonly OriginalPage $original,
         private readonly RedirectFactory $redirects,
@@ -96,10 +96,7 @@ class VariablePage implements ThemeRouteCapabilityInterface, ArgumentInterface
             return true;
         }
         try {
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_variable']);
-            $update->load(['admin-1column', 'default', self::ACTION]);
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->build($theme, 'hyva_admin_variable', ['admin-1column', 'default', self::ACTION]);
             $switcher = $layout->getBlock('store_switcher');
             if ($layout->getChildNames('content') || !$this->supportsSwitcher($switcher)) {
                 return false;
@@ -246,13 +243,13 @@ class VariablePage implements ThemeRouteCapabilityInterface, ArgumentInterface
 
     private function supportsEditor(mixed $editor): bool
     {
-        if (!$editor instanceof Editor || !$this->isClass($editor, Editor::class)
+        if (!$editor instanceof Editor || !StockClass::is($editor, Editor::class)
             || $editor->getTemplate() !== 'Magento_Backend::widget/form/container.phtml'
         ) {
             return false;
         }
         $form = $editor->getChildBlock('form');
-        if (!$form instanceof EditorForm || !$this->isClass($form, EditorForm::class)
+        if (!$form instanceof EditorForm || !StockClass::is($form, EditorForm::class)
             || $form->getTemplate() !== 'Magento_Backend::widget/form.phtml' || $form->getChildNames()
             || $editor->getChildNames() !== [$form->getNameInLayout()] || $editor->getFormScripts()
         ) {
@@ -274,7 +271,7 @@ class VariablePage implements ThemeRouteCapabilityInterface, ArgumentInterface
 
     private function supportsSwitcher(mixed $switcher): bool
     {
-        return $switcher instanceof Switcher && $this->isClass($switcher, Switcher::class)
+        return $switcher instanceof Switcher && StockClass::is($switcher, Switcher::class)
             && $switcher->getTemplate() === 'Magento_Backend::store/switcher.phtml'
             && !$switcher->getChildNames() && !$switcher->isUsingIframe() && !$switcher->getShowManageStoresLink()
             && !$switcher->isWebsiteSwitchEnabled() && !$switcher->isStoreGroupSwitchEnabled()
@@ -286,10 +283,5 @@ class VariablePage implements ThemeRouteCapabilityInterface, ArgumentInterface
     {
         return (is_int($id) || is_string($id)) && preg_match('/\A\d{1,10}\z/', (string) $id)
             && ($allowZero || (int) $id > 0);
-    }
-
-    private function isClass(object $block, string $class): bool
-    {
-        return in_array($block::class, [$class, $class . '\\Interceptor'], true);
     }
 }

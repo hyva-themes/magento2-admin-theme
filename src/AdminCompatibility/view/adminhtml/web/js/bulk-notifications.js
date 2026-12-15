@@ -26,13 +26,8 @@
         buttons.forEach(button => { button.disabled = true; });
 
         try {
-            const response = await fetch(form.action, {
-                method: 'POST',
-                body: new URLSearchParams(new FormData(form)),
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                redirect: 'error',
-            });
-            if (!response.ok || (await response.json()).error !== 0) throw new Error('Dismiss failed');
+            const result = await window.hyvaAdminUtils.post(form.action, new URLSearchParams(new FormData(form)), { timeout: 0 });
+            if (result?.error !== 0) throw new Error('Dismiss failed');
         } catch {
             status.className = 'mb-3 text-sm text-danger';
             status.textContent = panel.dataset.error;
@@ -52,7 +47,9 @@
         const departures = Promise.all(leaving.filter(Boolean).map(element => motion?.leave(element)));
 
         try {
-            const response = await fetch(location.href, { headers: { [header]: 'fragment' }, redirect: 'error' });
+            const response = await window.hyvaAdminUtils.get(location.href, null, {
+                as: 'response', ajax: false, headers: { [header]: 'fragment' },
+            });
             if (!response.ok || response.headers.get(header) !== 'fragment') throw new Error('Refresh failed');
             const template = document.createElement('template');
             template.innerHTML = await response.text();

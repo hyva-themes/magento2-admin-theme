@@ -1,0 +1,47 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminShell\Ui\Styles;
+use Magento\Framework\Escaper;
+
+/**
+ * A select's choice chips (PickerConfig::choices()) or a Yes/No select's switch (PickerConfig::switchChoice()) as
+ * picker.js shows them, printed right after the select so the field paints in its final shape; picker.js attaches to
+ * them. They post nothing: the select stays the field.
+ */
+
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+/** @var array $hyvaAdminPickerChoices */
+$styles = $viewModels->require(Styles::class);
+$choices = $hyvaAdminPickerChoices;
+$id = (string) $choices['id'];
+$labelledby = trim((string) ($choices['labelledby'] ?? ''));
+$switch = $choices['switch'] ?? null;
+?>
+<?php if ($switch): ?>
+<?php // A Yes/No select's switch, as picker.js builds it: the track, then the chosen option's label. ?>
+<button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('picker.switch-trigger')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-trigger') ?>"
+        role="switch" aria-checked="<?= $switch['checked'] ? 'true' : 'false' ?>" data-picker-switch
+        <?php if ($labelledby !== ''): ?>aria-labelledby="<?= $escaper->escapeHtmlAttr($labelledby) ?>"<?php endif; ?>
+        aria-invalid="false" aria-describedby="<?= $escaper->escapeHtmlAttr((string) ($choices['describedby'] ?? '')) ?>"<?= $switch['disabled'] ? ' disabled' : '' ?>><span
+        class="<?= $escaper->escapeHtmlAttr($styles->get('control.switch-track')) ?>" aria-hidden="true"></span><span
+        class="min-w-0 truncate" id="<?= $escaper->escapeHtmlAttr($id . '-picker-value') ?>" aria-hidden="true"><?= $escaper->escapeHtml($switch['label']) ?></span></button>
+<?php else: ?>
+<div class="<?= $escaper->escapeHtmlAttr($styles->get('picker.chips')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-trigger') ?>"
+     role="radiogroup" data-picker-choices
+     <?php if ($labelledby !== ''): ?>aria-labelledby="<?= $escaper->escapeHtmlAttr($labelledby) ?>"<?php endif; ?>
+     aria-invalid="false" aria-describedby="<?= $escaper->escapeHtmlAttr((string) ($choices['describedby'] ?? '')) ?>">
+    <?php foreach ($choices['chips'] as $chip): ?>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('picker.chip')) ?>" role="radio"
+                aria-checked="<?= $chip['chosen'] ? 'true' : 'false' ?>" tabindex="<?= (int) $chip['tabindex'] ?>"
+                data-picker-choice="<?= $escaper->escapeHtmlAttr($chip['value']) ?>"<?= $chip['disabled'] ? ' disabled' : '' ?>><?= $escaper->escapeHtml($chip['label']) ?></button>
+    <?php endforeach; ?>
+</div>
+<?php endif; ?>
+<span class="<?= $escaper->escapeHtmlAttr($styles->get('control.help-error') . ' mt-1') ?>" id="<?= $escaper->escapeHtmlAttr($id . '-picker-error') ?>" hidden></span>

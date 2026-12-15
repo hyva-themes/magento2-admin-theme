@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\ViewModel;
 
+use Hyva\AdminCompatibility\Model\Routing\AdminGwsRole;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\UrlInterface;
@@ -31,11 +32,85 @@ class ScopeContext implements ArgumentInterface
     public const GROUP = 'group';
     public const VIEW = 'view';
 
+    /** Whether this response has built a Scene, which carries the scope context scope.js reads. */
+    private bool $scenePrinted = false;
+
     public function __construct(
         private readonly StoreManagerInterface $storeManager,
         private readonly RequestInterface $request,
-        private readonly UrlInterface $url
+        private readonly UrlInterface $url,
+        private readonly AdminGwsRole $gwsRole
     ) {
+    }
+
+    /**
+     * The Aside's state for a field with an inherit checkbox, as scope.js first renders it from the Scene's context
+     * (stateOf, parentKind, fromConfig and renderAside there), so the tag paints in its final shape and size. Null
+     * when the page has no Scene, where scope.js leaves the tag naming the field's scope.
+     *
+     * @param string $inheritLabel The checkbox's label, e.g. "Use Website".
+     * @param string $inheritName The checkbox's name.
+     * @return array{state: string, word: string}|null
+     */
+    public function asideState(string $inheritLabel, string $inheritName, bool $checked, bool $disabled): ?array
+    {
+        if ($this->storeManager->isSingleStoreMode()) {
+            return null;
+        }
+        $text = mb_strtolower(trim($inheritLabel));
+        $has = static fn (array $labels): bool => array_filter(
+            $labels,
+            static fn ($label): bool => str_contains($text, mb_strtolower((string) $label))
+        ) !== [];
+        $from = match (true) {
+            $has([__('Use Website')]) => self::WEBSITE,
+            $has([__('Use Default'), __('Use Default Value')]) => self::DEFAULT,
+            $has([__('Use system value')]) => 'system',
+            default => self::DEFAULT,
+        };
+        $words = [
+            self::DEFAULT => __('Default'),
+            self::WEBSITE => __('Website'),
+            'system' => __('System value'),
+        ];
+        if ($disabled) {
+            return ['state' => 'locked', 'word' => (string) $words[$from]];
+        }
+        if (!$checked) {
+            return ['state' => 'own', 'word' => (string) __('Overridden')];
+        }
+        $config = preg_match('/(^|[[_])use_config[[_]/', $inheritName) === 1 || $has([__('Use Config Settings')]);
+
+        return ['state' => 'inherited', 'word' => (string) ($config ? __('Configuration') : $words[$from])];
+    }
+
+    /**
+     * The Aside's state for a field without an inherit checkbox on a page whose values fall straight back to the
+     * default (products and categories), as scope.js renders it: locked where the field's scope is wider than the
+     * store view being edited ("Global", "Website"), otherwise null (the tag keeps naming the field's scope).
+     *
+     * @param string $kind The field's scope: global, website, store or view (scope/hint.phtml).
+     * @return array{state: string, word: string}|null
+     */
+    public function rankState(string $kind): ?array
+    {
+        if ($this->storeManager->isSingleStoreMode() || !$this->currentStore()) {
+            return null;
+        }
+        return match ($kind) {
+            'global' => ['state' => 'locked', 'word' => (string) __('Global')],
+            'website' => ['state' => 'locked', 'word' => (string) __('Website')],
+            default => null,
+        };
+    }
+
+    /**
+     * Whether a Scene was printed earlier in this response (editors print it above their fields). Its fields then
+     * print their inherit checkbox hidden, as scope.js leaves it: the field's scope tag takes its place.
+     */
+    public function scenePrinted(): bool
+    {
+        return $this->scenePrinted;
     }
 
     /**
@@ -61,7 +136,9 @@ class ScopeContext implements ArgumentInterface
             'level' => self::DEFAULT,
             'kind' => (string) __('Default'),
             'name' => (string) __('Default configuration'),
-            'url' => $level === self::DEFAULT ? null : $defaultUrl,
+            'current' => $level === self::DEFAULT,
+            // A role limited to websites cannot open the default scope: Magento's switcher does not offer it.
+            'url' => $level === self::DEFAULT || $this->gwsRole->isRestricted() ? null : $defaultUrl,
         ]];
 
         $websiteModel = $website ?? ($store ? $this->storeManager->getWebsite($store->getWebsiteId()) : null);
@@ -70,6 +147,7 @@ class ScopeContext implements ArgumentInterface
                 'level' => self::WEBSITE,
                 'kind' => (string) __('Website'),
                 'name' => (string) $websiteModel->getName(),
+                'current' => $level === self::WEBSITE,
                 'url' => $level === self::WEBSITE ? null
                     : $this->url->getUrl($route, $params + ['website' => $websiteModel->getId()]),
             ];
@@ -83,11 +161,13 @@ class ScopeContext implements ArgumentInterface
                 'level' => self::VIEW,
                 'kind' => (string) __('Store view'),
                 'name' => (string) $store->getName(),
+                'current' => true,
                 'url' => null,
             ];
         }
 
         $current = end($chain);
+        $this->scenePrinted = true;
 
         return [
             'level' => $level,
@@ -107,10 +187,11 @@ class ScopeContext implements ArgumentInterface
      *
      * Each option has a level (all, default, website, group or view), the website, store or store view id for the
      * last three, the value the switcher hands to the page (a URL, or a form value), and whether it is current. A
-     * label replaces the level's own title; a fallback is the title when the store no longer exists.
+     * label replaces the level's own title; a fallback is the title when the store no longer exists. An option with
+     * offered false is left out of the rows and only names the current scope (Magento's switcher does not offer it).
      *
      * @param array<int, array{level: string, id?: int|string|null, label?: string, fallback?: string, value?: string,
-     *     url?: string, current?: bool}> $options
+     *     url?: string, current?: bool, offered?: bool}> $options
      * @return array{rows: array<int, array<string, mixed>>, current: array<string, mixed>|null, views: int}
      */
     public function rows(array $options): array
@@ -176,7 +257,8 @@ class ScopeContext implements ArgumentInterface
                     $row['title'] = $label !== '' ? $label : (string) __('All store views');
                     $row['sub'] = (string) __('Every website and store view');
                 } elseif ($level === self::DEFAULT) {
-                    $row['title'] = $label !== '' ? $label : (string) __('Default configuration');
+                    // Magento's "All Store Views" or "Default Config": the design system's one name on scoped pages.
+                    $row['title'] = (string) __('Default configuration');
                     $row['sub'] = (string) __('The starting point for every store view');
                 } else {
                     $views++;
@@ -192,6 +274,10 @@ class ScopeContext implements ArgumentInterface
             $row['search'] = mb_strtolower($row['search'] !== '' ? $row['search'] : $row['title']);
             if ($row['current'] && $current === null) {
                 $current = $row;
+            }
+            // An option the page's own switcher does not offer only names the current scope.
+            if (($option['offered'] ?? true) === false) {
+                continue;
             }
             $rows[] = $row;
         }

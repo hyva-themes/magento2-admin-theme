@@ -9,14 +9,11 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminCompatibility\Model\Draft\DraftSlot;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
+use Hyva\AdminCompatibility\Model\Draft\SaveGuard;
 use Magento\Backend\Model\Session;
 use Magento\Email\Controller\Adminhtml\Email\Template\Save;
-use Magento\Framework\App\Request\DataPersistorInterface;
-use Magento\Framework\App\Request\Http;
-use Magento\Framework\AuthorizationInterface;
-use Magento\Framework\Data\Form\FormKey\Validator;
-use Magento\Framework\Message\ManagerInterface;
-use Magento\Framework\Message\MessageInterface;
 
 class EmailTemplateDraft
 {
@@ -31,11 +28,9 @@ class EmailTemplateDraft
     ];
 
     public function __construct(
-        private readonly DataPersistorInterface $data,
+        private readonly DraftStore $drafts,
+        private readonly SaveGuard $guard,
         private readonly Session $session,
-        private readonly AuthorizationInterface $authorization,
-        private readonly Validator $validator,
-        private readonly ManagerInterface $messages,
         private readonly array $extraFields = []
     ) {
     }
@@ -43,15 +38,12 @@ class EmailTemplateDraft
     public function aroundExecute(Save $subject, callable $proceed): mixed
     {
         $request = $subject->getRequest();
-        if (!$request instanceof Http || !$request->isPost() || $request->isAjax()
-            || !$this->authorization->isAllowed(Save::ADMIN_RESOURCE) || !$this->validator->validate($request)
-            || $request->getPostValue('form_key') !== $request->getParam('form_key')
-        ) {
+        if (!$this->guard->accepts($request, Save::ADMIN_RESOURCE) || $request->isAjax()) {
             return $proceed();
         }
         $value = $request->getParam('id');
         $id = is_scalar($value) && preg_match('/\A[1-9][0-9]{0,9}\z/', (string) $value) ? (int) $value : 0;
-        $owner = $value === null ? $this->flow($request->getPostValue(self::FLOW)) : ($id ?: null);
+        $owner = $value === null ? $this->drafts->token($request->getPostValue(self::FLOW)) : ($id ?: null);
         if ($owner === null) {
             return $proceed();
         }
@@ -60,10 +52,10 @@ class EmailTemplateDraft
         if (!is_array($post)) {
             return $proceed();
         }
-        $successes = $this->messages->getMessages()->getCountByType(MessageInterface::TYPE_SUCCESS);
+        $before = $this->guard->snapshot();
         $result = $proceed();
-        if ($this->messages->getMessages()->getCountByType(MessageInterface::TYPE_SUCCESS) > $successes) {
-            $this->data->clear($this->key($owner));
+        if ($this->guard->succeeded($before)) {
+            $this->slot($owner)->clear();
             return $result;
         }
         if ($request->getFullActionName() !== 'adminhtml_email_template_new'
@@ -75,7 +67,7 @@ class EmailTemplateDraft
             return $result;
         }
 
-        $this->data->set($this->key($owner), ['values' => $values, 'discard' => bin2hex(random_bytes(16))]);
+        $this->slot($owner)->save($values);
         $this->session->unsetData(self::STOCK);
         $request->setDispatched(true);
 
@@ -84,7 +76,7 @@ class EmailTemplateDraft
 
     public function owner(int $id, mixed $flow): int|string
     {
-        return $id ?: ($this->flow($flow) ?? bin2hex(random_bytes(16)));
+        return $id ?: ($this->drafts->token($flow) ?? $this->drafts->newFlow());
     }
 
     public function route(int|string $owner, ?string $discard = null): array
@@ -97,19 +89,22 @@ class EmailTemplateDraft
         return $route;
     }
 
+    /**
+     * The draft's values and the proof its discard link needs, or null when there is none (or it was just discarded).
+     */
     public function get(int|string $owner, mixed $discard): ?array
     {
-        $key = $this->key($owner);
-        $draft = $this->data->get($key);
-        if (!is_array($draft)) {
+        $slot = $this->slot($owner);
+        $proof = $slot->discardProof(self::DISCARD);
+        if ($proof === null) {
             return null;
         }
-        if (is_string($discard) && hash_equals($draft['discard'], $discard)) {
-            $this->data->clear($key);
+        if (is_string($discard) && hash_equals($proof, $discard)) {
+            $slot->clear();
             return null;
         }
 
-        return $draft;
+        return ['values' => $slot->values(), 'discard' => $proof];
     }
 
     private function values(array $post): ?array
@@ -127,13 +122,8 @@ class EmailTemplateDraft
         return array_filter($values, static fn (mixed $value): bool => !is_string($value)) ? null : $values;
     }
 
-    private function flow(mixed $value): ?string
+    private function slot(int|string $owner): DraftSlot
     {
-        return is_string($value) && preg_match('/\A[0-9a-f]{32}\z/', $value) ? $value : null;
-    }
-
-    private function key(int|string $owner): string
-    {
-        return 'hyva_admin_email_template_draft_' . $owner;
+        return $this->drafts->slot('hyva_admin_email_template_draft', $owner);
     }
 }

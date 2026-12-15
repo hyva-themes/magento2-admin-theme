@@ -57,17 +57,18 @@
                 input.disabled = remove.disabled = true;
                 setStatus(attachment.dataset.attachmentUploading);
                 try {
-                    const response = await fetch(uploadUrl, {
-                        method: 'POST', credentials: 'same-origin', redirect: 'error',
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: data
+                    let ok = true;
+                    const result = await window.hyvaAdminUtils.post(uploadUrl, data, { timeout: 0 }).catch(failure => {
+                        if (!failure.response) throw failure;
+                        ok = failure.response.ok;
+                        return failure.body;
                     });
-                    const result = await response.json();
                     if (typeof result.error === 'string' && result.error) {
                         setStatus(result.error.replace(/<\/?br\s*\/?>/gi, ' '), true);
                         return;
                     }
                     const url = new URL(result.url);
-                    if (!response.ok || typeof result.file !== 'string' || !/^\/?[a-z0-9_.-]+$/i.test(result.file)
+                    if (!ok || typeof result.file !== 'string' || !/^\/?[a-z0-9_.-]+$/i.test(result.file)
                         || result.file.includes('..')
                         || typeof result.name !== 'string' || result.name !== result.file.replace(/^\//, '')
                         || url.origin !== window.location.origin || !url.pathname.startsWith(attachmentViewPath)) {

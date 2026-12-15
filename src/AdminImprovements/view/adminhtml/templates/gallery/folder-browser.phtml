@@ -7,7 +7,7 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
 /**
@@ -17,6 +17,7 @@ use Magento\Framework\Escaper;
 
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 ?>
 <div class="grid min-w-0 gap-2" data-media-folder-browser hidden>
@@ -29,7 +30,7 @@ $icons = $viewModels->require(Icons::class);
     <p class="text-sm text-muted empty:hidden data-[error]:text-danger" role="status" data-media-folder-status
        data-loading="<?= $escaper->escapeHtmlAttr(__('Loading folders…')) ?>"
        data-error-message="<?= $escaper->escapeHtmlAttr(__('Folders could not be loaded. Try again.')) ?>"></p>
-    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?> justify-self-start"
+    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?> justify-self-start"
             data-media-folder-retry hidden><?= $escaper->escapeHtml(__('Retry')) ?></button>
     <template data-media-folder-node>
         <li class="grid min-w-0 grid-cols-[1.75rem_minmax(0,1fr)] items-start pointer-coarse:grid-cols-[2.75rem_minmax(0,1fr)]">

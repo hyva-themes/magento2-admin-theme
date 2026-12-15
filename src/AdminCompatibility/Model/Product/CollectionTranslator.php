@@ -9,14 +9,18 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Product;
 
+use Hyva\AdminCompatibility\Model\Product\Translator\DownloadableLinksFactory;
 use Magento\Catalog\Model\Product;
+use Magento\Framework\Locale\FormatInterface;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Ui\Component\Form\Fieldset;
 
 class CollectionTranslator implements SectionTranslatorInterface
 {
     public function __construct(
-        private readonly DownloadableFileStage $downloadableFiles,
+        private readonly DownloadableLinksFactory $downloadableLinks,
+        private readonly LinkedProductDetails $linkedProducts,
+        private readonly FormatInterface $format,
         private readonly array $linkModes = []
     ) {
     }
@@ -29,7 +33,8 @@ class CollectionTranslator implements SectionTranslatorInterface
         return match ($section->getName()) {
             'custom_options' => $this->customOptions($section, $source['product'], $product),
             'related', 'grouped' => $this->links($section, $source, $product),
-            'downloadable' => $this->downloadable($section, $source, $product),
+            'downloadable' => $this->downloadableLinks->create(['collections' => $this])
+                ->translate($section, $source, $product),
             default => isset($this->linkModes[$section->getName()]) ? $this->links($section, $source, $product) : null,
         };
     }
@@ -43,6 +48,11 @@ class CollectionTranslator implements SectionTranslatorInterface
         $readonly = $product->getOptionsReadonly();
         $collection = $this->collection($component, (array) ($record['options'] ?? []), 'product[options]');
         $collection['readonly'] = $readonly;
+        // An option's or a value's price wears the currency Magento puts before it (a percentage shows %).
+        $symbol = $this->priceSymbol($component);
+        if ($symbol !== '') {
+            $collection['fields'] = $this->withPricePrefix($collection['fields'], $symbol);
+        }
         $config = $this->config($section->getChildComponents()['container_header'] ?? $section);
         $collection['description'] = (string) ($config['content'] ?? '');
         $message = $section->getComponent('message');
@@ -64,6 +74,47 @@ class CollectionTranslator implements SectionTranslatorInterface
         return $this->section([$collection], [], $readonly ? [] : ['product[affect_product_custom_options]' => 1], [
             'product[options]', 'product[affect_product_custom_options]',
         ]);
+    }
+
+    /**
+     * The currency symbol Magento's custom options put before a price (its addbefore), or ''.
+     *
+     * @param UiComponentInterface $node
+     * @return string
+     */
+    private function priceSymbol(UiComponentInterface $node): string
+    {
+        foreach ($node->getChildComponents() as $name => $child) {
+            $before = $name === 'price' ? ($this->config($child)['addbefore'] ?? null) : null;
+            if (is_string($before) && trim($before) !== '' && !str_contains($before, '${')) {
+                return trim($before);
+            }
+            $found = $this->priceSymbol($child);
+            if ($found !== '') {
+                return $found;
+            }
+        }
+        return '';
+    }
+
+    /**
+     * The fields, with the symbol before every price, in nested lists (an option's values) too.
+     *
+     * @param array $fields
+     * @param string $symbol
+     * @return array
+     */
+    private function withPricePrefix(array $fields, string $symbol): array
+    {
+        foreach ($fields as &$field) {
+            if ($field['type'] === 'collection') {
+                $field['collection']['fields'] = $this->withPricePrefix($field['collection']['fields'], $symbol);
+            } elseif ($field['path'] === 'price' && $field['type'] === 'input') {
+                $field['prefix'] = $symbol;
+            }
+        }
+        unset($field);
+        return $fields;
     }
 
     private function links(UiComponentInterface $section, array $source, Product $product): ?array
@@ -95,7 +146,8 @@ class CollectionTranslator implements SectionTranslatorInterface
                 continue;
             }
             $prefix = "links[$key]";
-            $rows = array_values((array) ($source['links'][$key] ?? []));
+            // Each row also says where the product is edited, and whether it is enabled and in stock (not posted).
+            $rows = $this->linkedProducts->apply(array_values((array) ($source['links'][$key] ?? [])));
             $selector = $this->findComponent($group, 'insertListing');
             $readonly = !$selector || (bool) $product->getData(($grouped ? 'grouped' : $key) . '_readonly');
             $collection = $this->collection($component, $rows, $prefix);
@@ -122,6 +174,12 @@ class CollectionTranslator implements SectionTranslatorInterface
                     return null;
                 }
                 $collection['orderStart'] = 0;
+                // The listing's prices are formatted; the "Starting at" price reads them back with these symbols.
+                $priceFormat = $this->format->getPriceFormat();
+                $collection['priceFormat'] = [
+                    'decimal' => (string) ($priceFormat['decimalSymbol'] ?? '.'),
+                    'group' => (string) ($priceFormat['groupSymbol'] ?? ','),
+                ];
             }
             if (!$readonly) {
                 $picker = $this->config($selector);
@@ -165,76 +223,6 @@ class CollectionTranslator implements SectionTranslatorInterface
             }
         }
         return $collections ? $this->section($collections, [], $markers, $replaces) + ['fieldsets' => $fieldsets] : null;
-    }
-
-    private function downloadable(UiComponentInterface $section, array $source, Product $product): ?array
-    {
-        $collections = $fields = [];
-        $switch = $section->getChildComponents()['is_downloadable'] ?? null;
-        if ($switch === null || ($control = $this->control($switch)) === null) {
-            return null;
-        }
-        foreach ($section->getChildComponents() as $group) {
-            $component = $this->findComponent($group, 'dynamicRows');
-            if ($component === null) {
-                continue;
-            }
-            $key = $component->getName();
-            if (!in_array($key, ['link', 'sample'], true)) {
-                continue;
-            }
-
-            $collection = $this->collection($component, (array) ($source['downloadable'][$key] ?? []), "downloadable[$key]");
-            $collection['label'] = (string) ($this->config($group)['label'] ?? '');
-            if ($key === 'sample') {
-                $collection['add'] = (string) __('Add Sample');
-            }
-            foreach ($group->getChildComponents() as $node) {
-                $field = $this->control($node);
-                if ($field !== null && str_starts_with($field['path'], 'product.')) {
-                    $attribute = substr($field['path'], 8);
-                    $field['name'] = "product[$attribute]";
-                    $field['value'] = $source['product'][$attribute] ?? $field['default'];
-                    $fields[] = $field;
-                }
-            }
-            foreach ($collection['fields'] as &$field) {
-                $path = $field['path'];
-                if (in_array($path, ['file', 'link_url', 'sample_url', 'sample.file', 'sample.url'], true)) {
-                    $field['showWhen'] = [
-                        'path' => str_starts_with($path, 'sample.') ? 'sample.type' : 'type',
-                        'values' => [$field['type'] === 'fileUploader' ? 'file' : 'url'],
-                    ];
-                } elseif ($path === 'number_of_downloads') {
-                    $field['showWhen'] = ['path' => 'is_unlimited', 'values' => ['0']];
-                } elseif ($path === 'price' && $key === 'link') {
-                    $field['enableWhen'] = ['name' => 'product[links_purchased_separately]', 'value' => '1'];
-                }
-            }
-            unset($field);
-            $collections[] = $collection;
-        }
-        if (!$collections) {
-            return null;
-        }
-
-        $control['name'] = $control['path'];
-        $control['value'] = $source['is_downloadable'] ?? '0';
-        $message = $section->getChildComponents()['downloadable_message'] ?? null;
-        $spec = $this->section($collections, $fields, [], []);
-        $spec['data']['downloadable'] = [
-            'control' => $control,
-            'fileDraft' => $this->downloadableFiles->prepare($product),
-            'hasWeight' => (string) ($source['product']['product_has_weight'] ?? (int) ($product->getWeight() > 0)) === '1',
-            'weightMessage' => $message === null ? '' : (string) ($this->config($message)['content'] ?? ''),
-        ];
-        if ((string) $control['value'] === '1') {
-            $spec['data']['preserved'][$control['name']] = '1';
-        } else {
-            $spec['data']['preserved'] = $spec['data']['downloadable']['hasWeight'] ? [] : [$control['name'] => '0'];
-        }
-        $spec['inputCount'] = count($spec['data']['preserved']);
-        return $spec;
     }
 
     public function collection(UiComponentInterface $component, array $rows, string $name, array $nested = []): array
@@ -366,7 +354,8 @@ class CollectionTranslator implements SectionTranslatorInterface
         return null;
     }
 
-    private function findComponent(UiComponentInterface $node, string $type): ?UiComponentInterface
+    /** The node itself or its first descendant of this component type. */
+    public function findComponent(UiComponentInterface $node, string $type): ?UiComponentInterface
     {
         if (($this->config($node)['componentType'] ?? '') === $type) {
             return $node;

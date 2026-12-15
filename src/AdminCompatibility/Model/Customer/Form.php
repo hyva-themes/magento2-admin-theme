@@ -38,7 +38,7 @@ class Form
 {
     public const OVERVIEW = 'overview';
 
-    private const NAMESPACE = 'customer_form';
+    private const FORM_NAMESPACE = 'customer_form';
     private const TABS = [
         'customer_form_data_source', 'customer', 'address', 'customer_edit_tab_view_content',
         'orders_content', 'cart_content', 'newsletter_content', 'customer_edit_tab_agreements_content',
@@ -64,7 +64,7 @@ class Form
 
     public function declaration(): array
     {
-        return $this->uiConfig->create(['componentName' => self::NAMESPACE])->get(self::NAMESPACE);
+        return $this->uiConfig->create(['componentName' => self::FORM_NAMESPACE])->get(self::FORM_NAMESPACE);
     }
 
     public function prepare(
@@ -74,7 +74,7 @@ class Form
         mixed $scopeProof = null,
         ?ThemeInterface $theme = null
     ): ?array {
-        $namespace = self::NAMESPACE;
+        $namespace = self::FORM_NAMESPACE;
         $declaration = $this->declaration();
         if (!$this->supportsDeclaration($declaration)) {
             return null;
@@ -215,6 +215,14 @@ class Form
         }
         // Magento's form posts the untouched fields of every tab with each save; some modules read them on every save.
         $translated['hidden'] += $carried;
+        $translated['providerValues'] = [];
+        if ($view === 'account') {
+            $providerValues = $this->fields->providerValues($source, $translated, $form);
+            if ($providerValues === null) {
+                return null;
+            }
+            $translated['providerValues'] = $providerValues;
+        }
 
         return [
             'id' => $id,
@@ -227,6 +235,8 @@ class Form
             'resetUrl' => $creating ? $this->url->getUrl('customer/index/new', $draft
                 ? ['_query' => [FormDraft::DISCARD => '1']] : []) : '',
             'view' => $view,
+            // Entered values Magento returned with a rejected save: the editor opens with unsaved changes.
+            'restoredDraft' => $view === 'account' && $draft !== [],
             'tabs' => $tabs,
             'actions' => $actions,
             'newsletterBlock' => $newsletter,

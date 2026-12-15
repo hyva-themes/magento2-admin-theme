@@ -7,13 +7,14 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $folders = (array) $block->getData('folders');
 $current = $block->getData('folder');
@@ -116,11 +117,11 @@ $render = static function (array $nodes) use (
         <?php if ($folders): ?>
             <?php if ($hasBranches): ?>
                 <div class="flex flex-wrap gap-1 border-b border-line pb-1" data-gallery-folder-controls hidden>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?>"
                             aria-controls="ha-gallery-folder-tree" data-gallery-expand-all>
                         <?= $escaper->escapeHtml(__('Expand all')) ?>
                     </button>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?>"
                             aria-controls="ha-gallery-folder-tree" data-gallery-collapse-all>
                         <?= $escaper->escapeHtml(__('Collapse all')) ?>
                     </button>

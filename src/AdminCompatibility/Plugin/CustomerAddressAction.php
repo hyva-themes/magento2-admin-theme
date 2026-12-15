@@ -119,7 +119,7 @@ class CustomerAddressAction
         $excluded = $this->request->getPostValue('excluded');
         $params = $this->listingInput->normalise($this->request);
         if ($this->id($this->request->getPostValue('parent_id')) !== $customer
-            || $this->request->getPostValue('namespace') !== Addresses::NAMESPACE || $params === null
+            || $this->request->getPostValue('namespace') !== Addresses::LISTING_NAMESPACE || $params === null
             || ($selected !== null ? $excluded !== null || !$this->ids($selected)
                 : $excluded !== 'false' && !$this->ids($excluded))
         ) {

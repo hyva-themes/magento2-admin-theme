@@ -5,16 +5,24 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
+$icons = $viewModels->require(Icons::class);
 $picker = $block->getData('picker');
 ?>
-<button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="button"
-        data-variation-picker-open><?= $escaper->escapeHtml($picker['label']) ?></button>
+<button class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'menu')) ?> gap-1.5" type="button"
+        data-variation-picker-open aria-haspopup="dialog">
+    <?= $icons->renderHtml('editor/link', 'size-4 text-secondary') ?>
+    <?= $escaper->escapeHtml(__('Add existing products')) ?>
+</button>
 <?php /* The manual picker opens the shared product selector (product-selector.js); this carries its settings. */ ?>
 <template data-variation-picker
           data-config="<?= $escaper->escapeHtmlAttr(json_encode($picker, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)) ?>"

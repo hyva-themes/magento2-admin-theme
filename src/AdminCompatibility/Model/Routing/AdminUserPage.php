@@ -15,8 +15,11 @@ use Hyva\AdminCompatibility\Model\Form\AdminUserFields;
 use Hyva\AdminCompatibility\Model\Form\AdminUserMfa;
 use Hyva\AdminCompatibility\Model\Form\AdminUserRoles;
 use Hyva\AdminCompatibility\Model\Form\PermissionScope;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\StockClass;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
 use Magento\Backend\Model\Auth\Session;
 use Magento\Framework\App\Area;
@@ -31,7 +34,6 @@ use Magento\Framework\Registry;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\User\Block\User\Edit;
 use Magento\User\Block\User\Edit\Form as StockForm;
 use Magento\User\Block\User\Edit\Tab\Main;
@@ -40,7 +42,7 @@ use Magento\User\Controller\Adminhtml\User as UserController;
 use Magento\User\Model\User;
 use Psr\Log\LoggerInterface;
 
-class AdminUserPage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class AdminUserPage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const EDIT = 'adminhtml_user_edit';
     private const CONTAINER = 'adminhtml.user.edit';
@@ -56,8 +58,7 @@ class AdminUserPage implements ThemeRouteCapabilityInterface, ArgumentInterface
         private readonly Session $session,
         private readonly Registry $registry,
         private readonly DesignInterface $design,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly AdminUserFields $fields,
         private readonly AdminUserRoles $roles,
         private readonly AdminUserMfa $mfa,
@@ -93,7 +94,7 @@ class AdminUserPage implements ThemeRouteCapabilityInterface, ArgumentInterface
             return true;
         }
         $id = $request->getParam('user_id');
-        if ($id !== null && ((!is_int($id) && !is_string($id)) || !ctype_digit((string) $id) || (int) $id < 1)
+        if ($id !== null && Value::id($id) === null
             || (int) $id !== (int) $user->getId()
         ) {
             return false;
@@ -120,10 +121,7 @@ class AdminUserPage implements ThemeRouteCapabilityInterface, ArgumentInterface
 
     private function prepareEditor(ThemeInterface $theme, User $user): ?array
     {
-        $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_user_editor']);
-        $update->load(['admin-2columns-left', 'default', self::EDIT]);
-        $layout = $this->layouts->create(['cacheable' => false]);
-        $layout->prepare($update);
+        $layout = $this->probe->build($theme, 'hyva_admin_user_editor', ['admin-2columns-left', 'default', self::EDIT]);
         $editor = $layout->getBlock(self::CONTAINER);
         $formBlock = $editor ? $editor->getChildBlock('form') : null;
         $tabs = $layout->getBlock(self::TABS);
@@ -225,6 +223,6 @@ class AdminUserPage implements ThemeRouteCapabilityInterface, ArgumentInterface
             return null;
         }
 
-        return str_ends_with($block::class, '\\Interceptor') ? get_parent_class($block) : $block::class;
+        return StockClass::of($block);
     }
 }

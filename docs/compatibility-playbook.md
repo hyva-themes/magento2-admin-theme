@@ -2,7 +2,7 @@
 
 How to make a first-party or third-party Magento admin page work in Hyvä Admin with the least code. Read this before adding anything to a compatibility module.
 
-Related guides: [architecture](architecture.md) explains how a request is routed. [Form extensions](form-extensions.md) documents each form extension point in detail. [Compatibility modules](../src/AdminShell/docs/compatibility-modules.md) covers grid cells and owning a route.
+Related guides: [architecture](architecture.md) explains how a request is routed. [Form extensions](form-extensions.md) documents each form extension point in detail. [Grid extensions](grid-extensions.md) covers grid cells and listing controls; [architecture](architecture.md#own-a-route) covers owning a route.
 
 ## The rules
 
@@ -15,15 +15,7 @@ Related guides: [architecture](architecture.md) explains how a request is routed
 
 ## How a page is chosen
 
-For every admin page, in this order:
-
-| Order | Condition | Result |
-| --- | --- | --- |
-| 1 | A compatibility module owns the route or the UI component | That module's page |
-| 2 | The translation layer can build the grid or form | Native page from Magento's configuration |
-| 3 | Neither | The original Magento page: its content inside the Hyvä shell (`compatibility-shell`), or the whole page on the original admin theme (`legacy-theme`) when it is not a full document with a supported layout |
-
-A Configuration section the translator cannot render is the exception: the native Configuration page shows Magento's original form for that section in a frame (`embedded`). A module can ask for step 3 explicitly with `useOriginal` (see below), or keep whole pages on the original theme with a theme request filter. [How a request is rendered](architecture.md#from-a-menu-click-to-a-page)
+A route a module registered wins, then a native page the translation layer builds from Magento's configuration, then Magento's original page (inside the Hyvä shell, or on the original admin theme), with an unsupported Configuration section shown in a frame. [From a menu click to a page](architecture.md#from-a-menu-click-to-a-page) has the full decision. A module can ask for the original explicitly with `useOriginal` (see below), or keep whole pages on the original theme with a theme request filter.
 
 ## The working loop
 
@@ -37,7 +29,7 @@ open the page ──> native? ──yes──> done
       └──── add the smallest declaration that describes that control
 ```
 
-Work in developer mode: the report of why a page was not rendered natively is only produced there. Open the page and filter the browser console for `[Hyvä Admin]`, or read the JSON in the `data-hyva-admin-fallback` attribute of the `fallback-diagnostics.js` script tag at the end of the page. It names the route, how the page was rendered, and each reason with its code and, where it applies, the field, control and JavaScript component. After changing `di.xml`, clean the `config` cache (and remove stale generated code if you added a plugin or constructor argument) before reloading.
+Work in developer mode: the fallback report is only produced there ([Diagnose a page that falls back](architecture.md#diagnose-a-page-that-falls-back)). It names the route, how the page was rendered, and each reason with its code and, where it applies, the field, control and JavaScript component. After changing `di.xml`, clean the `config` cache (and remove stale generated code if you added a plugin or constructor argument) before reloading.
 
 Before adding a declaration, test the opposite: **delete the existing one and reload**. Registrations written for the older "build it manually" approach are often unnecessary now. The Linked Products grid lost all of its DI this way and renders the same.
 
@@ -94,25 +86,11 @@ Do not create `hyva_admin_native_*.xml` files. A component named like an action 
 
 ### Describing a control
 
-```xml
-<type name="Hyva\AdminCompatibility\Model\Form\Compatibility">
-    <arguments>
-        <argument name="controls" xsi:type="array">
-            <item name="Vendor_Items/js/form/member-rows" xsi:type="array">
-                <item name="as" xsi:type="string">Magento_Ui/js/dynamic-rows/dynamic-rows-grid</item>
-                <item name="options" xsi:type="array">
-                    <item name="empty" xsi:type="string" translate="true">No members yet.</item>
-                </item>
-            </item>
-            <item name="Vendor_Items/js/form/member-banner" xsi:type="array">
-                <item name="ignore" xsi:type="boolean">true</item>
-            </item>
-        </argument>
-    </arguments>
-</type>
-```
+The `controls` example and its keys (`as`, `ignore`, `options`) are in [Describe a control that is not stock Magento](form-extensions.md#describe-a-control-that-is-not-stock-magento). The key is the AMD component id the fallback reason reports as `javascript`. `as` is a claim that the native control behaves the same for the merchant, so check the component's source before writing it, and put a one-line comment above each entry saying what the component adds over stock.
 
-The key is the AMD component id the fallback reason reports as `javascript`. `as` is a claim that the native control behaves the same for the merchant, so check the component's source before writing it. Put a one-line comment above each entry saying what the component adds over stock.
+## Ship it as a compatibility module
+
+Support for someone else's extension ships as a separate, independently installable Magento module (a companion such as `Vendor_ItemsHyva`), the same boundary as Hyvä storefront compatibility modules ([guidelines](https://docs.hyva.io/hyva-themes/compatibility-modules/development-guidelines.html)). Its `etc/module.xml` sequences after the original module and `Hyva_AdminCompatibility`; its `composer.json` (type `magento2-module`) requires the original extension's package and `hyva-themes/magento2-admin-theme`. It holds only admin-area DI adapters (`etc/adminhtml/di.xml`), `hyva_*.xml` layout files, templates and a `hyva-admin.json` manifest. The adapter contracts are the same for Magento, Hyvä Commerce and external modules. [Register the native cell](grid-extensions.md#register-the-native-cell) is a complete example.
 
 ## Fallback reasons
 
@@ -172,7 +150,7 @@ The key is the AMD component id the fallback reason reports as `javascript`. `as
 
 | Code | Meaning | Usual fix |
 | --- | --- | --- |
-| `config-unsupported-frontend-model` | A field or group frontend model with no native renderer, named in `frontendModel` | Register a renderer on `RendererRegistry`, or declare `hyva_admin_renderer` in `system.xml` ([Adapt one control](../src/AdminShell/docs/compatibility-modules.md#adapt-one-control)) |
+| `config-unsupported-frontend-model` | A field or group frontend model with no native renderer, named in `frontendModel` | Register a renderer on `RendererRegistry`, or declare `hyva_admin_renderer` in `system.xml` ([Adapt one control](form-extensions.md#adapt-one-control)) |
 | `config-unsupported-field-renderer` | A `hyva_admin_renderer` class that does not implement the config `FieldRendererInterface` | Fix the class |
 | `config-renderer-declined` | A registered renderer returned `null` for this field | Extend the renderer or accept the embedded section |
 | `config-unsupported-field-type` | A field `type` the shared controls do not render | A renderer registered by field type |
@@ -194,7 +172,7 @@ The key is the AMD component id the fallback reason reports as `javascript`. `as
 | `grid.companions.block` / `grid.companions.structure` / `grid.companions.interactive_markup` / `grid.companions.toolbar_action` | A block beside the listing that is missing, out of place, interactive or an unreadable toolbar link |
 | `grid.legacy.wrapper` / `grid.legacy.layout_companions` / `grid.legacy.unsupported` | A PHP grid block with its own wrapper, extra blocks in `content`, or columns, filters or actions the translator rejects |
 
-Adapt the reported column, filter, action or button through `ListingColumns`, `ListingExtensions` or `DiscoveredListingControls` ([Extend other listing controls](../src/AdminShell/docs/compatibility-modules.md#extend-other-listing-controls)).
+Adapt the reported column, filter, action or button through `ListingColumns`, `ListingExtensions` or `DiscoveredListingControls` ([Extend other listing controls](grid-extensions.md#extend-other-listing-controls)).
 
 ### Route, theme and shell
 
@@ -232,7 +210,7 @@ The four `controls` entries were found one at a time: each reload named the next
 1. Open every route the module touches (list, edit, new) in developer mode and check that no `[Hyvä Admin]` report remains.
 2. Use each control once, save, reopen. Compare with the original Magento page (the **Original Magento page** link in the footer) for fields, order and actions.
 3. Repeat with a role that can view but not save the record, and with a role that has no access.
-4. Run the theme's tests: the PHP unit tests with Magento's unit test bootstrap, and the Playwright suite against a developer-mode installation. Compatibility modules in `hyva-themes/commerce-admin-theme-compat` keep their unit tests in `src/module-*/Test/Unit` and run the same way. [Tests](../tests/README.md)
+4. Run the theme's tests: the PHP unit tests with Magento's unit test bootstrap, and the Playwright suite against a developer-mode installation. Compatibility modules in `hyva-themes/commerce-admin-theme-compat` keep their unit tests in `src/module-*/Test/Unit` and run the same way. [Tests](start-maintainers.md#tests)
 
 A change is done when the page is native, nothing the original page offered is missing, a save round-trips, a user without save permission still gets a working page, and the tests pass.
 

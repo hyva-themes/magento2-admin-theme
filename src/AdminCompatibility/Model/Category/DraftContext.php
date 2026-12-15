@@ -16,6 +16,7 @@ class DraftContext
     public const SUBMIT = 'hyva_admin_category_form';
     public const RETRY = 'hyva_admin_category_retry';
     public const RESET = 'hyva_admin_category_reset';
+    public const DRAFT = 'hyva_admin_category_draft';
 
     // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared category draft value helper.
     public static function fromPost(array $post): ?array
@@ -44,18 +45,13 @@ class DraftContext
         return 'catalog/category/' . (isset($target['id']) ? 'edit' : 'add');
     }
 
+    /**
+     * The draft store owner of a target: the category (or the parent of a new one) and the store.
+     */
     // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared category draft value helper.
-    public static function key(array $target): string
+    public static function owner(array $target): array
     {
-        $category = isset($target['id']) ? 'id_' . $target['id'] : 'parent_' . $target['parent'];
-        return 'hyva_admin_category_draft_' . $category . '_' . $target['store'];
-    }
-
-    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared category draft value helper.
-    public static function token(Http $request, string $name): ?string
-    {
-        $token = $request->getQuery($name);
-        return is_string($token) && preg_match('/\A[a-f0-9]{32}\z/', $token) ? $token : null;
+        return isset($target['id']) ? ['id', $target['id'], $target['store']] : ['parent', $target['parent'], $target['store']];
     }
 
     // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared category draft value helper.

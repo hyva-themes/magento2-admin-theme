@@ -1,0 +1,154 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Model\Category\ProductsSummary;
+use Hyva\AdminCompatibility\Ui\DialogHeader;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\Styles;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/**
+ * "In this category": the products summary (counts, the order and the first products) and "Manage products", which
+ * opens the product assignments (the core list, or the Hyvä Category Merchandiser) in a dialog. The dialog sits in
+ * the form, so the assignments still post with the category when it is saved.
+ *
+ * Data: form (Model\Category\Form::prepare()), assignments (the assignments block's HTML), summary (ProductsSummary).
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ */
+$styles = $viewModels->require(Styles::class);
+$icons = $viewModels->require(Icons::class);
+$form = $block->getData('form');
+$assignments = (string) $block->getData('assignments');
+/** @var ProductsSummary $summaryModel */
+$summaryModel = $block->getData('summary');
+$summary = $summaryModel->describe($form);
+$dialogId = 'hyva-category-products';
+$title = $form['parent'] ? __('Products') : __('Products in %1', $form['name']);
+$statLabel = 'flex items-center gap-1 text-small text-secondary';
+// Each number opens Manage products, as in the design: a quiet button that underlines on hover.
+$statValue = 'm-0 cursor-pointer rounded-control-sm border-0 bg-transparent p-0 text-title-md font-semibold tabular-nums text-ink'
+    . ' decoration-line-strong underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2'
+    . ' focus-visible:outline-focus';
+$thumb = 'grid size-12 shrink-0 place-items-center overflow-hidden rounded-[.625rem] border border-line bg-subtle';
+?>
+<div class="grid min-w-0 gap-4" data-category-products-summary>
+    <?php if ($summary !== null): ?>
+        <?php
+        $stats = [
+            ['label' => __('Products'), 'value' => (int) $summary['total'], 'aria' => __('%1 products. Open Manage products', (int) $summary['total'])],
+            ['label' => __('Shown'), 'value' => (int) $summary['shown'], 'aria' => __('%1 shown in the list. Open Manage products', (int) $summary['shown'])],
+            ['label' => __('Hidden'), 'value' => (int) $summary['hidden'], 'aria' => __('%1 hidden. Open Manage products', (int) $summary['hidden']),
+             'tip' => $summary['hidden'] > 0 ? __('Hidden products are disabled or not visible in the catalog, so shoppers don’t see them here.') : ''],
+            ['label' => __('Order'), 'value' => (string) $summary['order'], 'aria' => __('%1 order. Open Manage products', $summary['order']),
+             'order' => $summary['orderLabels']],
+        ];
+        ?>
+        <?php if ($summary['total'] === 0): ?>
+            <?php // None of its own (D Summary, empty): what the storefront shows instead, and how to add some. ?>
+            <div class="grid justify-items-center gap-1 px-4 py-6 text-center">
+                <span class="mb-2 grid size-9 place-items-center rounded-control bg-surface text-muted
+                             shadow-[inset_0_0_0_1px_var(--color-line),0_0_0_8px_var(--color-muted-surface)]" aria-hidden="true">
+                    <?= $icons->renderHtml('package', 'size-4.5') ?>
+                </span>
+                <p class="m-0 text-body font-semibold text-ink"><?= $escaper->escapeHtml(__('No products in %1 itself', $form['name'])) ?></p>
+                <p class="m-0 max-w-[46ch] text-body text-secondary">
+                    <?= $escaper->escapeHtml($summary['inside'] > 0
+                        ? __('The storefront shows the %1 products of its subcategories.', $summary['inside'])
+                        : __('Add products to show them on this category’s page.')) ?>
+                </p>
+            </div>
+        <?php else: ?>
+        <div class="flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-4">
+            <dl class="m-0 flex min-w-0 flex-wrap gap-x-6 gap-y-2">
+                <?php foreach ($stats as $stat): ?>
+                    <div class="flex min-w-0 flex-col">
+                        <dt class="<?= $escaper->escapeHtmlAttr($statLabel) ?>">
+                            <?= $escaper->escapeHtml($stat['label']) ?>
+                            <?php if (!empty($stat['tip'])): ?>
+                                <button type="button" class="grid size-5 cursor-help place-items-center rounded-full border-0 bg-transparent p-0 text-muted
+                                                             hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
+                                        aria-label="<?= $escaper->escapeHtmlAttr(__('Why %1 are hidden', (int) $summary['hidden'])) ?>"
+                                        data-admin-tooltip="<?= $escaper->escapeHtmlAttr($stat['tip']) ?>">
+                                    <?= $icons->renderHtml('compatibility/circle-info', 'size-3.5') ?>
+                                </button>
+                            <?php endif; ?>
+                        </dt>
+                        <dd class="m-0 min-w-0 text-title-md">
+                            <button type="button" class="<?= $escaper->escapeHtmlAttr($statValue) ?>" data-category-products-open
+                                    aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($dialogId) ?>"
+                                    aria-label="<?= $escaper->escapeHtmlAttr($stat['aria']) ?>"
+                                    <?php if (!empty($stat['order'])): ?>data-category-products-order="<?= $escaper->escapeHtmlAttr(json_encode($stat['order'], JSON_THROW_ON_ERROR)) ?>"<?php endif; ?>><?= $escaper->escapeHtml($stat['value']) ?></button>
+                        </dd>
+                    </div>
+                <?php endforeach; ?>
+            </dl>
+            <?php if ($summary['thumbnails']): ?>
+                <?php // The first four products as a small pile (D Summary), fanning out a little on hover. ?>
+                <?php $fan = [
+                    'z-4 -rotate-4',
+                    'z-3 translate-x-2.5 rotate-5 group-hover/pile:translate-x-5.5 group-hover/pile:rotate-9',
+                    'z-2 -translate-x-2 -rotate-10 group-hover/pile:-translate-x-4.5 group-hover/pile:-rotate-14',
+                    'z-1 translate-x-4 rotate-11 group-hover/pile:translate-x-7.5 group-hover/pile:rotate-16',
+                ]; ?>
+                <button type="button" class="group/pile shrink-0 cursor-pointer rounded-panel border-0 bg-transparent p-2 hover:bg-subtle
+                                             focus-visible:outline-2 focus-visible:outline-focus"
+                        data-category-products-open aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($dialogId) ?>"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('First %1 of %2, in storefront order. Open Manage products', count($summary['thumbnails']), (int) $summary['total'])) ?>">
+                    <span class="relative block h-18 w-21" aria-hidden="true">
+                        <?php foreach (array_slice($summary['thumbnails'], 0, 4) as $index => $product): ?>
+                            <span class="<?= $escaper->escapeHtmlAttr($thumb . ' ' . $fan[$index]) ?> absolute start-3 top-2.5 shadow-(--shadow-control)
+                                         motion-safe:transition-transform motion-safe:duration-(--duration-slow)">
+                                <img src="<?= $escaper->escapeUrl($product['url']) ?>" alt="" class="size-full object-cover" loading="lazy" width="48" height="48">
+                            </span>
+                        <?php endforeach; ?>
+                    </span>
+                </button>
+            <?php endif; ?>
+        </div>
+        <?php endif; ?>
+    <?php else: ?>
+        <p class="m-0 text-small text-secondary">
+            <?= $escaper->escapeHtml(__('Choose the products for this category; they are added when you save it.')) ?>
+        </p>
+    <?php endif; ?>
+    <p class="m-0 text-small font-medium text-accent-strong" role="status" data-category-products-changed hidden>
+        <?= $escaper->escapeHtml(__('Product changes are saved with the category.')) ?>
+    </p>
+    <dialog id="<?= $escaper->escapeHtmlAttr($dialogId) ?>"
+            class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-wide"
+            aria-labelledby="<?= $escaper->escapeHtmlAttr($dialogId . '-title') ?>"
+            aria-describedby="<?= $escaper->escapeHtmlAttr($dialogId . '-summary') ?>" data-category-products-dialog>
+        <?php // The same head, size and foot as the shared Manage products dialog (ui/manage-products.phtml). ?>
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'class' => 'pb-3',
+            'title' => $title,
+            'titleId' => $dialogId . '-title',
+            'description' => $summary !== null
+                ? __('%1 products · changes go with the category’s Save', (int) $summary['total'])
+                : __('Changes go with the category’s Save'),
+            'descriptionId' => $dialogId . '-summary',
+            'descriptionClass' => 'm-0',
+            'close' => ['attributes' => ['data-category-products-close' => true]],
+        ]) ?>
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> min-h-0 flex-1 overflow-y-auto border-t border-line pt-4">
+            <?= /* @noEscape */ $assignments ?>
+        </div>
+        <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?> justify-between">
+            <p class="m-0 me-auto text-body text-secondary">
+                <?= $summary !== null ? $escaper->escapeHtml(__('%1 products', (int) $summary['total'])) : '' ?>
+            </p>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-category-products-close>
+                <?= $escaper->escapeHtml(__('Done')) ?>
+            </button>
+        </footer>
+    </dialog>
+</div>

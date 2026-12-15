@@ -320,6 +320,8 @@ Write a section class, described next, only when a fieldset has behaviour no sto
 
 ## Open the product selector
 
+Related, Up-Sell, Cross-Sell, grouped and bundle products, linked product groups, and SKU conditions in catalog and cart price rules and Page Builder open one product selector: search by name or SKU, filter by type and status, sort, page, review the selection, and confirm.
+
 Every product picker in the admin opens the same selector: a large dialog with search across name and SKU, type and status filters, sorting, paging, multi- or single-select and a "Selected only" review. Products that are already added are shown as such and cannot be chosen twice.
 
 **For a form field**, declare nothing beyond stock Magento. A fieldset with a button, a modal holding one `insertListing` of a product listing, and a `dynamicRows` grid (described above) opens the selector over that listing and posts the chosen rows with the form. The listing's `imports`/`exports` pairs are still sent, read live from the form.
@@ -383,7 +385,7 @@ The product selector's sibling for categories: a dialog with search across the w
 <input type="text" name="item[category]" value="<?= (int) $id ?>" <?= $categories->fieldAttribute(['multiple' => false]) ?>>
 ```
 
-`fieldAttribute()` takes `multiple` (default `true`), `store` (whose names are shown), `selected` (IDs whose chips render without a request), `title`, `description`, `chooseLabel` and `chipLimit` (chips before "+n more", default 8). Controls added later are attached by dispatching `hyva:admin-category-selector:mount` on their container, or with `window.hyvaAdminCategorySelector.attach(control, { multiple, store })`. An attached control dispatches `input` and `change` when the selection changes, then `hyva:admin-category-selector:change` with `detail: { ids, categories }`; a script that changes the control itself only needs to dispatch `change`.
+`fieldAttribute()` takes `multiple` (default `true`), `store` (whose names are shown), `selected` (IDs whose chips render without a request), `title`, `description`, `chooseLabel` and `chipLimit` (chips before "+n more", default 8). Two more options change the look. `appearance` `tokens` draws a select-looking box with each category as a token keyed by its path, with `summary` (`['one' => '%1 category…', 'many' => '%1 categories…']`) as the line under it. `presentation` `inline` opens the list under the field instead of in a dialog, with `footerAction` (`['label' => …, 'target' => element ID]`), a button under the list that closes it and clicks that element. An unknown option, or an `appearance` or `presentation` value the selector does not have, is reported as a [declaration mistake](start-maintainers.md#report-declaration-mistakes). Controls added later are attached by dispatching `hyva:admin-category-selector:mount` on their container, or with `window.hyvaAdminCategorySelector.attach(control, { multiple, store })`. An attached control dispatches `input` and `change` when the selection changes, then `hyva:admin-category-selector:change` with `detail: { ids, categories }`; a script that changes the control itself only needs to dispatch `change`.
 
 **From your own script**:
 
@@ -411,11 +413,18 @@ The data comes from `hyva_admin_config/category/selector` (GET only; `mode=child
 A custom control that renders its own `<input type="file">` gets the native drop zone by adding the attribute that [FileField](../src/AdminCompatibility/Ui/FileField.php) prints. The input stays in your form and is what posts; a dropped file is assigned to it, so the request does not change. Keep any stored-value markup (Magento's `[delete]` checkbox and `[value]` hidden input) after the input.
 
 ```php
+<?php
+use Hyva\AdminCompatibility\Ui\FileField;
+/** @var \Hyva\AdminFoundation\Model\ViewModelRegistry $viewModels */
+$styles = $viewModels->require(\Hyva\AdminShell\Ui\Styles::class);
+?>
 <input type="file" name="<?= $escaper->escapeHtmlAttr($name) ?>" accept=".csv"
-    <?= /* @noEscape */ \Hyva\AdminCompatibility\Ui\FileField::attribute($escaper, ['maxSize' => 2097152]) ?>>
+    <?= /* @noEscape */ FileField::attribute($escaper, ['maxSize' => 2097152], $styles) ?>>
 ```
 
-Options: `image` shows a thumbnail of a chosen image and offers **Choose from Media Gallery** (when `accept` admits an image type, the admin user may open the Media Gallery and the store's media URL is on the admin's own origin; the page then renders the shared picker once): the chosen asset is fetched from its media URL and assigned to the input like a dropped file, so your controller still receives an upload, `hint` replaces the accepted-types line built from `accept`, `maxSize` refuses larger files, and `list: false` leaves the chosen file to your own markup (for AJAX uploads). Files outside `accept` are refused with a message, and `multiple` controls whether several can be dropped. `file-field.js` loads on every native page. To show a stored file under the drop zone, print `FileField::current($escaper, $path, $url, $caption, $control)`: its thumbnail when there is a URL, its file name, the caption and `$control`, your delete control as HTML.
+Always pass `$styles` as the last argument. Calling `attribute()` or `current()` without it is deprecated: the field then prints the default classes, which a theme's `hyva_admin_styles.xml` cannot reach.
+
+Options: `image` shows a thumbnail of a chosen image and offers the Media Gallery as **From the gallery** (when `accept` admits an image type, the admin user may open the Media Gallery and the store's media URL is on the admin's own origin; the page then renders the shared picker once): the chosen asset is fetched from its media URL and assigned to the input like a dropped file, so your controller still receives an upload, `hint` replaces the accepted-types line built from `accept`, `maxSize` refuses larger files, and `list: false` leaves the chosen file to your own markup (for AJAX uploads), and `layout` (`zone` or `row`) overrides the default (the zone for images, the row for other files). Files outside `accept` are refused with a message, and `multiple` controls whether several can be dropped. `file-field.js` loads on every native page. To show a stored file under the drop zone, print `FileField::current($escaper, $path, $url, $caption, $control, $styles)`, where `$control` is your delete control as HTML. The stored-file row, its named styles (`image-upload.*`, `image-row.*`) and a combined sample are in [Image upload and image row](ui-components.md#image-upload-and-image-row).
 
 ## Show a stepped choice
 
@@ -426,8 +435,12 @@ A select whose options are steps of one scale (a width, a size, a level) can sho
 - `data-picker-meta="25%"` on an `<option>`, optional: a short value shown at the end of the option's row and, when the option is chosen, in the field in place of its name. The name stays in the field's accessible name ("Quarter, 25%").
 
 ```php
+<?php
+/** @var \Hyva\AdminFoundation\Model\ViewModelRegistry $viewModels */
+$styles = $viewModels->require(\Hyva\AdminShell\Ui\Styles::class);
+?>
 <label class="sr-only" for="vendor-width">Width of Email</label>
-<select id="vendor-width" name="item[width]" class="<?= $escaper->escapeHtmlAttr(\Hyva\AdminShell\Ui\ControlClasses::INPUT) ?>"
+<select id="vendor-width" name="item[width]" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
         data-config-picker data-picker-steps="4">
     <option value="0" data-picker-step="1" data-picker-meta="25%">Quarter</option>
     <option value="1" data-picker-step="2" data-picker-meta="50%" selected>Half</option>
@@ -442,7 +455,7 @@ In Configuration, a plain `select` field in `system.xml` needs no template: `<at
 
 ## Reorder rows
 
-Rows the merchant puts in order, dragged by a grip or moved from the keyboard. [SortableList](../src/AdminCompatibility/Ui/SortableList.php) prints the list's attribute and holds the classes of the design's rows; `sortable-list.js` loads on every Hyvä Admin page.
+Rows the merchant puts in order, dragged by a grip or moved from the keyboard. [SortableList](../src/AdminCompatibility/Ui/SortableList.php) prints the list's attribute; the classes of the design's rows are the named styles `sortable-list.*` (`frame`, `head`, `list`, `item`, `handle`, `position`). `sortable-list.js` loads on every Hyvä Admin page.
 
 - The list carries `SortableList::attribute($escaper)`, the announcements as JSON. Pass `['handle' => …, 'lifted' => …]` to replace any of them (`%1` name, `%2` position, `%3` count).
 - Each row is a direct child with `data-sortable-item="<name>"`, the name the announcements use.
@@ -452,16 +465,20 @@ Rows the merchant puts in order, dragged by a grip or moved from the keyboard. [
 Drag the grip: the row follows the pointer and the rows it passes slide aside (they jump with reduced motion), and Escape puts it back. From the keyboard: Space or Enter picks the row up, the arrow keys, Home and End move it, Space or Enter drops it, and Escape puts it back. A polite live region, added after the list, says what happened ("Postcode, position 9 of 18"). A row whose grip or order input is disabled does not move. The grip follows its order input, so a Configuration field that inherits its value cannot be reordered until it stops inheriting.
 
 ```php
-<?php use Hyva\AdminCompatibility\Ui\SortableList; ?>
+<?php
+use Hyva\AdminCompatibility\Ui\SortableList;
+/** @var \Hyva\AdminFoundation\Model\ViewModelRegistry $viewModels */
+$styles = $viewModels->require(\Hyva\AdminShell\Ui\Styles::class);
+?>
 <p id="vendor-order-help" class="sr-only">Drag a row by its grip, or press Space on it and use the arrow keys.</p>
-<ol class="<?= $escaper->escapeHtmlAttr(SortableList::LIST) ?>"<?= /* @noEscape */ SortableList::attribute($escaper) ?>>
+<ol class="<?= $escaper->escapeHtmlAttr($styles->get('sortable-list.list')) ?>"<?= /* @noEscape */ SortableList::attribute($escaper) ?>>
     <?php foreach ($items as $index => $item): ?>
-        <li class="<?= $escaper->escapeHtmlAttr(SortableList::ITEM) ?> flex items-center gap-3"
+        <li class="<?= $escaper->escapeHtmlAttr($styles->get('sortable-list.item')) ?> flex items-center gap-3"
             data-sortable-item="<?= $escaper->escapeHtmlAttr($item['name']) ?>">
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(SortableList::HANDLE) ?>" data-sortable-handle
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('sortable-list.handle')) ?>" data-sortable-handle
                     aria-label="<?= $escaper->escapeHtmlAttr(SortableList::handleLabel($item['name'], $index + 1)) ?>"
                     aria-describedby="vendor-order-help">⋮⋮</button>
-            <span class="<?= $escaper->escapeHtmlAttr(SortableList::POSITION) ?>" data-sortable-position><?= (int) $index + 1 ?></span>
+            <span class="<?= $escaper->escapeHtmlAttr($styles->get('sortable-list.position')) ?>" data-sortable-position><?= (int) $index + 1 ?></span>
             <input type="hidden" name="items[<?= (int) $item['id'] ?>][position]" value="<?= (int) $index + 1 ?>" data-sortable-order>
             <?= $escaper->escapeHtml($item['name']) ?>
         </li>
@@ -469,7 +486,7 @@ Drag the grip: the row follows the pointer and the rows it passes slide aside (t
 </ol>
 ```
 
-Wrap the list in `SortableList::FRAME` with a `SortableList::HEAD` row of column headings to get the data grid's frame. A list added after the page loaded works as soon as it is in the page; dispatch `hyva:admin-sortable:mount` on its container to number it and add its live region before the first use. Hyvä Checkout's address form fields in Configuration use both components.
+`SortableList::attribute()` and `handleLabel()` print no classes, so they take no `$styles`. Wrap the list in an element with `sortable-list.frame` and put a `sortable-list.head` row of column headings above it to get the data grid's frame. A list added after the page loaded works as soon as it is in the page; dispatch `hyva:admin-sortable:mount` on its container to number it and add its live region before the first use. Hyvä Checkout's address form fields in Configuration use both components.
 
 ## Own one fieldset of a discovered form
 
@@ -491,6 +508,8 @@ The template receives the data as `$block->getData('section')` and renders insid
 
 The category editor consults the same registry for **Products in Category** (`category_form.assign_products`) when the fieldset is not Magento's stock product grid. Adobe Commerce Visual Merchandiser is handled this way. Its template also receives the prepared editor as `$block->getData('form')`. To keep the posted values when Magento rejects a save, also implement `FormSectionDraftInterface::restore(NativeSection $section, array $values): ?NativeSection`. The values are the posted inputs of the section's record keys. Return the section with those values applied, or `null` to open the original editor. A section that posted values but does not implement the interface also opens the original editor.
 
+A fieldset that the category editor would otherwise list under **More category tools** becomes a native section when a module registers one under `category_form.<fieldset>`. Adobe Commerce Category Permissions (`category_form.category_permissions`) works this way, through `PermissionsSection`. When `translate()` returns `null`, the fieldset stays a link to Magento's page.
+
 ## Add a panel to a discovered form
 
 For a UI component named `vendor_item_form`, add `view/adminhtml/layout/hyva_vendor_item_form.xml` to the companion module. The actions, sidebar and after-form slots accept independent blocks. Put fields that participate in Save into the prepared form so validation, names and scope remain available.
@@ -508,7 +527,7 @@ For a UI component named `vendor_item_form`, add `view/adminhtml/layout/hyva_ven
 </page>
 ```
 
-Create the referenced template under the companion's `view/adminhtml/templates/form`. Keep extra actions behind their own backend ACL and scope checks. For a purpose-built route with a dedicated layout and capability, use the [route registry](../src/AdminShell/docs/compatibility-modules.md#own-a-route).
+Create the referenced template under the companion's `view/adminhtml/templates/form`. Keep extra actions behind their own backend ACL and scope checks. For a purpose-built route with a dedicated layout and capability, use the [route registry](architecture.md#own-a-route).
 
 ## Add a store view switcher
 
@@ -565,3 +584,172 @@ Magento’s `escapeHtmlAttr()` writes every space and punctuation mark of a valu
 ```
 
 Templates of other modules and every page rendered by Magento’s own admin theme keep Magento’s escaper. `$block->escapeHtmlAttr()` is not affected.
+
+## Add or restyle a product collection kind
+
+Custom options, related products / up-sells / cross-sells, grouped products, bundle items, downloadable files, tier
+prices and module link lists (Linked Products) all render through one pipeline: a section translator returns
+the array from `section()` of an injected `CollectionTranslator` (an instance method) (template `Hyva_AdminCompatibility::product/collection.phtml`, never rename it:
+drafts and rejected-save recovery key on it), and `product-collections.js` draws the rows from the JSON spec and keeps
+the posted hidden inputs (`[data-collection-payload]`) in step. The section's **kind** picks its presentation:
+
+| Kind | Collections | Partial (`templates/product/collection/`) | Script |
+| --- | --- | --- | --- |
+| `grouped` | `links[associated]` | `grouped.phtml` (prints the card) | `product-collection-grouped.js` (count, “Starting at” price, columns, grips, row actions) |
+| `related` | every `links[…]` list with no settings per row (related, up-sell, cross-sell, Linked Products, a module's link mode) | `related.phtml` (prints a card per list) | `product-collection-related.js` (count, Related list, Add field, Manage products past 10; Linked Products keeps the generic rows, restyled) |
+| `bundle` | `bundle_options[bundle_options]` | `bundle.phtml` (the Ship the items cards, the Options card, the Edit option dialog) | `product-collection-bundle.js` (options as cards with their items in columns, the price range, Edit option, Manage products; the generic rows when the option or item fields differ) |
+| `downloadable` | a section with `data.downloadable` | `downloadable.phtml` | `product-collection-downloadable.js` (the "downloadable product" switch) |
+| `options` | `product[options]` | `options.phtml` | `product-collection-options.js` (option blocks: head with grip, title, type as a sentence and Required; price, SKU and limits; values as Repeating rows; empty state, Import from a product) |
+| `list` | anything else (tier prices, listing pickers, unknown) | `list.phtml` | `product-collection-rows.js` for a row editor with `layout` `table` and `columns` (tier prices): Repeating rows with addons, count and empty state (`emptyTitle`, `empty`); every other list stays generic |
+
+`Hyva\AdminCompatibility\ViewModel\ProductCollectionKinds` resolves the kind (`kind($data)`; a translator may set
+`data.kind` itself) and its template. Add a kind, or restyle one from a child theme or module, with its `templates`
+argument in `di.xml` (kind => template).
+
+**The partial** is rendered inside the collection's root (`[data-product-collection][data-collection-kind]`) with the
+block data `section` and `kind`. It may print:
+
+- `<template data-collection-kind-config data-classes="{…}" data-labels="{…}"></template>`: JSON merged over the
+  shared class strings and labels in `collection.phtml`. Restyling the generic rendering needs nothing more.
+- `<template data-collection-icon="name">` icons the script clones with `api.icon('name')`.
+- its script, once per page: `<?php if ($kinds->claim('script:<kind>')): ?><script defer src="…"></script><?php endif; ?>`
+  (see `downloadable.phtml`). `product-collections.js` starts on `DOMContentLoaded`, so a deferred script printed
+  in the page is registered in time; no layout change is needed.
+
+**The script** registers the kind:
+
+```js
+(window.hyvaAdminProductCollectionKinds ??= {}).bundle = {
+    // Optional, once per section, before the lists: build around them. Every key is optional.
+    setup(api) {
+        return {
+            container,            // where the section's fields and lists go (default api.target)
+            payload(append) {},   // append(name, value): extra posted inputs, after the markers
+            posts: () => true,    // false: the section's fields and rows are not posted
+            ready() {},           // after the lists are drawn, before the first sync
+        };
+    },
+    // Optional, for every list, top level and nested (a bundle option's selections): return an element to draw it
+    // yourself, or undefined for the generic list (api.genericList(collection, rows, readonly, parent)).
+    list(api, collection, rows, { readonly, parent }) {},
+};
+```
+
+The `api` holds what the generic rendering uses: `root`, `form`, `config` (the spec), `classes`, `labels`, `target`;
+`make(tag, className, text)`, `button(text, className, onClick)`, `icon(name)`, `read`/`write(object, 'a.b', value)`,
+`string(value)`, `array(value)`; `control(field, value, update, missing, inline)` (one field's input, returns
+`{ wrapper, input }`), `thumbnail(url)`, `sourceReadout(items, label)`; for a row that is a product,
+`productName(row, identityKey)` (its name, else SKU, else `#id`), `productUrl(row)` (its `http(s)` address or `''`),
+`productText(row, name, { tag, sku })` (the name, a link when it has an address, over its stock, status and SKU),
+`productActions(row, name, { removeLabel, remove })` (Open product and Remove at the end of the row, or `null`) and
+`removeButton(label, onClick, icon)`; `changed()` (after you change `rows`: syncs
+the payload and tells the page), `sync()` (payload only), `announce(message)` (the section's alert);
+`refreshDependencies()` (re-checks the fields and lists that depend on another field);
+`orderRows(collection, rows)` (renumbers `orderKey` from `orderStart`), `deleteRow(collection, row, rows, index)`;
+`openPicker(collection, rows, afterAdd, opener)` (the collection's product picker); `productSelector()` (resolves
+with `window.hyvaAdminProductSelector`, loading `product-selector.js` first, or `null`); `pickerSource(collection)`
+(the collection's picker listing as a selector `source`); `rowFromItem(collection, item)` (a listing item as a row of
+the collection); `reorderer({ cards, rows,
+collection, status, help })` (drag and keyboard reordering of rows that are the direct children of `cards`, each
+`[data-collection-product]` in the order of `rows`; returns `handle(card, row, name)` for a row's grab handle and
+`reset()` before you redraw); `list(...)`/`genericList(...)`; `pickers(element, 'mounted' | 'unmounting')` (tell
+picker.js about selects you add or remove); `nextId(name)`.
+
+Rules for a kind:
+
+- Change `rows` (the collection's own array, `collection.rows`) and call `changed()`; never write hidden inputs
+  yourself. What is posted for a row is decided by `rowData()` (`postFields`, or for link rows `id`, the order key and
+  the row's `fields`), so extra keys on a row (a URL, a stock flag) are never posted.
+- Keep input names, values and `inputCount` as the translator made them; compare a save's POST before and after
+  (intercept it, do not save sample products).
+- Print cards, not a section heading: the page shell prints the section frame and title
+  (the `section-frame.*` named styles, see [Section frame](ui-components.md#section-frame)).
+- Unknown collections keep the generic rendering; a kind script that is missing must leave the section working.
+- To fill cards the frame holds directly, print them in the partial with `data-section-card` (the product editor then
+  leaves out its own card) and return the card from `list()`: grouped prints its card with the count, and its script
+  fills it.
+- Link rows (`links[…]`) carry `url` (the product's edit page), `enabled`, `inStock` (null when unknown) and
+  `priceValue` from `Model\Product\LinkedProductDetails`, for saved rows, rows a draft restores and rows the picker
+  adds (`openPicker` reads them from the listing, which `SelectorFields` gives `is_in_stock`). None of them is posted.
+
+## Translate a product section
+
+Register a [section translator](../src/AdminCompatibility/Model/Product/SectionTranslatorInterface.php) on `FormFields` in adminhtml DI for controls with specialized metadata or save contracts. It receives the prepared component, provider data, and product. It can return normalized fields or a named PHTML template with its data, input count, and any preserved payload prefixes the template owns.
+
+## Add a product type to order creation
+
+Additional composite product types can register an [order configuration adapter](../src/AdminCompatibility/Model/Sales/OrderCompositeConfigurationInterface.php) in the order configuration DI registry and add a named child template to [the configuration layout](../src/AdminCompatibility/view/adminhtml/layout/hyva_admin_order_configuration.xml).
+
+## Extend Configuration
+
+What Configuration covers is in [What the translation layer covers](admin-compatibility.md#configuration).
+
+Add a section, group, or field through your module’s `system.xml`. Standard fields use the shared controls automatically, including fields that explicitly declare Magento’s default field renderer. Any field array (a frontend model that extends Magento’s `AbstractFieldArray`, in any module) uses the shared rows control without DI. The adapter reads what Magento’s own table reads: the columns, each column’s cell from `renderCellTemplate()`, and the rows from `getArrayRows()`. A column is reproduced when its cell is a single text input or a single select (option values only, no option groups) posting Magento’s `<field>[<row id>][<column>]` name, and its classes are looks or supported validators. The form then posts the same names, row ids and values as Magento’s table, so `ArraySerialized`, `Serialized` and custom backend models save as before. A field array that overrides `render()`, `_getElementHtml()`, `_toHtml()` or its template, or whose cell is anything else (a checkbox, a hidden input, extra markup, a script, `disabled`, `maxlength`, a multiple select), keeps the original form. To keep the original form for one field array, register its frontend model with `false` in the registry’s `frontendModels` (`<item name="Vendor\\Module\\Block\\MyArray" xsi:type="boolean">false</item>`); a registered adapter for the class always wins over the generic one. Magento prepares source options, dependencies, saved values, and scope inheritance. If a required renderer or validator needs an adapter, the section is shown as Magento’s original form in a frame at the same scope. [Magento system.xml reference](https://experienceleague.adobe.com/en/docs/commerce-operations/configuration-guide/files/config-reference-systemxml)
+
+For a custom field, implement [`FieldRendererInterface`](../src/AdminCompatibility/Model/Config/Renderer/FieldRendererInterface.php) and register the adapter in adminhtml DI on [`RendererRegistry`](../src/AdminCompatibility/Model/Config/RendererRegistry.php). The registry accepts Magento frontend model classes, frontend model parent classes (`frontendModelParents`), frontend class declarations, configuration paths, and field types. Register the adapter by class name (`<item name="carriers/vendor/type" xsi:type="string">Vendor\Module\Model\Config\Renderer\Type</item>`): the registry builds it only when a field needs it, so an adapter whose constructor needs an optional module cannot break the editor on a store without that module. An object item (`xsi:type="object"`) still works, but it is built with the editor on every Configuration page. The adapter receives the original prepared element, form, and normalized field data. Preserve the prepared name, value, inheritance, and disabled state for any editable control. Returning `null` tells the editor to use Magento’s standard form for the section.
+
+For a custom control, add a PHTML block under `hyva.admin.config.field` in `hyva_admin_configuration.xml` and return its alias as `controlBlock` from the adapter. Return `'wide' => true` as well when the control needs the whole row under its label, as the Hyvä Checkout address Form Fields table does. The child block receives `field` and the escaped shared `control_attributes`. See the [VAT action](../src/AdminCompatibility/view/adminhtml/templates/config/control/vat.phtml) for an example. A child theme can override these PHTML files through normal inheritance. Add module-owned CSS in a [module source stylesheet](../src/AdminShell/view/adminhtml/tailwind/README.md) and load JavaScript through the same layout handle.
+
+Use [PickerConfig](../src/AdminCompatibility/Ui/PickerConfig.php) for page-level picker labels and classes. Set `data-picker-labels` and `data-picker-classes` on the enclosing element, add `data-config-picker` to labelled selects, and include `Hyva_AdminCompatibility::js/picker.js` through layout XML. Opt in to inline choices with `data-config-choices` on ungrouped selects with two or three options. A stepped choice is described in [Show a stepped choice](#show-a-stepped-choice), and reordered rows in [Reorder rows](#reorder-rows). [ControlClasses](../src/AdminShell/Ui/ControlClasses.php) supplies button variants and sizes.
+
+Extensions can register [PreparedDisplayList](../src/AdminCompatibility/Model/Config/Renderer/PreparedDisplayList.php) for read-only note renderers that output a plain list.
+
+[JsonRows](../src/AdminCompatibility/Model/Config/Renderer/JsonRows.php) accepts prepared arrays stored as JSON and reuses the same field-array controls; register it for a field array whose `render()` decodes a JSON value the backend model leaves as a string. For the Hyvä CMS configuration tables, daemon controls, and Media Optimisation, see the CMS, Tailwind Compiler, and Media Optimization modules in `hyva-themes/commerce-admin-theme-compat`.
+
+## Adapt one control
+
+Start from the fallback report ([Diagnose a page that falls back](architecture.md#diagnose-a-page-that-falls-back)). For example, `config-unsupported-frontend-model` names the `system.xml` field and PHP class to adapt.
+
+- A module can declare a native field renderer in its own `system.xml` using `<attribute type="hyva_admin_renderer">Vendor\Module\Model\Config\Renderer</attribute>`. The class implements [FieldRendererInterface](../src/AdminCompatibility/Model/Config/Renderer/FieldRendererInterface.php) and receives the prepared Magento element. To keep the module independent of the admin theme, choose `Hyva\AdminCompatibility\Model\Config\Renderer\LayoutControl` and implement `getHyvaAdminField($element, array $field = [])` on the original frontend block; `$field` is the normalised field (name, value, configPath, validation, inherit and disabled state; the element carries `scope` and `scope_id`). Return an array with the `controlBlock` alias and the values the template needs. Declare that child block under `hyva.admin.config.field` in `hyva_admin_configuration.xml`. Existing integrations can also register a renderer by original frontend model in the [renderer registry](../src/AdminCompatibility/Model/Config/RendererRegistry.php).
+- Register a [legacy grid column renderer](../src/AdminCompatibility/Model/Grid/Column/LegacyRendererInterface.php) in [LegacyColumns](../src/AdminCompatibility/Model/Grid/LegacyColumns.php) under a unique key in `renderers`. The renderer decides which prepared columns it supports. Other columns continue through the shared grid.
+- Register [native form fields and validators](#register-a-custom-control) when a custom control participates in the original Save. Use a named optional slot for independent panels and actions.
+- Add blocks, scripts, and templates in `view/adminhtml/layout/hyva_<handle>.xml`. That handle can also run on the compatibility shell. Attach native controls to named blocks that exist on the native layout. Child themes can override those controls through Magento inheritance.
+- Use Tailwind classes in the module’s templates and add a `view/adminhtml/tailwind/hyva-admin.json` manifest so the stylesheet build scans them. [Admin styles](../src/AdminShell/view/adminhtml/tailwind/README.md)
+
+## Sales payment details
+
+A custom group in the shared Payment Methods configuration section can declare `<attribute type="hyva_admin_native_group">1</attribute>` in `system.xml`. The native editor checks that it can render each child field.
+
+A payment method that uses Magento's default payment information block can opt in to the native summary with `<hyva_admin_simple_payment>1</hyva_admin_simple_payment>` under its payment method in `etc/config.xml`. For a server-rendered payment detail, set the original block's `hyva_admin_native_template` layout argument to its exact native-compatible template. Repeat the declaration on any custom child templates. Use a layout move in the corresponding native handle to place the existing block in one of the following containers.
+
+| Native handle | Container |
+| --- | --- |
+| `hyva_admin_order_view` | `hyva.admin.order.payment.extensions` |
+| `hyva_admin_sales_document_create` | `hyva.admin.document.create.before.totals` |
+| `hyva_admin_sales_document_view` | `hyva.admin.document.payment.extensions` |
+
+Declare boolean credit memo choices under `default/admin/hyva_admin/creditmemo_flags` in `etc/config.xml`, using each Magento form field name as the configuration key with value `1`. A rejected submission restores its checked or unchecked value on the signed retry page.
+
+## Recover a rejected save on a new page
+
+When Magento rejects a save (a duplicate URL key, a failed validation), the page should come back with what the admin typed. Two shared services do the work, so a new page needs a few lines and no key, signing or message-counting code of its own:
+
+- `Model\Draft\DraftStore` keeps drafts in the admin session. `slot($prefix, ...$owner)` returns a `DraftSlot` keyed by the prefix, the signed-in admin user and the record (`hyva_admin_x_draft_<user>_<id>_<flow>`). Another admin user or another record never reads it. `signedFlow()` reads an editing tab's flow id from the URL only when its proof (`slot->sign($intent)`, bound to the key, the intent and the form key) matches.
+- `Model\Draft\SaveGuard` decides whether a save request may be watched (`accepts()`: POST, ACL, valid form key posted in the body) and reads its outcome from the messages Magento adds (`snapshot()`, then `succeeded()` or `failed()`).
+
+An around plugin on the save controller, with the editor's action and reset URLs signed the same way:
+
+```php
+public function aroundExecute(Save $action, callable $proceed): mixed
+{
+    $request = $action->getRequest();
+    $id = (int) $request->getPostValue('id');
+    $flow = $this->drafts->signedFlow($request, self::FLOW, self::PROOF, 'save', self::PROOF, $id);
+    if ($flow === null || !$this->guard->accepts($request, Save::ADMIN_RESOURCE)) {
+        return $proceed();
+    }
+    $slot = $this->drafts->slot(self::PROOF, $id, $flow);
+    $before = $this->guard->snapshot();
+    $result = $proceed();
+    if ($this->guard->succeeded($before)) {
+        $slot->clear();
+    } elseif ($result instanceof Redirect && $this->guard->failed($before)) {
+        $slot->save(array_intersect_key($request->getPostValue(), array_flip(self::FIELDS)));
+        $result->setUrl($this->editUrl($id, $flow));
+    }
+
+    return $result;
+}
+```
+
+On the edit page, `$slot->discardIfRequested($request, self::DISCARD)` honours the reset link, `$slot->values()` returns the values to put back into the prepared fields, and `$slot->discardProof(self::DISCARD)` is the proof for the reset link (null when there is no draft). Restore a value only into a field that can show it, and open Magento's page when a value cannot be shown. A page whose retry link carries a one-off token instead of a signed flow uses `$slot->stash($payload)` when the save fails and `$slot->claim($token)` on the next page. A record editor with signed edit, save and "save and continue" links can extend `Model\Draft\EditorDraft`, as the CMS and promotion rule drafts do. A draft whose stored shape no longer matches is ignored, so changing what a page stores never breaks an admin's open session.

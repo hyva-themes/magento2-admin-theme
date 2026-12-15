@@ -5,6 +5,7 @@
  */
 
 (() => {
+    const { get } = window.hyvaAdminUtils;
     const editor = document.querySelector('[data-review-ratings]');
     const url = editor?.dataset.reviewRatings;
     const form = editor?.closest('form');
@@ -61,17 +62,10 @@
         message.textContent = editor.dataset.loading;
         try {
             const target = new URL(url, window.location.href);
-            if (target.origin !== window.location.origin) throw new Error();
             for (const option of stores.selectedOptions) {
                 target.searchParams.append('stores[]', option.value);
             }
-            const response = await fetch(target, {
-                headers: { Accept: 'application/json' },
-                signal: request.signal,
-                redirect: 'error',
-            });
-            if (!response.ok) throw new Error();
-            const ratings = await response.json();
+            const ratings = await get(target, null, { signal: request.signal, ajax: false });
             if (active !== request) return;
             render(ratings);
             message.textContent = '';

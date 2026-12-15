@@ -28,9 +28,6 @@
             let message = widget.failure;
             try {
                 const url = new URL(widget.url, document.baseURI);
-                if (url.origin !== window.location.origin) {
-                    return;
-                }
                 const body = new URLSearchParams({ form_key: formKey.value });
                 for (const [name, id] of Object.entries(widget.fields)) {
                     if (name === 'form_key') continue;
@@ -46,15 +43,13 @@
                 }
                 const headers = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
                 if (formAction) headers['X-Hyva-Config-Action'] = '1';
-                const response = await fetch(url, {
-                    method: 'POST',
-                    body,
-                    credentials: 'same-origin',
-                    redirect: 'error',
-                    headers,
+                let ok = true;
+                const result = await window.hyvaAdminUtils.post(url, body, { headers, timeout: 0 }).catch(failure => {
+                    if (!failure.response) throw failure;
+                    ok = failure.response.ok;
+                    return failure.body;
                 });
-                const result = await response.json();
-                if (response.ok && (formAction ? result.success === true : result.success)) {
+                if (ok && (formAction ? result.success === true : result.success)) {
                     message = widget.success;
                     if (typeof result.message === 'string') status.textContent = result.message;
                 } else if (typeof result.errorMessage === 'string') {

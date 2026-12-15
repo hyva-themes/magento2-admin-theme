@@ -5,15 +5,16 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $data = $block->getData('view_model')->getPrepared();
 ?>
 <button type="submit" formaction="<?= $escaper->escapeUrl($data['continueUrl']) ?>"
-        class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
+        role="menuitem" class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-item')) ?>">
     <?= $escaper->escapeHtml(__('Save and Continue')) ?>
 </button>

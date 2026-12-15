@@ -9,18 +9,16 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Product;
 
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Magento\Catalog\Model\Product;
 use Magento\Framework\View\Element\UiComponentInterface;
-use Magento\InventoryCatalogApi\Model\IsSingleSourceModeInterface;
-use Magento\InventoryConfigurationApi\Model\IsSourceItemManagementAllowedForProductTypeInterface;
 
 class ScopedInventory
 {
     public const MARKER = 'hyva_admin_scoped_inventory';
 
     public function __construct(
-        private readonly IsSingleSourceModeInterface $inventoryMode,
-        private readonly IsSourceItemManagementAllowedForProductTypeInterface $sourceManagement,
+        private readonly InventorySources $inventoryMode,
         private readonly ScopedSaveToken $tokens
     ) {
     }
@@ -30,7 +28,7 @@ class ScopedInventory
         $multiSource = $this->isMultiSource();
         if ($multiSource) {
             $section = $form->getComponent('sources');
-            $managed = $this->sourceManagement->execute($product->getTypeId());
+            $managed = $this->inventoryMode->isSourceItemManagementAllowed($product->getTypeId());
             $assigned = $source['sources']['assigned_sources'] ?? null;
             if ($managed !== (bool) $section?->getData('config/visible')
                 || ($managed && ($section->getData('config/dataScope') !== 'data.sources'
@@ -50,7 +48,7 @@ class ScopedInventory
 
     public function isMultiSource(): bool
     {
-        return !$this->inventoryMode->execute();
+        return !$this->inventoryMode->isSingleSourceMode();
     }
 
     public function matches(Product $product, bool $multiSource, string $token): bool

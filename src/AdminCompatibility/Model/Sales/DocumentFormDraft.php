@@ -9,8 +9,9 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminCompatibility\Model\Draft\DraftSlot;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
 use Magento\Framework\App\Config\ScopeConfigInterface;
-use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\Request\Http;
 
 class DocumentFormDraft
@@ -22,7 +23,7 @@ class DocumentFormDraft
     ];
 
     public function __construct(
-        private readonly DataPersistorInterface $drafts,
+        private readonly DraftStore $drafts,
         private readonly ScopeConfigInterface $config,
         private readonly array $additionalAdjustments = []
     ) {
@@ -92,10 +93,9 @@ class DocumentFormDraft
             $flags = $controls['flags'];
             $adjustments += $controls['adjustments'];
         }
-        $token = bin2hex(random_bytes(16));
         $capture = $post['capture_case'] ?? null;
-        $this->drafts->set($this->key($type, $entry), [
-            'token' => $token,
+
+        return $this->slot($type, $entry)->stash([
             'items' => $items,
             'adjustments' => $adjustments,
             'flags' => $flags,
@@ -108,8 +108,6 @@ class DocumentFormDraft
             'sourceCode' => $source,
             'packages' => $this->packages($packages),
         ]);
-
-        return $token;
     }
 
     /**
@@ -149,18 +147,12 @@ class DocumentFormDraft
 
     public function get(string $type, array $entry, mixed $token): ?array
     {
-        if (!is_string($token) || !preg_match('/\A[a-f0-9]{32}\z/', $token)) {
-            return null;
-        }
-        $draft = $this->drafts->get($this->key($type, $entry));
-
-        return is_array($draft) && is_string($draft['token'] ?? null) && hash_equals($draft['token'], $token)
-            ? $draft : null;
+        return $this->slot($type, $entry)->claim($token);
     }
 
     public function clear(string $type, array $entry): void
     {
-        $this->drafts->clear($this->key($type, $entry));
+        $this->slot($type, $entry)->clear();
     }
 
     private function tracks(array $tracks): array
@@ -213,9 +205,9 @@ class DocumentFormDraft
         return is_string($value) && is_numeric($value) && is_finite((float) $value) && (float) $value >= 0;
     }
 
-    private function key(string $type, array $entry): string
+    private function slot(string $type, array $entry): DraftSlot
     {
-        return self::formField($type) . '_' . implode('_', $entry);
+        return $this->drafts->slot(self::formField($type), ...array_values($entry));
     }
 
     private function id(mixed $value): int|false

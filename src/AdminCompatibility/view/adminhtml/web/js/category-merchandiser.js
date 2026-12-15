@@ -13,6 +13,10 @@
  *
  * Every change sends the whole order, so nothing can be changed until the current order has been read: a change made
  * from an unread list would replace the category's products with only the ones it names.
+ *
+ * Magento's page posts the merchandiser's fields only once Products in Category has been opened, so a save that did
+ * not touch the merchandiser leaves its attributes (automatic sorting) as they are. The section here is always open:
+ * it posts them once something in it changed, or when the form comes back from a rejected save with them.
  */
 (() => {
     'use strict';
@@ -20,11 +24,13 @@
     const root = document.querySelector('[data-category-merchandiser]');
     if (!root) return;
 
-    const config = JSON.parse(root.dataset.categoryMerchandiser);
+    const utils = window.hyvaAdminUtils;
+    const config = utils.json(root, 'categoryMerchandiser');
+    if (!config) return;
     const labels = config.labels;
     const form = root.closest('form');
     const find = selector => root.querySelector(selector);
-    const format = (template, ...values) => values.reduce((text, value, index) => text.replace('%' + (index + 1), () => value), template);
+    const format = utils.fill;
     const positionsInput = find('[data-merchandiser-positions]');
     const rulesInput = find('[data-merchandiser-rules]');
     const smart = find('[data-merchandiser-smart]');
@@ -61,15 +67,25 @@
     let failure = '';
 
     const editable = () => loaded && !smart?.checked && !saving;
+    // The form's inputs this section owns, and whether the merchant worked in it (paging and the view do not count).
+    const fieldNames = new Set([...root.querySelectorAll('[name]')].map(element => element.name));
+    let touched = root.hasAttribute('data-merchandiser-touched');
+    root.addEventListener('input', event => {
+        if (event.target !== limitSelect) touched = true;
+    });
+    root.addEventListener('change', event => {
+        if (event.target !== limitSelect) touched = true;
+    });
+    form.addEventListener('formdata', event => {
+        if (touched) return;
+        for (const name of fieldNames) event.formData.delete(name);
+    });
 
     function post(url, data, signal) {
-        const body = new URLSearchParams({ form_key: form.elements.namedItem('form_key').value, isAjax: 'true', ...data });
-        return fetch(url, {
-            method: 'POST', body, signal, credentials: 'same-origin', redirect: 'error',
-            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-        }).then(response => {
-            if (!response.ok) throw new Error(response.statusText);
-            return response.json();
+        // An OK answer with `error: true` is the caller's to read.
+        return utils.post(url, { form_key: utils.formKey(form), ...data }, { signal, timeout: 0 }).catch(failure => {
+            if (failure.response?.ok) return failure.body;
+            throw failure;
         });
     }
 
@@ -311,11 +327,10 @@
                 url.searchParams.set('store_id', String(config.store));
                 if (config.categoryId) url.searchParams.set('category_id', String(config.categoryId));
                 if (search) url.searchParams.set('search', search);
-                const response = await fetch(url, {
-                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                    cache: 'no-store', credentials: 'same-origin', redirect: 'error', signal,
+                const data = await utils.get(url, null, { signal }).catch(failure => {
+                    if (failure.response) return null;
+                    throw failure;
                 });
-                const data = response.ok ? await response.json() : null;
                 if (!Array.isArray(data?.items)) throw new Error(labels.error);
                 return { items: data.items, total: Number(data.totalRecords) || 0 };
             },
@@ -380,9 +395,9 @@
     }
 
     if (smart && rulePanel) {
-        const attributes = JSON.parse(rulePanel.dataset.ruleAttributes);
-        const operators = JSON.parse(rulePanel.dataset.ruleOperators);
-        const logic = JSON.parse(rulePanel.dataset.ruleLogic);
+        const attributes = utils.json(rulePanel, 'ruleAttributes', []);
+        const operators = utils.json(rulePanel, 'ruleOperators', {});
+        const logic = utils.json(rulePanel, 'ruleLogic', {});
         const ruleRows = rulePanel.querySelector('[data-merchandiser-rule-rows]');
         const ruleTemplate = rulePanel.querySelector('[data-merchandiser-rule-row]');
         const table = rulePanel.querySelector('[data-merchandiser-rule-table]');
@@ -435,7 +450,7 @@
             return row;
         };
 
-        JSON.parse(rulePanel.dataset.ruleValues).forEach(rule => addRule(rule));
+        utils.json(rulePanel, 'ruleValues', []).forEach(rule => addRule(rule));
         syncRows();
         ruleRows.addEventListener('change', serialize);
         ruleRows.addEventListener('input', event => {

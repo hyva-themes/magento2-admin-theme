@@ -5,27 +5,28 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $field = $block->getData('field');
 $id = $field['id'];
 $name = $field['name'];
 ?>
 <div class="grid gap-2" role="group" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-label') ?>">
     <input type="hidden" id="<?= $escaper->escapeHtmlAttr($id) ?>" name="<?= $escaper->escapeHtmlAttr($name . '[__empty]') ?>" value="1">
-    <button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::BUTTON) ?> justify-self-start" data-config-check-all>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?> justify-self-start" data-config-check-all>
         <?= $escaper->escapeHtml(__('Select or clear all')) ?>
     </button>
     <ul class="grid gap-1.5 sm:grid-cols-2">
         <?php foreach ($field['choices'] as $choice): ?>
             <?php $choiceId = $id . '_' . $choice['value']; ?>
             <li>
-                <label class="<?= $escaper->escapeHtmlAttr(Classes::CHOICE) ?>" for="<?= $escaper->escapeHtmlAttr($choiceId) ?>">
-                    <input class="<?= $escaper->escapeHtmlAttr(Classes::CHECK) ?>" type="checkbox" value="1" data-config-check
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>" for="<?= $escaper->escapeHtmlAttr($choiceId) ?>">
+                    <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" type="checkbox" value="1" data-config-check
                            id="<?= $escaper->escapeHtmlAttr($choiceId) ?>"
                            name="<?= $escaper->escapeHtmlAttr($name . '[' . $choice['value'] . ']') ?>"
                         <?= $choice['checked'] ? ' checked' : '' ?>>

@@ -18,18 +18,18 @@ if ($ready === null) {
     return;
 }
 $config = json_encode(['name' => $name, 'ready' => $ready, 'param' => ListingControls::PRESS_PARAM], JSON_THROW_ON_ERROR | JSON_HEX_TAG);
+/* The native gallery sent the admin here for this button; press it once the components it opens are ready.
+   No heredoc and no line comments: Magento's HTML minification (production) joins the template onto one line. */
+$script = '(() => {'
+    . 'const config = ' . $config . ';'
+    . 'const url = new URL(location.href);'
+    . 'url.searchParams.delete(config.param);'
+    . 'history.replaceState(history.state, "", url);'
+    . 'require(["uiRegistry", "domReady!"], registry => {'
+    . 'const press = () => document.getElementById(config.name)?.click();'
+    . 'if (config.ready.length) registry.get(config.ready, () => setTimeout(press));'
+    . 'else press();'
+    . '});'
+    . '})();';
 ?>
-<?= /* @noEscape */ $secureRenderer->renderTag('script', [], <<<JS
-(() => {
-    const config = {$config};
-    const url = new URL(location.href);
-    url.searchParams.delete(config.param);
-    history.replaceState(history.state, '', url);
-    // The native gallery sent the admin here for this button; press it once the components it opens are ready.
-    require(['uiRegistry', 'domReady!'], registry => {
-        const press = () => document.getElementById(config.name)?.click();
-        if (config.ready.length) registry.get(config.ready, () => setTimeout(press));
-        else press();
-    });
-})();
-JS, false) ?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $script, false) ?>

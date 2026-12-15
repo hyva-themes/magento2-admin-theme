@@ -8,13 +8,14 @@
 use Hyva\AdminCompatibility\ViewModel\MediaPickerOriginalButtons;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 // Buttons of Magento's picker listing that only the original Media Gallery offers open it in a new tab.
 if ($block->getData('media_picker_slot') !== 'toolbar' || !empty($block->getData('media_config')['filesystem'])) {
     return;
@@ -26,7 +27,7 @@ if (!$buttons) {
 $icons = $viewModels->require(Icons::class);
 ?>
 <?php foreach ($buttons as $button): ?>
-    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'secondary')) ?>"
+    <a class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'secondary')) ?>"
        href="<?= $escaper->escapeUrl($button['url']) ?>" target="_blank" rel="noopener"
        data-media-picker-original-button="<?= $escaper->escapeHtmlAttr($button['name']) ?>"
        title="<?= $escaper->escapeHtmlAttr(__('Opens the Media Gallery in a new tab')) ?>">

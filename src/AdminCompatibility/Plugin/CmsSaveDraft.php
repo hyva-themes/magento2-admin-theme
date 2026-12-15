@@ -9,34 +9,28 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
+use Hyva\AdminCompatibility\Model\Draft\SaveGuard;
 use Hyva\AdminCompatibility\Model\Cms\EditDraft;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Cms\Controller\Adminhtml\Block\Save as BlockSave;
 use Magento\Cms\Controller\Adminhtml\Page\Save as PageSave;
 use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\Request\Http;
-use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\Redirect;
-use Magento\Framework\Data\Form\FormKey\Validator;
-use Magento\Framework\Message\ManagerInterface;
-use Magento\Framework\Message\MessageInterface;
 
 class CmsSaveDraft
 {
     public function __construct(
         private readonly EditDraft $draft,
         private readonly DataPersistorInterface $data,
-        private readonly AuthorizationInterface $authorization,
-        private readonly Validator $formKey,
-        private readonly ManagerInterface $messages
+        private readonly SaveGuard $guard
     ) {
     }
 
     public function aroundExecute(PageSave|BlockSave $action, callable $proceed): mixed
     {
         $request = $action->getRequest();
-        if (!$request instanceof Http || !$request->isPost() || $request->isAjax()
-            || !$this->authorization->isAllowed($action::ADMIN_RESOURCE) || !$this->formKey->validate($request)
+        if (!$this->guard->accepts($request, $action::ADMIN_RESOURCE) || $request->isAjax()
             || in_array($request->getParam(SelectTheme::LEGACY_PARAM), ['1', 1], true)
         ) {
             return $proceed();
@@ -57,7 +51,7 @@ class CmsSaveDraft
 
         $key = 'cms_' . $kind;
         $previous = $this->data->get($key);
-        $before = $this->messages->getMessages()->getItems();
+        $before = $this->guard->snapshot();
         $this->data->clear($key);
         try {
             $result = $proceed();
@@ -70,10 +64,10 @@ class CmsSaveDraft
             }
         }
 
-        if ($this->hasNewMessage(MessageInterface::TYPE_SUCCESS, $before)) {
+        if ($this->guard->succeeded($before)) {
             $this->draft->clear($kind, $id, $flow);
         } elseif ($result instanceof Redirect && is_array($failed) && (int) ($failed[$idField] ?? 0) === $id
-            && ($failed['identifier'] ?? null) === $post['identifier'] && $this->hasNewMessage(MessageInterface::TYPE_ERROR, $before)
+            && ($failed['identifier'] ?? null) === $post['identifier'] && $this->guard->failed($before)
         ) {
             $this->draft->remember($kind, $id, $flow, $failed, $post);
             $result->setUrl($this->draft->editUrl($kind, $id, $flow));
@@ -82,16 +76,5 @@ class CmsSaveDraft
         }
 
         return $result;
-    }
-
-    private function hasNewMessage(string $type, array $before): bool
-    {
-        foreach ($this->messages->getMessages()->getItemsByType($type) as $message) {
-            if (!in_array($message, $before, true)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

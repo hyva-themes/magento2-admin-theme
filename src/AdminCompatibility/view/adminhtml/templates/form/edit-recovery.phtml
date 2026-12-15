@@ -5,13 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminCompatibility\Ui\FormCard;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $form = $block->getParentBlock()->getFormData();
 $key = $block->getData('recovery')->key($form['kind'] ?? 'product', (int) $form['id'], (int) ($form['store'] ?? 0));
 if (!$key) {
@@ -26,7 +26,7 @@ foreach ($form['groups'] as $group) {
     }
 }
 ?>
-<section hidden class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?> grid gap-3" data-editor-recovery
+<section hidden class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.card')) ?> grid gap-3" data-editor-recovery
          data-record="<?= $escaper->escapeHtmlAttr(hash('sha256', $key)) ?>"
          data-key="<?= $escaper->escapeHtmlAttr($key) ?>"
          data-session="<?= $escaper->escapeHtmlAttr(hash('sha256', $block->getFormKey())) ?>"
@@ -43,12 +43,12 @@ foreach ($form['groups'] as $group) {
             <p class="text-sm text-muted" data-recovery-locked hidden>
                 <?= $escaper->escapeHtml(__('You can copy this value while the field is read-only.')) ?>
             </p>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start" data-recovery-apply>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?> justify-self-start" data-recovery-apply>
                 <?= $escaper->escapeHtml(__('Use this value')) ?>
             </button>
         </div>
     </template>
-    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start" data-recovery-discard>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?> justify-self-start" data-recovery-discard>
         <?= $escaper->escapeHtml(__('Dismiss recovered edits')) ?>
     </button>
 </section>

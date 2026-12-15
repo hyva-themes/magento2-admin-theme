@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Test\Unit\Model\Grid;
 use Hyva\AdminCompatibility\Model\Grid\DiscoveredLegacyGrid;
 use Hyva\AdminCompatibility\Model\Grid\LegacyGrid;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminCompatibility\Model\Grid\ListingCompanions;
 use Hyva\AdminCompatibility\Model\Ui\LayoutPresentation;
@@ -73,8 +74,7 @@ class DiscoveredLegacyGridTest extends TestCase
         AuthorizationInterface $authorization
     ): DiscoveredLegacyGrid {
         return new DiscoveredLegacyGrid(
-            $updates,
-            $layouts,
+            new LayoutProbe($updates, $layouts),
             new HyvaHandles(),
             $this->createStub(LegacyGrid::class),
             $this->createStub(ListingCompanions::class),

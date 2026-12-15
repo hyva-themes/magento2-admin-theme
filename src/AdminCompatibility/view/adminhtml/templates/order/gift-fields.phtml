@@ -5,28 +5,29 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $gift = $block->getData('gift');
 $prefix = $escaper->escapeHtmlAttr('giftmessage[' . (int) $gift['id'] . ']');
 ?>
-<div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?>">
+<div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-group')) ?>">
     <input type="hidden" name="<?= /* @noEscape */ $prefix ?>[type]" value="<?= $escaper->escapeHtmlAttr($gift['type']) ?>">
     <?php foreach (['sender' => __('From'), 'recipient' => __('To')] as $field => $label): ?>
         <label class="grid min-w-0 gap-1.5 text-sm">
             <?= $escaper->escapeHtml($label) ?>
             <input type="text" name="<?= /* @noEscape */ $prefix ?>[<?= $escaper->escapeHtmlAttr($field) ?>]"
-                   class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" maxlength="255"
+                   class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" maxlength="255"
                    value="<?= $escaper->escapeHtmlAttr($gift[$field]) ?>" data-order-gift-address>
         </label>
     <?php endforeach; ?>
     <label class="grid min-w-0 gap-1.5 text-sm">
         <?= $escaper->escapeHtml(__('Message')) ?>
-        <textarea name="<?= /* @noEscape */ $prefix ?>[message]" class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>"
+        <textarea name="<?= /* @noEscape */ $prefix ?>[message]" class="<?= $escaper->escapeHtmlAttr($styles->get('control.textarea')) ?>"
                   rows="2" maxlength="65535" data-order-gift-message><?= $escaper->escapeHtml($gift['message']) ?></textarea>
     </label>
 </div>

@@ -5,9 +5,10 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
@@ -15,6 +16,7 @@ use Magento\Framework\Escaper;
 /** @var Escaper $escaper */
 /** @var MediaGalleryActions $viewModel */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $viewModel = $block->getData('view_model');
 $folder = (string) $block->getData('folder');
@@ -49,9 +51,9 @@ $uploadTypes = $viewModel->getUploadTypesLabel();
 $limitText = $uploadLimit > 0
     ? __('%1, up to %2 MB each.', $uploadTypes, round($uploadLimit / 1048576, 1))
     : __('%1.', $uploadTypes);
-$button = ControlClasses::BUTTON;
-$primary = ControlClasses::PRIMARY_BUTTON;
-$input = ControlClasses::INPUT;
+$button = $styles->get('control.button');
+$primary = $styles->get('control.primary-button');
+$input = $styles->get('control.input');
 $selectedActions = (array) $block->getData('selection_actions');
 $hasSelection = (bool) array_intersect($selectedActions, array_keys($urls));
 $urls = array_intersect_key($urls, $labels);
@@ -129,7 +131,7 @@ $urls = array_intersect_key($urls, $labels);
         <?php if ($hasSelection): ?>
             <div class="mt-1 flex flex-wrap items-center gap-2" data-gallery-selection hidden>
                 <p class="text-sm text-muted" data-gallery-selection-summary role="status"></p>
-                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" type="button" data-gallery-clear-selection>
+                <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>" type="button" data-gallery-clear-selection>
                     <?= $escaper->escapeHtml(__('Clear selection')) ?>
                 </button>
             </div>
@@ -151,24 +153,18 @@ $urls = array_intersect_key($urls, $labels);
                     <?php if (in_array($action, $selectedActions, true)): ?>
                         aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-selection') ?>"
                     <?php endif; ?>
-                    class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG . ' ' . $tier) ?>">
-                <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
-                    <div class="min-w-0 flex-1">
-                        <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>">
-                            <?= $escaper->escapeHtml($labels[$action]) ?>
-                        </h2>
-                        <?php if (in_array($action, $selectedActions, true)): ?>
-                            <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-selection') ?>" data-gallery-dialog-selection></p>
-                        <?php endif; ?>
-                    </div>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>" data-gallery-cancel
-                            aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip>
-                        <?= $icons->xHtml('size-4') ?>
-                    </button>
-                </header>
-                <form class="flex min-h-0 flex-1 flex-col" method="post" action="<?= $escaper->escapeUrl($url) ?>" enctype="multipart/form-data">
+                    class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog') . ' ' . $tier) ?>">
+                <?= /* @noEscape */ DialogHeader::render($block, [
+                    'title' => $labels[$action],
+                    'titleId' => $id . '-title',
+                    'description' => in_array($action, $selectedActions, true) ? '' : null,
+                    'descriptionId' => $id . '-selection',
+                    'descriptionAttributes' => ['data-gallery-dialog-selection' => true],
+                    'close' => ['attributes' => ['data-gallery-cancel' => true]],
+                ]) ?>
+                <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" method="post" action="<?= $escaper->escapeUrl($url) ?>" enctype="multipart/form-data">
                     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-                    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> text-ink">
+                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> text-ink">
                     <?php if ($action === 'delete-folder'): ?>
                         <p class="text-sm font-medium wrap-anywhere text-ink" data-gallery-dialog-prompt
                            data-template="<?= $escaper->escapeHtmlAttr(__('Delete the folder %1 and everything in it?')) ?>">
@@ -177,8 +173,8 @@ $urls = array_intersect_key($urls, $labels);
                         <p class="text-sm wrap-anywhere text-muted">
                             <?= $escaper->escapeHtml(__('Folders are deleted permanently, with every image and sub-folder inside, even when Trash is available. This cannot be undone.')) ?>
                         </p>
-                        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" data-gallery-confirm-label
+                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>" data-gallery-confirm-label
                                   data-template="<?= $escaper->escapeHtmlAttr(__('Type %1 to confirm')) ?>"></span>
                             <input type="text" name="confirm_name" class="<?= $escaper->escapeHtmlAttr($input) ?>" autocomplete="off"
                                    autocapitalize="off" spellcheck="false" autofocus data-gallery-confirm-name>
@@ -201,14 +197,14 @@ $urls = array_intersect_key($urls, $labels);
                                 <?= $block->getChildHtml('folderBrowser') ?>
                             </fieldset>
                         <?php else: ?>
-                            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('New name')) ?></span>
+                            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+                                <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('New name')) ?></span>
                                 <input type="text" name="name" class="<?= $escaper->escapeHtmlAttr($input) ?>" maxlength="128" autocomplete="off" required autofocus>
                             </label>
                         <?php endif; ?>
                     <?php elseif ($action === 'add-keywords'): ?>
-                        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Keywords')) ?></span>
+                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Keywords')) ?></span>
                             <input type="text" name="keywords" class="<?= $escaper->escapeHtmlAttr($input) ?>" autocomplete="off" required autofocus
                                    pattern=".*[^,\s].*" aria-describedby="hyva-gallery-keywords-help">
                             <span class="text-sm text-muted" id="hyva-gallery-keywords-help">
@@ -217,8 +213,8 @@ $urls = array_intersect_key($urls, $labels);
                         </label>
                     <?php else: ?>
                         <?php if ($folder === ''): ?>
-                            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                                <label for="<?= $escaper->escapeHtmlAttr($id . '-destination') ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>">
+                            <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+                                <label for="<?= $escaper->escapeHtmlAttr($id . '-destination') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>">
                                     <?= $escaper->escapeHtml(__('Destination Folder')) ?>
                                 </label>
                                 <select id="<?= $escaper->escapeHtmlAttr($id . '-destination') ?>" name="folder" class="<?= $escaper->escapeHtmlAttr($input) ?>"
@@ -296,9 +292,9 @@ $urls = array_intersect_key($urls, $labels);
                                         <span class="hidden text-success group-data-[state=done]/file:block">
                                             <?= $icons->renderHtml('compatibility/check', 'size-4 hm-appear') ?>
                                         </span>
-                                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>"
+                                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small')) ?>"
                                                 data-upload-retry hidden><?= $escaper->escapeHtml(__('Retry')) ?></button>
-                                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+                                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?>"
                                                 data-upload-remove aria-label="<?= $escaper->escapeHtmlAttr(__('Remove')) ?>">
                                             <?= $icons->xHtml('size-3.5') ?>
                                         </button>
@@ -306,8 +302,8 @@ $urls = array_intersect_key($urls, $labels);
                                 </li>
                             </template>
                         <?php else: ?>
-                            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Folder Name')) ?></span>
+                            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+                                <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Folder Name')) ?></span>
                                 <input type="text" name="name" class="<?= $escaper->escapeHtmlAttr($input) ?>" maxlength="128" pattern="[a-zA-Z0-9_\-]+"
                                        autocomplete="off" required autofocus aria-describedby="hyva-gallery-folder-name-help">
                                 <span class="text-sm text-muted" id="hyva-gallery-folder-name-help">
@@ -322,12 +318,12 @@ $urls = array_intersect_key($urls, $labels);
                                role="status" data-gallery-dialog-status hidden></p>
                         </div>
                     </div>
-                    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
+                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
                         <button class="<?= $escaper->escapeHtmlAttr($button) ?>" type="button" data-gallery-cancel <?= $action === 'delete-assets' ? 'autofocus' : '' ?>>
                             <?= $escaper->escapeHtml(__('Cancel')) ?>
                         </button>
                         <button class="<?= $escaper->escapeHtmlAttr(isset($prompts[$action])
-                                    ? ControlClasses::button('default', 'destructive')
+                                    ? $styles->button('default', 'destructive')
                                     : $primary) ?>"
                                 type="submit" data-gallery-submit <?= $action === 'delete-folder' ? 'disabled' : '' ?>>
                             <?= $escaper->escapeHtml($action === 'delete-assets' ? ($deleteLabels['submit'] ?? __('Delete Images')) : $labels[$action]) ?>

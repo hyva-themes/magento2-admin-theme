@@ -17,13 +17,7 @@
     'use strict';
 
     const root = document.documentElement;
-    const system = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-    function reduced() {
-        if (root.dataset.motion === 'reduced') return true;
-        if (root.dataset.motion === 'full') return false;
-        return system.matches;
-    }
+    const reduced = window.hyvaAdminUtils.reducedMotion;
 
     function token(name, fallback) {
         const value = getComputedStyle(root).getPropertyValue(name).trim();

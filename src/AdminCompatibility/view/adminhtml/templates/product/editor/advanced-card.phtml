@@ -1,0 +1,63 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Product\Editor;
+use Hyva\AdminCompatibility\Ui\AdvancedCard;
+use Hyva\AdminCompatibility\ViewModel\ProductEditorPage;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminShell\Ui\Styles;
+use Magento\Framework\Escaper;
+
+/**
+ * An "Advanced" card of the product page (editor.phtml): a disclosure ("Show 9 fields") around the fields few people
+ * change. The stock status and quantity copies of the advanced inventory settings stay in the page, out of sight: their
+ * own fields are above.
+ *
+ * @var Editor $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ * @var array{section: array, card: array, key: string, templates: string[]} $hyvaProductAdvancedCard
+ */
+$styles = $viewModels->require(Styles::class);
+$page = $viewModels->require(ProductEditorPage::class);
+$fieldBlock = $block->getChildBlock('field');
+['section' => $section, 'card' => $card, 'key' => $key, 'templates' => $templates] = $hyvaProductAdvancedCard;
+$id = 'product-card-' . $section['id'] . '-' . $card['id'];
+$count = 0;
+$open = false;
+$mirrorsHtml = '';
+$fieldsHtml = '';
+foreach ($card['fields'] as $field) {
+    if (!empty($field['inventory']) && str_starts_with((string) $field['scope'], 'quantity_and_stock_status.')) {
+        $fieldBlock->setData('field', $field);
+        $mirrorsHtml .= $block->getChildHtml('field', false);
+        continue;
+    }
+    $count += ($field['type'] ?? '') !== 'hidden' && empty($field['hidden']) ? 1 : 0;
+    $open = $open || $page->changedFromDefault($field);
+    $fieldBlock->setData('field', $field);
+    $fieldsHtml .= $block->getChildHtml('field', false);
+}
+$bodyHtml = '<div class="' . $escaper->escapeHtmlAttr($styles->get('section-frame.field-grid') . ' items-start empty:hidden') . '"'
+    . ' data-product-section-fields data-product-fields="' . $escaper->escapeHtmlAttr($key) . '">' . $fieldsHtml . '</div>';
+foreach ($templates as $template) {
+    $bodyHtml .= '<div class="min-w-0" data-product-template>' . $template . '</div>';
+}
+if ($mirrorsHtml !== '') {
+    $bodyHtml .= '<div hidden data-product-fields="' . $escaper->escapeHtmlAttr($key . '#copies') . '">' . $mirrorsHtml . '</div>';
+}
+?>
+<?= /* @noEscape */ AdvancedCard::render($block, [
+    'id' => $id,
+    'titleId' => $id . '-title',
+    'label' => $card['label'],
+    'count' => $count,
+    'open' => $open,
+    'body' => $bodyHtml,
+    'attributes' => ['data-product-card' => true, 'data-product-advanced' => true, 'data-product-node' => $key],
+    'summaryAttributes' => ['data-product-card-title' => true],
+]) ?>

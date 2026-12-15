@@ -59,14 +59,16 @@
     // Rise 12px above the composer (or its pill) and line up with it, wherever the shell puts it;
     // without a composer, 16px from the bottom of the window.
     function place() {
-        const composer = document.querySelector('[data-admin-composer]:not([hidden])');
-        const anchor = composer && [...composer.children].find(child => !child.hidden);
+        const composer = document.querySelector('[data-admin-composer]');
+        const anchor = composer?.checkVisibility() && [...composer.children].find(child => !child.hidden);
         if (!anchor) {
             ['left', 'width', 'padding-bottom'].forEach(name => region.style.removeProperty(name));
             return;
         }
         const area = composer.getBoundingClientRect();
-        const top = anchor.getBoundingClientRect().top;
+        // The bar or pill ends at the bottom of its zero-height anchor. Its own box would be read mid rise-in
+        // (translated and scaled), and the region would then move again once the animation ends.
+        const top = area.bottom - anchor.offsetHeight;
         region.style.setProperty('left', area.left + 'px');
         region.style.setProperty('width', area.width + 'px');
         region.style.setProperty('padding-bottom', Math.max(16, window.innerHeight - top + 12) + 'px');
@@ -147,7 +149,7 @@
             layout();
             if (hadFocus && !automatic) (list.firstElementChild?.querySelector('button') ?? document.body).focus?.();
         };
-        const motion = !(window.hyvaAdminMotion?.reduced() ?? matchMedia('(prefers-reduced-motion: reduce)').matches);
+        const motion = !window.hyvaAdminUtils.reducedMotion();
         const swipe = Number(toast.dataset.swipe || 0);
         if (swipe) toast.style.setProperty('--ha-toast-x', '0px');
         if (!motion || typeof toast.animate !== 'function') {
@@ -175,20 +177,44 @@
         return toast;
     }
 
-    function show(text) {
+    /* A success toast: show('Saved'), or show({ title, text, action: { label, run } }) for a title with a second line
+       and one action (Undo), which runs and dismisses the toast. */
+    function show(message) {
+        const options = message !== null && typeof message === 'object' ? message : { title: message };
         const toast = document.createElement('li');
         toast.className = `${toastClass} items-center gap-3 py-2.5 ps-2.5 pe-2`;
         toast.setAttribute('role', 'status');
         toast.innerHTML = `<span class="${tileClass} bg-success-subtle text-success hm-appear">${icons.success}</span>`
-            + '<p class="m-0 min-w-0 grow wrap-anywhere"></p>'
+            + '<div class="grid min-w-0 grow justify-items-start gap-0.5"><p class="m-0 max-w-full wrap-anywhere"></p></div>'
             + '<button type="button" class="relative grid size-9 flex-none cursor-pointer place-items-center rounded-full'
             + ' text-muted hover:bg-control-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-1'
             + ' focus-visible:outline-focus">'
             + '<svg class="ha-toast-ring absolute inset-0 size-full -rotate-90" viewBox="0 0 36 36" aria-hidden="true">'
             + '<circle cx="18" cy="18" r="16"/></svg>'
             + `${icons.close}</button>`;
-        toast.querySelector('p').textContent = text;
-        const close = toast.querySelector('button');
+        const body = toast.querySelector('div');
+        const title = body.querySelector('p');
+        title.textContent = String(options.title ?? options.message ?? '');
+        if (options.text) {
+            title.classList.add('font-medium');
+            const text = document.createElement('p');
+            text.className = 'm-0 max-w-full text-small text-secondary wrap-anywhere';
+            text.textContent = options.text;
+            body.append(text);
+        }
+        if (options.action?.label) {
+            const action = document.createElement('button');
+            action.type = 'button';
+            action.className = 'mt-1 -ms-2 min-h-(--size-control-sm) cursor-pointer rounded-control-sm px-2 text-small'
+                + ' font-[560] text-accent-strong hover:bg-control-hover focus-visible:outline-2 focus-visible:outline-focus';
+            action.textContent = options.action.label;
+            action.addEventListener('click', () => {
+                dismiss(toast, false);
+                options.action.run?.();
+            });
+            body.append(action);
+        }
+        const close = toast.querySelector(':scope > button');
         close.setAttribute('aria-label', labels.dismiss);
         close.addEventListener('click', () => dismiss(toast, false));
         return add(toast, duration);
@@ -265,7 +291,8 @@
             + ' place-items-center bg-action text-accent-ink" aria-hidden="true"><span class="ha-countdown-label"></span></span>';
         keep.querySelectorAll('.ha-countdown-label').forEach(span => { span.textContent = label; });
         foot.append(undo, keep);
-        toast.append(head, details, foot);
+        // Without Before and Now (a change with no values to show, such as a cleared list) there is no details band.
+        toast.append(head, ...(details.children.length ? [details] : []), foot);
 
         let settled = false;
         const settle = kept => {
@@ -342,6 +369,9 @@
         for (const toast of timers.keys()) value ? hold(toast) : tick(toast);
     }
     window.addEventListener('resize', place);
+    // The empty region already sits where its first toast will show, so that toast never moves it (a layout shift).
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', place, { once: true });
+    else place();
     window.addEventListener('hyva-admin-appearance-change', () => requestAnimationFrame(place));
     document.addEventListener('click', event => {
         if (event.target.closest?.('[data-admin-composer]')) requestAnimationFrame(place);

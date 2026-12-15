@@ -12,8 +12,10 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 use Hyva\AdminCompatibility\Model\BulkInventory\GridSelection;
 use Hyva\AdminCompatibility\Model\BulkInventory\Selection;
 use Hyva\AdminCompatibility\Model\BulkInventory\Sources;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\PostPageCapabilityInterface;
+use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Backend\Block\Template as BackendTemplate;
 use Magento\Backend\Model\UrlInterface;
@@ -26,12 +28,11 @@ use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Framework\View\Element\Template;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\InventoryCatalogAdminUi\Controller\Adminhtml\Source\BulkAssign;
 use Magento\InventoryCatalogAdminUi\ViewModel\SourcesSelection;
 use Psr\Log\LoggerInterface;
 
-class BulkInventoryPage implements PostPageCapabilityInterface, ArgumentInterface
+class BulkInventoryPage implements PostPageCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const ASSIGN = 'inventorycatalog_source_bulkassign';
     private const UNASSIGN = 'inventorycatalog_source_bulkunassign';
@@ -51,8 +52,7 @@ class BulkInventoryPage implements PostPageCapabilityInterface, ArgumentInterfac
         private readonly Http $request,
         private readonly AuthorizationInterface $authorization,
         private readonly DesignInterface $design,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly GridSelection $gridSelection,
         private readonly Selection $selection,
         private readonly Sources $sources,
@@ -110,16 +110,11 @@ class BulkInventoryPage implements PostPageCapabilityInterface, ArgumentInterfac
     private function prepareEditor(ThemeInterface $theme, string $action, array $grid, array $skus): ?array
     {
         [$mode, $route, $name] = self::ROUTES[$action];
-        $args = ['theme' => $theme, 'cacheSuffix' => 'hyva_admin_bulk_inventory'];
-        $declaration = $this->updates->create($args);
-        $declaration->load([$action]);
-        if ($declaration->asSimplexml()->xpath('//head|//uiComponent|//move')) {
+        $suffix = 'hyva_admin_bulk_inventory';
+        if ($this->probe->update($theme, $suffix, [$action])->asSimplexml()->xpath('//head|//uiComponent|//move')) {
             return null;
         }
-        $update = $this->updates->create($args);
-        $update->load(['admin-1column', 'default', $action]);
-        $layout = $this->layouts->create(['cacheable' => false]);
-        $layout->prepare($update);
+        $layout = $this->probe->build($theme, $suffix, ['admin-1column', 'default', $action]);
         $transfer = $mode === 'transfer';
         $notice = $layout->getBlock($mode === 'unassign' ?
             'inventory-bulk-source-unassignment-notice' : 'inventory-bulk-source-assignment-notice');
@@ -134,7 +129,7 @@ class BulkInventoryPage implements PostPageCapabilityInterface, ArgumentInterfac
             || $layout->getChildNames('page.actions.toolbar')
             || $field->getTemplate() !== self::INVENTORY . ($transfer ? 'inventory_transfer.phtml' : 'source_selection.phtml')
             || !$viewModel instanceof SourcesSelection
-            || !in_array($viewModel::class, [SourcesSelection::class, SourcesSelection::class . '\\Interceptor'], true)
+            || !StockClass::is($viewModel, SourcesSelection::class)
             || $field->getData('submit_url') !== $submit || !is_string($label) || $label === ''
             || (!$transfer && ($field->getData('show_only_assigned_sources') !== ($mode === 'unassign')
                 || !$notice instanceof Template || $notice->getTemplate() !== self::INVENTORY . $mode . '_notice.phtml'

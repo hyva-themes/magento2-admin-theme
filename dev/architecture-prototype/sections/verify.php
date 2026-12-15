@@ -36,12 +36,14 @@ if (!preg_match('~^/tmp/hyva-admin-prototype\.[a-zA-Z0-9]+$~D', $site) || realpa
     || is_link("$site/app/etc/env.php")) {
     throw new RuntimeException('Run in the disposable installation.');
 }
+// phpcs:ignore Magento2.Security.IncludeFile.FoundIncludeFile -- a CLI script loads Magento's bootstrap or its own helper.
 $database = (require "$site/app/etc/env.php")['db']['connection']['default'];
 if ($database['dbname'] !== 'prototype' || !str_starts_with($database['host'], 'hyva-admin-demo-')) {
     throw new RuntimeException('Unexpected Magento database.');
 }
 $_SERVER += ['HTTP_HOST' => 'next.test', 'SERVER_NAME' => 'next.test', 'SERVER_PORT' => 443,
     'HTTPS' => 'on', 'REMOTE_ADDR' => '127.0.0.1', 'SCRIPT_NAME' => '/index.php', 'REQUEST_METHOD' => 'GET'];
+// phpcs:ignore Magento2.Security.IncludeFile.FoundIncludeFile -- a CLI script loads Magento's bootstrap or its own helper.
 require "$site/app/bootstrap.php";
 $objects = Bootstrap::create(BP, $_SERVER)->getObjectManager();
 $objects->get(State::class)->setAreaCode(Area::AREA_ADMINHTML);
@@ -362,4 +364,5 @@ $outcome = match ($scenario) {
     })(),
     default => throw new InvalidArgumentException('Unknown scenario.'),
 };
+// phpcs:ignore Magento2.Security.LanguageConstruct.DirectOutput -- a CLI script prints its report.
 echo json_encode(['variant' => $variant, 'scenario' => $scenario, 'result' => $outcome], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES), PHP_EOL;

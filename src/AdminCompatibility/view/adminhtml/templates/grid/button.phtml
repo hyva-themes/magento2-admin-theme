@@ -7,16 +7,17 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $button = $block->getData('button');
-$classes = trim(($button['primary'] ? ControlClasses::PRIMARY_BUTTON : ControlClasses::BUTTON) . ' ' . ($button['class'] ?? ''));
+$classes = trim(($button['primary'] ? $styles->get('control.primary-button') : $styles->get('control.button')) . ' ' . ($button['class'] ?? ''));
 ?>
 <?php if (isset($button['postMessage'])): ?>
     <button type="button" class="<?= $escaper->escapeHtmlAttr($classes) ?>"
@@ -38,7 +39,7 @@ $classes = trim(($button['primary'] ? ControlClasses::PRIMARY_BUTTON : ControlCl
        href="<?= $escaper->escapeUrl($button['url']) ?>"><?= $escaper->escapeHtml($button['label']) ?></a>
 <?php else: ?>
     <?php if (!empty($button['defaultUrl'])): ?>
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>"
            <?php if (!empty($button['id'])): ?>id="<?= $escaper->escapeHtmlAttr($button['id']) ?>"<?php endif; ?>
            href="<?= $escaper->escapeUrl($button['defaultUrl']) ?>"><?= $escaper->escapeHtml($button['label']) ?></a>
     <?php endif; ?>
@@ -55,7 +56,7 @@ $classes = trim(($button['primary'] ? ControlClasses::PRIMARY_BUTTON : ControlCl
                    overflow-auto rounded-control border border-line bg-surface p-1.5 shadow-(--shadow-overlay)">
             <?php foreach ($button['options'] as $option): ?>
                 <li>
-                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::MENU_ITEM) ?> w-full justify-start"
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.menu-item')) ?> w-full justify-start"
                        <?php if (!empty($option['id'])): ?>id="<?= $escaper->escapeHtmlAttr($option['id']) ?>"<?php endif; ?>
                        <?php if (!empty($option['title'])): ?>title="<?= $escaper->escapeHtmlAttr($option['title']) ?>"<?php endif; ?>
                        href="<?= $escaper->escapeUrl($option['url']) ?>"><?= $escaper->escapeHtml($option['label']) ?></a>

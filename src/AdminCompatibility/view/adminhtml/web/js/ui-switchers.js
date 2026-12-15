@@ -6,7 +6,7 @@
 
 (() => {
     for (const form of document.querySelectorAll('form[data-ui-switchers]')) {
-        const bindings = JSON.parse(form.dataset.uiSwitchers);
+        const bindings = window.hyvaAdminUtils.json(form, 'uiSwitchers', {});
         const fields = new Map();
         for (const wrapper of form.querySelectorAll('[data-product-field-code]')) {
             const control = wrapper.querySelector('[name]:not([type=hidden])');

@@ -8,12 +8,13 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Block\Appearance;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
 /** @var Appearance $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $tabs = $block->getTabs();
 $userName = $block->getUserName();
@@ -28,7 +29,7 @@ $tabClasses = 'group/tab flex h-9 shrink-0 cursor-pointer items-center gap-2 rou
         id="hyva-admin-appearance" aria-labelledby="hyva-admin-appearance-title" data-appearance-dialog
         data-appearance-script="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminShell::js/appearance-dialog.js')) ?>"
         data-appearance-error="<?= $escaper->escapeHtmlAttr(__('Appearance couldn’t be opened. Reload the page and try again.')) ?>">
-    <form class="flex min-h-0 flex-1 flex-col" method="dialog" novalidate>
+    <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" method="dialog" novalidate>
         <header class="flex flex-none items-start gap-4 pt-6 pe-5 pb-4 ps-6 max-sm:px-5 max-sm:pt-3">
             <div class="grid min-w-0 flex-1 gap-1">
                 <h2 class="m-0 text-title-md font-semibold tracking-[-.005em] text-ink" id="hyva-admin-appearance-title">
@@ -40,7 +41,7 @@ $tabClasses = 'group/tab flex h-9 shrink-0 cursor-pointer items-center gap-2 rou
                         : __('Saved to your account on every device. Changes apply right away.')) ?>
                 </p>
             </div>
-            <button type="submit" class="-mt-1 rounded-full! <?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+            <button type="submit" class="-mt-1 rounded-full! <?= $escaper->escapeHtmlAttr($styles->get('control.icon-button')) ?>"
                     aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip>
                 <?= $icons->renderHtml('shell/x', 'size-4') ?>
             </button>
@@ -78,11 +79,11 @@ $tabClasses = 'group/tab flex h-9 shrink-0 cursor-pointer items-center gap-2 rou
         <footer class="flex flex-none flex-wrap items-center justify-between gap-2 border-t border-line bg-subtle px-6 py-4
                        max-sm:px-5 max-sm:py-3">
             <div class="contents max-sm:flex max-sm:w-full max-sm:flex-col-reverse max-sm:gap-1" data-appearance-actions>
-                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'menu')) ?> -ms-2 max-sm:ms-0"
+                <button class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'menu')) ?> -ms-2 max-sm:ms-0"
                         type="button" data-appearance-reset>
                     <?= $escaper->escapeHtml(__('Reset to defaults')) ?>
                 </button>
-                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit">
+                <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" type="submit">
                     <?= $escaper->escapeHtml(__('Done')) ?>
                 </button>
             </div>
@@ -92,10 +93,10 @@ $tabClasses = 'group/tab flex h-9 shrink-0 cursor-pointer items-center gap-2 rou
                 <p class="m-0 me-auto text-small font-medium text-ink" id="hyva-admin-appearance-reset-question">
                     <?= $escaper->escapeHtml(__('Reset every appearance setting?')) ?>
                 </p>
-                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="button" data-appearance-reset-cancel>
+                <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" type="button" data-appearance-reset-cancel>
                     <?= $escaper->escapeHtml(__('Keep settings')) ?>
                 </button>
-                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="button"
+                <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" type="button"
                         data-appearance-reset-apply data-done="<?= $escaper->escapeHtmlAttr(__('Appearance is back to its defaults.')) ?>">
                     <?= $escaper->escapeHtml(__('Reset')) ?>
                 </button>

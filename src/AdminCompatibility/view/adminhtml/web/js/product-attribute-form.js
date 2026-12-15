@@ -20,7 +20,7 @@
         resetDefault: panel.dataset.resetDefault === '1',
     }]));
     const status = form.querySelector('[data-attribute-status]');
-    const typeHidden = JSON.parse(status.dataset.typeHidden);
+    const typeHidden = window.hyvaAdminUtils.json(status, 'typeHidden', {});
     const storefront = get('is_searchable')?.closest('fieldset');
     const apply = form.querySelector('[data-attribute-apply]');
     const defaults = new Map(Array.from(form.elements, element => [element, element.disabled]));
@@ -230,7 +230,7 @@
         if (approved || event.defaultPrevented) return;
         event.preventDefault();
         if (running) return;
-        if (options?.querySelector('[data-swatch-uploading]')) {
+        if (options?.querySelector('[data-colour-field-uploading]')) {
             announce(status.dataset.waitForSwatch, true);
             return;
         }
@@ -259,25 +259,17 @@
         form.setAttribute('data-attribute-busy', '');
         let failure;
         try {
-            const response = await fetch(status.dataset.url, {
-                method: 'POST',
-                headers: {'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json'},
-                mode: 'same-origin',
-                redirect: 'error',
-                body: new FormData(form),
-                signal: AbortSignal.timeout(15000),
-            });
-            const result = response.ok ? await response.json() : null;
+            // Magento's answer with `error: true` is its validation message; any other HTTP failure reads as none.
+            const answer = failure => {
+                if (failure.response) return failure.response.ok ? failure.body : null;
+                throw failure;
+            };
+            const { post } = window.hyvaAdminUtils;
+            const result = await post(status.dataset.url, new FormData(form), { timeout: 15000 }).catch(answer);
             if (result?.error !== false) {
                 failure = resultMessage(result) || status.dataset.error;
             } else if (form.hasAttribute('data-attribute-embedded')) {
-                const saved = await fetch(form.action, {
-                    method: 'POST',
-                    headers: {'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json'},
-                    mode: 'same-origin', redirect: 'error',
-                    body: new FormData(form), signal: AbortSignal.timeout(20000),
-                });
-                const response = saved.ok ? await saved.json() : null;
+                const response = await post(form.action, new FormData(form), { timeout: 20000 }).catch(answer);
                 if (response?.error !== false || !response.params?.attribute) {
                     failure = resultMessage(response) || status.dataset.saveError;
                 }

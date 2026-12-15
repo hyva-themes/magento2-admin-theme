@@ -20,7 +20,7 @@ class Addresses
     public const ROUTE = 'customer/index/edit';
     public const ID = 'address_id';
     public const MARKER = 'hyva_customer_address_action';
-    public const NAMESPACE = 'customer_address_listing';
+    public const LISTING_NAMESPACE = 'customer_address_listing';
     public const VIEW = 'addresses';
 
     public function __construct(

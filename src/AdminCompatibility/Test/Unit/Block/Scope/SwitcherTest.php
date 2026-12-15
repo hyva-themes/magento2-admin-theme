@@ -10,10 +10,10 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Test\Unit\Block\Scope;
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher;
+use Hyva\AdminCompatibility\Model\Routing\AdminGwsRole;
 use Hyva\AdminCompatibility\ViewModel\ScopeContext;
 use Magento\Backend\Block\Store\Switcher as StoreSwitcher;
 use Magento\Backend\Block\Template\Context;
-use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
 use Magento\Framework\UrlInterface;
@@ -60,7 +60,7 @@ class SwitcherTest extends TestCase
             $stores,
             $this->createStub(RequestInterface::class),
             $this->createStub(UrlInterface::class),
-            $this->createStub(ScopeConfigInterface::class)
+            $this->createStub(AdminGwsRole::class)
         );
 
         $result = $context->rows([
@@ -96,6 +96,33 @@ class SwitcherTest extends TestCase
         $this->assertSame([false, true, false], array_column($options, 'current'));
     }
 
+    #[AllowMockObjectsWithoutExpectations]
+    public function testRouteOptionsLeaveOutTheDefaultScopeWhenMagentosSwitcherDoes(): void
+    {
+        $options = $this->routeOptions(show: true, params: [], levels: ['all', 'website', 'view'], default: false);
+
+        $this->assertSame(['website', 'view'], array_column($options, 'level'));
+    }
+
+    public function testAnOptionNotOfferedOnlyNamesTheCurrentScope(): void
+    {
+        $context = new ScopeContext(
+            $this->createStub(StoreManagerInterface::class),
+            $this->createStub(RequestInterface::class),
+            $this->createStub(UrlInterface::class),
+            $this->createStub(AdminGwsRole::class)
+        );
+
+        $result = $context->rows([
+            ['level' => 'default', 'value' => '/default', 'current' => true, 'offered' => false],
+            ['level' => 'view', 'label' => 'Nederlands', 'value' => '/nl', 'current' => false],
+        ]);
+
+        $this->assertSame(['view'], array_column($result['rows'], 'type'));
+        $this->assertSame('Default configuration', $result['current']['title']);
+        $this->assertSame('/default', $result['current']['value']);
+    }
+
     /**
      * Runs the switcher's route options with one website, store and store view; each value is the URL params.
      *
@@ -103,13 +130,14 @@ class SwitcherTest extends TestCase
      * @param string[] $levels
      * @return array<int, array<string, mixed>>
      */
-    private function routeOptions(bool $show, array $params, array $levels = []): array
+    private function routeOptions(bool $show, array $params, array $levels = [], bool $default = true): array
     {
         $website = $this->configuredStub(Website::class, ['getId' => 1]);
         $group = $this->configuredStub(Group::class, ['getId' => 2]);
         $store = $this->configuredStub(\Magento\Store\Model\Store::class, ['getId' => 3, 'getCode' => 'nl']);
         $core = $this->configuredStub(StoreSwitcher::class, [
             'isShow' => $show, 'getWebsites' => [$website], 'getStoreGroups' => [$group], 'getStores' => [$store],
+            'hasDefaultOption' => $default,
         ]);
         $layout = $this->configuredStub(LayoutInterface::class, ['createBlock' => $core]);
         $request = $this->createStub(RequestInterface::class);

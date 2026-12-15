@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $configuration = $block->getData('configuration');
 ?>
 <fieldset class="m-0 grid min-w-0 gap-2 border-0 p-0" data-order-grouped-configuration>
@@ -29,7 +30,7 @@ $configuration = $block->getData('configuration');
                 <?php if ($item['available']): ?>
                     <label class="grid gap-1 text-xs font-medium text-muted">
                         <span aria-hidden="true"><?= $escaper->escapeHtml(__('Quantity')) ?></span>
-                        <input type="number" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                        <input type="number" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
                                name="super_group[<?= (int) $id ?>]" min="0"
                                max="<?= $item['decimal'] ? '99999999.9999' : '99999999' ?>"
                                step="<?= $item['decimal'] ? '0.0001' : '1' ?>"

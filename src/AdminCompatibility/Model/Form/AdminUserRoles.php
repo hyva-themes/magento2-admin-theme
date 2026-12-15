@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\LayoutInterface;
 use Magento\User\Block\User\Edit\Tab\Roles;
@@ -25,7 +26,7 @@ class AdminUserRoles
     public function prepare(LayoutInterface $layout, User $user): ?array
     {
         $grid = $layout->createBlock(Roles::class);
-        $class = str_ends_with($grid::class, '\\Interceptor') ? get_parent_class($grid) : $grid::class;
+        $class = StockClass::of($grid);
         if (!in_array($class, [Roles::class, $this->roleGrid['class'] ?? null], true)
             || $grid->getTemplate() !== 'Magento_Backend::widget/grid/extended.phtml'
         ) {

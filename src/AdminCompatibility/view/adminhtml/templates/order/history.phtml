@@ -7,13 +7,14 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $order = $block->getData('order');
 ?>
@@ -26,7 +27,7 @@ $order = $block->getData('order');
                     <li class="flex flex-wrap items-center justify-between gap-2 py-1.5">
                         <a class="wrap-anywhere font-medium text-ink underline-offset-3 hover:text-accent hover:underline focus-visible:outline-2 focus-visible:outline-focus"
                            href="<?= $escaper->escapeUrl($document['url']) ?>"><?= $escaper->escapeHtml($document['label']) ?></a>
-                        <span class="text-xs text-muted"><?= $escaper->escapeHtml($document['date']) ?></span>
+                        <time class="text-xs text-muted" datetime="<?= $escaper->escapeHtmlAttr($document['dateIso']) ?>" title="<?= $escaper->escapeHtmlAttr($document['dateTitle']) ?>"><?= $escaper->escapeHtml($document['date']) ?></time>
                     </li>
                 <?php endforeach; ?>
             </ul>
@@ -52,10 +53,10 @@ $order = $block->getData('order');
                             <?php if (!empty($entry['status'])): ?>
                                 <span class="font-medium text-ink"><?= $escaper->escapeHtml($entry['status']) ?></span>
                             <?php endif; ?>
-                            <span class="text-xs text-muted"><?= $escaper->escapeHtml($entry['date']) ?></span>
+                            <time class="text-xs text-muted" datetime="<?= $escaper->escapeHtmlAttr($entry['dateIso'] ?? '') ?>" title="<?= $escaper->escapeHtmlAttr($entry['dateTitle'] ?? '') ?>"><?= $escaper->escapeHtml($entry['date']) ?></time>
                             <?php if (!empty($entry['editId'])): ?>
-                                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
-                                        aria-label="<?= $escaper->escapeHtmlAttr(__('Edit comment')) ?>" data-admin-tooltip hidden
+                                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?> [@media(scripting:none)]:hidden"
+                                        aria-label="<?= $escaper->escapeHtmlAttr(__('Edit comment')) ?>" data-admin-tooltip
                                         data-document-comment-edit="<?= (int) $entry['editId'] ?>"
                                         data-document-comment-text="<?= $escaper->escapeHtmlAttr($entry['editValue']) ?>">
                                     <?= $icons->renderHtml('records/note-edit', 'size-4') ?>
@@ -84,14 +85,14 @@ $order = $block->getData('order');
                  data-timeline-url="<?= $escaper->escapeUrl($order['timeline']) ?>"
                  data-timeline-loading="<?= $escaper->escapeHtmlAttr(__('Loading order history…')) ?>"
                  data-timeline-error="<?= $escaper->escapeHtmlAttr(__('Could not load order history.')) ?>">
-            <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> px-4.5 py-3.5 text-sm font-semibold text-ink">
-                <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
+            <summary class="<?= $escaper->escapeHtmlAttr($styles->get('control.disclosure')) ?> px-4.5 py-3.5 text-sm font-semibold text-ink">
+                <?= $icons->renderHtml('chevron-down', $styles->get('control.disclosure-chevron')) ?>
                 <?= $escaper->escapeHtml(__('Comments History')) ?>
             </summary>
             <div class="border-t border-line px-4.5 py-2">
                 <p class="text-sm text-muted empty:sr-only" role="status" data-order-timeline-status></p>
                 <div data-order-timeline-content></div>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary')) ?> mt-2"
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary')) ?> mt-2"
                         data-order-timeline-retry hidden><?= $escaper->escapeHtml(__('Retry')) ?></button>
                 <noscript><p class="text-sm text-muted"><?= $escaper->escapeHtml(__('Open the original Magento page for the full order history.')) ?></p></noscript>
             </div>

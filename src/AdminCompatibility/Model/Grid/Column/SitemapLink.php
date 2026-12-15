@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid\Column;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Grid\Column;
 use Magento\Config\Model\Config\Reader\Source\Deployed\DocumentRoot;
 use Magento\Framework\DataObject;
@@ -27,7 +28,7 @@ class SitemapLink implements LegacyRendererInterface
     public function supports(Column $column): bool
     {
         return !$column->getIndex() && !$column->getFilter() && !$column->getSortable()
-            && in_array($column->getRenderer()::class, [Link::class, Link::class . '\\Interceptor'], true);
+            && StockClass::is($column->getRenderer(), Link::class);
     }
 
     public function getCell(): string

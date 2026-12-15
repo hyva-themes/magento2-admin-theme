@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\CurrencySymbol\Block\Adminhtml\System\Currency;
 use Magento\CurrencySymbol\Block\Adminhtml\System\Currency\Rate\Matrix;
 use Magento\CurrencySymbol\Block\Adminhtml\System\Currency\Rate\Services;
@@ -28,7 +29,7 @@ class CurrencyFields
             return null;
         }
         $options = $services->getChildBlock('import_services');
-        if (!$options instanceof Select || !in_array($options::class, [Select::class, Select::class . '\\Interceptor'], true)
+        if (!StockClass::is($options, Select::class)
             || $options->getName() !== 'rate_services' || $options->getOnchange() || $options->getExtraParams()
         ) {
             return null;
@@ -113,7 +114,7 @@ class CurrencyFields
 
     private function matches(mixed $block, string $class, string $template): bool
     {
-        return is_object($block) && in_array($block::class, [$class, $class . '\\Interceptor'], true)
+        return StockClass::is($block, $class)
             && $block->getTemplate() === $template;
     }
 }

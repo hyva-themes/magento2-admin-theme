@@ -23,11 +23,15 @@ class SectionForm
         private readonly RendererRegistry $renderers,
         private readonly PreparedFormFactory $formFactory,
         private readonly PaymentSection $payment,
-        private readonly FallbackDiagnostics $diagnostics
+        private readonly FallbackDiagnostics $diagnostics,
+        private readonly LockedRows $lockedRows
     ) {
     }
 
-    public function get(string $section): ?array
+    /**
+     * @param bool $withLocked Also the settings set at a wider scope, as read-only rows ('locked', see LockedRows).
+     */
+    public function get(string $section, bool $withLocked = false): ?array
     {
         if (!preg_match('/\A[a-zA-Z0-9_]+\z/', $section)) {
             return null;
@@ -64,6 +68,9 @@ class SectionForm
             }
         }
 
+        $values = $this->valuesById($groups);
+        $groups = $this->markDependencyHidden($groups, $values);
+
         return [
             'id' => $section,
             'preparedId' => $element->getId(),
@@ -72,10 +79,74 @@ class SectionForm
             'scopeCode' => (string) $form->getScopeCode(),
             'scopeId' => (int) $form->getScopeId(),
             'groups' => $groups,
+            'locked' => $withLocked ? $this->lockedRows->collect($form, $values) : [],
             'partial' => $payment['partial'] ?? false,
             'paypalActivation' => $payment['activation'] ?? null,
             'paypalActivationLinks' => $payment['activationLinks'] ?? [],
         ];
+    }
+
+    /**
+     * Judge the dependencies of the groups, fields and read-only rows again from the section's current values: a
+     * recovered draft's, so the page prints them as config.js will show them and first paint is final.
+     */
+    public function judgeDependencies(array $section): array
+    {
+        $values = $this->valuesById($section['groups']);
+        $section['groups'] = $this->markDependencyHidden($section['groups'], $values);
+        foreach ($section['locked'] ?? [] as $groupId => $rows) {
+            $section['locked'][$groupId] = $this->markDependencyHidden($rows, $values);
+        }
+
+        return $section;
+    }
+
+    /**
+     * Every field's value by its element id, as config.js reads a dependency's source (a select's value, a
+     * multiselect's first value).
+     *
+     * @param array $items
+     * @return array<string, string>
+     */
+    private function valuesById(array $items): array
+    {
+        $values = [];
+        foreach ($items as $item) {
+            if (($item['kind'] ?? '') === 'group') {
+                $values += $this->valuesById($item['items']);
+            } elseif (isset($item['id']) && array_key_exists('value', $item)) {
+                $value = is_array($item['value']) ? reset($item['value']) : $item['value'];
+                $values[(string) $item['id']] = is_scalar($value) ? (string) $value : '';
+            }
+        }
+
+        return $values;
+    }
+
+    /**
+     * Mark the groups and fields whose dependencies the current values do not meet, so the page prints them hidden
+     * and config.js, which applies the same rule, never hides them after the first paint.
+     *
+     * @param array $items
+     * @param array<string, string> $values
+     * @return array
+     */
+    private function markDependencyHidden(array $items, array $values): array
+    {
+        foreach ($items as $index => $item) {
+            $items[$index]['dependencyHidden'] = !array_reduce(
+                (array) ($item['depends'] ?? []),
+                static fn (bool $met, array $rule): bool => $met && (!isset($values[$rule['id']])
+                    || in_array($values[$rule['id']], array_map('strval', (array) $rule['values']), true)
+                        !== (bool) ($rule['negative'] ?? false)),
+                true
+            );
+            if (($item['kind'] ?? '') === 'group') {
+                $items[$index]['items'] = $this->markDependencyHidden($item['items'], $values);
+            }
+        }
+
+        return $items;
     }
 
     private function hasRequestedField(PreparedForm $form, string $sectionId): bool
@@ -120,10 +191,12 @@ class SectionForm
                 if ($children === null) {
                     return null;
                 }
+                [$label, $description] = self::splitLegend((string) $element->getLegend());
                 $items[] = [
                     'kind' => 'group',
                     'id' => $id,
-                    'label' => (string) $element->getLegend(),
+                    'label' => $label,
+                    'description' => $description,
                     'comment' => (string) $element->getComment(),
                     'expanded' => (bool) $element->getExpanded(),
                     'depends' => $form->getDependencies($id),
@@ -202,6 +275,33 @@ class SectionForm
             ]);
         }
         return $translated;
+    }
+
+    /**
+     * A group's legend as plain text: its title, and the description some modules put after it in markup (PayPal's
+     * "PayPal All-in-One Payment Solutions&nbsp;<i>Accept and process credit cards…</i>", which Magento prints as
+     * the title with a smaller line beside it).
+     *
+     * @return array{0: string, 1: string} The title and the description ('' when there is none).
+     */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- A pure text helper, also used by tests.
+    public static function splitLegend(string $legend): array
+    {
+        $plain = static fn (string $html): string => trim((string) preg_replace(
+            '/\s+/u',
+            ' ',
+            str_replace("\u{00A0}", ' ', html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'))
+        ));
+        $tag = strpos($legend, '<');
+        if ($tag === false) {
+            return [$plain($legend), ''];
+        }
+        $title = $plain(substr($legend, 0, $tag));
+        if ($title === '') {
+            return [$plain($legend), ''];
+        }
+
+        return [$title, $plain(substr($legend, $tag))];
     }
 
     private function getInheritLabel(AbstractElement $field): string

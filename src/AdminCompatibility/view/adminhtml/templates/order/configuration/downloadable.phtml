@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $configuration = $block->getData('configuration');
 ?>
 <fieldset class="m-0 grid min-w-0 gap-2 border-0 p-0" data-order-downloadable-configuration>
@@ -23,7 +24,7 @@ $configuration = $block->getData('configuration');
             <li class="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3 text-sm">
                 <?php if ($configuration['separate']): ?>
                     <label class="inline-flex min-w-0 items-center gap-2 font-medium text-ink">
-                        <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
+                        <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>"
                                name="links[]" value="<?= (int) $id ?>" <?= $link['selected'] ? 'checked' : '' ?>>
                         <span class="wrap-anywhere"><?= $escaper->escapeHtml($link['title']) ?></span>
                     </label>

@@ -5,6 +5,7 @@
  */
 
 (() => {
+    const { post } = window.hyvaAdminUtils;
     const dialog = document.querySelector('[data-tax-rate-manager]');
     const open = document.querySelector('[data-tax-rate-manage]');
     if (!dialog || !open) return;
@@ -68,12 +69,7 @@
     }
 
     async function request(url, data) {
-        data.set('form_key', form.elements.namedItem('form_key').value);
-        const response = await fetch(url, {
-            method: 'POST', body: data, mode: 'same-origin', redirect: 'error',
-            headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
-        });
-        const result = response.ok && await response.json();
+        const result = await post(url, data, { form, timeout: 0 }).catch(() => null);
         if (!result?.success) throw new Error(result?.error_message || dialog.dataset.error);
         return result;
     }

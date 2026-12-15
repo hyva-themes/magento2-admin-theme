@@ -1,10 +1,19 @@
 <?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Test\Unit\Model\Sales;
 
 use Hyva\AdminCompatibility\Model\Sales\StockSalesLayout;
+use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Backend\Block\Widget\Button;
+use Magento\Backend\Block\Widget\Button\Item as ButtonItem;
+use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
 use Magento\Backend\Block\Widget\Container;
 use Magento\Framework\View\Element\Template;
 use Magento\Framework\View\Layout\ConfigCondition;
@@ -36,7 +45,9 @@ class StockSalesLayoutTest extends TestCase
         $layout = $this->layout([self::BRAINTREE, self::BRAINTREE_TEMPLATE]);
 
         self::assertFalse($layout->supports($this->orderLayout(self::BRAINTREE, 'PayPal_Braintree::other.phtml'), []));
-        self::assertFalse($layout->supports($this->orderLayout('Vendor\Module\Block\Other', self::BRAINTREE_TEMPLATE), []));
+        self::assertFalse(
+            $layout->supports($this->orderLayout('Vendor\Module\Block\Other', self::BRAINTREE_TEMPLATE), [])
+        );
     }
 
     public function testRecognisesNativeBlocksByDeclarationOrTemplateArgument(): void
@@ -118,7 +129,11 @@ class StockSalesLayoutTest extends TestCase
         $link = $this->createPartialMock(Template::class, ['getTemplate']);
         $link->method('getTemplate')->willReturn('Vendor_Wrapping::container.phtml');
         $layout = new StockSalesLayout($this->createStub(ConfigCondition::class), [], [], [
-            'row' => ['class' => $row::class, 'template' => 'Vendor_Wrapping::row.phtml', 'rows' => ['', '', 'Price', '', 'Tax Amount']],
+            'row' => [
+                'class' => $row::class,
+                'template' => 'Vendor_Wrapping::row.phtml',
+                'rows' => ['', '', 'Price', '', 'Tax Amount']
+            ],
             'pair' => ['class' => $pair::class, 'template' => 'Vendor_Wrapping::link.phtml', 'pairs' => true],
         ]);
         $page = $this->createStub(LayoutInterface::class);
@@ -150,18 +165,106 @@ class StockSalesLayoutTest extends TestCase
     public function testToolbarButtonsOfOtherModulesBecomeLinksOrKeepTheOriginalPage(): void
     {
         $view = $this->createStub(Container::class);
-        $button = static fn (array $data): Button => (new \ReflectionClass(Button::class))->newInstanceWithoutConstructor()
+        $button = static fn (array $data): Button => (new \ReflectionClass(Button::class))
+            ->newInstanceWithoutConstructor()
             ->setData($data);
 
         self::assertSame(
-            [['label' => 'Create Returns', 'url' => 'https://example.test/admin/rma/new/order_id/1/']],
+            [['label' => 'Create Returns', 'url' => 'https://example.test/admin/rma/new/order_id/1/', 'key' => '']],
             $this->layout()->navigationActions($view, $this->layoutWith([$button([
-                'label' => 'Create Returns', 'onclick' => "setLocation('https://example.test/admin/rma/new/order_id/1/')",
+                'label' => 'Create Returns',
+                'onclick' => "setLocation('https://example.test/admin/rma/new/order_id/1/')",
             ])]), [], [])
         );
         self::assertNull($this->layout()->navigationActions($view, $this->layoutWith([$button([
             'label' => 'Custom', 'onclick' => "confirmSetLocation('Sure?', 'https://example.test/admin/x/')",
         ])]), [], []));
+    }
+
+    public function testButtonsOtherModulesAddToTheViewBecomeLinksOrKeepTheOriginalPage(): void
+    {
+        $view = $this->createStub(Container::class);
+        $view->method('canRender')->willReturn(true);
+        $layout = function (array $data) use ($view): LayoutInterface {
+            $container = (new \ReflectionClass(ToolbarButton::class))->newInstanceWithoutConstructor();
+            $container->setData(['context' => $view, 'button_item' => new ButtonItem($data)]);
+            return $this->layoutWithBlocks([$container]);
+        };
+
+        self::assertSame(
+            [[
+                'label' => 'Vendor Action',
+                'url' => 'https://example.test/admin/vendor/order/ping/id/1/',
+                'key' => 'vendor'
+            ]],
+            $this->layout()->navigationActions($view, $layout([
+                'id' => 'vendor', 'button_key' => 'vendor', 'label' => 'Vendor Action',
+                'onclick' => "setLocation('https://example.test/admin/vendor/order/ping/id/1/')",
+            ]), [], [])
+        );
+        // A script, or a translated action whose address does not match, keeps the original page.
+        self::assertNull($this->layout()->navigationActions($view, $layout([
+            'id' => 'vendor', 'button_key' => 'vendor', 'label' => 'Vendor', 'onclick' => 'vendorPopup()',
+        ]), [], []));
+        self::assertNull($this->layout()->navigationActions($view, $layout([
+            'id' => 'order_invoice', 'button_key' => 'order_invoice', 'label' => 'Invoice',
+            'onclick' => "setLocation('https://example.test/admin/vendor/invoice/')",
+        ]), [], ['order_invoice' => ['https://example.test/admin/sales/order_invoice/start/']]));
+    }
+
+    public function testNamesTheBlockOrComponentThatKeepsTheOriginalPageForDevelopers(): void
+    {
+        $diagnostics = $this->createMock(FallbackDiagnostics::class);
+        $diagnostics->expects(self::exactly(2))->method('record')->willReturnCallback(
+            static function (string $code, array $context): void {
+                self::assertContains([$code, $context], [
+                    ['sales-block-unsupported', [
+                        'block' => 'vendor_info', 'class' => 'Vendor\\Info\\Block\\Info',
+                        'template' => 'Vendor_Info::info.phtml',
+                    ]],
+                    ['sales-ui-component-unsupported', ['component' => 'vendor_listing']],
+                ]);
+            }
+        );
+        $layout = new StockSalesLayout($this->createStub(ConfigCondition::class), diagnostics: $diagnostics);
+
+        self::assertFalse($layout->supports(new \SimpleXMLElement(
+            '<layout><referenceContainer name="order_additional_info"><block class="Vendor\\Info\\Block\\Info"'
+            . ' name="vendor_info" template="Vendor_Info::info.phtml"/></referenceContainer></layout>'
+        ), []));
+        self::assertFalse($layout->supports(new \SimpleXMLElement(
+            '<layout><referenceContainer name="content"><uiComponent name="vendor_listing"/></referenceContainer></layout>'
+        ), []));
+    }
+
+    public function testAcceptsOtherModulesTabsInATabSlotButStillChecksTheTranslatedTabs(): void
+    {
+        $tabs = static fn (string $inside): \SimpleXMLElement => new \SimpleXMLElement(
+            '<layout><referenceBlock name="sales_order_tabs">' . $inside . '</referenceBlock>'
+            . '<block class="Magento\Sales\Block\Adminhtml\Order\View\Tabs" name="sales_order_tabs"/></layout>'
+        );
+        $vendorTab = '<block class="Vendor\Returns\Block\Tab" name="vendor_tab" template="Vendor_Returns::tab.phtml">'
+            . '<block class="Vendor\Returns\Block\Grid" name="vendor_grid"/><uiComponent name="vendor_listing"/></block>';
+        $slots = ['sales_order_tabs' => ['order_tab_info']];
+
+        self::assertFalse($this->layout()->supports($tabs($vendorTab), []));
+        self::assertTrue($this->layout()->supports($tabs($vendorTab), [], tabSlots: $slots));
+        self::assertFalse($this->layout()->supports($tabs(
+            '<block class="Magento\Sales\Block\Adminhtml\Order\View\Tab\Info" name="order_tab_info">'
+            . '<block class="Vendor\Info\Block\Extra" name="vendor_extra" template="Vendor_Info::extra.phtml"/></block>'
+        ), [], tabSlots: $slots));
+        self::assertFalse($this->layout()->supports(new \SimpleXMLElement(
+            '<layout><referenceContainer name="content">' . $vendorTab . '</referenceContainer></layout>'
+        ), [], tabSlots: $slots));
+    }
+
+    private function layoutWithBlocks(array $blocks): LayoutInterface
+    {
+        $layout = $this->createStub(LayoutInterface::class);
+        $layout->method('getAllBlocks')->willReturn($blocks);
+        $layout->method('getChildBlocks')->willReturn([]);
+
+        return $layout;
     }
 
     private function layoutWith(array $buttons): LayoutInterface

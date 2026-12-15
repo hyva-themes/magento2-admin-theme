@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\BulkInventory;
 
 use Hyva\AdminCompatibility\Model\Grid\ListingInput;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Framework\App\Request\Http;
 
 class GridSelection
@@ -38,7 +39,7 @@ class GridSelection
             }
             $name = $excluded === null ? 'selected[]' : 'excluded[]';
             foreach ($ids as $id) {
-                if ((!is_int($id) && !is_string($id)) || !ctype_digit((string) $id) || (int) $id < 1) {
+                if (Value::id($id) === null) {
                     return null;
                 }
                 $fields[] = [$name, $id];

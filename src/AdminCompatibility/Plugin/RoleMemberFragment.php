@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Form\RoleMemberGrid;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\Value;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Authorization\Model\Acl\Role\Group;
 use Magento\Authorization\Model\RoleFactory;
@@ -57,7 +58,7 @@ class RoleMemberFragment implements RouteCapabilityInterface
         $filter = $request->getQueryValue('filter', []);
         $sort = $request->getQueryValue('sort', 'role_user_id');
         $direction = $request->getQueryValue('dir', 'asc');
-        if ((!is_int($id) && !is_string($id)) || !ctype_digit((string) $id) || (int) $id < 1
+        if (Value::id($id) === null
             || !is_string($page) || !ctype_digit($page) || (int) $page < 1
             || (int) $page > intdiv(PHP_INT_MAX, RoleMemberGrid::PAGE_SIZE)
             || !in_array($sort, RoleMemberGrid::COLUMNS, true) || $sort === 'in_role_users'

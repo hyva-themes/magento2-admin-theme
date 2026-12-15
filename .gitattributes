@@ -1,6 +1,7 @@
 # Development files stay out of Composer package archives (git archive). Test folders inside modules ship, as in
-# other Hyvä packages.
-/dev export-ignore
+# other Hyvä packages. dev/styles-codemod.php ships: the docs tell extension developers to run it from vendor/.
+/dev/architecture-prototype export-ignore
+/dev/fixtures export-ignore
 /tests export-ignore
 /.gitlab-ci.yml export-ignore
 /.gitignore export-ignore

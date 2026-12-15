@@ -9,9 +9,11 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Hyva\AdminCompatibility\Model\Product\Configurations;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableConversion;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableLinks;
+use Hyva\AdminCompatibility\Model\Product\SaveRequest\NativeSaveRequest;
 use Hyva\AdminCompatibility\Model\Product\VariationMediaStage;
 use Magento\Catalog\Controller\Adminhtml\Product\Save;
 use Magento\Catalog\Model\Product\Type;
@@ -20,22 +22,22 @@ use Magento\Framework\App\Request\Http;
 use Magento\Framework\Controller\Result\RedirectFactory;
 use Magento\Framework\Lock\LockManagerInterface;
 use Magento\Framework\Message\ManagerInterface;
-use Magento\InventoryCatalogApi\Model\IsSingleSourceModeInterface;
 
 class SaveGeneratedVariationMedia
 {
     public function __construct(
         private readonly VariationMediaStage $media,
-        private readonly IsSingleSourceModeInterface $inventoryMode,
+        private readonly InventorySources $inventoryMode,
         private readonly LockManagerInterface $locks,
         private readonly ManagerInterface $messages,
-        private readonly RedirectFactory $redirects
+        private readonly RedirectFactory $redirects,
+        private readonly NativeSaveRequest $nativeRequest
     ) {
     }
 
     public function aroundExecute(Save $subject, callable $proceed): mixed
     {
-        $request = $subject->getRequest();
+        $request = $this->nativeRequest;
         $post = $request instanceof Http ? $request->getPostValue() : [];
         if (!isset($post[VariationMediaStage::FIELD])) {
             return $proceed();
@@ -52,7 +54,7 @@ class SaveGeneratedVariationMedia
         if (!is_string($reference) || strlen($reference) > 512
             || (int) $request->getParam('id') !== $id || (int) $request->getParam('store') || !$set
             || !in_array($type, $id ? [Type::TYPE_SIMPLE, Type::TYPE_VIRTUAL, Configurable::TYPE_CODE] : [Configurable::TYPE_CODE], true)
-            || !$this->inventoryMode->execute()
+            || !$this->inventoryMode->isSingleSourceMode()
             || ($id && !$expansion && !is_string($post[ConfigurableConversion::PROOF] ?? null))
             || ($expansion && (!is_string($post[ConfigurableLinks::PROOF] ?? null) || isset($post[ConfigurableConversion::PROOF])))
             || ($post['product']['attribute_set_id'] ?? null) !== (string) $set
@@ -74,17 +76,22 @@ class SaveGeneratedVariationMedia
     }
 
     /**
-     * The generated rows of an expanded matrix. Every linked variation must be listed once, unchanged.
+     * The generated rows of a saved product's matrix. Every linked variation must be listed once, first, in the order
+     * of the associated IDs: unchanged (expansion), or as Magento's wizard lists the variants it keeps (Edit
+     * configurations: the full row, marked changed). Edit configurations may keep none of them.
      */
     private function newRows(mixed $rows, mixed $associated): ?array
     {
         $ids = is_string($associated) ? json_decode($associated, true, 2) : null;
-        if (!is_array($rows) || !array_is_list($rows) || !is_array($ids) || !array_is_list($ids) || !$ids) {
+        if (!is_array($rows) || !array_is_list($rows) || !is_array($ids) || !array_is_list($ids)) {
             return null;
         }
         $linked = array_slice($rows, 0, count($ids));
         foreach ($ids as $index => $id) {
-            if (!is_int($id) || ($linked[$index] ?? null) !== ['id' => $id, 'newProduct' => 0, 'was_changed' => false]) {
+            $row = $linked[$index] ?? null;
+            $kept = is_string($id) && ctype_digit($id) && is_array($row) && ($row['id'] ?? null) === $id
+                && ($row['newProduct'] ?? 0) === 0 && ($row['was_changed'] ?? null) === true;
+            if (!$kept && (!is_int($id) || $row !== ['id' => $id, 'newProduct' => 0, 'was_changed' => false])) {
                 return null;
             }
         }

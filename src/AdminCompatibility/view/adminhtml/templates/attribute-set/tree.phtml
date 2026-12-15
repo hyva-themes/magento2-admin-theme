@@ -7,15 +7,16 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
-$quiet = ControlClasses::button('small', 'quiet', true);
+$quiet = $styles->button('small', 'quiet', true);
 $groupIcons = [
     'group-up' => 'chevron-up',
     'group-down' => 'chevron-up',
@@ -29,10 +30,10 @@ $attributeIcons = [
 ];
 ?>
 <div class="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]" data-set-tree hidden>
-    <section class="min-w-0 rounded-panel border border-line bg-surface" aria-labelledby="hyva-set-groups-label">
+    <section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.panel')) ?>" aria-labelledby="hyva-set-groups-label">
         <header class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3">
             <h2 class="text-base font-semibold text-ink" id="hyva-set-groups-label"><?= $escaper->escapeHtml(__('Groups')) ?></h2>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>" data-set-command="add">
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small')) ?>" data-set-command="add">
                 <?= $escaper->escapeHtml(__('Add Group')) ?>
             </button>
         </header>
@@ -47,7 +48,7 @@ $attributeIcons = [
             </h2>
             <label class="grid gap-1">
                 <span class="sr-only"><?= $escaper->escapeHtml(__('Filter unassigned attributes')) ?></span>
-                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="search" data-set-filter
+                <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" type="search" data-set-filter
                        placeholder="<?= $escaper->escapeHtmlAttr(__('Filter attributes')) ?>">
             </label>
         </header>

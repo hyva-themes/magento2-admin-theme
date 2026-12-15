@@ -7,9 +7,8 @@
 (() => {
     'use strict';
 
+    const { json } = window.hyvaAdminUtils;
     const menuSelector = '[data-grid-actions-menu]';
-    let openMenu;
-    let positionFrame;
     let confirmationTrigger;
     const massSelections = new WeakMap();
     const imagePreviewTriggers = new WeakMap();
@@ -147,7 +146,7 @@
     }
 
     function addActionFields(form, grid, button) {
-        const fields = button.dataset.gridActionData ? Object.entries(JSON.parse(button.dataset.gridActionData)) : [];
+        const fields = Object.entries(json(button, 'gridActionData', {}));
         if (button.hasAttribute('data-grid-action-mass')) {
             if (!massSelections.get(grid)?.count) return false;
             fields.push(...selectionFields(grid));
@@ -163,7 +162,7 @@
         const control = previous.cloneNode(false);
         control.classList.remove('ha-picker-source');
         for (const attribute of ['tabindex', 'aria-hidden', 'aria-invalid', 'name']) control.removeAttribute(attribute);
-        const option = button.dataset.gridActionOption ? JSON.parse(button.dataset.gridActionOption) : null;
+        const option = json(button, 'gridActionOption');
         field.hidden = !option;
         control.disabled = !option;
         if (option) {
@@ -179,63 +178,45 @@
         }));
     }
 
-    function position(menu, anchor) {
-        const rect = anchor.getBoundingClientRect();
-        const width = menu.offsetWidth;
-        const height = menu.offsetHeight;
-        // Menus open towards the page by default (end-aligned); a menu under a heading opens from its trigger's start.
-        const start = menu.dataset.menuAlign === 'start' && document.dir !== 'rtl' ? rect.left : rect.right - width;
-        const left = Math.max(8, Math.min(start, innerWidth - width - 8));
-        const below = rect.bottom + 4;
-        const top = below + height <= innerHeight - 8 ? below : Math.max(8, rect.top - height - 4);
-        menu.style.left = left + 'px';
-        menu.style.top = top + 'px';
-    }
+    // Opening, placing and keyboard use of the row and header menus are menus.js's (window.hyvaAdminMenus).
 
-    function clearPosition(menu) {
-        if (openMenu?.menu === menu) {
-            openMenu.observer.disconnect();
-            openMenu = null;
-        }
-        menu.removeAttribute('data-positioned');
-    }
-
-    document.addEventListener('toggle', event => {
-        const menu = event.target;
-        if (!menu.matches?.(menuSelector)) return;
-        if (event.newState === 'closed') {
-            clearPosition(menu);
-            return;
-        }
-        const anchor = menu.previousElementSibling;
-        if (!anchor?.matches('[data-grid-actions-trigger]')) return;
-        openMenu?.observer.disconnect();
-        const observer = new IntersectionObserver(([entry]) => {
-            if (openMenu?.observer !== observer || entry.isIntersecting) return;
-            if (menu.isConnected && menu.matches(':popover-open')) menu.hidePopover();
-            clearPosition(menu);
-        });
-        openMenu = { menu, anchor, observer };
-        observer.observe(anchor);
-        position(menu, anchor);
-        menu.dataset.positioned = '';
-        menu.querySelector('a,button')?.focus({ preventScroll: true });
+    // The row "⋯" buttons stay visible while the grid is used from the keyboard (ControlClasses::ROW_MORE).
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Tab') event.target.closest?.('[data-admin-grid]')?.setAttribute('data-grid-keys', '');
+    }, true);
+    document.addEventListener('pointerdown', event => {
+        event.target.closest?.('[data-admin-grid][data-grid-keys]')?.removeAttribute('data-grid-keys');
     }, true);
 
-    function queuePosition(event) {
-        if (!openMenu || positionFrame || event.target instanceof Node && openMenu.menu.contains(event.target)) return;
-        positionFrame = requestAnimationFrame(() => {
-            positionFrame = null;
-            if (openMenu?.menu.matches(':popover-open') && openMenu.anchor.isConnected) {
-                position(openMenu.menu, openMenu.anchor);
-            }
-        });
-    }
+    // A right-click on a row (a long press on touch screens) opens the row's "⋯" menu, as DataGrid does. Links,
+    // fields and buttons keep the browser's own menu, and so does Shift with the right button. Where the browser fires
+    // contextmenu on press, the menu opens on release, so the release does not light-dismiss it at once.
+    let pressed = false;
+    document.addEventListener('pointerdown', event => {
+        pressed = event.button === 2 || event.pointerType === 'touch';
+    }, true);
+    for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, () => { pressed = false; }, true);
+    document.addEventListener('contextmenu', event => {
+        const target = event.target instanceof Element ? event.target : null;
+        const row = target?.closest('[data-admin-grid] [data-grid-row]');
+        if (!row || event.shiftKey && event.button === 2
+            || target.closest('a[href], button, input, select, textarea, label, [contenteditable]')) return;
+        const menu = row.querySelector('[data-grid-actions-trigger] + [data-grid-actions-menu]');
+        if (!menu) return;
+        event.preventDefault();
+        const show = () => menu.isConnected && !menu.matches(':popover-open') && menu.showPopover();
+        if (!pressed) {
+            show();
+            return;
+        }
+        const released = () => {
+            for (const type of ['pointerup', 'pointercancel']) document.removeEventListener(type, released, true);
+            setTimeout(show);
+        };
+        for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, released, true);
+    });
 
-    window.addEventListener('resize', queuePosition);
-    document.addEventListener('scroll', queuePosition, true);
     document.addEventListener('hyva:admin-grid:updated', event => {
-        if (openMenu && !openMenu.menu.isConnected) clearPosition(openMenu.menu);
         bindMassActions(event.target, event.detail?.previous);
     });
     document.querySelectorAll('[data-admin-grid]').forEach(grid => bindMassActions(grid));
@@ -304,6 +285,11 @@
         const massMenu = button.closest('[data-grid-mass-options]');
         form.action = url.href;
         if (button.hasAttribute('data-grid-action-direct')) {
+            // A row menu item that runs at once (a PDF download) closes its menu and gives the focus back to the "⋯".
+            if (menu?.matches(':popover-open')) {
+                menu.hidePopover();
+                menu.previousElementSibling?.focus({ preventScroll: true });
+            }
             massMenu?.removeAttribute('open');
             massMenu?.querySelector('summary')?.focus({ preventScroll: true });
             HTMLFormElement.prototype.submit.call(form);
@@ -315,8 +301,16 @@
         dialog.querySelector('[data-grid-confirm-message]').textContent = selectionCount
             ? `${button.dataset.gridActionMessage} ${selectionCount.textContent}.` : button.dataset.gridActionMessage;
         const submit = dialog.querySelector('[data-grid-confirm-submit]');
-        submit.textContent = button.textContent.trim();
+        // "Cancel order…" opens this dialog; its own button just says what it does.
+        submit.textContent = button.textContent.trim().replace(/…$/, '');
         submit.disabled = false;
+        // Two buttons reading "Cancel" and "Cancel order" leave it unclear which one keeps the record.
+        const dismiss = dialog.querySelector('[data-grid-confirm-dismiss]');
+        if (dismiss?.dataset.defaultLabel) {
+            const fallback = dismiss.dataset.defaultLabel;
+            dismiss.textContent = submit.textContent.toLocaleLowerCase().startsWith(fallback.toLocaleLowerCase())
+                ? dismiss.dataset.alternateLabel || fallback : fallback;
+        }
         const download = button.hasAttribute('data-grid-action-download');
         submit.toggleAttribute('data-download', download);
         const neutral = download || button.hasAttribute('data-grid-action-neutral');

@@ -22,8 +22,20 @@
         <script src="Hyva_AdminCompatibility::js/config-system.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/config-integrations.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/config-frame.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/config-index.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/ui-tree.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/slim-header.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/config-nav.js" defer="defer"/>
     </head>
     <body>
+        <!-- The Tree panel runs flush down the workspace's left edge: the editor pads its own column. -->
+        <referenceBlock name="hyva.admin.shell">
+            <arguments>
+                <argument name="classes" xsi:type="array">
+                    <item name="content" xsi:type="string">w-full min-w-0 flex-[1_0_auto]</item>
+                </argument>
+            </arguments>
+        </referenceBlock>
         <referenceBlock name="system.config.edit" remove="true"/>
         <!-- Magento puts its section tabs in the left column, which this one-column page has not: an unrendered
              stand-in keeps that reference from being logged as broken. -->

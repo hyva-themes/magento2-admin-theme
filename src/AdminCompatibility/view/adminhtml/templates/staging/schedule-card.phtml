@@ -1,0 +1,101 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\Styles;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/**
+ * The "Scheduled updates" card of a record editor's Schedule section (product and category designs): Adobe Commerce's
+ * upcoming updates of the record (Model\Staging\RecordSchedule), each with its dates, a preview and View changes.
+ * Scheduling and editing an update run in Magento's staging forms on the original page.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ */
+$styles = $viewModels->require(Styles::class);
+$icons = $viewModels->require(Icons::class);
+$schedule = (array) $block->getData('schedule');
+$updates = $schedule['updates'] ?? null;
+$original = (string) ($schedule['original'] ?? '');
+$id = (string) $block->getData('card_id');
+// The host editor's hooks (bare data attribute names): its index and search read the card and its title.
+$hooks = static fn (mixed $names): string => implode('', array_map(
+    static fn (string $name): string => ' ' . $name,
+    array_filter((array) $names, static fn (mixed $name): bool => is_string($name) && preg_match('/\Adata-[a-z-]+\z/', $name) === 1)
+));
+?>
+<section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
+         aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" data-staging-schedule<?= /* @noEscape */ $hooks($block->getData('card_hooks')) ?>>
+    <header class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-head')) ?>">
+        <h3 class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-title')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
+            tabindex="-1"<?= /* @noEscape */ $hooks($block->getData('title_hooks')) ?>>
+            <?= $escaper->escapeHtml(__('Scheduled updates')) ?>
+        </h3>
+        <span class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-actions')) ?>">
+            <a class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?> -my-1"
+               href="<?= $escaper->escapeUrl($original) ?>" data-admin-original-page>
+                <?= $icons->renderHtml('plus', 'size-4') ?>
+                <?= $escaper->escapeHtml(__('Schedule an update')) ?>
+            </a>
+        </span>
+    </header>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-body')) ?>">
+        <?php if ($updates === null): ?>
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?> m-0">
+                <?= $escaper->escapeHtml(__('Open the original Magento page to see and edit the scheduled changes.')) ?>
+            </p>
+        <?php elseif (!$updates): ?>
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?> m-0">
+                <?= $escaper->escapeHtml(__('No updates planned.')) ?>
+            </p>
+        <?php else: ?>
+            <ul class="m-0 grid list-none gap-2 p-0">
+                <?php foreach ($updates as $update): ?>
+                    <?php
+                    $when = $update['end'] === ''
+                        ? __('From %1', $update['start'])
+                        : __('%1 – %2', $update['start'], $update['end']);
+                    ?>
+                    <li class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-control border border-line px-3 py-2.5">
+                        <?= $icons->renderHtml('media/calendar', 'size-4 flex-none text-accent-strong') ?>
+                        <span class="grid min-w-0 flex-1 gap-0.5">
+                            <b class="font-semibold wrap-anywhere text-ink">
+                                <?= $escaper->escapeHtml($update['name']) ?>
+                                <?php if ($update['campaign']): ?>
+                                    <span class="ms-1 text-micro font-normal text-muted"><?= $escaper->escapeHtml(__('Campaign')) ?></span>
+                                <?php endif; ?>
+                            </b>
+                            <small class="text-small tabular-nums wrap-anywhere text-secondary">
+                                <?= $escaper->escapeHtml($update['description'] !== '' ? $when . ' · ' . $update['description'] : $when) ?>
+                            </small>
+                        </span>
+                        <span class="flex shrink-0 items-center gap-2">
+                            <?php if ($update['preview'] !== ''): ?>
+                                <a class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?>"
+                                   href="<?= $escaper->escapeUrl($update['preview']) ?>" target="_blank" rel="noopener">
+                                    <?= $escaper->escapeHtml(__('Preview')) ?>
+                                </a>
+                            <?php endif; ?>
+                            <a class="<?= $escaper->escapeHtmlAttr($styles->button('small')) ?>"
+                               href="<?= $escaper->escapeUrl($original) ?>" data-admin-original-page
+                               aria-label="<?= $escaper->escapeHtmlAttr(__('View the changes of %1 in the original Magento page', $update['name'])) ?>">
+                                <?= $escaper->escapeHtml(__('View changes')) ?>
+                            </a>
+                        </span>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?> m-0 mt-2">
+                <?= $escaper->escapeHtml(__('Updates open in the original Magento page, where Magento schedules and edits them.')) ?>
+            </p>
+        <?php endif; ?>
+    </div>
+</section>

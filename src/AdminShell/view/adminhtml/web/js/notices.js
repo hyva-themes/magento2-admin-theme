@@ -7,6 +7,7 @@
 (() => {
     'use strict';
 
+    const { get, post } = window.hyvaAdminUtils;
     const panel = document.querySelector('[data-admin-notices]');
     if (!panel) return;
 
@@ -220,12 +221,8 @@
         }
         refreshPending = false;
         try {
-            const response = await fetch(panel.dataset.attentionRefresh, {
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                redirect: 'error',
-            });
-            const data = await response.json();
-            if (!response.ok || typeof data.html !== 'string') return;
+            const data = await get(panel.dataset.attentionRefresh);
+            if (typeof data?.html !== 'string') return;
             const hadFocus = itemList.contains(document.activeElement);
             itemList.innerHTML = data.html;
             updateUrgent();
@@ -249,19 +246,9 @@
     }
 
     async function send(url, fields) {
-        const body = new URLSearchParams({ form_key: panel.dataset.formKey, ...fields });
-        const response = await fetch(url, {
-            method: 'POST',
-            headers: { 'X-Requested-With': 'XMLHttpRequest' },
-            body,
-            redirect: 'error',
-        });
-        let data = null;
-        try {
-            data = await response.json();
-        } catch {
-            // Not an ActionResult, such as an error page: treat it as a failure below.
-        }
+        // A failed action still answers with its ActionResult; anything else (an error page) is a failure below.
+        const data = await post(url, { form_key: panel.dataset.formKey, ...fields }, { timeout: 0 })
+            .catch(error => { if (error.response) return error.body; throw error; });
         if (!data || typeof data.ok !== 'boolean') return { ok: false, message: '', resolved: false, refresh: false };
         return data;
     }

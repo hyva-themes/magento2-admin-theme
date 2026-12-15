@@ -9,8 +9,9 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\ProductBulkAttribute;
 
+use Hyva\AdminCompatibility\Model\Draft\DraftSlot;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Magento\Backend\Model\Session;
 
 class Draft
 {
@@ -18,21 +19,21 @@ class Draft
     public const RESET = 'hyva_admin_bulk_draft_reset';
     private const SESSION_KEY = 'hyva_admin_product_bulk_attribute_draft';
 
-    public function __construct(private readonly Session $session)
+    public function __construct(private readonly DraftStore $drafts)
     {
     }
 
     public function get(mixed $token, string $fingerprint): ?array
     {
-        $draft = $this->session->getData(self::SESSION_KEY);
-        return is_string($token) && ($draft['token'] ?? null) === $token
-            && ($draft['fingerprint'] ?? null) === $fingerprint ? $draft['data'] : null;
+        $draft = $this->slot()->claim($token);
+
+        return ($draft['fingerprint'] ?? null) === $fingerprint && is_array($draft['data'] ?? null) ? $draft['data'] : null;
     }
 
     public function clear(mixed $token, string $fingerprint): void
     {
         if ($this->get($token, $fingerprint) !== null) {
-            $this->session->unsetData(self::SESSION_KEY);
+            $this->slot()->clear();
         }
     }
 
@@ -52,10 +53,7 @@ class Draft
             return null;
         }
 
-        $token = bin2hex(random_bytes(16));
-        $this->session->setData(self::SESSION_KEY, ['token' => $token, 'fingerprint' => $fingerprint, 'data' => $data]);
-
-        return $token;
+        return $this->slot()->stash(['fingerprint' => $fingerprint, 'data' => $data]);
     }
 
     public function restore(array $draft, array $fields, array $websites): ?array
@@ -125,5 +123,10 @@ class Draft
         }
 
         return true;
+    }
+
+    private function slot(): DraftSlot
+    {
+        return $this->drafts->slot(self::SESSION_KEY);
     }
 }

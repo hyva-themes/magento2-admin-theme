@@ -9,14 +9,14 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Exception\InputException;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\AbstractBlock;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\LayoutInterface;
 
 /**
@@ -42,8 +42,7 @@ class OrderQuoteSku
 
     public function __construct(
         private readonly OrderQuoteProducts $context,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly DesignInterface $design,
         private readonly FallbackDiagnostics $diagnostics
     ) {
@@ -55,10 +54,11 @@ class OrderQuoteSku
      */
     public function prepare(ThemeInterface $theme): ?array
     {
-        $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_order_sku']);
-        $update->load(['admin-1column', 'default', 'sales_order_create_load_block_data']);
-        $layout = $this->layouts->create(['cacheable' => false]);
-        $layout->prepare($update);
+        $layout = $this->probe->build(
+            $theme,
+            'hyva_admin_order_sku',
+            ['admin-1column', 'default', 'sales_order_create_load_block_data']
+        );
 
         return $this->inspect($layout);
     }
@@ -136,7 +136,7 @@ class OrderQuoteSku
 
     private function stock(mixed $block, string $class, string $template): bool
     {
-        return $block instanceof AbstractBlock && in_array($block::class, [$class, $class . '\\Interceptor'], true)
+        return $block instanceof AbstractBlock && StockClass::is($block, $class)
             && $block->getTemplate() === $template;
     }
 }

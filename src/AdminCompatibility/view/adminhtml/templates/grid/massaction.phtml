@@ -8,18 +8,19 @@
 use Hyva\AdminCompatibility\ViewModel\GridNumber;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $number = $viewModels->require(GridNumber::class);
 $bulk = $block->getData('bulk');
-$small = ControlClasses::button('small', 'secondary');
-$quiet = $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet'));
+$small = $styles->button('small', 'secondary');
+$quiet = $escaper->escapeHtmlAttr($styles->button('small', 'quiet'));
 $total = (int) $block->getData('total');
 $excludedSelection = !empty($bulk['excludedSelection']);
 $exports = (array) $block->getData('exports');
@@ -56,7 +57,7 @@ $iconFor = static function (string $label) use ($iconNames, $icons): string {
      data-selection-locale="<?= $escaper->escapeHtmlAttr($number->languageTag()) ?>"
      data-all-ids="<?= $escaper->escapeHtmlAttr($bulk['allIds'] ?? '') ?>" data-grid-pending>
     <label class="inline-flex min-h-8 cursor-pointer items-center gap-2 pe-1 text-[.8125rem]" data-grid-select-page-label>
-        <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?> mt-0!" data-grid-select-page>
+        <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0!" data-grid-select-page>
         <span><?= $escaper->escapeHtml(__('Select this page')) ?></span>
     </label>
     <p class="flex min-h-(--size-control-sm) items-center text-[.8125rem] font-semibold pointer-coarse:min-h-11 text-ink tabular-nums" role="status" data-grid-selection-count>

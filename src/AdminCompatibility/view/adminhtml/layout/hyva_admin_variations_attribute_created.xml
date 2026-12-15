@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<!--
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+-->
+<!-- catalog/product/addAttribute after the native wizard's "New option": the new attribute as data, no script. -->
+<layout xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/layout_generic.xsd">
+    <referenceBlock name="root.configurable_product_attribute_created"
+                    template="Hyva_AdminCompatibility::product/attribute/variation-created.phtml"/>
+</layout>

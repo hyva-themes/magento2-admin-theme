@@ -76,7 +76,6 @@
         }
     } catch { /* Storage is optional on restricted browsers. */ }
     const desktop = window.matchMedia('(min-width: 48rem)');
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const scope = document.querySelector('meta[name="hyva-admin-appearance-scope"]')?.content;
 
     const storageKey = name => (scope ? `hyva-admin:${name}:${scope}` : null);
@@ -85,22 +84,12 @@
 
     // appearance-dialog.js binds the dialog the first time it opens, from the URL the dialog carries.
     function loadAppearanceDialog(dialog) {
-        if (appearance.openDialog) return Promise.resolve();
-        appearanceScript ??= new Promise((resolve, reject) => {
-            const script = document.createElement('script');
-            script.src = dialog.dataset.appearanceScript || '';
-            script.addEventListener('load', () => (appearance.openDialog ? resolve() : reject(new Error('The Appearance dialog did not start.'))), { once: true });
-            script.addEventListener('error', () => {
-                script.remove();
-                reject(new Error(`The Appearance dialog could not be loaded from ${script.src}.`));
-            }, { once: true });
-            document.head.append(script);
-        }).catch(error => {
-            // The next try loads it again.
-            appearanceScript = null;
-            throw error;
-        });
-
+        appearanceScript ??= window.hyvaAdminUtils.loadScript(dialog.dataset.appearanceScript || '', () => Boolean(appearance.openDialog))
+            .catch(error => {
+                // The next try loads it again.
+                appearanceScript = null;
+                throw error;
+            });
         return appearanceScript;
     }
 
@@ -144,8 +133,7 @@
 
     // The Appearance motion setting overrides the system preference.
     function motionAllowed() {
-        const motion = document.documentElement.dataset.motion;
-        return motion === 'full' || (motion !== 'reduced' && !reducedMotion.matches);
+        return !window.hyvaAdminUtils.reducedMotion();
     }
 
     // Groups you folded or unfolded yourself in a Flex panel, by menu item ID.
@@ -466,6 +454,8 @@
             // Flex's panel can tuck under it, never covers them.
             for (const details of pops) {
                 const pop = details.querySelector('.ha-side-pop');
+                // Placed before it first paints, and again when its content changes its height (utils.js).
+                if (pop) window.hyvaAdminUtils?.placeOnOpen(pop, () => place(details));
                 details.addEventListener('toggle', () => {
                     if (!details.open) {
                         // Asked only where popovers exist: elsewhere the selector itself throws.

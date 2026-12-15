@@ -52,10 +52,10 @@ The route registry pairs full action names with layout handles and ACLs or capab
 
 | Layer | Magento input | Native result and fallback decision |
 | --- | --- | --- |
-| UI listing | Merged listing XML, prepared data provider, effective bookmark, columns, filters and actions | A native table reads the provider's prepared rows. Filters, paging and signed operations retain their namespace and scope. A custom selectable column may remain in the chooser until it is made visible, at which point the effective view can require the original renderer. [Grid translation](../src/AdminCompatibility/README.md#grids) |
+| UI listing | Merged listing XML, prepared data provider, effective bookmark, columns, filters and actions | A native table reads the provider's prepared rows. Filters, paging and signed operations retain their namespace and scope. A custom selectable column may remain in the chooser until it is made visible, at which point the effective view can require the original renderer. [Grid translation](grid-extensions.md) |
 | Legacy PHP grid | Grid block and wrapper, prepared columns, collection, renderers, filters and action URLs | The adapter evaluates the grid's actual contracts. Register a column adapter for a supported custom renderer. Custom block behavior can require the original grid. [Legacy grid discovery](../src/AdminCompatibility/Model/Grid/DiscoveredLegacyGrid.php) |
 | UI form | Merged form metadata, provider values, field names, validation, switchers and toolbar actions | A discovered form renders recognized controls and posts its prepared names to the signed save URL. A required custom field or rule without an adapter can send the complete form back to Magento. [Form extensions](form-extensions.md) |
-| Configuration | Merged `system.xml` and the prepared backend form for this section and scope | Section renderers preserve options, dependencies, inheritance, backend models and the original `groups[...]` payload. A section with an unsupported field renderer, validator, clone model or group behavior loads Magento's original form for that section in a frame inside the native page. [Configuration extensions](../src/AdminCompatibility/README.md#extending-configuration) |
+| Configuration | Merged `system.xml` and the prepared backend form for this section and scope | Section renderers preserve options, dependencies, inheritance, backend models and the original `groups[...]` payload. A section with an unsupported field renderer, validator, clone model or group behavior loads Magento's original form for that section in a frame inside the native page. [Configuration extensions](form-extensions.md#extend-configuration) |
 | Dedicated workflows | Route-specific blocks, providers, modifiers and business logic | Product and Category edit, Sales operations, and other multi-step pages use dedicated capabilities and adapters. They can translate individual controls or open a stock sub-editor. Draft recovery and retry handling are specific to the workflows that implement them. [Product section translator](../src/AdminCompatibility/Model/Product/SectionTranslatorInterface.php) |
 
 For example, a module can add a `reference` field to a product through normal UI component XML. Magento merges it, runs the product modifiers and supplies its value and form scope. A standard input can render directly. A custom component can register a field renderer that preserves the prepared `product[reference]` name. Magento's product save still validates and persists the value. For localized labels, use Magento phrases in PHP/PHTML and a dictionary for each admin locale. Module dictionaries also work on pages that select the child theme during UI discovery. [Translate a label](child-theme.md#translate-a-label)
@@ -66,9 +66,9 @@ For example, a module can add a `reference` field to a product through normal UI
 | --- | --- |
 | Branding, a template replacement, or layout specific to one design | [Admin child theme](child-theme.md) |
 | A field or grid column that should also exist in Magento's original admin | The owning module's UI component XML, modifier, or data provider |
-| Native rendering of an existing extension's control | A [compatibility module](../src/AdminShell/docs/compatibility-modules.md) with an admin-area DI adapter |
+| Native rendering of an existing extension's control | A [compatibility module](compatibility-playbook.md#ship-it-as-a-compatibility-module) with an admin-area DI adapter |
 | Extra content around a discovered form | A named slot on the native form's component-specific layout handle. [Native form slots](form-extensions.md#add-a-panel-to-a-discovered-form) |
-| A new workflow using an existing controller, ACL and a dedicated layout | A [route capability](../src/AdminShell/docs/compatibility-modules.md#own-a-route) |
+| A new workflow using an existing controller, ACL and a dedicated layout | A [route capability](#own-a-route) |
 | A new search provider or command | The [Admin Improvements provider and action contracts](../src/AdminImprovements/README.md) |
 | A page that lays out side by side and should use the whole workspace instead of the 77rem reading column | `<update handle="hyva_admin_full_width"/>` in the page's layout. It adds the `ha-page-full` body class, which works on native and compatibility-shell pages alike. Orders, sales documents and the dashboard use it; grids already fill the width. |
 | Styles used by a reusable extension | A `view/adminhtml/tailwind/hyva-admin.json` manifest in the module, so the stylesheet build scans its templates and other class sources. [Admin styles](../src/AdminShell/view/adminhtml/tailwind/README.md) |
@@ -91,3 +91,30 @@ In developer mode, every page that is not fully native carries a report. Filter 
 Each reason has a `code` and, where it applies, the field, control, component, block or class that stopped translation. A page with no specific reason reports `no-native-renderer`. The [compatibility playbook](compatibility-playbook.md#fallback-reasons) lists the codes and the usual fix.
 
 Check the report in the context of the selected store, bookmark and role, and compare the original page at the same scope. If the reason identifies a missing field, filter or renderer, adapt that part and retry the same selection. For a new page, verify the saved result through the original controller, including rejection, scope inheritance and access by a restricted role. [Fallback diagnostics](../src/AdminFoundation/Model/Routing/FallbackDiagnostics.php) · [Supported workflows](supported-workflows.md)
+
+## Own a route
+
+A custom workflow can register its Magento full action name, ACL and layout handle together in `etc/adminhtml/di.xml`.
+
+```xml
+<type name="Hyva\AdminFoundation\Model\Routing\RouteRegistry">
+    <arguments>
+        <argument name="routes" xsi:type="array">
+            <item name="vendor_feature_record_index" xsi:type="array">
+                <item name="resource" xsi:type="string">Vendor_Feature::records</item>
+                <item name="replacementLayout" xsi:type="string">vendor_feature_native_records</item>
+            </item>
+        </argument>
+    </arguments>
+</type>
+```
+
+Put the page's blocks inside `<referenceContainer name="hyva.admin.content">` in `view/adminhtml/layout/vendor_feature_native_records.xml`. A replacement starts with an empty main content area. Magento loads the global admin shell, the replacement handle and the Hyvä-prefixed action updates. The original route's blocks, scripts and supplemental layout handles load on **Original Magento page**. Include any required page-specific dependencies in the replacement XML with `<update handle="…"/>` or `<head>`.
+
+Use the `layout` key for an additive handle that needs the original route's blocks and containers.
+
+For a conditional route, use a `capability` item whose string value names a DI service or virtual type implementing [RouteCapabilityInterface](../src/AdminFoundation/Model/Routing/RouteCapabilityInterface.php) or [ThemeRouteCapabilityInterface](../src/AdminFoundation/Model/Routing/ThemeRouteCapabilityInterface.php). Magento resolves the service when handling that route. Check the original ACL and inspect the prepared page. Return `false` when Magento should render it.
+
+A capability that also implements [PageHooksInterface](../src/AdminFoundation/Model/Routing/PageHooksInterface.php) can adjust Magento's page lifecycle for its own actions without plugin declarations: its `beforeCreate`, `afterCreate`, `beforeLoadLayout`, `afterLoadLayout`, `beforeRenderLayout`, `aroundRenderLayout` and `aroundRenderResult` methods run, with Magento's plugin signatures, on `PageFactory`, `ResultFactory`, `App\View` and `Result\Page` when the request's action is registered to it. It is built only for those requests.
+
+Test as both a full administrator and a role without the original action’s permission.

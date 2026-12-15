@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $field = $block->getData('field');
 $locked = $field['disabled'] || $field['readonly'];
 $disabled = $locked || $field['inherit'];
@@ -23,11 +24,11 @@ $validation = implode(' ', $field['validation']);
         $value = $field['value'][$index] ?? '';
         ?>
         <div class="grid min-w-24 flex-1 gap-1">
-            <label class="<?= $escaper->escapeHtmlAttr(Classes::HELP) ?>" for="<?= $escaper->escapeHtmlAttr($id) ?>">
+            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>" for="<?= $escaper->escapeHtmlAttr($id) ?>">
                 <?= $escaper->escapeHtml($part['label']) ?>
             </label>
             <?php if (isset($part['options'])): ?>
-                <select class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
+                <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
                         name="<?= $escaper->escapeHtmlAttr($field['name'] . '[]') ?>" data-config-input data-config-picker
                         data-validation="<?= $escaper->escapeHtmlAttr($validation) ?>"
                         <?= $locked ? ' data-config-locked' : '' ?><?= $disabled ? ' disabled' : '' ?>>
@@ -38,7 +39,7 @@ $validation = implode(' ', $field['validation']);
                     <?php endforeach; ?>
                 </select>
             <?php else: ?>
-                <input class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
+                <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
                        type="text" inputmode="numeric" name="<?= $escaper->escapeHtmlAttr($field['name'] . '[]') ?>"
                        data-config-input data-validation="<?= $escaper->escapeHtmlAttr($validation) ?>"
                        value="<?= $escaper->escapeHtmlAttr($value) ?>"

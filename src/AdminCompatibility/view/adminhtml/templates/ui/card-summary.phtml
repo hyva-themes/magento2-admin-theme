@@ -1,0 +1,29 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminShell\Ui\Styles;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+/** @var array $hyvaAdminCardSummary */
+$styles = $viewModels->require(Styles::class);
+$summary = $hyvaAdminCardSummary;
+$id = (string) $summary['id'];
+$open = !empty($summary['open']);
+$actionLabel = (string) ($summary['actionLabel'] ?? '');
+?>
+<div class="<?= $escaper->escapeHtmlAttr($styles->get('card-summary.root')) ?>" data-card-summary<?= $open ? ' hidden' : '' ?>>
+    <p class="<?= $escaper->escapeHtmlAttr($styles->get('card-summary.text')) ?>"><?= $escaper->escapeHtml($summary['text']) ?></p>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('card-summary.action')) ?>"
+            aria-expanded="<?= $open ? 'true' : 'false' ?>" aria-controls="<?= $escaper->escapeHtmlAttr($id) ?>"
+            <?php if ($actionLabel !== ''): ?>aria-label="<?= $escaper->escapeHtmlAttr($actionLabel) ?>"<?php endif; ?>
+            data-card-summary-open><?= $escaper->escapeHtml($summary['action']) ?></button>
+</div>
+<div class="<?= $escaper->escapeHtmlAttr($styles->get('card-summary.body')) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
+     data-card-summary-body<?= $open ? '' : ' hidden' ?>><?= /* @noEscape */ $summary['body'] ?></div>

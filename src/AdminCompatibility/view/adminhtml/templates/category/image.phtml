@@ -5,19 +5,33 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Model\Category\ProductsSummary;
+use Hyva\AdminCompatibility\Ui\ImageRow;
+use Hyva\AdminCompatibility\ViewModel\ScopeContext;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
-/** @var Template $block */
-/** @var Escaper $escaper */
-/** @var ViewModelRegistry $viewModels */
+/**
+ * The category image. With an image: a row with its thumbnail and name, a Replace menu (upload, or choose from the
+ * Media Gallery) and Remove. Without one: a drop zone that uploads, and beside it images of the category's own
+ * products to use, with "Browse all" for the Media Gallery; a category with fewer than four such images gets the
+ * zone alone, with "From the gallery" in its corner. category-image.js swaps between the two.
+ *
+ * Data: field (Model\Category\ImageField), form (Model\Category\Form::prepare()), summary (ProductsSummary).
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $field = $block->getData('field');
+$form = $block->getData('form') ?? [];
 $accept = implode(',', array_map(static fn (string $extension): string => '.' . $extension, $field['extensions']));
-$preview = $field['preview'];
+$preview = $field['inherited'] ? $field['defaultPreview'] : $field['preview'];
 $config = array_intersect_key($field, array_flip([
     'defaultPreview', 'preview', 'draftFields', 'uploadUrl', 'mediaUrl', 'extensions', 'maxSize', 'store',
 ]));
@@ -33,9 +47,30 @@ if (!empty($media['filesystem'])) {
         $config['mediaInitial'] = ['id' => strtr(base64_encode($folder), '+/=', ':_-'), 'label' => end($segments)];
     }
 }
+/** @var ProductsSummary|null $summary */
+$summary = $block->getData('summary');
+$suggestions = $summary && $form && !$field['readOnly'] ? $summary->suggestions($form, (string) $field['mediaUrl']) : [];
+$suggestions = count($suggestions) >= 4 ? $suggestions : [];
+$types = array_map('strtoupper', $field['extensions']);
+$typeText = count($types) > 1
+    ? __('%1 or %2', implode(', ', array_slice($types, 0, -1)), end($types))
+    : implode('', $types);
+$sizeText = __('up to %1 MB', rtrim(rtrim(number_format($field['maxSize'] / 1048576, 1, '.', ''), '0'), '.'));
+$menuId = 'category-image-replace';
+$zone = 'group/zone relative grid min-h-40 w-full min-w-0 cursor-pointer content-center justify-items-center gap-3 border'
+    . ' border-dashed border-line-strong bg-subtle p-6 text-center text-ink motion-safe:transition-colors'
+    . ' hover:border-line-hover hover:bg-muted-surface focus-visible:outline-2 focus-visible:outline-offset-2'
+    . ' focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-60'
+    . ' in-data-dragging:border-solid in-data-dragging:border-accent in-data-dragging:bg-accent-subtle';
+$zoneIcon = $styles->get('image-upload.icon') . ' group-hover/zone:text-ink in-data-dragging:-translate-y-0.5 in-data-dragging:text-accent-strong';
+$thumbButton = 'grid aspect-square w-full max-w-20 cursor-pointer place-items-center overflow-hidden rounded-control border border-line bg-subtle p-0'
+    . ' hover:border-control-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+    . ' disabled:cursor-not-allowed disabled:opacity-60';
 ?>
-<div class="relative grid min-w-0 gap-2 col-span-full" data-category-image
+<?php // data-scope-field and ha-scope-inherit let scope.js present the scope tag and "Use Default Value" as on other fields. ?>
+<div class="relative grid min-w-0 gap-3 col-span-full" data-category-image data-scope-field
      data-image-config="<?= $escaper->escapeHtmlAttr(json_encode($config, JSON_THROW_ON_ERROR)) ?>"
+     data-image-posted="<?= $escaper->escapeHtmlAttr(json_encode($field['posted'] ?? [], JSON_THROW_ON_ERROR)) ?>"
      data-uploading="<?= $escaper->escapeHtmlAttr(__('Uploading category image…')) ?>"
      data-upload-error="<?= $escaper->escapeHtmlAttr(__('The image could not be uploaded.')) ?>"
      data-browse-error="<?= $escaper->escapeHtmlAttr(__('The Media Gallery could not be loaded.')) ?>"
@@ -44,59 +79,132 @@ if (!empty($media['filesystem'])) {
      data-file-count-error="<?= $escaper->escapeHtmlAttr(__('Drop one image at a time.')) ?>"
      data-library-deleted="<?= $escaper->escapeHtmlAttr(__('The category image was deleted from the library. Save to update this category.')) ?>"
      data-default-deleted="<?= $escaper->escapeHtmlAttr(__('The default category image was deleted from the library.')) ?>"
-     data-pending-error="<?= $escaper->escapeHtmlAttr(__('Wait for the image to finish before saving.')) ?>">
+     data-pending-error="<?= $escaper->escapeHtmlAttr(__('Wait for the image to finish before saving.')) ?>"
+     data-from-product="<?= $escaper->escapeHtmlAttr(__('From %1')) ?>">
     <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"
            value="<?= $escaper->escapeHtmlAttr($field['value']) ?>" data-category-image-value>
     <div class="flex items-center gap-1.5">
-        <h3 id="category-image-label" class="text-sm font-medium text-ink"><?= $escaper->escapeHtml($field['label']) ?></h3>
+        <span id="category-image-label" class="sr-only"><?= $escaper->escapeHtml($field['label']) ?></span>
         <?php if ($field['scopeLabel'] && ($hint = $block->getChildBlock('scopeHint'))): ?>
-            <?= $hint->addData(['scope_label' => $field['scopeLabel'], 'path' => $field['name'], 'id' => 'category-image-scope'])->toHtml() ?>
+            <?php // In the state scope.js gives it from the inherit checkbox below, so the tag keeps its size. ?>
+            <?= $hint->addData([
+                'scope_label' => $field['scopeLabel'], 'path' => $field['name'], 'id' => 'category-image-scope',
+                'state' => $field['scoped'] ? $viewModels->require(ScopeContext::class)->asideState(
+                    (string) __('Use Default Value'),
+                    'use_default[' . $field['name'] . ']',
+                    (bool) $field['inherited'],
+                    (bool) $field['inheritDisabled']
+                ) : null,
+            ])->toHtml() ?>
         <?php endif; ?>
     </div>
-    <div class="flex min-w-0 flex-wrap items-center gap-3" data-category-image-preview <?= $preview ? '' : 'hidden' ?>>
-        <div class="grid size-26 shrink-0 place-items-center overflow-hidden rounded-control border border-line bg-control-hover">
-            <img class="size-full object-contain" alt="" data-category-image-thumbnail
-                <?php if ($preview): ?>src="<?= $escaper->escapeUrl($preview['url']) ?>"<?php endif; ?>>
-        </div>
-        <p class="min-w-0 wrap-anywhere text-sm text-muted" data-category-image-filename>
-            <?= $escaper->escapeHtml($preview['name'] ?? '') ?>
-        </p>
-    </div>
-    <p class="text-sm text-muted" data-category-image-empty <?= $preview ? 'hidden' : '' ?>>
-        <?= $escaper->escapeHtml(__('No image preview available.')) ?>
-    </p>
     <fieldset id="category-image-controls" aria-labelledby="category-image-label"
-              class="m-0 flex min-w-0 flex-wrap items-center gap-2 border-0 p-0"
+              class="m-0 grid min-w-0 gap-3 border-0 p-0"
               <?= $field['inherited'] || $field['readOnly'] ? 'disabled' : '' ?>>
         <input type="file" accept="<?= $escaper->escapeHtmlAttr($accept) ?>" data-category-image-file hidden>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-category-image-upload>
-            <?= $escaper->escapeHtml(__('Upload image')) ?>
-        </button>
-        <?php if ($media): ?>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-category-image-browse
-                    aria-haspopup="dialog" aria-controls="category-image-library">
-                <?= $escaper->escapeHtml(__('Choose from Media Gallery')) ?>
-            </button>
-        <?php endif; ?>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'quiet', true)) ?>"
-                data-category-image-remove data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Remove category image')) ?>"
-                <?= $field['value'] === '' && empty($field['draftFields']) ? 'hidden' : '' ?>>
-            <?= $icons->xHtml('size-4') ?>
-        </button>
-    </fieldset>
-    <?php if (!$field['readOnly']): ?>
-        <p class="text-sm text-muted" data-category-image-drop-hint hidden>
-            <?= $escaper->escapeHtml(__('Or drop an image here.')) ?>
-        </p>
-        <div class="pointer-events-none absolute inset-0 z-1 grid place-items-center rounded-panel border-2 border-dashed
-                    border-accent bg-accent-subtle text-center text-sm font-semibold text-ink"
-             aria-hidden="true" data-media-drop-indicator hidden>
-            <?= $escaper->escapeHtml(__('Drop to upload the category image.')) ?>
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('image-row.row')) ?> in-data-dragging:bg-accent-subtle in-data-dragging:shadow-[inset_0_0_0_1px_var(--color-accent)]"
+             data-category-image-preview <?= $preview ? '' : 'hidden' ?>>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('image-row.thumb')) ?>">
+                <img class="<?= $escaper->escapeHtmlAttr($styles->get('image-row.image')) ?>" alt="" data-category-image-thumbnail
+                    <?php if ($preview): ?>src="<?= $escaper->escapeUrl($preview['url']) ?>"<?php endif; ?>>
+            </div>
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('image-row.text')) ?> m-0 text-body">
+                <b class="<?= $escaper->escapeHtmlAttr($styles->get('image-row.name')) ?>" data-category-image-filename><?= $escaper->escapeHtml($preview['name'] ?? '') ?></b>
+                <small class="<?= $escaper->escapeHtmlAttr($styles->get('image-row.meta')) ?>" data-category-image-path><?= $escaper->escapeHtml($preview['mediaPath'] ?? '') ?></small>
+            </p>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('image-row.actions')) ?>">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary')) ?> gap-1.5"
+                        popovertarget="<?= $escaper->escapeHtmlAttr($menuId) ?>" aria-haspopup="menu"
+                        data-grid-actions-trigger data-category-image-replace>
+                    <?= $escaper->escapeHtml(__('Replace')) ?>
+                    <?= $icons->renderHtml('chevron-down', 'size-3.5 text-muted') ?>
+                </button>
+                <div id="<?= $escaper->escapeHtmlAttr($menuId) ?>" popover="auto" role="menu" data-grid-actions-menu
+                     class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu')) ?>">
+                    <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-item') . ' group/item') ?>"
+                            data-category-image-upload>
+                        <?= $icons->renderHtml('tree/upload', $styles->get('control.menu-icon')) ?>
+                        <?= $escaper->escapeHtml(__('Upload a new image')) ?>
+                    </button>
+                    <?php if ($media): ?>
+                        <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-item') . ' group/item') ?>"
+                                aria-haspopup="dialog" aria-controls="category-image-library" data-category-image-browse>
+                            <?= $icons->renderHtml('tree/images', $styles->get('control.menu-icon')) ?>
+                            <?= $escaper->escapeHtml(__('Choose from the gallery')) ?>
+                        </button>
+                    <?php endif; ?>
+                </div>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr(ImageRow::removeButton($styles)) ?>"
+                        data-category-image-remove data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Remove the image')) ?>">
+                    <?= $icons->renderHtml('tree/trash-2', 'size-4') ?>
+                </button>
+            </div>
         </div>
-    <?php endif; ?>
+        <div class="min-w-0" data-category-image-empty <?= $preview ? 'hidden' : '' ?>>
+            <?php if ($suggestions): ?>
+                <div class="grid min-w-0 @min-[30rem]/card:grid-cols-[minmax(0,1fr)_auto]">
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($zone) ?> rounded-t-panel @min-[30rem]/card:rounded-s-panel @min-[30rem]/card:rounded-e-none"
+                            data-category-image-upload data-category-image-zone>
+                        <span class="<?= $escaper->escapeHtmlAttr($zoneIcon) ?>"><?= $icons->renderHtml('tree/upload', 'size-5') ?></span>
+                        <span class="grid gap-0.5">
+                            <b class="font-medium in-data-dragging:hidden"><?= $escaper->escapeHtml(__('Drag and drop or click to upload')) ?></b>
+                            <b class="hidden font-medium text-accent-strong in-data-dragging:block"><?= $escaper->escapeHtml(__('Drop to upload')) ?></b>
+                            <small class="<?= $escaper->escapeHtmlAttr($styles->get('image-upload.hint')) ?>"><?= $escaper->escapeHtml($typeText . ' · ' . $sizeText) ?></small>
+                        </span>
+                    </button>
+                    <div class="grid min-w-0 content-start gap-3 rounded-b-panel border border-t-0 border-line bg-surface p-4
+                                @min-[30rem]/card:rounded-e-panel @min-[30rem]/card:rounded-s-none @min-[30rem]/card:border-t @min-[30rem]/card:border-s-0">
+                        <p id="category-image-suggested" class="m-0 text-small font-medium text-ink"><?= $escaper->escapeHtml(__('Suggested')) ?></p>
+                        <ul class="m-0 grid list-none grid-cols-4 gap-2 p-0 @min-[30rem]/card:grid-cols-2" aria-labelledby="category-image-suggested">
+                            <?php foreach ($suggestions as $suggestion): ?>
+                                <li>
+                                    <button type="button" class="<?= $escaper->escapeHtmlAttr($thumbButton) ?>"
+                                            aria-label="<?= $escaper->escapeHtmlAttr(__('Use %1, from %2', $suggestion['name'], $suggestion['product'])) ?>"
+                                            data-admin-tooltip data-category-image-suggestion
+                                            data-name="<?= $escaper->escapeHtmlAttr($suggestion['name']) ?>"
+                                            data-product="<?= $escaper->escapeHtmlAttr($suggestion['product']) ?>"
+                                            data-url="<?= $escaper->escapeHtmlAttr($suggestion['url']) ?>"
+                                            data-content="<?= $escaper->escapeHtmlAttr($suggestion['content']) ?>">
+                                        <img src="<?= $escaper->escapeUrl($suggestion['thumbnail']) ?>" alt="" class="size-full object-contain"
+                                             loading="lazy" width="80" height="80">
+                                    </button>
+                                </li>
+                            <?php endforeach; ?>
+                        </ul>
+                        <?php if ($media): ?>
+                            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'menu')) ?> -me-2 -mb-2 justify-self-end gap-1.5 text-secondary hover:text-ink"
+                                    aria-haspopup="dialog" aria-controls="category-image-library" data-category-image-browse>
+                                <?= $escaper->escapeHtml(__('Browse all')) ?>
+                                <?= $icons->renderHtml('tree/arrow-right', 'size-3.5') ?>
+                            </button>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            <?php else: ?>
+                <div class="relative">
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($zone) ?> rounded-panel <?= $media ? 'pb-14' : '' ?>"
+                            data-category-image-upload data-category-image-zone>
+                        <span class="<?= $escaper->escapeHtmlAttr($zoneIcon) ?>"><?= $icons->renderHtml('tree/upload', 'size-5') ?></span>
+                        <span class="grid gap-0.5">
+                            <b class="font-medium in-data-dragging:hidden"><?= $escaper->escapeHtml(__('Drag and drop or click to upload')) ?></b>
+                            <b class="hidden font-medium text-accent-strong in-data-dragging:block"><?= $escaper->escapeHtml(__('Drop to upload')) ?></b>
+                            <small class="<?= $escaper->escapeHtmlAttr($styles->get('image-upload.hint')) ?>"><?= $escaper->escapeHtml($typeText . ' · ' . $sizeText) ?></small>
+                        </span>
+                    </button>
+                    <?php if ($media): ?>
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?> absolute end-2 bottom-2 gap-1.5"
+                                aria-haspopup="dialog" aria-controls="category-image-library" data-category-image-browse>
+                            <?= $icons->renderHtml('tree/images', 'size-4') ?>
+                            <?= $escaper->escapeHtml(__('From the gallery')) ?>
+                        </button>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+        </div>
+    </fieldset>
     <?php if ($field['scoped']): ?>
-        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> text-[.8125rem] text-muted">
-            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
+        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> text-[.8125rem] text-muted ha-scope-inherit<?= $viewModels->require(ScopeContext::class)->scenePrinted() ? ' hidden!' : '' ?>">
+            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>"
                    name="use_default[<?= $escaper->escapeHtmlAttr($field['name']) ?>]" value="1"
                    aria-describedby="category-image-label" aria-controls="category-image-controls"
                    data-category-inherit data-category-image-inherit
@@ -107,7 +215,7 @@ if (!empty($media['filesystem'])) {
             <input type="hidden" name="use_default[<?= $escaper->escapeHtmlAttr($field['name']) ?>]" value="1">
         <?php endif; ?>
     <?php endif; ?>
-    <p class="text-sm text-muted data-[error]:text-danger" role="status" data-category-image-message hidden></p>
+    <p class="m-0 text-small text-secondary data-[error]:text-danger" role="status" data-category-image-message hidden></p>
     <?php if ($media): ?>
         <?= $picker->addData([
             'dialog_id' => 'category-image-library',

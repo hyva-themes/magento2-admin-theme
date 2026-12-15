@@ -7,15 +7,16 @@
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
 use Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher;
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 use Magento\Theme\Block\Html\Title;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $data = $block->getData('view_model')->getPrepared();
 if ($data === null) {
     return;
@@ -36,7 +37,6 @@ $actions = $optional?->render($block, 'optional_actions') ?? '';
 if (!empty($data['scopeSwitcher'])) {
     $actions = trim($block->getLayout()->createBlock(Switcher::class)->setData($data['scopeSwitcher'])->toHtml()) . $actions;
 }
-$closeIcon = $confirmation || $delete ? $viewModels->require(Icons::class)->xHtml('size-4') : '';
 ?>
 <?php if ($actions !== ''): ?>
     <div class="mb-5 flex flex-wrap justify-end gap-2"><?= /* @noEscape */ $actions ?></div>
@@ -48,6 +48,13 @@ $closeIcon = $confirmation || $delete ? $viewModels->require(Icons::class)->xHtm
 // Three sections or more get the section list with field search beside them.
 $sectionsId = str_replace('.', '-', $block->getNameInLayout()) . '-sections';
 $withSections = count($data['groups']) >= 3;
+// The sections with a heading, as section-index.js lists them, so the list prints in its final shape.
+$sectionLinks = [];
+foreach ($data['groups'] as $index => $group) {
+    if (trim((string) $group['label']) !== '') {
+        $sectionLinks[] = ['id' => $sectionsId . '-' . $index, 'label' => trim((string) $group['label'])];
+    }
+}
 ?>
 <form action="<?= $escaper->escapeUrl($data['action']) ?>" method="post" data-legacy-form
     <?php if (!empty($data['multipart'])): ?>enctype="multipart/form-data"<?php endif; ?>
@@ -75,7 +82,7 @@ $withSections = count($data['groups']) >= 3;
     <?php endif; ?>
       data-invalid-whitespace="<?= $escaper->escapeHtmlAttr(__('Remove spaces from the beginning and end of the value.')) ?>"
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
     <?php Toolbar::forLegacyEditor($block)->setData('presentation', [
         'label' => __('Editor controls'),
         'title' => $heading,
@@ -102,14 +109,16 @@ $withSections = count($data['groups']) >= 3;
     <?php if ($withSections): ?>
         <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
             ->setTemplate('Hyva_AdminCompatibility::editor/sections.phtml')
-            ->setData(['target' => '[data-legacy-sections="' . $sectionsId . '"]', 'id' => $sectionsId])
+            ->setData(['target' => '[data-legacy-sections="' . $sectionsId . '"]', 'id' => $sectionsId, 'sections' => $sectionLinks])
             ->toHtml() ?>
     <?php endif; ?>
     <div class="grid min-w-0 gap-5">
     <?= $block->getChildHtml('before_fields') ?>
-    <?php foreach ($data['groups'] as $group): ?>
+    <?php foreach ($data['groups'] as $index => $group): ?>
         <?php // Tinted cards with short fields two to a row, as on the product page; the floated legend sits inside. ?>
-        <fieldset class="@container m-0 min-w-0 scroll-mt-20 rounded-panel border-0 bg-subtle px-4.5 pt-4 pb-4.5" data-editor-find-section>
+        <fieldset class="@container m-0 min-w-0 scroll-mt-20 rounded-panel border-0 bg-subtle px-4.5 pt-4 pb-4.5" data-editor-find-section
+                  <?= $withSections && trim((string) $group['label']) !== '' ? 'id="' . $escaper->escapeHtmlAttr($sectionsId . '-' . $index) . '"' : '' ?>
+                  <?= !empty($group['hidden']) ? 'hidden' : '' ?>>
             <?php if ($group['label'] !== ''): ?>
                 <legend class="float-start w-full p-0 pb-1 text-[.9375rem] font-semibold text-ink"><?= $escaper->escapeHtml($group['label']) ?></legend>
             <?php endif; ?>
@@ -121,7 +130,7 @@ $withSections = count($data['groups']) >= 3;
                 </fieldset>
                 <?php continue; ?>
             <?php endif; ?>
-            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> clear-both gap-x-4 pt-3 ha-field-pairs
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-group')) ?> clear-both gap-x-4 pt-3 ha-field-pairs
                         [&>:not(.ha-field)]:col-span-full" data-editor-find-fields>
                 <?php foreach ($group['fields'] as $field): ?>
                     <?php if ($field['type'] === 'dynamic_rows'): ?>
@@ -139,34 +148,27 @@ $withSections = count($data['groups']) >= 3;
     <?php endforeach; ?>
     <?= $block->getChildHtml('after_fields') ?>
     <?php if ($withSections): ?>
-        <p class="rounded-panel bg-subtle px-4.5 py-5 text-sm text-muted" data-editor-find-empty hidden>
+        <p class="<?= $escaper->escapeHtmlAttr($styles->get('card-empty.inline')) ?>" data-editor-find-empty hidden>
             <?= $escaper->escapeHtml(__('No fields match your search.')) ?>
         </p>
     <?php endif; ?>
     </div>
     </div>
     <?php if ($confirmation): ?>
-        <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm" data-legacy-confirm-dialog
+        <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm" data-legacy-confirm-dialog
                 aria-labelledby="<?= $escaper->escapeHtmlAttr($confirmationTitle) ?>"
                 aria-describedby="<?= $escaper->escapeHtmlAttr($confirmationTitle . '-message') ?>">
-            <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
-                <div class="min-w-0 flex-1">
-                    <h2 id="<?= $escaper->escapeHtmlAttr($confirmationTitle) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>">
-                        <?= $escaper->escapeHtml(__('Confirm store change')) ?>
-                    </h2>
-                    <p id="<?= $escaper->escapeHtmlAttr($confirmationTitle . '-message') ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>">
-                        <?= $escaper->escapeHtml(__('Updating the store structure can take a long time.')) ?>
-                    </p>
-                </div>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>" data-legacy-confirm-cancel
-                        data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-                    <?= /* @noEscape */ $closeIcon ?>
-                </button>
-            </header>
-            <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'title' => __('Confirm store change'),
+                'titleId' => $confirmationTitle,
+                'description' => __('Updating the store structure can take a long time.'),
+                'descriptionId' => $confirmationTitle . '-message',
+                'close' => ['attributes' => ['data-legacy-confirm-cancel' => true]],
+            ]) ?>
+            <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>"
                         data-legacy-confirm-cancel autofocus><?= $escaper->escapeHtml(__('Cancel')) ?></button>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>"
                         data-legacy-confirm-accept><?= $escaper->escapeHtml(__('Continue')) ?></button>
             </footer>
         </dialog>
@@ -180,27 +182,23 @@ $withSections = count($data['groups']) >= 3;
 <?php endif; ?>
 <?php if ($delete): ?>
     <dialog id="<?= $escaper->escapeHtmlAttr($deleteId) ?>" role="alertdialog"
-            class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm"
+            class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm"
             aria-labelledby="<?= $escaper->escapeHtmlAttr($deleteId . '-title') ?>">
         <form action="<?= $escaper->escapeUrl($delete['url']) ?>" method="post" class="flex min-h-0 flex-1 flex-col">
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
             <?php foreach ($delete['fields'] ?? [] as $name => $value): ?>
                 <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value="<?= $escaper->escapeHtmlAttr($value) ?>">
             <?php endforeach; ?>
-            <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
-                <h2 id="<?= $escaper->escapeHtmlAttr($deleteId . '-title') ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>">
-                    <?= $escaper->escapeHtml($delete['prompt']) ?>
-                </h2>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>" data-legacy-cancel-delete
-                        data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-                    <?= /* @noEscape */ $closeIcon ?>
-                </button>
-            </header>
-            <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-legacy-cancel-delete autofocus>
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'title' => $delete['prompt'],
+                'titleId' => $deleteId . '-title',
+                'close' => ['attributes' => ['data-legacy-cancel-delete' => true]],
+            ]) ?>
+            <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-legacy-cancel-delete autofocus>
                     <?= $escaper->escapeHtml(__('Cancel')) ?>
                 </button>
-                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'destructive')) ?>">
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'destructive')) ?>">
                     <?= $escaper->escapeHtml($delete['label']) ?>
                 </button>
             </footer>

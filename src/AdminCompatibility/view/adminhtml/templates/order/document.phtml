@@ -8,114 +8,216 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Ui\StatusPill;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $document = $block->getData('view_model')->getPrepared();
 if (!$document) {
     return;
 }
+// An invoice, shipment or credit memo in the order page's language: the record header (number, state, facts, actions)
+// with the order's tabs as its last row, then the items with their totals and the comments beside the order's details.
+// Paid is done and Refunded an outcome (Magento's state 2), Canceled (3) an outcome too; Pending is still open.
 $tone = match ($document['state']) {
-    2 => 'success',
-    3 => 'danger',
-    default => 'neutral',
+    2 => $document['type'] === 'creditmemo' ? 'neutral' : 'success',
+    3 => 'neutral',
+    default => 'info',
 };
+$factClass = $styles->get('record-header.fact');
+// The actions: Create credit memo is the next step on an invoice, Print beside it; the rest under "⋯", Cancel and
+// Void last in red.
+$plain = static fn (array $action): bool => empty($action['post']) && !isset($action['message']) && !isset($action['assistance']);
+$key = static fn (array $action): string => (string) ($action['key'] ?? '');
+$primary = null;
+$secondary = null;
+$menu = [[], []];
+$assistance = [];
+foreach ($document['actions'] as $action) {
+    if (isset($action['assistance'])) {
+        $assistance[] = $action;
+    } elseif ($primary === null && $plain($action) && $key($action) === 'credit-memo') {
+        $primary = $action;
+    } elseif ($secondary === null && $plain($action) && $key($action) === 'print') {
+        $secondary = $action;
+    } else {
+        $menu[in_array($key($action), ['cancel', 'void'], true) ? 1 : 0][] = $action;
+    }
+}
+$control = function (array $action, string $class, string $content, string $attributes = '') use ($escaper, $block): string {
+    if (isset($action['message'])) {
+        return '<button type="button" ' . $attributes . ' class="' . $escaper->escapeHtmlAttr($class) . '" '
+            . (!empty($action['post']) ? 'data-grid-action-post' : 'data-grid-action-get') . '="' . $escaper->escapeUrl($action['url']) . '" '
+            . (!empty($action['neutral']) ? 'data-grid-action-neutral ' : '')
+            . 'data-grid-action-title="' . $escaper->escapeHtmlAttr($action['label']) . '" '
+            . 'data-grid-action-message="' . $escaper->escapeHtmlAttr($action['message']) . '">' . $content . '</button>';
+    }
+    if (!empty($action['post'])) {
+        return '<form method="post" action="' . $escaper->escapeUrl($action['url']) . '" class="contents">'
+            . '<input type="hidden" name="form_key" value="' . $escaper->escapeHtmlAttr($block->getFormKey()) . '">'
+            . '<button type="submit" ' . $attributes . ' class="' . $escaper->escapeHtmlAttr($class) . '">' . $content . '</button></form>';
+    }
+
+    return '<a ' . $attributes . ' class="' . $escaper->escapeHtmlAttr($class) . '" href="' . $escaper->escapeUrl($action['url']) . '">' . $content . '</a>';
+};
+$tabRow = $document['tabs'] ? $block->getChildBlock('order_tabs')?->setData('order', [
+    'number' => $document['orderNumber'] ?? '',
+    'tabs' => $document['tabs'],
+])->toHtml() : '';
 ?>
 <article class="grid min-w-0 gap-5 sm:gap-6" aria-labelledby="hyva-sales-document-title"
          data-sales-document="<?= $escaper->escapeHtmlAttr($document['type']) ?>" data-sales-document-id="<?= (int) $document['documentId'] ?>">
-    <header class="flex min-w-0 flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
-        <div class="min-w-0">
-            <a class="inline-flex min-h-8 items-center gap-1.5 rounded-control text-sm font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
-               href="<?= $escaper->escapeUrl($document['back']['url']) ?>" data-admin-back>
-                <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
-                <?= $escaper->escapeHtml($document['back']['label']) ?>
-            </a>
-            <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
-                <h1 id="hyva-sales-document-title" class="wrap-anywhere text-3xl font-semibold tracking-tight text-ink">
-                    <?= $escaper->escapeHtml($document['title']) ?>
-                </h1>
-                <?php if ($document['status']): ?>
-                    <?= /* @noEscape */ StatusPill::render($block, $document['status'], $tone, data: ['document-status' => null]) ?>
-                <?php endif; ?>
-            </div>
-            <p class="mt-2 text-sm text-muted"><?= $escaper->escapeHtml($document['date']) ?></p>
-        </div>
-        <?php if ($document['actions']): ?>
-            <nav class="flex flex-wrap gap-2" aria-label="<?= $escaper->escapeHtmlAttr(__('Document actions')) ?>" data-admin-grid>
-                <?php foreach ($document['actions'] as $action): ?>
-                    <?php if (isset($action['assistance'])): ?>
-                        <?= $block->getChildBlock('assistance')->setData('assistance', $action['assistance'])->toHtml() ?>
-                    <?php elseif (isset($action['message'])): ?>
-                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
-                                <?= $action['post'] ? 'data-grid-action-post' : 'data-grid-action-get' ?>="<?= $escaper->escapeUrl($action['url']) ?>"
-                                data-grid-action-title="<?= $escaper->escapeHtmlAttr($action['label']) ?>"
-                                data-grid-action-message="<?= $escaper->escapeHtmlAttr($action['message']) ?>">
-                            <?= $escaper->escapeHtml($action['label']) ?>
-                        </button>
-                    <?php else: ?>
-                        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($action['url']) ?>">
-                            <?= $escaper->escapeHtml($action['label']) ?>
+    <header class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.header')) ?>">
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.top')) ?>">
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.left')) ?>">
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.lead')) ?>">
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.back')) ?>"
+                       href="<?= $escaper->escapeUrl($document['back']['url']) ?>" data-admin-back>
+                        <?= $icons->arrowLeftHtml('size-3.5 flex-none rtl:rotate-180') ?>
+                        <span data-admin-back-text><?= $escaper->escapeHtml($document['back']['label']) ?></span>
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.back-view')) ?>" data-admin-back-view hidden></span>
+                    </a>
+                    <?php // Opened from a grid of these documents, back-links.js shows its place there and steps through it. ?>
+                    <nav class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.record-nav')) ?>" data-admin-record-nav hidden
+                         data-record-id="<?= (int) $document['documentId'] ?>"
+                         data-label="<?= $escaper->escapeHtmlAttr($document['kindLabel'] . ' ' . __('%1 of %2')) ?>"
+                         data-count="<?= $escaper->escapeHtmlAttr(__('%1 of %2')) ?>">
+                        <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.record-step')) ?>" data-admin-record-step="-1"
+                           aria-label="<?= $escaper->escapeHtmlAttr(__('Previous')) ?>" data-admin-tooltip>
+                            <?= $icons->renderHtml('records/chevron-left', 'size-4 rtl:rotate-180') ?>
                         </a>
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.record-count')) ?>" data-admin-record-count></span>
+                        <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.record-step')) ?>" data-admin-record-step="1"
+                           aria-label="<?= $escaper->escapeHtmlAttr(__('Next')) ?>" data-admin-tooltip>
+                            <?= $icons->renderHtml('records/chevron-right', 'size-4 rtl:rotate-180') ?>
+                        </a>
+                    </nav>
+                </div>
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.title-row')) ?>">
+                    <h1 id="hyva-sales-document-title" class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.title')) ?>">
+                        <?= $escaper->escapeHtml($document['title']) ?>
+                    </h1>
+                    <?php if ($document['status']): ?>
+                        <?= /* @noEscape */ StatusPill::render($block, $document['status'], $tone, data: ['document-status' => null]) ?>
                     <?php endif; ?>
-                <?php endforeach; ?>
-                <?php if (array_filter($document['actions'], static fn (array $action): bool => isset($action['message']))): ?>
-                    <?= $block->getChildHtml('confirm') ?>
-                <?php endif; ?>
-            </nav>
-        <?php endif; ?>
+                </div>
+                <?php // The facts: when, which order, whether the customer has the email, where it shipped from. ?>
+                <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.meta')) ?>" data-document-summary>
+                    <time class="<?= $escaper->escapeHtmlAttr($factClass) ?>" datetime="<?= $escaper->escapeHtmlAttr($document['dateIso']) ?>"
+                          title="<?= $escaper->escapeHtmlAttr($document['dateTitle']) ?>"><?= $escaper->escapeHtml(__('Created %1', $document['date'])) ?></time>
+                    <span class="<?= $escaper->escapeHtmlAttr($factClass) ?>">
+                        <?php if ($document['orderUrl']): ?>
+                            <a class="font-medium text-accent-strong underline-offset-3 hover:underline focus-visible:outline-2 focus-visible:outline-focus rounded-control"
+                               href="<?= $escaper->escapeUrl($document['orderUrl']) ?>"><?= $escaper->escapeHtml($document['orderLabel']) ?></a>
+                        <?php else: ?>
+                            <?= $escaper->escapeHtml($document['orderLabel']) ?>
+                        <?php endif; ?>
+                    </span>
+                    <span class="<?= $escaper->escapeHtmlAttr($factClass) ?>">
+                        <?= $escaper->escapeHtml($document['emailSent'] ? __('Email sent') : __('Email not sent')) ?>
+                    </span>
+                    <?php if ($document['source'] !== ''): ?>
+                        <span class="<?= $escaper->escapeHtmlAttr($factClass) ?>"><?= $escaper->escapeHtml(__('From %1', $document['source'])) ?></span>
+                    <?php endif; ?>
+                    <?php if ($document['transaction'] !== ''): ?>
+                        <span class="<?= $escaper->escapeHtmlAttr($factClass) ?> wrap-anywhere"><?= $escaper->escapeHtml(__('Transaction %1', $document['transaction'])) ?></span>
+                    <?php endif; ?>
+                </p>
+            </div>
+            <?php if ($document['actions']): ?>
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.actions-slot')) ?>">
+                <nav class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.actions')) ?>"
+                     aria-label="<?= $escaper->escapeHtmlAttr(__('Document actions')) ?>" data-admin-grid data-grid-action-scope>
+                    <?php // Log in as the customer opens from "⋯", as on the order; only its dialog lives here. ?>
+                    <?php foreach ($assistance as $action): ?>
+                        <?= $block->getChildBlock('assistance')->setData('assistance', $action['assistance'])->setData('standalone', false)->toHtml() ?>
+                    <?php endforeach; ?>
+                    <?php if ($menu[0] || $menu[1] || $assistance): ?>
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'secondary', true)) ?>"
+                                aria-label="<?= $escaper->escapeHtmlAttr(__('More actions')) ?>"
+                                aria-haspopup="menu" popovertarget="hyva-document-more" data-grid-actions-trigger data-admin-tooltip>
+                            <?= $icons->ellipsisHtml('size-4') ?>
+                        </button>
+                        <div id="hyva-document-more" popover="auto" role="menu" data-grid-actions-menu
+                             aria-label="<?= $escaper->escapeHtmlAttr(__('More actions for %1', $document['title'])) ?>"
+                             class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu')) ?> min-w-56 text-start">
+                            <?php foreach ($menu[0] as $action): ?>
+                                <?= /* @noEscape */ $control($action, $styles->get('control.view-menu-item'), $escaper->escapeHtml($action['label']), 'role="menuitem"') ?>
+                            <?php endforeach; ?>
+                            <?php foreach ($assistance as $action): ?>
+                                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-item')) ?>" role="menuitem"
+                                        data-customer-assistance-open aria-haspopup="dialog" aria-controls="hyva-admin-customer-assistance">
+                                    <?= $escaper->escapeHtml($action['assistance']['label'] ?? __('Login as Customer')) ?>
+                                </button>
+                            <?php endforeach; ?>
+                            <?php if (($menu[0] || $assistance) && $menu[1]): ?>
+                                <hr class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-separator')) ?>">
+                            <?php endif; ?>
+                            <?php foreach ($menu[1] as $action): ?>
+                                <?= /* @noEscape */ $control(
+                                    $action,
+                                    $styles->get('control.view-menu-item-destructive'),
+                                    $escaper->escapeHtml($action['label']) . (isset($action['message']) ? '…' : ''),
+                                    'role="menuitem"'
+                                ) ?>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                    <?php if ($secondary): ?>
+                        <?= /* @noEscape */ $control(
+                            $secondary,
+                            $styles->get('control.button') . ' gap-2',
+                            $icons->renderHtml('menu/printer', 'size-4') . $escaper->escapeHtml(__('Print'))
+                        ) ?>
+                    <?php endif; ?>
+                    <?php if ($primary): ?>
+                        <?= /* @noEscape */ $control(
+                            $primary,
+                            $styles->get('control.primary-button') . ' gap-2',
+                            $icons->renderHtml('records/refund', 'size-4') . $escaper->escapeHtml(__('Create credit memo'))
+                        ) ?>
+                    <?php endif; ?>
+                    <?php if (array_filter($document['actions'], static fn (array $action): bool => isset($action['message']))): ?>
+                        <?= $block->getChildHtml('confirm') ?>
+                    <?php endif; ?>
+                </nav>
+                </div>
+            <?php endif; ?>
+        </div>
+        <?php // The order's tab row with this document's tab current: moving between the order and its documents is switching tabs. ?>
+        <?= /* @noEscape */ $tabRow ?>
     </header>
 
-    <dl class="flex min-w-0 flex-wrap gap-x-7 gap-y-2 text-sm" data-document-summary>
-        <div>
-            <dt class="text-xs font-medium text-muted"><?= $escaper->escapeHtml(__('Order')) ?></dt>
-            <dd class="mt-0.5">
-                <?php if ($document['orderUrl']): ?>
-                    <a class="font-semibold text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-focus"
-                       href="<?= $escaper->escapeUrl($document['orderUrl']) ?>"><?= $escaper->escapeHtml($document['orderLabel']) ?></a>
-                <?php else: ?>
-                    <?= $escaper->escapeHtml($document['orderLabel']) ?>
+    <div class="@container/order grid min-w-0 gap-5">
+        <div class="grid min-w-0 items-start gap-5 @min-[65rem]/order:grid-cols-[minmax(0,1fr)_21rem]">
+            <div class="grid min-w-0 gap-5">
+                <?php if ($document['trackingShipmentId']): ?>
+                    <?= $block->getChildBlock('tracking')->setData('document', $document)->toHtml() ?>
                 <?php endif; ?>
-            </dd>
-        </div>
-        <div>
-            <dt class="text-xs font-medium text-muted"><?= $escaper->escapeHtml(__('Confirmation email')) ?></dt>
-            <dd class="mt-0.5"><?= $escaper->escapeHtml($document['emailSent'] ? __('Sent') : __('Not sent')) ?></dd>
-        </div>
-        <?php foreach (['source' => __('Inventory source'), 'transaction' => __('Transaction ID')] as $key => $label): ?>
-            <?php if ($document[$key] === ''): ?>
-                <?php continue; ?>
-            <?php endif; ?>
-            <div class="min-w-0">
-                <dt class="text-xs font-medium text-muted"><?= $escaper->escapeHtml($label) ?></dt>
-                <dd class="mt-0.5 wrap-anywhere"><?= $escaper->escapeHtml($document[$key]) ?></dd>
+
+                <?php if ($document['packaging']): ?>
+                    <?= $block->getChildBlock('packaging')->setData('packaging', $document['packaging'])->toHtml() ?>
+                <?php endif; ?>
+
+                <?php // The items and, under them in the same card, the document's totals. ?>
+                <?= $block->getChildBlock('items')->setData('order', $document)->setData('totals', $document['totals']
+                    ? $block->getChildBlock('totals')->setData('order', $document + ['totalsLabel' => __('Totals')])
+                        ->setData('embedded', true)->toHtml()
+                    : '')->toHtml() ?>
+
+                <?= $block->getChildBlock('history')->setData('order', $document + [
+                    'historyLabel' => __('Comments'), 'historyEmpty' => __('No comments yet.'),
+                ])->toHtml() ?>
             </div>
-        <?php endforeach; ?>
-    </dl>
-
-    <?= $block->getChildBlock('context')->setData('order', $document)->toHtml() ?>
-    <?= $block->getChildHtml('payment_extensions') ?>
-
-    <?php if ($document['trackingShipmentId']): ?>
-        <?= $block->getChildBlock('tracking')->setData('document', $document)->toHtml() ?>
-    <?php endif; ?>
-
-    <?php if ($document['packaging']): ?>
-        <?= $block->getChildBlock('packaging')->setData('packaging', $document['packaging'])->toHtml() ?>
-    <?php endif; ?>
-
-    <?= $block->getChildBlock('items')->setData('order', $document)->toHtml() ?>
-
-    <div class="grid min-w-0 gap-4 <?= $document['totals'] ? 'xl:grid-cols-[minmax(0,1fr)_minmax(18rem,28rem)]' : '' ?>">
-        <?= $block->getChildBlock('history')->setData('order', $document + [
-            'historyLabel' => __('Comments'), 'historyEmpty' => __('No comments.'),
-        ])->toHtml() ?>
-        <?php if ($document['totals']): ?>
-            <?= $block->getChildBlock('totals')->setData('order', $document + ['totalsLabel' => __('Totals')])->toHtml() ?>
-        <?php endif; ?>
+            <div class="grid min-w-0 gap-5">
+                <?= $block->getChildBlock('context')->setData('order', $document)->setData('stacked', true)->toHtml() ?>
+                <?= $block->getChildHtml('payment_extensions') ?>
+            </div>
+        </div>
     </div>
 </article>

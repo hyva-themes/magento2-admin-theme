@@ -32,12 +32,7 @@ export function bindVariablePicker(trigger, dialog, { available, insert, focus, 
         results.replaceChildren();
         message(dialog.dataset.loading);
         try {
-            const response = await fetch(url, {
-                mode: 'same-origin', redirect: 'error',
-                headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
-                signal: AbortSignal.any([current.signal, AbortSignal.timeout(15000)]),
-            });
-            const data = response.ok ? await response.json() : null;
+            const data = await window.hyvaAdminUtils.get(url, null, { signal: current.signal, timeout: 15000 });
             if (request !== current || current.signal.aborted || !dialog.open) return;
             if (!Array.isArray(data?.items) || data.errorMessage) throw new Error();
             const choices = document.createDocumentFragment();

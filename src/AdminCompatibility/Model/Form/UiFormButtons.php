@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Form;
 
 use Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction;
+use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Phrase;
 use Magento\Framework\View\Element\UiComponent\Control\ButtonProviderFactory;
@@ -19,7 +20,8 @@ class UiFormButtons
     public function __construct(
         private readonly ButtonProviderFactory $providers,
         private readonly AuthorizationInterface $authorization,
-        private readonly PreparedAdminAction $actions
+        private readonly PreparedAdminAction $actions,
+        private readonly UrlInterface $urls
     ) {
     }
 
@@ -31,6 +33,13 @@ class UiFormButtons
                 return null;
             }
             $button = is_string($declaration) ? $this->providers->create($declaration)->getButtonData() : $declaration;
+            // A button declared in the form's XML names a route path (<url path="*/*/"/>), which Magento's
+            // UI context turns into the address when it renders the toolbar.
+            if (is_array($declaration) && is_string($button['url'] ?? null) && $button['url'] !== ''
+                && !str_starts_with($button['url'], '/') && !str_contains($button['url'], '://')
+            ) {
+                $button['url'] = $this->urls->getUrl($button['url']);
+            }
             if (!$button) {
                 continue;
             }

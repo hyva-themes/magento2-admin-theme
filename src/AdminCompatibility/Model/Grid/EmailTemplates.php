@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Grid;
 
 use Magento\Backend\Block\Widget\Grid;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
 use Magento\Email\Block\Adminhtml\Template;
 
@@ -23,7 +24,7 @@ class EmailTemplates extends LegacyListing
         $button = $toolbar ? $toolbar->getChildBlock('add_button') : false;
 
         return $container instanceof Template
-            && in_array($container::class, [Template::class, Template::class . '\\Interceptor'], true)
+            && StockClass::is($container, Template::class)
             && $container->getTemplate() === 'Magento_Email::template/list.phtml'
             && $layout->getChildNames('content') === [$name]
             && $button instanceof ToolbarButton && $button->getContext() === $container

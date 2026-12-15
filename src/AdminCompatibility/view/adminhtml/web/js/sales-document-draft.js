@@ -7,7 +7,11 @@
 (() => {
     'use strict';
 
-    for (const form of document.querySelectorAll('[data-sales-draft]')) {
+    // Binds a new-document form: the full page's, or the one the order page loads into its dialog (order-actions.js
+    // calls window.hyvaAdminSalesDraft.bind(form) and sends `hyva:admin-sales-draft:reset` when a save it sent failed).
+    function bind(form) {
+        if (form.dataset.salesDraftBound !== undefined) return;
+        form.dataset.salesDraftBound = '';
         const amounts = [...form.querySelectorAll('[data-draft-amount]')];
         const submits = [...form.querySelectorAll('[data-draft-submit]')];
         const update = form.querySelector('[data-draft-update]');
@@ -126,6 +130,17 @@
             sync();
         });
         ship?.addEventListener('change', syncRelated);
+        // A carrier other than Custom Value names the track; the dialog's first row shows Title only for Custom Value.
+        function wireTrackingRow(row) {
+            const carrier = row.querySelector('select');
+            const title = row.querySelector('[data-track-name="title"]');
+            const titleField = row.querySelector('[data-track-title-field]');
+            carrier.addEventListener('change', () => {
+                title.value = carrier.value === 'custom' ? '' : carrier.selectedOptions[0].label;
+                if (titleField) titleField.hidden = carrier.value !== 'custom';
+            });
+            return carrier;
+        }
         function addTrackingRow(values = {}) {
             const row = trackTemplate.content.firstElementChild.cloneNode(true);
             const index = ++shippingRow;
@@ -134,11 +149,7 @@
                 field.name = `tracking[${index}][${name}]`;
                 if (Object.hasOwn(values, name)) field.value = values[name];
             }
-            const carrier = row.querySelector('select');
-            const title = row.querySelector('[data-track-name="title"]');
-            carrier.addEventListener('change', () => {
-                title.value = carrier.value === 'custom' ? '' : carrier.selectedOptions[0].label;
-            });
+            const carrier = wireTrackingRow(row);
             row.querySelector('[data-draft-remove-track]').addEventListener('click', () => {
                 row.remove();
                 addTrack.focus();
@@ -147,6 +158,18 @@
             return carrier;
         }
         if (tracking) {
+            // Rows the server printed (the dialog's first row) keep their numbers; added rows follow them.
+            for (const row of tracks.querySelectorAll(':scope > [data-draft-track]')) {
+                wireTrackingRow(row);
+                shippingRow++;
+            }
+            // An optional row left without a number sends nothing, as when no tracking was added.
+            form.addEventListener('formdata', ({ formData }) => {
+                for (const row of tracks.querySelectorAll(':scope > [data-draft-track-optional]')) {
+                    if (row.querySelector('[data-track-name="number"]').value.trim() !== '') continue;
+                    for (const field of row.querySelectorAll('[name]')) formData.delete(field.name);
+                }
+            });
             JSON.parse(tracking.dataset.initialTracks).forEach(addTrackingRow);
             addTrack.addEventListener('click', () => addTrackingRow().focus());
         }
@@ -160,23 +183,21 @@
             sync();
             message(error, '');
             try {
-                const response = await fetch(form.dataset.previewUrl, {
-                    method: 'POST',
-                    body: data,
-                    mode: 'same-origin',
-                    redirect: 'error',
-                    headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-Hyva-Admin-Document': 'preview' },
+                // A refused preview answers `error` with its message, whatever the status.
+                const result = await window.hyvaAdminUtils.post(form.dataset.previewUrl, data, {
+                    timeout: 0, headers: { 'X-Hyva-Admin-Document': 'preview' },
+                }).catch(failure => {
+                    if (failure.body?.error) return failure.body;
+                    throw failure;
                 });
-                const result = await response.json();
                 if (result.error) {
                     message(error, result.message || form.dataset.previewError);
                     return;
                 }
-                if (!response.ok) throw new Error('Preview failed');
                 if (amounts.some((field, index) => field.value !== requested[index])) return;
                 renderPreview(result);
                 message(status, form.dataset.previewSuccess);
-                form.querySelector('#hyva-order-totals').focus({ preventScroll: true });
+                form.querySelector('[data-order-totals] h2')?.focus({ preventScroll: true });
             } catch {
                 message(error, form.dataset.previewError);
             } finally {
@@ -207,14 +228,19 @@
             packagingSubmitted = submitted = true;
             sync();
         });
-        addEventListener('pageshow', () => {
+        const reset = () => {
             submitted = packagingSubmitted;
             for (const button of submits) button.removeAttribute('aria-disabled');
             sync();
-        });
+        };
+        addEventListener('pageshow', reset);
+        form.addEventListener('hyva:admin-sales-draft:reset', reset);
         syncRelated();
         syncControls();
         if (needsPreview) message(status, form.dataset.previewRequired);
         sync();
     }
+
+    window.hyvaAdminSalesDraft = { bind };
+    document.querySelectorAll('[data-sales-draft]').forEach(bind);
 })();

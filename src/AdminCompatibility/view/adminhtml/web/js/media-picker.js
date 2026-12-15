@@ -7,31 +7,20 @@
 const pageSize = 40;
 // Hyva\AdminCompatibility\ViewModel\SharedTemplates::ID
 const sharedId = 'hyva-shared-template-id';
-const request = {
-    mode: 'same-origin', redirect: 'error',
-    headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+const { get, post, importModule } = window.hyvaAdminUtils;
+// The endpoint's own answer (its message, error or empty result) whatever the HTTP status; a failed request rejects.
+const answer = failure => {
+    if (failure.response) return failure.body;
+    throw failure;
 };
 const gallerySort = {
     newest: ['created_at', 'desc'], oldest: ['created_at', 'asc'], name: ['title', 'asc'], name_desc: ['title', 'desc'],
     largest: ['size', 'desc'],
 };
-const sizeFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-function importOwnOrigin(value) {
-    const url = new URL(value, import.meta.url);
-    return url.origin === new URL(import.meta.url).origin
-        ? import(url.href)
-        : Promise.reject(new Error('Refusing a module from another origin.'));
-}
 
-function formatBytes(value) {
-    const bytes = Number(value);
-    if (!Number.isFinite(bytes) || bytes <= 0) return '';
-    const units = ['B', 'KB', 'MB', 'GB'];
-    const power = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
-    return sizeFormat.format(bytes / 1024 ** power) + ' ' + units[power];
-}
+const formatBytes = value => (Number(value) > 0 ? window.hyvaAdminUtils.formatSize(Number(value)) : '');
 
 function formatDate(value) {
     if (typeof value !== 'string' || !value) return '';
@@ -60,6 +49,37 @@ function writeState(key, patch) {
     } catch {
         // Private browsing or a full quota only loses the remembered folder.
     }
+}
+
+/**
+ * The image at `url` (this site's) as a File named `name`, read only up to `max` bytes and only when the server says
+ * its type is one `accepts` takes; null otherwise. Used by the image fields and the product gallery.
+ */
+export async function downloadImage(url, name, max, accepts = type => type.startsWith('image/')) {
+    const response = await fetch(url, {
+        mode: 'same-origin', redirect: 'error', cache: 'no-store', credentials: 'same-origin',
+        signal: AbortSignal.timeout(30000),
+    });
+    const type = response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() || '';
+    if (!response.ok || !response.body || !accepts(type) || Number(response.headers.get('Content-Length')) > max) {
+        await response.body?.cancel();
+        return null;
+    }
+    // Streamed, so a file over the limit stops downloading at the limit.
+    const reader = response.body.getReader();
+    const chunks = [];
+    let bytes = 0;
+    while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        bytes += value.byteLength;
+        if (bytes > max) {
+            await reader.cancel();
+            return null;
+        }
+        chunks.push(value);
+    }
+    return bytes ? new File(chunks, name, { type }) : null;
 }
 
 export function isImageMarkup(markup) {
@@ -369,9 +389,8 @@ export function createMediaPicker(dialog, {
             body.set('as_is', '0');
             body.set('force_static_path', '1');
         }
-        const response = await fetch(config.insertUrl, { ...request, method: 'POST', signal: AbortSignal.timeout(30000), body });
-        if (!response.ok) throw new Error();
-        const image = config.filesystem ? { content: await response.text(), size, type } : await response.json();
+        const inserted = await post(config.insertUrl, body, { as: config.filesystem ? 'text' : 'json' });
+        const image = config.filesystem ? { content: inserted, size, type } : inserted;
         return selectImage(image.content, path, {
             size: image.size, type: image.type, sourceSize: size, title: config.filesystem ? path : title ?? '',
         });
@@ -426,9 +445,10 @@ export function createMediaPicker(dialog, {
         deleteUsage.textContent = usageLoading;
         deleteUsage.hidden = false;
         try {
-            const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(30000)]);
-            const response = await fetch(url, { ...request, cache: 'no-store', signal });
-            const data = response.ok ? await response.json() : null;
+            const data = await get(url, null, { signal: controller.signal }).catch(failure => {
+                if (failure.response) return null;
+                throw failure;
+            });
             if (deletion !== target || !confirmation.open) return;
             const details = data?.imageDetails?.[target.id]?.details;
             if (data?.success !== true || !Array.isArray(details)) throw new Error();
@@ -454,9 +474,8 @@ export function createMediaPicker(dialog, {
         notify(confirmation.dataset.folderLoading);
         setBusy(true);
         try {
-            const response = await fetch(url, { ...request, cache: 'no-store', signal: AbortSignal.timeout(30000) });
-            const data = await response.json();
-            if (!response.ok || !/^[a-f0-9]{64}$/.test(data.revision ?? '')) {
+            const data = await get(url).catch(answer);
+            if (!/^[a-f0-9]{64}$/.test(data.revision ?? '')) {
                 notify(typeof data.message === 'string' ? data.message : confirmation.dataset.folderError, true);
                 return;
             }
@@ -501,7 +520,7 @@ export function createMediaPicker(dialog, {
                 if (!removingFolder) body.set('files[]', target.id);
             }
             const url = removingFolder ? config.deleteFolderUrl : config.deleteUrl;
-            const response = await fetch(url, { ...request, method: 'POST', body, signal: AbortSignal.timeout(30000) });
+            const response = await post(url, body, { as: 'response', headers: { Accept: 'application/json' } });
             const text = await response.text();
             const result = response.headers.get('content-type')?.includes('application/json') && text.trim() ? JSON.parse(text) : null;
             removed = response.ok && (target.asset || !config.filesystem ? result?.success === true
@@ -622,8 +641,10 @@ export function createMediaPicker(dialog, {
         const url = new URL(config.listingUrl, location.href);
         url.searchParams.set('node', parent || rootFolder);
         url.searchParams.set('folders_only', '1');
-        const response = await fetch(url, { ...request, cache: 'no-store', signal });
-        const data = response.ok ? await response.json() : null;
+        const data = await get(url, null, { signal, timeout: 0 }).catch(failure => {
+            if (failure.response) return null;
+            throw failure;
+        });
         if (!Array.isArray(data?.folders)) throw new Error();
         return data.folders.filter(item => typeof item.id === 'string' && typeof item.title === 'string')
             .map(({ id, title }) => ({ id, label: title, hasChildren: null }));
@@ -786,7 +807,7 @@ export function createMediaPicker(dialog, {
             url.searchParams.set('sorting[direction]', direction);
         }
         if (query) url.searchParams.set('search', query);
-        const response = await fetch(url, { ...request, signal });
+        const response = await get(url, null, { as: 'response', signal, timeout: 0, headers: { Accept: 'application/json' } });
         if (config.filesystem && response.status === 404) return { missingFolder: true };
         return response.ok ? response.json() : null;
     }
@@ -1035,10 +1056,9 @@ export function createMediaPicker(dialog, {
         body.set('form_key', formKey);
         body.set('node', target);
         body.set('image', file);
-        const response = await fetch(config.upload.url, { ...request, method: 'POST', body, signal: AbortSignal.timeout(60000) });
-        const result = await response.json().catch(() => null);
+        const result = await post(config.upload.url, body, { timeout: 60000 }).catch(answer);
         const filename = typeof result?.file === 'string' ? result.file.split('/').at(-1) : '';
-        if (!response.ok || result?.error !== 0 || !filename) {
+        if (result?.error !== 0 || !filename) {
             return typeof result?.error === 'string' && result.error ? result.error : upload.dataset.uploadError;
         }
         return '';
@@ -1129,11 +1149,10 @@ export function createMediaPicker(dialog, {
             const body = new URLSearchParams(config.filesystem
                 ? { node: parent, name, form_key: formKey }
                 : { 'paths[]': path, form_key: formKey });
-            const response = await fetch(config.upload.createUrl, { ...request, method: 'POST', body, signal: AbortSignal.timeout(30000) });
-            const result = await response.json();
+            const result = await post(config.upload.createUrl, body).catch(answer);
             const success = config.filesystem ? !result.error && result.name === name && typeof result.id === 'string'
                 : result.success === true;
-            if (!response.ok || !success) {
+            if (!success) {
                 notify(typeof result.message === 'string' ? result.message : creator.dataset.createError, true);
                 return;
             }
@@ -1351,7 +1370,7 @@ export function createMediaPicker(dialog, {
         },
     };
     const extensions = Promise.all([...dialog.querySelectorAll('[data-media-picker-extension]')].map(element =>
-        importOwnOrigin(element.dataset.mediaPickerExtension)
+        importModule(element.dataset.mediaPickerExtension, import.meta.url)
             .then(module => module.register?.(Object.create(api, { element: { value: element } })))
             .catch(() => {})
     ));

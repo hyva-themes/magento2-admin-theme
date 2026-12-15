@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\RuleForm;
 
 use Hyva\AdminCompatibility\Model\Product\SelectorFields;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Catalog\Model\ResourceModel\Product\Collection;
 use Magento\CatalogRule\Block\Adminhtml\Promo\Widget\Chooser\Sku;
 use Magento\CatalogRule\Controller\Adminhtml\Promo\Widget\Chooser;
@@ -68,7 +69,7 @@ class PromoSkuChoices
     private function choices(Http $request, array $query, int $page): ?array
     {
         $grid = $this->layouts->create()->createBlock(Sku::class, 'promo_widget_chooser_sku');
-        if (!in_array($grid::class, [Sku::class, Sku::class . '\\Interceptor'], true)
+        if (!StockClass::is($grid, Sku::class)
             || $grid->getTemplate() !== 'Magento_Backend::widget/grid/extended.phtml'
         ) {
             return null;

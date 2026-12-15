@@ -5,23 +5,23 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminCompatibility\Ui\FormCard;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $from = $block->getData('source');
 ?>
-<fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?>">
-    <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml(__('From %1', $from)) ?></legend>
+<fieldset class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.card')) ?>">
+    <legend class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.legend')) ?>"><?= $escaper->escapeHtml(__('From %1', $from)) ?></legend>
     <div class="grid gap-x-6 gap-y-4 pt-2 sm:grid-cols-2 xl:grid-cols-3">
         <?php foreach ($block->getData('rates') as $rate): ?>
             <?php $to = $rate['to']; ?>
             <label class="grid min-w-0 content-start gap-1.5 text-sm">
                 <span class="font-medium"><?= $escaper->escapeHtml(__('To %1', $to)) ?></span>
-                <input type="text" inputmode="decimal" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                <input type="text" inputmode="decimal" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
                        name="rate[<?= $escaper->escapeHtmlAttr($from) ?>][<?= $escaper->escapeHtmlAttr($to) ?>]"
                        value="<?= $escaper->escapeHtmlAttr($rate['value']) ?>" <?= $from === $to ? 'disabled' : '' ?>>
                 <?php if ($rate['previous'] !== null): ?>

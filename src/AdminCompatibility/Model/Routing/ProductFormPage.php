@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Routing;
 
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Hyva\AdminCompatibility\Model\Product\Form;
 use Hyva\AdminCompatibility\Model\Product\EditConflictDraft;
 use Hyva\AdminCompatibility\Model\Product\EditRevision;
@@ -16,7 +17,6 @@ use Hyva\AdminCompatibility\Model\Product\RejectedSave;
 use Hyva\AdminCompatibility\Model\Product\ScopedComposite;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
-use Magento\Bundle\Model\Product\Type as Bundle;
 use Magento\Catalog\Api\Data\ProductAttributeInterface;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Controller\Adminhtml\Product\Builder;
@@ -31,9 +31,6 @@ use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Registry;
-use Magento\GroupedProduct\Model\Product\Type\Grouped;
-use Magento\InventoryCatalogApi\Model\IsSingleSourceModeInterface;
-use Magento\InventoryConfigurationApi\Model\IsSourceItemManagementAllowedForProductTypeInterface;
 use Magento\Store\Model\Store;
 use Magento\Store\Model\StoreManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -45,6 +42,9 @@ class ProductFormPage implements RouteCapabilityInterface
     public const ATTRIBUTE_SET_PREVIEW = 'hyva_admin_product_set_preview';
     private const SOURCE_TYPES = [Type::TYPE_SIMPLE, Type::TYPE_VIRTUAL, DownloadableType::TYPE_DOWNLOADABLE];
     private const NATIVE_TYPES = [...self::SOURCE_TYPES, ...ScopedComposite::TYPES];
+    // Grouped::TYPE_CODE and Bundle::TYPE_CODE, spelled out: reading the constants would load those optional modules.
+    private const GROUPED = 'grouped';
+    private const BUNDLE = 'bundle';
 
     private ?array $prepared = null;
 
@@ -54,7 +54,7 @@ class ProductFormPage implements RouteCapabilityInterface
         private readonly StoreManagerInterface $stores,
         private readonly Form $form,
         private readonly AuthorizationInterface $authorization,
-        private readonly IsSingleSourceModeInterface $inventoryMode,
+        private readonly InventorySources $inventoryMode,
         private readonly DataPersistorInterface $draft,
         private readonly LoggerInterface $logger,
         private readonly AttributeSetRepositoryInterface $attributeSets,
@@ -63,7 +63,6 @@ class ProductFormPage implements RouteCapabilityInterface
         private readonly RejectedSave $rejectedSave,
         private readonly EditRevision $editRevision,
         private readonly EditConflictDraft $conflicts,
-        private readonly IsSourceItemManagementAllowedForProductTypeInterface $sourceManagement,
         private readonly FallbackDiagnostics $diagnostics,
         private readonly array $sourceTypes = []
     ) {
@@ -136,6 +135,10 @@ class ProductFormPage implements RouteCapabilityInterface
                     || (!$setPreview && $set !== null && (int) $set !== (int) $product->getAttributeSetId())
                     || ($setPreview && $product->isLockedAttribute('attribute_set_id')) => 'product-editor-attribute-set-or-type-mismatch',
                 (bool) $product->isReadonly() => 'product-editor-read-only',
+                // Locked by a module for this admin, such as Adobe Commerce's website permissions for a role limited
+                // to some of the product's websites: Magento's form shows those fields read-only. The websites alone
+                // are locked for every limited role; the product form shows their switches read-only itself.
+                (bool) array_diff($product->getLockedAttributes(), ['website_ids']) => 'product-editor-locked-attributes',
                 !$this->supportsInventory($productType, (int) $store) => 'product-editor-unsupported-inventory',
                 $request->getParam(ProductFrame::WORKSPACE_PARAM) === 'magento' => 'product-editor-original-workspace-requested',
                 default => null,
@@ -145,6 +148,15 @@ class ProductFormPage implements RouteCapabilityInterface
                 return true;
             }
             $draft = $conflict['post'] ?? $this->draft->get('catalog_product');
+            if (!$conflict && $draft && !$this->rejectedSave->isMarked($draft)) {
+                // A rejected save from Magento's page: its form applies a session draft only to a new product, so
+                // an existing product shows its saved values and the draft stays in the session, as there.
+                $draft = null;
+            }
+            if (!$conflict && $this->rejectedSave->isMarked($draft) && !$this->rejectedSave->appliesTo($product)) {
+                // Left by the Hyvä editor of another product: Magento's page would not show it either.
+                $draft = null;
+            }
             if ($draft && !$this->rejectedSave->appliesTo($product)) {
                 $this->diagnostics->record('product-editor-original-draft');
                 return true;
@@ -168,6 +180,16 @@ class ProductFormPage implements RouteCapabilityInterface
             }
             if ($prepared !== null && $this->hasInventoryControls($prepared, $productType, true)) {
                 $revision = $conflict['revision'] ?? $this->editRevision->issue($product, $prepared);
+                if ($draft && !$conflict && $this->rejectedSave->isMarked($draft)
+                    && !$this->rejectedSave->matches($product, $draft, $prepared)
+                ) {
+                    // A rejected save of another product, or of an older version of this one: leave it alone.
+                    $draft = null;
+                } elseif ($draft && !$conflict) {
+                    // Magento keeps a rejected save in the session until the next successful save. Once this page
+                    // has shown it, it is the form's unsaved state: reloading or Discard returns to the saved product.
+                    $this->draft->clear('catalog_product');
+                }
                 if ($draft) {
                     $prepared = $this->rejectedSave->restore($product, $prepared, $draft);
                     if ($prepared === null) {
@@ -299,14 +321,14 @@ class ProductFormPage implements RouteCapabilityInterface
 
     private function supportsInventory(string $type, int $store): bool
     {
-        return $store !== Store::DEFAULT_STORE_ID || $this->inventoryMode->execute()
+        return $store !== Store::DEFAULT_STORE_ID || $this->inventoryMode->isSingleSourceMode()
             || $this->isSourceType($type) || $this->usesChildInventory($type);
     }
 
     private function hasInventoryControls(array $prepared, string $type, bool $existing = false): bool
     {
         $groups = array_column($prepared['groups'], null, 'id');
-        return $prepared['scoped'] || $this->inventoryMode->execute() || isset($groups['sources'])
+        return $prepared['scoped'] || $this->inventoryMode->isSingleSourceMode() || isset($groups['sources'])
             || ($this->usesChildInventory($type)
                 && ($type !== Configurable::TYPE_CODE || !empty($groups['configurable']['data'][
                     $existing ? 'sourceMatrix' : 'generationSourcePicker'
@@ -315,7 +337,7 @@ class ProductFormPage implements RouteCapabilityInterface
 
     private function usesChildInventory(string $type): bool
     {
-        return in_array($type, [Grouped::TYPE_CODE, Bundle::TYPE_CODE, Configurable::TYPE_CODE], true)
-            && !$this->sourceManagement->execute($type);
+        return in_array($type, [self::GROUPED, self::BUNDLE, Configurable::TYPE_CODE], true)
+            && !$this->inventoryMode->isSourceItemManagementAllowed($type);
     }
 }

@@ -17,7 +17,7 @@ use Magento\Ui\Component\Form\Field;
 
 class CategoryCreation
 {
-    public const NAMESPACE = 'new_category_form';
+    public const FORM_NAMESPACE = 'new_category_form';
 
     public function __construct(private readonly AuthorizationInterface $authorization)
     {
@@ -42,7 +42,7 @@ class CategoryCreation
         $config = $insert?->getConfiguration() ?? [];
         if (($button->getData('config/component') ?? '') !== 'Magento_Ui/js/form/components/button'
             || ($config['component'] ?? '') !== 'Magento_Ui/js/form/components/insert-form'
-            || ($config['ns'] ?? '') !== self::NAMESPACE || ($config['formSubmitType'] ?? '') !== 'ajax'
+            || ($config['ns'] ?? '') !== self::FORM_NAMESPACE || ($config['formSubmitType'] ?? '') !== 'ajax'
             || array_keys($modal->getChildComponents()) !== ['create_category']
         ) {
             return null;
@@ -59,7 +59,7 @@ class CategoryCreation
         $name = ($fields['name'] ?? null)?->getConfiguration() ?? [];
         $parent = ($fields['parent'] ?? null)?->getConfiguration() ?? [];
         $save = $config['submit_url'] ?? '';
-        if (!$provider instanceof NewCategoryDataProvider || array_diff(array_keys($children), [self::NAMESPACE . '_data_source', 'data'])
+        if (!$provider instanceof NewCategoryDataProvider || array_diff(array_keys($children), [self::FORM_NAMESPACE . '_data_source', 'data'])
             // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Use PHP path parsing for Magento-configured URLs.
             || !is_string($save) || !str_contains((string) parse_url($save, PHP_URL_PATH), '/catalog/category/save/')
             || !empty($config['validate_url'])

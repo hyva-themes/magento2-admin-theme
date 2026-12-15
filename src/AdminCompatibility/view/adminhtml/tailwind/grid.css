@@ -5,7 +5,8 @@
  */
 
 @layer components {
-    [data-grid-actions-menu]:popover-open:not([data-positioned]) {
+    [data-grid-actions-menu]:popover-open:not([data-positioned]),
+    [data-menu]:popover-open:not([data-positioned]) {
         visibility: hidden;
     }
 
@@ -32,15 +33,16 @@
     }
 
     /* While grid.js fetches the next page, sort or filter the table dims, but only once the wait is long enough to
-       notice, so quick responses don't flash. The refreshed grid arrives undimmed. */
-    [data-admin-grid][aria-busy="true"] [data-grid-table] {
+       notice, so quick responses don't flash. The refreshed grid arrives undimmed. The "no results" message dims
+       too, or a search that had matched nothing would show no change until the next rows arrive. */
+    [data-admin-grid][aria-busy="true"] :is([data-grid-table], [data-grid-empty]) {
         opacity: 0.6;
         cursor: progress;
         transition: opacity var(--duration-base) var(--ease-out) var(--delay-skeleton);
     }
 
     @media (prefers-reduced-motion: reduce) {
-        :root:not([data-motion="full"]) [data-admin-grid][aria-busy="true"] [data-grid-table] {
+        :root:not([data-motion="full"]) [data-admin-grid][aria-busy="true"] :is([data-grid-table], [data-grid-empty]) {
             transition-duration: 0s;
         }
     }
@@ -141,46 +143,70 @@
         }
 
         /* A 9-digit increment ID beside the select box, with the first column's wider start padding. */
+        /* The primary column with the listing's image before the name (grid/table.phtml). */
+        [data-grid-size="primary-image"] {
+            width: var(--ha-grid-column-width, 19.5rem);
+        }
+
         [data-grid-size="primary-identifier"] {
             width: var(--ha-grid-column-width, 9.5rem);
         }
 
+        /* Room for a 48px thumbnail and the whole "Thumbnail" heading with its grip. */
         [data-grid-size="image"] {
-            width: var(--ha-grid-column-width, 7rem);
+            width: var(--ha-grid-column-width, 8rem);
         }
 
-        /* The table counts the icon buttons in its busiest row: 1.75rem each plus .125rem gaps,
-           .75rem before and 1.125rem after. Text actions keep the fixed fallbacks. */
+        /* The row's "⋯" (grid/cell/actions.phtml) floats over the end of the row, so its sticky column takes no
+           room; behind it a fade in the row's colour lets the last column run under it. Touch screens have no hover,
+           so there the column gets room for an always visible 44px button. */
         [data-grid-size="actions"] {
-            width: 7rem;
-            --ha-grid-action-button: 1.75rem;
+            width: 0;
         }
 
-        [data-grid-size="actions-wide"] {
-            width: 8rem;
-            --ha-grid-action-button: 1.75rem;
+        [data-grid-row-actions]::before {
+            content: "";
+            position: absolute;
+            inset-block: 0;
+            inset-inline-end: -.5rem;
+            width: 4rem;
+            background: linear-gradient(to right, transparent, var(--ha-grid-row-color) 45%);
+            opacity: 0;
+            pointer-events: none;
         }
 
-        [data-grid-actions-slots="1"] {
-            width: calc(var(--ha-grid-action-button) + 1.875rem);
+        [data-grid-row-actions]:dir(rtl)::before {
+            background: linear-gradient(to left, transparent, var(--ha-grid-row-color) 45%);
         }
 
-        [data-grid-actions-slots="2"] {
-            width: calc(var(--ha-grid-action-button) * 2 + 2rem);
+        [data-grid-row]:is(:hover, :focus-within) [data-grid-row-actions]::before,
+        [data-grid-row-actions]:has([aria-expanded="true"])::before {
+            opacity: 1;
         }
 
-        [data-grid-actions-slots="3"] {
-            width: calc(var(--ha-grid-action-button) * 3 + 2.125rem);
+        [data-grid-row-actions] > [data-grid-actions-trigger] {
+            position: relative;
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            [data-grid-row-actions]::before {
+                transition: opacity var(--duration-fast) var(--ease-out);
+            }
         }
 
         @media (pointer: coarse) {
-            [data-grid-size^="actions"] {
-                --ha-grid-action-button: 2.75rem;
+            [data-grid-size="actions"] {
+                width: 3.25rem;
             }
 
-            [data-grid-size="actions-wide"]:not([data-grid-actions-slots]) {
-                width: 11rem;
+            [data-grid-row-actions]::before {
+                display: none;
             }
+        }
+
+        /* An option shown as an icon (icon_columns): room for the 30px icon and the header's label. */
+        [data-grid-size="icon"] {
+            width: var(--ha-grid-column-width, 7.5rem);
         }
 
         [data-grid-size="compact"] {
@@ -200,9 +226,16 @@
             border-inline-end-width: 1px;
         }
 
+        /* The end column holds only the row's "⋯", which has its own plate: no edge line or scroll shadow, except
+           on touch screens, where it is a real column. */
         [data-grid-pin="end"] {
             inset-inline-end: var(--ha-grid-sticky-end, 0px);
-            border-inline-start-width: 1px;
+        }
+
+        @media (pointer: coarse) {
+            [data-grid-pin="end"] {
+                border-inline-start-width: 1px;
+            }
         }
 
         /* Pinned headers sit above the other sticky headers with data-[grid-pin]:z-30 in their class list
@@ -215,8 +248,10 @@
 
         /* A soft edge on a pinned column while columns are scrolled under it, so a cut-off column reads as
            scrollable rather than clipped. grid-columns.js keeps data-grid-overflow on the viewport. */
-        [data-grid-overflow~="end"] [data-grid-pin="end"] {
-            box-shadow: -.5rem 0 .5rem -.5rem light-dark(color-mix(in srgb, var(--color-tint-ink) 18%, transparent), rgb(0 0 0 / .65));
+        @media (pointer: coarse) {
+            [data-grid-overflow~="end"] [data-grid-pin="end"] {
+                box-shadow: -.5rem 0 .5rem -.5rem light-dark(color-mix(in srgb, var(--color-tint-ink) 18%, transparent), rgb(0 0 0 / .65));
+            }
         }
 
         [data-grid-overflow~="start"] [data-grid-pin="start"] {
@@ -280,9 +315,11 @@
 
 @media (width >= 64rem) {
     /* Carry the space between the page header and footer through Magento's layout containers. The grid's own
-       divs are left out first, so they never have to look inside themselves. */
-    .ha-main-content:has([data-grid-fill]),
-    .ha-main-content div:not([data-grid-fill] *):has([data-grid-fill]),
+       divs are left out first, so they never have to look inside themselves. Each container looks a few levels
+       down rather than through its whole subtree (the grid sits three containers below the content): an unbounded
+       :has() here was matched against every div of every page, and each check walked the div's whole subtree. */
+    .ha-main-content:has(> [data-grid-fill], > * > [data-grid-fill], > * > * > [data-grid-fill], > * > * > * > [data-grid-fill], > * > * > * > * > [data-grid-fill], > * > * > * > * > * > [data-grid-fill]),
+    .ha-main-content div:not([data-grid-fill] *):has(> [data-grid-fill], > * > [data-grid-fill], > * > * > [data-grid-fill], > * > * > * > [data-grid-fill], > * > * > * > * > [data-grid-fill]),
     .ha-main-content [data-grid-fill],
     .ha-main-content [data-grid-fill] > [data-grid-card] {
         display: flex;
@@ -298,8 +335,8 @@
     /* A customer tab that lists records (orders, cart, reviews…) fills the rest of the page the same way, so its
        table scrolls under its own sticky header instead of lengthening the page. Form tabs keep their own height,
        and the toolbar and tab list stay where they are when switching. */
-    .ha-main-content:has([data-customer-fill]:not([hidden])),
-    .ha-main-content div:not([data-customer-editor] *):has([data-customer-fill]:not([hidden])),
+    .ha-main-content:has(> * > * > * > [data-customer-fill]:not([hidden]), > * > * > * > * > [data-customer-fill]:not([hidden]), > * > * > * > * > * > [data-customer-fill]:not([hidden]), > * > * > * > * > * > * > [data-customer-fill]:not([hidden]), > * > * > * > * > * > * > * > [data-customer-fill]:not([hidden])),
+    .ha-main-content div:not([data-customer-editor] *):has(> * > * > [data-customer-fill]:not([hidden]), > * > * > * > [data-customer-fill]:not([hidden]), > * > * > * > * > [data-customer-fill]:not([hidden]), > * > * > * > * > * > [data-customer-fill]:not([hidden]), > * > * > * > * > * > * > [data-customer-fill]:not([hidden])),
     [data-customer-panels]:has(> [data-customer-fill]:not([hidden])),
     [data-customer-fill]:not([hidden]),
     [data-customer-fill]:not([hidden]) > section,
@@ -310,7 +347,7 @@
         flex-direction: column;
     }
 
-    [data-customer-layout]:has([data-customer-fill]:not([hidden])) {
+    [data-customer-layout]:has(> [data-customer-fill]:not([hidden]), > * > [data-customer-fill]:not([hidden]), > * > * > [data-customer-fill]:not([hidden])) {
         flex: 1 0 auto;
     }
 
@@ -608,75 +645,6 @@ button.ha-grid-chip-edit:hover,
     background: var(--color-action);
     content: '';
 }
-
-/* Order page Activity: the note composer and one timeline; "Notes" hides everything but written notes. */
-.ha-order-compose {
-    display: grid;
-    gap: 0.625rem;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--color-line);
-}
-
-.ha-order-timeline {
-    display: grid;
-    gap: 0.875rem;
-    margin: 0;
-    padding: 0;
-    font-size: 0.8125rem;
-    line-height: 1.25rem;
-    list-style: none;
-}
-
-.ha-order-timeline > li {
-    position: relative;
-    display: grid;
-    grid-template-columns: 1.25rem minmax(0, 1fr);
-    gap: 0.625rem;
-}
-
-.ha-order-timeline > li:not(:last-child)::before {
-    position: absolute;
-    top: 1.375rem;
-    bottom: -0.75rem;
-    left: 0.59375rem;
-    width: 1px;
-    background: var(--color-line);
-    content: '';
-}
-
-.ha-order-timeline-dot {
-    display: grid;
-    place-items: center;
-    width: 1.25rem;
-    height: 1.25rem;
-}
-
-.ha-order-timeline > li:not([data-note]) .ha-order-timeline-dot::before {
-    width: 0.4375rem;
-    height: 0.4375rem;
-    border-radius: 50%;
-    background: var(--color-line-strong);
-    content: '';
-}
-
-.ha-order-timeline > li[data-note] .ha-order-timeline-dot {
-    border-radius: 0.375rem;
-    background: var(--color-accent-subtle);
-    color: var(--color-accent);
-}
-
-.ha-order-activity:has([data-order-activity-notes]:checked) .ha-order-timeline > li:not([data-note]) {
-    display: none;
-}
-
-.ha-order-timeline-empty {
-    display: none;
-}
-
-.ha-order-activity:has([data-order-activity-notes]:checked):not(:has(.ha-order-timeline > li[data-note])) .ha-order-timeline-empty {
-    display: block;
-}
-
 
 /* Orders: the work waiting, as tiles above the list. The current tile takes the brand tint, like the current tab. */
 @layer components {

@@ -5,6 +5,7 @@
  */
 
 (() => {
+    const { get, post } = window.hyvaAdminUtils;
     const form = document.getElementById('hyva-admin-tax-rule-form');
     if (!form) return;
 
@@ -34,8 +35,7 @@
             url.searchParams.set('q', text);
             url.searchParams.set('p', next);
             try {
-                const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-                const data = response.ok && await response.json();
+                const data = await get(url);
                 if (!data?.success || !Array.isArray(data.options)) throw new Error();
 
                 if (!append) {
@@ -118,10 +118,8 @@
         closers.forEach(button => { button.disabled = true; });
         let failed = false;
         try {
-            const response = await fetch(deleting ? actions.delete : actions.save, {
-                method: 'POST', body: params, headers: { 'X-Requested-With': 'XMLHttpRequest' },
-            });
-            const data = response.ok && await response.json();
+            const data = await post(deleting ? actions.delete : actions.save, params, { timeout: 0 })
+                .catch(() => null);
             if (!data?.success) throw new Error(data?.error_message || manager.dataset.error);
 
             const option = [...select.options].find(entry => entry.value === currentId);

@@ -1,0 +1,73 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/**
+ * The stock card's summary, as in the design: the quantity on hand in big numbers, then "in stock · 11 salable ·
+ * 2 sources" (each part only when Magento knows it: salable quantities come with inventory management, sources when
+ * the product is assigned to some), per stock when the product is in more than one.
+ *
+ * The quantity comes from the sources, or else from the product's own Quantity field (`quantity`, kept in step with
+ * the input named by `quantityFor`, which is edited in Stock and shipping). A product without stock of its own
+ * (bundle, group) gets the `note` instead.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ */
+$rows = (array) $block->getData('rows');
+$quantity = trim((string) $block->getData('quantity'));
+$quantityFor = (string) $block->getData('quantityFor');
+$note = (string) $block->getData('note');
+$sources = [];
+foreach ($rows as $row) {
+    foreach ((array) ($row['sources'] ?? []) as $source) {
+        $sources[(string) ($source['source_name'] ?? '')] = $source;
+    }
+}
+$onHand = null;
+foreach ($sources as $source) {
+    if (is_numeric($source['physical'] ?? null)) {
+        $onHand = ($onHand ?? 0) + (float) $source['physical'];
+    }
+}
+$live = false;
+if ($onHand === null && is_numeric($quantity)) {
+    $onHand = (float) $quantity;
+    $live = $quantityFor !== '';
+}
+$parts = [];
+foreach ($rows as $row) {
+    $salable = $row['quantity'] ?? null;
+    $text = $salable === null ? __('Stock management disabled') : __('%1 salable', 0 + $salable);
+    $parts[] = count($rows) > 1 ? __('%1 in %2', $text, $row['label']) : $text;
+}
+if (count($sources) > 0) {
+    $parts[] = count($sources) === 1 ? __('1 source') : __('%1 sources', count($sources));
+}
+if ($onHand === null && !$parts && $note === '') {
+    return;
+}
+?>
+<div class="grid min-w-0 gap-0.5 tabular-nums" data-product-field data-product-field-code="salable_quantity">
+    <?php if ($onHand !== null || $parts): ?>
+        <p class="m-0 grid" data-product-readout tabindex="-1">
+            <?php if ($onHand !== null): ?>
+                <span class="text-title-md font-semibold text-ink"
+                    <?php if ($live): ?>data-product-stock-number="<?= $escaper->escapeHtmlAttr($quantityFor) ?>"<?php endif; ?>
+                ><?= $escaper->escapeHtml((string) (0 + $onHand)) ?></span>
+                <span class="text-small text-muted"><?= $escaper->escapeHtml(implode(' · ', array_merge([__('in stock')], $parts))) ?></span>
+            <?php else: ?>
+                <span class="text-small text-muted"><?= $escaper->escapeHtml(implode(' · ', $parts)) ?></span>
+            <?php endif; ?>
+        </p>
+    <?php endif; ?>
+    <?php if ($note !== ''): ?>
+        <p class="m-0 text-small text-muted"><?= $escaper->escapeHtml($note) ?></p>
+    <?php endif; ?>
+</div>

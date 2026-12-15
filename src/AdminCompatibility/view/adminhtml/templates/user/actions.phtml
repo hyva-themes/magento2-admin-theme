@@ -5,22 +5,23 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 ?>
 <?php if ($data['invalidate']): ?>
-    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>"
             aria-haspopup="dialog" aria-controls="hyva-user-invalidate" data-admin-user-open>
         <?= $escaper->escapeHtml(__('Force Sign-In')) ?>
     </button>
 <?php endif; ?>
 <?php if ($data['delete']): ?>
-    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> text-danger"
+    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?> text-danger"
             aria-haspopup="dialog" aria-controls="hyva-user-delete" data-admin-user-open>
         <?= $escaper->escapeHtml(__('Delete User')) ?>
     </button>

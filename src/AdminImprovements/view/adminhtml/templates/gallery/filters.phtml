@@ -7,20 +7,21 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $gallery = $block->getData('gallery');
 $url = $block->getData('url');
 $query = $gallery['query'];
 $filters = $gallery['filters'];
 $applied = $query['filters'];
-$secondary = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
+$secondary = $escaper->escapeHtmlAttr($styles->get('control.button'));
 $searchLabel = __('Search media');
 $state = $query;
 $state['paging']['current'] = 1;
@@ -51,7 +52,7 @@ $count = count($active);
         <label class="relative min-w-0 flex-1 basis-40 sm:max-w-md">
             <span class="sr-only"><?= $escaper->escapeHtml($searchLabel) ?></span>
             <?= $icons->renderHtml('compatibility/search', 'pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted') ?>
-            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> ps-9!" type="search" name="search" maxlength="200"
+            <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> ps-9!" type="search" name="search" maxlength="200"
                    value="<?= $escaper->escapeHtmlAttr($query['search']) ?>" placeholder="<?= $escaper->escapeHtmlAttr($searchLabel) ?>">
         </label>
         <button class="<?= /* @noEscape */ $secondary ?>" type="submit"><?= $escaper->escapeHtml(__('Search')) ?></button>
@@ -98,7 +99,7 @@ $count = count($active);
                 <?= $icons->renderHtml('compatibility/list-filter', 'size-4') ?>
                 <span><?= $escaper->escapeHtml(__('Filters')) ?></span>
                 <?php if ($count): ?>
-                    <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::TAB_COUNT) ?>">
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.tab-count')) ?>">
                         <span class="sr-only"><?= $escaper->escapeHtml(__('Active:')) ?></span>
                         <?= (int) $count ?>
                     </span>
@@ -114,7 +115,7 @@ $count = count($active);
                     ->setData('change_filters', $changeFilters)->setData('without_search', true)
                     ->setData('editable', array_keys($filters))->setData('grid_id', $gridId)->toHtml() ?>
             <?php endif; ?>
-            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?> text-muted"
+            <a class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?> text-muted"
                href="<?= $escaper->escapeUrl($url($clear)) ?>" data-grid-request>
                 <?= $escaper->escapeHtml(__('Clear all')) ?>
             </a>

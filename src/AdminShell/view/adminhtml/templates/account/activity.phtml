@@ -7,13 +7,14 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Security\Block\Adminhtml\Session\Activity;
 
 /** @var Activity $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $sessions = $block->getSessionInfoCollection();
 $canLogout = $block->areMultipleSessionsActive();
@@ -24,7 +25,7 @@ $action = __('Log out all other sessions');
         <h1 id="ha-account-activity-heading" class="text-2xl font-semibold tracking-tight text-ink">
             <?= $escaper->escapeHtml(__('Account Activity')) ?>
         </h1>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-account-logout
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-account-logout
                 <?= $canLogout ? 'hidden aria-haspopup="dialog" aria-controls="ha-account-session-logout"' : 'disabled' ?>>
             <?= $escaper->escapeHtml($action) ?>
         </button>
@@ -59,27 +60,27 @@ $action = __('Log out all other sessions');
     <?php if ($canLogout): ?>
         <dialog id="ha-account-session-logout" aria-labelledby="ha-account-session-logout-title"
                 aria-describedby="ha-account-session-logout-desc" data-account-logout-dialog
-                class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm">
-            <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
+                class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm">
+            <header class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-head')) ?>">
                 <div class="min-w-0 flex-1">
-                    <h2 id="ha-account-session-logout-title" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>"><?= $escaper->escapeHtml($action) ?></h2>
-                    <p id="ha-account-session-logout-desc" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>">
+                    <h2 id="ha-account-session-logout-title" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-title')) ?>"><?= $escaper->escapeHtml($action) ?></h2>
+                    <p id="ha-account-session-logout-desc" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-desc')) ?>">
                         <?= $escaper->escapeHtml(__('Are you sure that you want to log out all other sessions?')) ?></p>
                 </div>
                 <form method="dialog">
-                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
+                    <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-close')) ?>"
                             aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip>
                         <?= $icons->xHtml('size-4') ?>
                     </button>
                 </form>
             </header>
             <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('security/session/logoutAll')) ?>"
-                  class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
+                  class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
                 <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-account-logout-cancel autofocus>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-account-logout-cancel autofocus>
                     <?= $escaper->escapeHtml(__('Cancel')) ?>
                 </button>
-                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>">
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>">
                     <?= $escaper->escapeHtml($action) ?>
                 </button>
             </form>

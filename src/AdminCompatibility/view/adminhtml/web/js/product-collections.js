@@ -36,14 +36,16 @@
         }, object);
         parent[key] = value;
     };
-    const childName = (name, key) => key.split('.').reduce((result, part) => result + '[' + part + ']', name);
     const string = value => typeof value === 'boolean' ? String(Number(value)) : String(value ?? '');
-    const make = (tag, className, label) => {
-        const element = document.createElement(tag);
-        if (className) element.className = className;
-        if (label) element.textContent = label;
-        return element;
+    // A formatted price ("$1,049.00", "€ 1.049,00") as a number, read with the store's symbols; null when it is none.
+    const priceValue = (value, format) => {
+        if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+        if (typeof value !== 'string' || value.trim() === '') return null;
+        const { decimal = '.', group = ',' } = format ?? {};
+        const number = parseFloat((group ? value.split(group).join('') : value).split(decimal).join('.').replace(/[^0-9.-]/g, ''));
+        return Number.isFinite(number) ? number : null;
     };
+    const { element: make, json, fill } = window.hyvaAdminUtils;
     const button = (label, className, callback) => {
         const element = make('button', className, label);
         element.type = 'button';
@@ -64,13 +66,36 @@
         output.append(input);
     };
 
+    /*
+     * Kinds. product/collection.phtml names the collection's kind (data-collection-kind); its partial
+     * (product/collection/<kind>.phtml) may restyle it with a <template data-collection-kind-config> (data-classes,
+     * data-labels: JSON merged over the shared ones) and load a script that registers the kind before the page is
+     * ready:
+     *
+     *   (window.hyvaAdminProductCollectionKinds ??= {}).grouped = {
+     *       // Optional, once per section: build around the lists (the downloadable switch). Return
+     *       // { container, payload(append), posts(), ready() }, all optional.
+     *       setup(api) {},
+     *       // Optional, for every list (top level and nested): return an element to draw it yourself, or nothing
+     *       // for the generic list. api.genericList() draws the generic one.
+     *       list(api, collection, rows, { readonly, parent }) {},
+     *   };
+     *
+     * See docs/form-extensions.md "Add or restyle a product collection kind" for the api.
+     */
+    const kinds = window.hyvaAdminProductCollectionKinds ??= {};
+
     function init(root) {
         const form = root.closest('form');
-        if (!form) return;
+        if (!form || root.dataset.collectionReady !== undefined) return;
+        root.dataset.collectionReady = '';
 
-        const config = JSON.parse(root.dataset.collectionSpec);
-        const classes = JSON.parse(root.dataset.collectionClasses);
-        const labels = JSON.parse(root.dataset.collectionLabels);
+        const kindConfig = root.querySelector(':scope > template[data-collection-kind-config]');
+        const kind = kinds[root.dataset.collectionKind] ?? {};
+        const config = json(root, 'collectionSpec');
+        if (!config) return;
+        const classes = { ...json(root, 'collectionClasses', {}), ...json(kindConfig, 'classes', {}) };
+        const labels = { ...json(root, 'collectionLabels', {}), ...json(kindConfig, 'labels', {}) };
         const icons = new Map([...root.querySelectorAll('template[data-collection-icon]')]
             .map(template => [template.dataset.collectionIcon, template.content.firstElementChild]));
         const icon = name => icons.get(name)?.cloneNode(true) ?? make('span');
@@ -79,18 +104,11 @@
         const error = root.querySelector('[data-collection-error]');
         let sequence = 0;
         let uploads = 0;
-        let downloadFlag = config.downloadable?.control;
-        let downloadPanel;
-        let downloadMessage;
-        let renderWeight;
-        const weightField = form.elements.namedItem('product[product_has_weight]');
+        // What the kind's setup() returns: where the lists go, and its own part of the payload.
+        let extension = {};
         const enableChecks = new Set();
         const checkbox = name => form.querySelector('input[type="checkbox"][name="' + CSS.escape(name) + '"]');
         const locked = collection => collection.disabledWhenChecked && checkbox(collection.disabledWhenChecked)?.checked;
-
-        function hasWeight() {
-            return weightField ? weightField.value === '1' : config.downloadable?.hasWeight;
-        }
 
         function sourceReadout(items, label) {
             if (!label || !Array.isArray(items)) return null;
@@ -178,10 +196,8 @@
             for (const [name, value] of Object.entries(config.markers)) {
                 appendPayload(hidden, name, value);
             }
-            if (downloadFlag && (!hasWeight() || downloadFlag.value === '1')) {
-                appendPayload(hidden, downloadFlag.name, downloadFlag.value);
-            }
-            if (!downloadFlag || downloadFlag.value === '1') {
+            extension.payload?.((name, value) => appendPayload(hidden, name, value));
+            if (!extension.posts || extension.posts()) {
                 for (const field of config.fields) {
                     if (!field.disabled && field.value !== undefined) appendPayload(hidden, field.name, field.value);
                 }
@@ -236,11 +252,8 @@
                 uploads++;
                 status.textContent = '';
                 try {
-                    const response = await fetch(field.uploadUrl, {
-                        method: 'POST', mode: 'same-origin', redirect: 'error', body: data
-                    });
-                    const file = await response.json();
-                    if (!response.ok || file.error || !file.file || (missing && file[draft?.field] !== true)) {
+                    const file = await window.hyvaAdminUtils.post(field.uploadUrl, data, { ajax: false, timeout: 0 });
+                    if (file.error || !file.file || (missing && file[draft?.field] !== true)) {
                         throw new Error('Upload failed');
                     }
                     const result = [{ file: file.file, name: file.name, size: file.size, status: 'new' }];
@@ -385,6 +398,54 @@
             }
         }
 
+        // A product row's pieces, shared by the kinds that list products (bundle items, grouped, related): its name,
+        // its link when it has a web address, and its text: the name (a link) over its stock and status badges and SKU.
+        const productName = (row, identityKey = 'id') => row.name || row.sku || ('#' + row[identityKey]);
+        const productUrl = row => (typeof row.url === 'string' && /^https?:/i.test(row.url) ? row.url : '');
+
+        function productText(row, name, { tag = 'div', sku = true } = {}) {
+            const text = make(tag, classes.identityText);
+            const url = productUrl(row);
+            const label = make(url ? 'a' : 'span', url ? classes.nameLink : classes.name, name);
+            label.dataset.rowText = '';
+            if (url) label.href = url;
+            label.title = name;
+            const sub = make(tag, classes.sub);
+            if (row.inStock === false) sub.append(make('span', classes.badgeWarning, labels.outOfStock));
+            if (row.enabled === false) sub.append(make('span', classes.badge, labels.disabled));
+            if (sku && row.sku) sub.append(make('span', 'truncate', string(row.sku)));
+            text.append(label);
+            if (sub.hasChildNodes()) text.append(sub);
+            return text;
+        }
+
+        // Open product and Remove on a plate at the end of a product row (ProductList::ROW_ACTIONS); null when empty.
+        function productActions(row, name, { removeLabel, remove } = {}) {
+            const plate = make('div', classes.rowActions);
+            plate.setAttribute('role', 'group');
+            plate.setAttribute('aria-label', fill(labels.actionsFor, name));
+            const url = productUrl(row);
+            if (url) {
+                const open = make('a', classes.action);
+                open.href = url;
+                open.append(icon('open'));
+                open.setAttribute('aria-label', fill(labels.open, name));
+                open.dataset.adminTooltip = '';
+                plate.append(open);
+            }
+            if (remove) plate.append(removeButton(removeLabel, remove, 'trash'));
+            return plate.childElementCount ? plate : null;
+        }
+
+        function removeButton(label, callback, iconName = 'remove') {
+            const remove = button('', classes.remove, callback);
+            remove.append(icon(iconName));
+            remove.setAttribute('aria-label', label);
+            remove.dataset.adminTooltip = '';
+            remove.dataset.collectionRemove = '';
+            return remove;
+        }
+
         function thumbnail(value) {
             const preview = make('span', classes.rowThumbnail);
             preview.setAttribute('aria-hidden', 'true');
@@ -412,51 +473,16 @@
             return preview;
         }
 
-        function list(collection, rows, parentReadonly = false, parent = null) {
-            const readonly = parentReadonly || collection.readonly;
-            const reorder = collection.linkRows && !readonly && collection.orderKey && collection.reorder !== false;
+        /*
+         * Reordering for a list of product rows: drag a row's grab handle, or from the keyboard press Space (or Enter)
+         * on it to pick the row up, move it with the arrow keys, Home and End, and press Space again to drop it or
+         * Escape to put it back. Every child of `cards` is one row ([data-collection-product]), in the order of `rows`.
+         * `status` announces each move (role=status); `help` describes the keys. Returns handle(card, row, name), which
+         * makes a row's grab handle, and reset(), for before the rows are drawn again. `nameOf(row)` names a row in the
+         * announcements of a pointer drop (default: its name, SKU or id).
+         */
+        function reorderer({ cards, rows, collection, status: listStatus, help: reorderHelp, nameOf }) {
             const identityKey = collection.identityKey ?? 'id';
-            const attributes = collection.linkAttributes && form.elements.namedItem(collection.linkAttributes);
-            const reachability = collection.reachability;
-            const linkedInputs = reachability && new Map(Object.entries(reachability.inputs));
-            let checkingLinks;
-            const isParent = condition => condition?.values.includes(string(read(parent, condition.path)));
-            const single = collection.fields.find(field => field.singleUnless && !isParent(field.singleUnless));
-            const defaultControls = new Map();
-            const missingFiles = new WeakMap(Object.entries(collection.missingFiles ?? {}).map(([index, entries]) =>
-                [rows[index], entries]));
-            const section = make('div', classes.section);
-            if (collection.label) section.append(make('h3', classes.heading, collection.label));
-            if (collection.description) section.append(make('p', classes.help, collection.description));
-            // A row editor needs its columns and a grid for their number; otherwise its rows fall back to cards.
-            const columns = !collection.linkRows && collection.layout === 'table' && Array.isArray(collection.columns)
-                && classes['tableColumns' + collection.columns.length] ? collection.columns : null;
-            const cards = make(collection.linkRows ? 'ol' : 'div', collection.linkRows ? classes.productRows
-                : columns ? classes.table + ' ' + classes['tableColumns' + columns.length] : classes.list);
-            if (collection.linkRows && collection.label) cards.setAttribute('aria-label', collection.label);
-            if (columns) {
-                const frame = make('div', classes.tableFrame);
-                frame.append(cards);
-                section.append(frame);
-            } else {
-                section.append(cards);
-            }
-            const empty = collection.empty && make('p', columns ? classes.tableEmpty : classes.help, collection.empty);
-            if (empty) section.append(empty);
-            const linkStatus = reachability && make('p', classes.help);
-            if (linkStatus) {
-                linkStatus.setAttribute('role', 'status');
-                section.prepend(linkStatus);
-            }
-            const listStatus = make('p', 'sr-only');
-            listStatus.setAttribute('role', 'status');
-            if (collection.linkRows && !readonly) section.append(listStatus);
-            const reorderHelp = reorder && make('p', 'sr-only', labels.reorderHelp);
-            if (reorderHelp) {
-                reorderHelp.id = 'product-collection-' + root.dataset.collectionId + '-help-' + (++sequence);
-                section.append(reorderHelp);
-            }
-            const actions = make('div', classes.actions);
             const scroller = root.closest('main');
             const toolbar = root.closest('[data-product-editor]')?.querySelector('[data-product-toolbar]');
             const gridReorder = window.hyvaAdminProductGridReorder;
@@ -467,37 +493,6 @@
             let scrollFrame = 0;
             // A row picked up from the keyboard: where it started, so Escape can put it back.
             let lifted = null;
-            const add = () => {
-                const entry = { ...collection.defaults };
-                for (const field of collection.fields) {
-                    if (field.type === 'collection') write(entry, field.path, []);
-                    else if (field.default !== null) write(entry, field.path, field.default);
-                }
-                rows.push(entry);
-                orderRows(collection, rows);
-                render();
-                changed();
-                cards.lastElementChild?.querySelector('input:not([type="hidden"]), select')?.focus();
-            };
-            if (!readonly && !collection.linkRows) {
-                const addButton = button(collection.add, classes.button, add);
-                if (columns) {
-                    const plus = icon('plus');
-                    plus.setAttribute('class', classes.addIcon);
-                    addButton.prepend(plus);
-                }
-                actions.append(addButton);
-            }
-            if (!readonly && collection.picker) {
-                const choose = button(collection.picker.label, classes.button, () => {
-                    openPicker(collection, rows, () => {
-                        render();
-                        changed();
-                    }, choose);
-                });
-                actions.append(choose);
-            }
-            if (actions.childNodes.length) section.append(actions);
 
             // The drop line sits on the side of the target where the dragged row will land.
             function markDropTarget(target) {
@@ -542,7 +537,8 @@
                 resetDrag();
                 if (source < 0 || destination < 0) return;
                 const row = rows[source];
-                moveCard(source, destination, row.name || row.sku || ('#' + row[identityKey]), { preventScroll: true });
+                moveCard(source, destination, nameOf?.(row) || row.name || row.sku || ('#' + row[identityKey]),
+                    { preventScroll: true });
             }
 
             function moveCard(source, destination, name, { focus = '[data-collection-handle]', preventScroll = false } = {}) {
@@ -657,8 +653,6 @@
                 });
             }
 
-            if (reorder) enableDrag();
-
             // The grab handle: drag it, or from the keyboard press Space (or Enter) to pick the row up, move it with
             // the arrow keys, Home and End, and press Space again to drop it or Escape to put it back. The arrow keys
             // also move a row that is not picked up.
@@ -696,6 +690,102 @@
                 }));
                 return grip;
             }
+
+            enableDrag();
+            return {
+                handle,
+                reset() {
+                    resetDrag();
+                    lifted = null;
+                },
+            };
+        }
+
+        // A list of the collection's rows: the kind's own when it draws one, otherwise the generic list.
+        function list(collection, rows, parentReadonly = false, parent = null) {
+            const readonly = Boolean(parentReadonly || collection.readonly);
+            return kind.list?.(api, collection, rows, { readonly, parentReadonly, parent })
+                ?? genericList(collection, rows, parentReadonly, parent);
+        }
+
+        function genericList(collection, rows, parentReadonly = false, parent = null) {
+            const readonly = parentReadonly || collection.readonly;
+            const reorder = collection.linkRows && !readonly && collection.orderKey && collection.reorder !== false;
+            const identityKey = collection.identityKey ?? 'id';
+            const attributes = collection.linkAttributes && form.elements.namedItem(collection.linkAttributes);
+            const reachability = collection.reachability;
+            const linkedInputs = reachability && new Map(Object.entries(reachability.inputs));
+            let checkingLinks;
+            const isParent = condition => condition?.values.includes(string(read(parent, condition.path)));
+            const single = collection.fields.find(field => field.singleUnless && !isParent(field.singleUnless));
+            const defaultControls = new Map();
+            const missingFiles = new WeakMap(Object.entries(collection.missingFiles ?? {}).map(([index, entries]) =>
+                [rows[index], entries]));
+            const section = make('div', classes.section);
+            if (collection.label) section.append(make('h3', classes.heading, collection.label));
+            if (collection.description) section.append(make('p', classes.help, collection.description));
+            // A row editor needs its columns and a grid for their number; otherwise its rows fall back to cards.
+            const columns = !collection.linkRows && collection.layout === 'table' && Array.isArray(collection.columns)
+                && classes['tableColumns' + collection.columns.length] ? collection.columns : null;
+            const cards = make(collection.linkRows ? 'ol' : 'div', collection.linkRows ? classes.productRows
+                : columns ? classes.table + ' ' + classes['tableColumns' + columns.length] : classes.list);
+            if (collection.linkRows && collection.label) cards.setAttribute('aria-label', collection.label);
+            if (columns) {
+                const frame = make('div', classes.tableFrame);
+                frame.append(cards);
+                section.append(frame);
+            } else {
+                section.append(cards);
+            }
+            const empty = collection.empty && make('p', columns ? classes.tableEmpty : classes.help, collection.empty);
+            if (empty) section.append(empty);
+            const linkStatus = reachability && make('p', classes.help);
+            if (linkStatus) {
+                linkStatus.setAttribute('role', 'status');
+                section.prepend(linkStatus);
+            }
+            const listStatus = make('p', 'sr-only');
+            listStatus.setAttribute('role', 'status');
+            if (collection.linkRows && !readonly) section.append(listStatus);
+            const reorderHelp = reorder && make('p', 'sr-only', labels.reorderHelp);
+            if (reorderHelp) {
+                reorderHelp.id = 'product-collection-' + root.dataset.collectionId + '-help-' + (++sequence);
+                section.append(reorderHelp);
+            }
+            const actions = make('div', classes.actions);
+            const sorter = reorder && reorderer({ cards, rows, collection, status: listStatus, help: reorderHelp });
+            const add = () => {
+                const entry = { ...collection.defaults };
+                for (const field of collection.fields) {
+                    if (field.type === 'collection') write(entry, field.path, []);
+                    else if (field.default !== null) write(entry, field.path, field.default);
+                }
+                rows.push(entry);
+                orderRows(collection, rows);
+                render();
+                changed();
+                cards.lastElementChild?.querySelector('input:not([type="hidden"]), select')?.focus();
+            };
+            if (!readonly && !collection.linkRows) {
+                const addButton = button(collection.add, classes.button, add);
+                if (columns) {
+                    const plus = icon('plus');
+                    plus.setAttribute('class', classes.addIcon);
+                    addButton.prepend(plus);
+                }
+                actions.append(addButton);
+            }
+            if (!readonly && collection.picker) {
+                const choose = button(collection.picker.label, classes.button, () => {
+                    openPicker(collection, rows, () => {
+                        render();
+                        changed();
+                    }, choose);
+                });
+                actions.append(choose);
+            }
+            if (actions.childNodes.length) section.append(actions);
+
 
             function metaItem(meta, label, value, visibleLabel = false) {
                 if (meta.childElementCount) {
@@ -785,7 +875,7 @@
                     }
                     settings.append(wrapper);
                 }
-                if (reorder && rows.length > 1 && !readonly) card.append(handle(card, row, name));
+                if (reorder && rows.length > 1 && !readonly) card.append(sorter.handle(card, row, name));
                 const main = make('div', classes.rowMain);
                 main.append(identity);
                 if (settings.childElementCount) main.append(settings);
@@ -818,8 +908,7 @@
             }
 
             function render() {
-                resetDrag();
-                lifted = null;
+                sorter?.reset();
                 pickers(cards, 'unmounting');
                 cards.replaceChildren();
                 draw();
@@ -1067,11 +1156,9 @@
                     for (let offset = 0; offset < missing.length; offset += 500) {
                         const body = new URLSearchParams({ form_key: form.elements.namedItem('form_key').value });
                         for (const id of missing.slice(offset, offset + 500)) body.append('product_ids[]', id);
-                        const response = await fetch(reachability.url, { method: 'POST', body, mode: 'same-origin',
-                            redirect: 'error', signal: request.signal,
-                            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
-                        if (!response.ok) throw new Error();
-                        const { inputs } = await response.json();
+                        const { inputs } = await window.hyvaAdminUtils.post(reachability.url, body, {
+                            signal: request.signal, timeout: 0,
+                        });
                         for (const [id, input] of Object.entries(inputs)) linkedInputs.set(id, input);
                     }
                 } catch {
@@ -1094,6 +1181,60 @@
             return section;
         }
 
+        // A product from the collection's picker listing as a row of the collection.
+        function rowFromItem(collection, item) {
+            const picker = collection.picker;
+            const identityKey = collection.identityKey ?? 'id';
+            const row = Object.fromEntries(Object.entries(picker.map ?? {}).map(([to, from]) => [to, item[from]]));
+            row[identityKey] = item.entity_id;
+            row.name = item.name;
+            row.sku = item.sku;
+            row.thumbnail = row.thumbnail ?? item.thumbnail_src;
+            if (collection.reachability && item.reachability) row.reachability = item.reachability;
+            // A link row also says where the product is edited and whether it is enabled and in stock, as
+            // LinkedProductDetails does for the saved rows. Only id, position and the row's fields are posted.
+            if (collection.linkRows && !collection.postFields) {
+                row.url ??= item.thumbnail_link;
+                row.enabled ??= item.status === undefined ? undefined : string(item.status) === '1';
+                row.inStock ??= item.is_in_stock === undefined || item.is_in_stock === null
+                    ? null : string(item.is_in_stock) === '1';
+            }
+            for (const field of collection.fields) {
+                if (field.default !== null && read(row, field.path) === undefined) {
+                    write(row, field.path, field.default);
+                }
+            }
+            return row;
+        }
+
+        // The collection's picker listing, as the product selector and Manage products read it. Magento sends
+        // these form values to the listing; they are read live so the listing follows edits.
+        function pickerSource(collection) {
+            const picker = collection.picker;
+            const params = () => {
+                const values = {
+                    current_product_id: picker.product,
+                    current_store_id: picker.store,
+                    current_group_id: picker.group || undefined,
+                };
+                for (const param of picker.params ?? []) {
+                    const control = param.field
+                        && (form.elements.namedItem(param.field + '[]') ?? form.elements.namedItem(param.field));
+                    const value = control instanceof HTMLSelectElement
+                        ? Array.from(control.selectedOptions, option => option.value).join(',')
+                        : control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement ? control.value : param.value;
+                    if (value) values[param.name] = value;
+                }
+                if (picker.linked) {
+                    const name = picker.attributeField ?? 'product[link_attributes][]';
+                    const attributes = Array.from(form.elements.namedItem(name)?.selectedOptions ?? [], option => option.value).join(',');
+                    if (attributes) values.link_attributes = attributes;
+                }
+                return values;
+            };
+            return { url: picker.url, namespace: picker.namespace, params };
+        }
+
         async function openPicker(collection, rows, afterSelect, opener) {
             const picker = collection.picker;
             const identityKey = collection.identityKey ?? 'id';
@@ -1114,42 +1255,8 @@
                         rows.push(copy);
                     }
                 } else {
-                    const row = Object.fromEntries(Object.entries(picker.map ?? {}).map(([to, from]) => [to, item[from]]));
-                    row[identityKey] = item.entity_id;
-                    row.name = item.name;
-                    row.sku = item.sku;
-                    row.thumbnail = row.thumbnail ?? item.thumbnail_src;
-                    if (collection.reachability && item.reachability) row.reachability = item.reachability;
-                    for (const field of collection.fields) {
-                        if (field.default !== null && read(row, field.path) === undefined) {
-                            write(row, field.path, field.default);
-                        }
-                    }
-                    rows.push(row);
+                    rows.push(rowFromItem(collection, item));
                 }
-            }
-
-            // Magento sends these form values to the listing. Read them live so the picker follows edits.
-            function params() {
-                const values = {
-                    current_product_id: picker.product,
-                    current_store_id: picker.store,
-                    current_group_id: picker.group || undefined,
-                };
-                for (const param of picker.params ?? []) {
-                    const control = param.field
-                        && (form.elements.namedItem(param.field + '[]') ?? form.elements.namedItem(param.field));
-                    const value = control instanceof HTMLSelectElement
-                        ? Array.from(control.selectedOptions, option => option.value).join(',')
-                        : control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement ? control.value : param.value;
-                    if (value) values[param.name] = value;
-                }
-                if (picker.linked) {
-                    const name = picker.attributeField ?? 'product[link_attributes][]';
-                    const attributes = Array.from(form.elements.namedItem(name)?.selectedOptions ?? [], option => option.value).join(',');
-                    if (attributes) values.link_attributes = attributes;
-                }
-                return values;
             }
 
             let items;
@@ -1159,7 +1266,7 @@
                     description: picker.description,
                     confirmLabel: picker.submitLabel || undefined,
                     multiple: Boolean(picker.submitLabel),
-                    source: { url: picker.url, namespace: picker.namespace, params },
+                    source: pickerSource(collection),
                     added: picker.importOptions ? [] : rows.map(row => string(row[identityKey])),
                     include: item => Number(item.entity_id) > 0,
                     opener,
@@ -1174,39 +1281,19 @@
             afterSelect();
         }
 
-        if (downloadFlag) {
-            downloadPanel = make('div', classes.list);
-            downloadMessage = make('p', classes.help, config.downloadable.weightMessage);
-            const switcher = control(downloadFlag, downloadFlag.value, value => {
-                downloadFlag.value = value;
-                renderWeight();
-                sync();
-            });
-            renderWeight = () => {
-                if (hasWeight()) downloadFlag.value = '0';
-                switcher.input.checked = downloadFlag.value === '1';
-                switcher.input.disabled = Boolean(hasWeight()) || downloadFlag.disabled;
-                downloadPanel.hidden = downloadFlag.value !== '1';
-                downloadPanel.querySelectorAll('input,select,textarea').forEach(input => {
-                    if (downloadPanel.hidden) {
-                        if (input.dataset.collectionDisabled === undefined) {
-                            input.dataset.collectionDisabled = input.disabled ? '1' : '0';
-                        }
-                        input.disabled = true;
-                    } else if (input.dataset.collectionDisabled !== undefined) {
-                        input.disabled = input.dataset.collectionDisabled === '1';
-                        delete input.dataset.collectionDisabled;
-                    }
-                });
-                downloadMessage.hidden = !hasWeight();
-            };
-            if (weightField) {
-                weightField.addEventListener('change', () => { renderWeight(); sync(); });
-            }
-            target.append(switcher.wrapper, downloadMessage, downloadPanel);
-        }
+        // What a kind's script may use. See docs/form-extensions.md "Add or restyle a product collection kind".
+        const api = {
+            root, form, config, classes, labels, target,
+            make, button, read, write, string, icon, array,
+            control, thumbnail, sourceReadout, pickers, announce, changed, sync, refreshDependencies,
+            orderRows, deleteRow, openPicker, reorderer, genericList, list,
+            productSelector, pickerSource, rowFromItem, priceValue,
+            productName, productUrl, productText, productActions, removeButton,
+            nextId: name => 'product-collection-' + root.dataset.collectionId + '-' + name + '-' + (++sequence),
+        };
+        extension = kind.setup?.(api) ?? {};
 
-        const controls = downloadPanel || target;
+        const controls = extension.container ?? target;
         for (const field of config.fields) {
             const input = control(field, field.value, value => {
                 field.value = value;
@@ -1234,7 +1321,7 @@
             enableChecks.add(refresh);
             controls.append(notice, fieldset);
         }
-        renderWeight?.();
+        extension.ready?.();
         sync();
         pickers(target, 'mounted');
         form.addEventListener('change', event => {
@@ -1270,5 +1357,12 @@
         }, true);
     }
 
-    document.querySelectorAll('[data-product-collection]').forEach(init);
+    // Start once every deferred script has run, so the kinds' scripts (printed by their partials) are registered.
+    const start = () => document.querySelectorAll('[data-product-collection]').forEach(init);
+    if (document.readyState === 'complete') {
+        start();
+    } else {
+        document.addEventListener('DOMContentLoaded', start, { once: true });
+        window.addEventListener('load', start, { once: true });
+    }
 })();

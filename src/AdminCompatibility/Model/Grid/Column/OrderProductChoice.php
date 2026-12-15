@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Model\Grid\Column;
 
 use Hyva\AdminCompatibility\Model\Sales\OrderProductConfiguration;
 use Hyva\AdminCompatibility\Model\Sales\OrderQuoteProducts;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Grid\Column;
 use Magento\Backend\Block\Widget\Grid\Column\Filter\AbstractFilter;
 use Magento\Backend\Block\Widget\Grid\Column\Filter\Checkbox as CheckboxFilter;
@@ -34,12 +35,12 @@ class OrderProductChoice implements LegacySelectFilterInterface
         };
 
         return $class !== null && $column->getGrid()->getId() === 'sales_order_create_search_grid'
-            && in_array($column->getRenderer()::class, [$class, $class . '\\Interceptor'], true);
+            && StockClass::is($column->getRenderer(), $class);
     }
 
     public function filterOptions(AbstractFilter $filter): ?array
     {
-        return in_array($filter::class, [CheckboxFilter::class, CheckboxFilter::class . '\\Interceptor'], true) ? [
+        return StockClass::is($filter, CheckboxFilter::class) ? [
             ['value' => '1', 'label' => (string) __('Yes')],
             ['value' => '0', 'label' => (string) __('No')],
         ] : null;

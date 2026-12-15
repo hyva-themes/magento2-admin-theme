@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 $field = $block->getData('field');
 $xmlCode = $data['xmlIdentifier'] && $field['name'] === 'variable[code]';
@@ -30,15 +31,15 @@ $attrs .= $help !== '' ? ' aria-describedby="' . $id . '-help"' : '';
 $maxlength = $field['validation']['max_text_length'] ?? null;
 $attrs .= $maxlength === null ? '' : ' maxlength="' . (int) $maxlength . '"';
 ?>
-<div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-    <label for="<?= /* @noEscape */ $id ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?> text-sm">
+<div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+    <label for="<?= /* @noEscape */ $id ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?> text-sm">
         <?= $escaper->escapeHtml($field['label']) ?>
     </label>
     <?php if ($textarea): ?>
-        <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?>" rows="4"<?= /* @noEscape */ $attrs ?>><?=
+        <textarea class="<?= $escaper->escapeHtmlAttr($styles->get('control.textarea')) ?>" rows="4"<?= /* @noEscape */ $attrs ?>><?=
             "\n" . $escaper->escapeHtml(str_replace('&', '&amp;', (string) $field['value'])) ?></textarea>
     <?php else: ?>
-        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="text"
+        <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" type="text"
                value="<?= $escaper->escapeHtmlAttr($field['value']) ?>" pattern="[A-Za-z][A-Za-z0-9_\/\-]*"<?= /* @noEscape */ $attrs ?>>
     <?php endif; ?>
     <?php if ($help !== ''): ?>

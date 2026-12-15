@@ -5,14 +5,15 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $data = $block->getParentBlock()->getData('view_model')->getPrepared();
-$quiet = ControlClasses::QUIET_BUTTON;
+$quiet = $styles->get('control.quiet-button');
 ?>
 <?php if ($data['readOnly']): ?>
     <a href="<?= $escaper->escapeUrl($data['preview']) ?>" target="_blank" rel="noopener"

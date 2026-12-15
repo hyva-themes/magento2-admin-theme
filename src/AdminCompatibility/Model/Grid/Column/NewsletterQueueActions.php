@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid\Column;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Grid\Column;
 use Magento\Framework\DataObject;
 use Magento\Framework\Phrase;
@@ -19,7 +20,7 @@ class NewsletterQueueActions implements LegacyRowLinkRendererInterface
 {
     public function supports(Column $column): bool
     {
-        return in_array($column->getRenderer()::class, [Action::class, Action::class . '\\Interceptor'], true)
+        return StockClass::is($column->getRenderer(), Action::class)
             && !$column->getIndex() && !$column->getFilter() && !$column->getSortable();
     }
 

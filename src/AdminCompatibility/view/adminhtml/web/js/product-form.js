@@ -42,8 +42,10 @@
     const originalAttributeSet = attributeSetInput?.value;
     const attributeActions = editor.querySelectorAll('[data-product-attributes-open]');
     const saveButtons = editor.querySelectorAll('[data-product-save], [data-product-save-option]');
+    // The Save options: a shared menu (menus.js), a popover after its toggle.
     const saveMenu = editor.querySelector('[data-product-save-options]');
-    const saveToggle = saveMenu?.querySelector('summary');
+    const saveToggle = editor.querySelector('[data-product-save-toggle]');
+    const closeSaveMenu = () => { if (saveMenu?.matches(':popover-open')) saveMenu.hidePopover(); };
     const error = editor.querySelector('[data-product-submit-error]');
     const status = editor.querySelector('[data-product-status][data-unsaved]');
     const inputLimit = Number(form.dataset.productInputLimit);
@@ -51,19 +53,10 @@
     let prepared = false;
     let loadingSet = false;
     if (saveMenu) {
-        document.addEventListener('click', ({ target }) => {
-            if (saveMenu.open && !saveMenu.contains(target)) saveMenu.open = false;
+        saveMenu.addEventListener('beforetoggle', event => {
+            if (submitting && event.newState === 'open') event.preventDefault();
         });
-        saveToggle.addEventListener('click', event => {
-            if (submitting) event.preventDefault();
-        });
-        saveMenu.addEventListener('keydown', event => {
-            if (event.key !== 'Escape' || !saveMenu.open) return;
-            saveMenu.open = false;
-            saveToggle.focus({ preventScroll: true });
-            event.stopPropagation();
-        });
-        form.addEventListener('invalid', () => { saveMenu.open = false; }, true);
+        form.addEventListener('invalid', closeSaveMenu, true);
     }
     const urlKey = form.elements.namedItem('product[url_key]');
     const redirect = form.querySelector('[data-product-url-redirect] input[type="checkbox"]');
@@ -79,10 +72,67 @@
     }
     const hasWeight = form.elements.namedItem('product[product_has_weight]');
     const weight = form.elements.namedItem('product[weight]');
-    if (hasWeight && weight && hasWeight.tagName === 'SELECT' && !weight.disabled) {
-        const syncWeight = () => { weight.disabled = hasWeight.value === '0'; };
+    // A virtual product's weight comes disabled by its "no weight" (Magento's switch), so it follows the select too.
+    if (hasWeight && weight && hasWeight.tagName === 'SELECT' && !hasWeight.disabled
+        && (!weight.disabled || hasWeight.value === '0')
+    ) {
+        // Asked as Shipped or Nothing to ship (choice cards), nothing to ship leaves the weight out of sight too.
+        const asked = hasWeight.parentElement?.querySelector('[data-choice-cards-select]');
+        const weightField = asked ? weight.closest('[data-product-field]') : null;
+        const syncWeight = () => {
+            weight.disabled = hasWeight.value === '0';
+            if (weightField) {
+                // The index's search shows a field again unless its condition says otherwise (section-index.js).
+                weightField.dataset.productConditionMet = String(!weight.disabled);
+                weightField.hidden = weight.disabled;
+            }
+        };
         hasWeight.addEventListener('change', syncWeight);
         syncWeight();
+    }
+    // Hints worked out from the prices as they are typed (field.phtml data-product-computed): "9% off" under the
+    // special price, "margin 52%" under the cost. Nothing is posted from them.
+    const computedHints = [...form.querySelectorAll('[data-product-computed]')];
+    if (computedHints.length) {
+        const amount = name => {
+            const control = form.elements.namedItem(name);
+            let text = String(control?.value ?? '').replace(/[^\d.,-]/g, '');
+            // 1.234,56 and 1,234.56: with both, the last separator is the decimal one; alone, a point is and so is a
+            // single comma (499,00).
+            const both = text.includes('.') && text.includes(',');
+            const decimal = both ? Math.max(text.lastIndexOf('.'), text.lastIndexOf(','))
+                : text.includes('.') ? text.lastIndexOf('.')
+                    : text.split(',').length === 2 ? text.indexOf(',') : -1;
+            text = decimal === -1 ? text.replace(/[.,]/g, '')
+                : text.slice(0, decimal).replace(/[.,]/g, '') + '.' + text.slice(decimal + 1);
+            const number = text === '' ? NaN : Number(text);
+            return Number.isFinite(number) ? number : NaN;
+        };
+        const percent = value => new Intl.NumberFormat(document.documentElement.lang || undefined, { maximumFractionDigits: 0 })
+            .format(value);
+        const syncHints = () => {
+            const price = amount('product[price]');
+            for (const hint of computedHints) {
+                const other = amount(hint.dataset.productComputed === 'discount' ? 'product[special_price]' : 'product[cost]');
+                let value = NaN;
+                if (price > 0 && other >= 0) {
+                    value = hint.dataset.productComputed === 'discount'
+                        ? (other < price ? (1 - other / price) * 100 : NaN)
+                        : (price - other) / price * 100;
+                }
+                const help = hint.closest('[data-product-computed-help]');
+                const notice = help?.querySelector('[data-product-computed-notice]')?.textContent.trim() ?? '';
+                const shown = Number.isFinite(value)
+                    && (hint.dataset.productComputed === 'margin' || Math.round(value) > 0);
+                const text = shown ? hint.dataset.text.replace('%1', percent(Math.round(value))) : '';
+                hint.textContent = text && notice ? ` · ${text}` : text;
+                if (help) help.hidden = !text && !notice;
+            }
+        };
+        form.addEventListener('input', event => {
+            if (['product[price]', 'product[special_price]', 'product[cost]'].includes(event.target?.name)) syncHints();
+        });
+        syncHints();
     }
     const dependencies = [...form.querySelectorAll('[data-product-disabled-by]')].map(control => ({
         control,
@@ -168,12 +218,25 @@
                 formData.set(control.name, control.value);
             }
         }
+        // A field left untouched posts what Magento's form posts for it (its stored value, or empty); an empty
+        // multiselect posts nothing, as there.
         for (const [control, initial] of unset) {
             if (control.form === form && valueOf(control) === initial) {
                 formData.delete(control.name);
                 if (control.multiple) {
                     formData.delete(control.name.slice(0, -2));
+                } else if (control.dataset.productUnsetValue !== undefined) {
+                    formData.set(control.name, control.dataset.productUnsetValue);
                 }
+            }
+        }
+        // A date another module keeps outside the product's attributes: Magento's date element posts it in its own
+        // format (Hyva\AdminCompatibility\Model\Form\UiDateFormat), which that module's code reads.
+        for (const control of form.querySelectorAll('input[data-product-date-format]')) {
+            const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(control.value);
+            if (date && control.name && formData.has(control.name)) {
+                formData.set(control.name, control.dataset.productDateFormat.replace(/YYYY|DD|MM|M/g, token =>
+                    ({ YYYY: date[1], DD: date[3], MM: date[2], M: String(Number(date[2])) })[token]));
             }
         }
         for (const { flag, control } of configFlags) {
@@ -223,7 +286,7 @@
     function markDirty() {
         if (editor.hasAttribute('data-product-dirty')) return;
         editor.dataset.productDirty = '';
-        if (status) status.textContent = status.dataset.unsaved;
+        if (status) window.hyvaAdminUtils.setText(status, status.dataset.unsaved);
     }
 
     function setSaving(saving, submitter = null) {
@@ -231,15 +294,17 @@
         saveButtons.forEach(button => { button.disabled = saving && button !== submitter; });
         if (attributeSet) attributeSet.disabled = saving || form.hasAttribute('data-product-conversion-pending');
         if (saveMenu) {
-            if (saving) saveMenu.open = false;
-            if (saving) saveToggle.setAttribute('aria-disabled', 'true');
+            if (saving) closeSaveMenu();
+            // Clean, an existing product keeps Save looking disabled (product-savebar.js).
+            const clean = editor.hasAttribute('data-product-save-needs-changes') && !editor.hasAttribute('data-product-dirty');
+            if (saving || clean) saveToggle.setAttribute('aria-disabled', 'true');
             else saveToggle.removeAttribute('aria-disabled');
         }
         editor.toggleAttribute('data-product-saving', saving);
         if (status) {
-            status.textContent = saving
+            window.hyvaAdminUtils.setText(status, saving
                 ? status.dataset.saving
-                : (editor.hasAttribute('data-product-dirty') ? status.dataset.unsaved : '');
+                : (editor.hasAttribute('data-product-dirty') ? status.dataset.unsaved : ''));
         }
     }
 
@@ -249,27 +314,75 @@
         error.focus({ preventScroll: true });
     }
 
-    const setSections = root => [...root.querySelectorAll(
-        ':scope > [data-product-section], :scope > [data-product-aside] > [data-product-section]'
-    )];
-    const asideFor = (source, freshForm) => {
-        if (!source.parentElement?.matches('[data-product-aside]')) return null;
-        let aside = form.querySelector(':scope > [data-product-aside]');
-        if (!aside) {
-            aside = freshForm.querySelector(':scope > [data-product-aside]').cloneNode(false);
-            form.insertBefore(aside, form.querySelector(':scope > [data-product-section]'));
-        }
-        return aside;
-    };
-    const sectionFields = section => section.querySelector('[data-product-section-fields]');
-    const setFields = section => [...sectionFields(section).querySelectorAll(':scope > [data-product-field-code]')];
+    // The page's structure, as the attribute-set refresh sees it: sections and cards (data-product-node, in their
+    // column), and in each card one fields container (data-product-fields) whose direct children are the fields.
+    const nodes = root => new Map([...root.querySelectorAll('[data-product-node]')].map(node => [node.dataset.productNode, node]));
+    const containers = root => new Map([...root.querySelectorAll('[data-product-fields]')]
+        .map(container => [container.dataset.productFields, container]));
+    const containerFields = container => [...container.querySelectorAll(':scope > [data-product-field-code]')];
+    const fieldsOnly = node => !node.matches('[data-product-template]') && !node.querySelector('[data-product-template]');
     const retainedFields = new Map();
+    window.hyvaAdminProductStructure = {
+        // The current page's fields container for one from a fresh copy of the page, made (empty) if it is new.
+        ensureContainer(freshContainer) {
+            const key = freshContainer.dataset.productFields;
+            const existing = form.querySelector(`[data-product-fields="${CSS.escape(key)}"]`);
+            if (existing) return existing;
+            const freshNode = freshContainer.closest('[data-product-node]');
+            return placeNode(freshNode) ? form.querySelector(`[data-product-fields="${CSS.escape(key)}"]`) : null;
+        },
+        // The section index and the More menu's sections, from a fresh copy of the page.
+        syncLists(freshEditor) {
+            syncList('[data-product-navigation]', freshEditor);
+            syncList('[data-product-goto]', freshEditor);
+        },
+    };
+
+    // Puts a fresh node (section or card) into the page after the page's copy of its previous fresh sibling, empty of
+    // fields; a card whose section is new comes with it.
+    function placeNode(freshNode) {
+        const key = freshNode.dataset.productNode;
+        const current = nodes(form);
+        if (current.has(key)) return current.get(key);
+        const freshParent = freshNode.parentElement.closest('[data-product-node]');
+        if (freshParent && !current.has(freshParent.dataset.productNode)) return placeNode(freshParent) && nodes(form).get(key);
+        const clone = freshNode.cloneNode(true);
+        clone.querySelectorAll('[data-product-fields]').forEach(container => container.replaceChildren());
+        let previous = freshNode.previousElementSibling;
+        while (previous && !(previous.dataset.productNode && current.has(previous.dataset.productNode))) {
+            previous = previous.previousElementSibling;
+        }
+        if (previous) {
+            current.get(previous.dataset.productNode).after(clone);
+        } else {
+            const host = freshParent
+                ? current.get(freshParent.dataset.productNode).querySelector('[data-product-cards]')
+                : form.querySelector(freshNode.closest('[data-product-aside]') ? '[data-product-aside]' : '[data-product-frames]');
+            host.prepend(clone);
+        }
+        return clone;
+    }
+
+    function syncList(selector, freshEditor) {
+        const host = editor.querySelector(selector);
+        const fresh = freshEditor.querySelector(selector);
+        if (!host || !fresh) return;
+        const marks = new Map([...host.querySelectorAll('a[href^="#"]')].map(link => [link.getAttribute('href'), link]));
+        const copy = fresh.cloneNode(true);
+        for (const link of copy.querySelectorAll('a[href^="#"]')) {
+            const old = marks.get(link.getAttribute('href'));
+            for (const name of ['data-dirty', 'data-error']) link.toggleAttribute(name, Boolean(old?.hasAttribute(name)));
+        }
+        host.replaceChildren(...copy.childNodes);
+    }
 
     function refreshSetFields(freshEditor, freshForm) {
-        const current = new Map(setSections(form).map(section => [section.id, section]));
-        const next = new Map(setSections(freshForm).map(section => [section.id, section]));
-        const currentFields = [...current.values()].flatMap(setFields);
-        const nextFields = [...next.values()].flatMap(setFields);
+        const current = nodes(form);
+        const next = nodes(freshForm);
+        const currentContainers = containers(form);
+        const nextContainers = containers(freshForm);
+        const currentFields = [...currentContainers.values()].flatMap(containerFields);
+        const nextFields = [...nextContainers.values()].flatMap(containerFields);
         const duplicateCodes = new Set();
         for (const fields of [currentFields, nextFields]) {
             const seen = new Set();
@@ -280,23 +393,25 @@
         }
         const fieldKey = field => {
             const code = field.dataset.productFieldCode;
-            return duplicateCodes.has(code) ? `${field.closest('[data-product-section]').id}/${code}` : code;
+            return duplicateCodes.has(code) ? `${field.parentElement.dataset.productFields}/${code}` : code;
         };
         const codes = new Set(nextFields.map(fieldKey));
         const live = new Map(currentFields.map(field => [fieldKey(field), field]));
-        const fieldsOnly = section => sectionFields(section).children.length === setFields(section).length;
         if (!codes.size || codes.size !== nextFields.length || live.size !== currentFields.length
-            || [...current].some(([id, section]) => !next.has(id) && !fieldsOnly(section))
-            || [...next].some(([id, section]) => !current.has(id) && !fieldsOnly(section))
+            || [...current].some(([key, node]) => !next.has(key) && !fieldsOnly(node))
+            || [...next].some(([key, node]) => !current.has(key) && !fieldsOnly(node))
         ) {
             return false;
         }
-        const fieldSignature = field => [...field.querySelectorAll('input[name], select[name], textarea[name]')]
-            .map(control => `${control.tagName}:${control.type}:${control.name}`).join('\n');
+        // A kept field must post the same controls as the fresh one. Compared across the page: a script may have
+        // moved a control into a neighbouring field (a date range's To date joins its From date).
+        const controlsOf = root => [...root.querySelectorAll('input[name], select[name], textarea[name]')]
+            .map(control => `${control.tagName}:${control.type}:${control.name}`);
+        const liveControls = new Set([form, ...retainedFields.values()].flatMap(controlsOf));
         if (nextFields.some(field => {
             const key = fieldKey(field);
             const existing = live.get(key) ?? retainedFields.get(key);
-            return existing ? fieldSignature(field) !== fieldSignature(existing)
+            return existing ? controlsOf(field).some(control => !liveControls.has(control))
                 : field.matches('[data-product-condition], [data-product-url-redirect]')
                     || field.querySelector('[data-product-mask], [data-product-disabled-by]');
         })) {
@@ -308,49 +423,35 @@
             retainedFields.set(code, field);
             field.remove();
         }
+        for (const freshNode of next.values()) placeNode(freshNode);
         const inserted = [];
-        let following = form.querySelector('[data-product-no-results]');
-        for (const [id, source] of [...next].reverse()) {
-            let section = current.get(id);
-            if (!section) {
-                section = source.cloneNode(true);
-                sectionFields(section).replaceChildren();
-                const host = asideFor(source, freshForm) ?? form;
-                const end = host.querySelector(':scope > [data-product-aside-additions]');
-                host.insertBefore(section, following?.parentElement === host ? following : end);
-            }
-            following = section;
-            const parent = sectionFields(section);
+        for (const [key, source] of nextContainers) {
+            const parent = form.querySelector(`[data-product-fields="${CSS.escape(key)}"]`);
+            if (!parent) continue;
             let before = null;
-            for (const field of setFields(source).reverse()) {
-                const key = fieldKey(field);
-                const existing = live.get(key) ?? retainedFields.get(key);
+            for (const field of containerFields(source).reverse()) {
+                const fieldId = fieldKey(field);
+                const existing = live.get(fieldId) ?? retainedFields.get(fieldId);
                 const node = existing ?? field;
                 if (node.parentElement !== parent || node.nextElementSibling !== before) parent.insertBefore(node, before);
                 if (!existing) inserted.push(node);
                 before = node;
             }
         }
-        for (const [id, section] of current) {
-            if (!next.has(id)) section.remove();
+        // Cards before their sections, so a section's own cards go with it.
+        for (const [key, node] of [...current].reverse()) {
+            if (!next.has(key)) node.remove();
         }
-        const aside = form.querySelector(':scope > [data-product-aside]');
-        if (aside && !aside.children.length) aside.remove();
-        for (const selector of ['[data-product-section-link]', '[data-product-toolbar-link]']) {
-            const links = new Map([...editor.querySelectorAll(selector)].map(link => [link.hash, link]));
-            const host = links.values().next().value?.parentElement;
-            if (!host) continue;
-            const nextLinks = [...freshEditor.querySelectorAll(selector)].map(link => links.get(link.hash) ?? link);
-            const hashes = new Set(nextLinks.map(link => link.hash));
-            for (const [hash, link] of links) {
-                if (!hashes.has(hash)) link.remove();
-            }
-            let before = null;
-            for (const link of nextLinks.reverse()) {
-                if (link.parentElement !== host || link.nextElementSibling !== before) host.insertBefore(link, before);
-                before = link;
-            }
+        // Titles that name the attribute set ("From the attribute set Bags").
+        const titleOf = node => node?.querySelector(node.matches('[data-product-card]')
+            ? '[data-product-card-title]' : '[data-product-section-title]');
+        for (const [key, freshNode] of next) {
+            const title = titleOf(nodes(form).get(key));
+            const freshTitle = titleOf(freshNode);
+            if (title && freshTitle && title.textContent !== freshTitle.textContent) title.textContent = freshTitle.textContent;
         }
+        syncList('[data-product-navigation]', freshEditor);
+        syncList('[data-product-goto]', freshEditor);
         form.dispatchEvent(new CustomEvent('hyva:admin-product:fields-inserted', { bubbles: true, detail: { fields: inserted } }));
         return true;
     }
@@ -359,15 +460,11 @@
         const fallback = form.dataset.productValidationFailed;
         let result;
         try {
-            const response = await fetch(url, {
-                method: 'POST',
-                body: new FormData(form),
-                headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
-                mode: 'same-origin',
-                redirect: 'error',
-                signal: AbortSignal.timeout(15000),
+            // An OK answer with `error: true` is the validation result; a refused one leaves only the fallback.
+            result = await window.hyvaAdminUtils.post(url, new FormData(form), { timeout: 15000 }).catch(failure => {
+                if (!failure.response) throw failure;
+                return failure.response.ok ? failure.body : undefined;
             });
-            if (response.ok) result = await response.json();
         } catch {
             throw new Error(fallback);
         }
@@ -394,6 +491,8 @@
             return target.href;
         };
         const url = withSet(form.dataset.productSetPreview);
+        // The picker's button is disabled while the set loads, so a pick leaves focus nowhere; it goes back there.
+        const trigger = document.getElementById(`${attributeSet.id}-trigger`) ?? attributeSet;
         loadingSet = true;
         attributeSet.disabled = true;
         attributeActions.forEach(button => { button.disabled = true; });
@@ -401,8 +500,8 @@
         form.setAttribute('aria-busy', 'true');
         error.hidden = true;
         try {
-            const response = await fetch(url, { mode: 'same-origin', redirect: 'error', signal: AbortSignal.timeout(15000) });
-            const fresh = response.ok ? new DOMParser().parseFromString(await response.text(), 'text/html') : null;
+            const html = await window.hyvaAdminUtils.get(url, null, { as: 'text', ajax: false, timeout: 15000 });
+            const fresh = new DOMParser().parseFromString(html, 'text/html');
             const freshEditor = fresh?.querySelector('[data-product-editor]');
             const freshForm = freshEditor?.querySelector('[data-product-form]');
             const dialog = editor.querySelector('[data-product-attributes]');
@@ -416,6 +515,15 @@
             editor.dataset.productFieldsUrl = url;
             attributeSetInput.value = set;
             form.dispatchEvent(new Event('product:attribute-set-updated'));
+            // Say which fields the new set leaves out: kept on the page for a switch back, not posted.
+            const dropped = editor.querySelector('[data-product-set-dropped]');
+            if (dropped) {
+                const names = [...retainedFields.values()].filter(field => !field.isConnected)
+                    .map(field => [...(field.querySelector('label, legend, .ha-label')?.childNodes ?? [])]
+                        .filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent).join('').trim())
+                    .filter(Boolean);
+                dropped.textContent = names.length ? dropped.dataset.productSetDropped.replace('%1', names.join(', ')) : '';
+            }
             form.action = withSet(form.action);
             form.dataset.productValidateUrl = withSet(form.dataset.productValidateUrl);
             for (const button of saveButtons) {
@@ -432,6 +540,9 @@
             attributeActions.forEach(button => { button.disabled = false; });
             saveButtons.forEach(button => { button.disabled = false; });
             form.removeAttribute('aria-busy');
+            requestAnimationFrame(() => {
+                if (!document.activeElement || document.activeElement === document.body) trigger.focus();
+            });
         }
     });
     form.addEventListener('submit', event => {
@@ -480,4 +591,14 @@
     });
     window.addEventListener('pageshow', () => setSaving(false));
 
+    // The stock card's big number follows the Quantity field it reads out (stock-summary.phtml).
+    for (const type of ['input', 'change']) {
+        form.addEventListener(type, ({ target }) => {
+            if (!target.id) return;
+            for (const number of form.querySelectorAll(`[data-product-stock-number="${CSS.escape(target.id)}"]`)) {
+                const quantity = Number.parseFloat(target.value);
+                number.textContent = Number.isFinite(quantity) ? String(quantity) : '–';
+            }
+        });
+    }
 })();

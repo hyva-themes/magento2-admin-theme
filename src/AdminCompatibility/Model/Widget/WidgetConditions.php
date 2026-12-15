@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Widget;
 
 use Hyva\AdminCompatibility\Model\RuleForm\ProductConditionTree;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Catalog\Controller\Adminhtml\Product\Search;
 use Magento\CatalogWidget\Block\Product\Widget\Conditions;
@@ -55,7 +56,7 @@ class WidgetConditions
     public function field(AbstractElement $option, array $editor): ?array
     {
         $renderer = $option->getRenderer();
-        if (!$renderer instanceof Conditions || !in_array($renderer::class, [Conditions::class, Conditions::class . '\Interceptor'], true)
+        if (!StockClass::is($renderer, Conditions::class)
             || $renderer->getTemplate() !== 'Magento_CatalogWidget::product/widget/conditions.phtml'
             || $option->getType() !== 'text' || $option->getReadonly() || $option->getDisabled()
         ) {

@@ -20,8 +20,9 @@
     const previous = pagination.querySelector('[data-assignment-page="previous"]');
     const next = pagination.querySelector('[data-assignment-page="next"]');
     const sorts = [...panel.querySelectorAll('[data-assignment-sort]')];
-    let positions = payload.disabled ? undefined : JSON.parse(payload.value);
-    let initial = positions === undefined ? undefined : JSON.stringify(JSON.parse(payload.dataset.assignmentOriginal));
+    const { json, parse, formKey, post } = window.hyvaAdminUtils;
+    let positions = payload.disabled ? undefined : parse(payload.value, {}, 'category product positions');
+    let initial = positions === undefined ? undefined : JSON.stringify(json(payload, 'assignmentOriginal', {}));
     let limit;
     let pending;
     let page = 1;
@@ -78,17 +79,15 @@
         pending = request;
         panel.setAttribute('aria-busy', 'true');
         const body = new URLSearchParams({
-            form_key: form.elements.namedItem('form_key').value,
+            form_key: formKey(form),
             query: search.value.trim(), field: field.value, membership: membership.value,
             sort, direction, page: String(target),
         });
         if (positions) body.set('selection', JSON.stringify(Object.keys(positions).map(Number)));
         try {
-            const response = await fetch(panel.dataset.assignmentsUrl, {
-                method: 'POST', body, signal: request.signal, credentials: 'same-origin', redirect: 'error',
+            const result = await post(panel.dataset.assignmentsUrl, body, {
+                ajax: false, signal: request.signal,
             });
-            if (!response.ok) throw new Error();
-            const result = await response.json();
             if (positions === undefined) {
                 positions = result.positions;
                 initial = JSON.stringify(positions);
@@ -120,8 +119,9 @@
         }
     }
 
-    panel.addEventListener('toggle', () => {
-        if (panel.open && positions === undefined) load();
+    // The list sits in the "Manage products" dialog (category/products.phtml): it loads when the dialog first opens.
+    panel.addEventListener('hyva:category-products-open', () => {
+        if (positions === undefined && !pending) load();
     });
     panel.querySelector('[data-assignment-apply]').addEventListener('click', () => load());
     search.addEventListener('keydown', event => {
@@ -140,8 +140,5 @@
             load();
         });
     }
-    form.addEventListener('invalid', event => {
-        if (panel.contains(event.target)) panel.open = true;
-    }, true);
-    if (panel.open) load();
+    if (!payload.disabled) load();
 })();

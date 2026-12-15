@@ -5,36 +5,45 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminCompatibility\Ui\FormCard;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $scope = $block->getData('scope');
 if (!$scope) {
     return;
 }
 ?>
-<fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?> grid gap-4" data-role-gws
+<fieldset class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.card')) ?> grid gap-4" data-role-gws
           data-role-gws-message="<?= $escaper->escapeHtmlAttr(__('At least one website or store group needs to be selected. Select and try again.')) ?>">
-    <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml(__('Role Scopes')) ?></legend>
+    <legend class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.legend')) ?>"><?= $escaper->escapeHtml(__('Role Scopes')) ?></legend>
     <div class="grid max-w-xs gap-1.5">
-        <label class="font-semibold" for="hyva-role-gws-all"><?= $escaper->escapeHtml(__('Role Scopes')) ?></label>
-        <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" name="gws_is_all" id="hyva-role-gws-all"
+        <?php $chips = $scope['canAssignAll'] ? PickerConfig::choices([
+            ['value' => '0', 'label' => __('Custom')], ['value' => '1', 'label' => __('All')],
+        ], [$scope['all'] ? '1' : '0']) : null; ?>
+        <label class="font-semibold" for="hyva-role-gws-all" id="hyva-role-gws-all-picker-label-0"><?= $escaper->escapeHtml(__('Role Scopes')) ?></label>
+        <?php if ($chips): ?><div class="<?= $escaper->escapeHtmlAttr($styles->get('picker.field')) ?>" data-picker-field><?php endif; ?>
+        <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.input') . ($chips ? ' ha-picker-source' : '')) ?>" name="gws_is_all" id="hyva-role-gws-all"
+                <?= /* @noEscape */ $chips ? PickerConfig::sourceAttributes() : '' ?>
                 data-role-gws-mode data-config-picker <?= $scope['canAssignAll'] ? 'data-config-choices' : '' ?>>
             <option value="0" <?= !$scope['all'] ? 'selected' : '' ?>><?= $escaper->escapeHtml(__('Custom')) ?></option>
             <?php if ($scope['canAssignAll']): ?>
                 <option value="1" <?= $scope['all'] ? 'selected' : '' ?>><?= $escaper->escapeHtml(__('All')) ?></option>
             <?php endif; ?>
         </select>
+        <?php if ($chips): ?><?= /* @noEscape */ PickerConfig::renderChoices($block, [
+            'id' => 'hyva-role-gws-all', 'chips' => $chips, 'labelledby' => 'hyva-role-gws-all-picker-label-0',
+        ]) ?></div><?php endif; ?>
     </div>
     <div class="grid gap-3" data-role-gws-custom <?= $scope['all'] ? 'hidden' : '' ?>>
         <?php foreach ($scope['websites'] as $website): ?>
             <div class="grid gap-1.5 rounded-control border border-line p-3">
-                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> font-semibold">
-                    <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> font-semibold">
+                    <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>"
                            name="gws_websites[]" value="<?= (int) $website['id'] ?>" data-role-gws-website
                            <?= $website['checked'] ? 'checked' : '' ?>>
                     <span><?= $escaper->escapeHtml($website['name']) ?></span>
@@ -42,8 +51,8 @@ if (!$scope) {
                 <?php if ($website['groups']): ?>
                     <div class="grid gap-1 border-s border-line ps-3">
                         <?php foreach ($website['groups'] as $group): ?>
-                            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
-                                <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
+                            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>">
+                                <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>"
                                        name="gws_store_groups[]" value="<?= (int) $group['id'] ?>"
                                        data-role-gws-group="<?= (int) $website['id'] ?>"
                                        <?= $group['disallowed'] ? 'data-role-gws-disallowed disabled' : '' ?>

@@ -6,21 +6,22 @@
  */
 
 use Hyva\AdminCompatibility\Model\Sales\OrderQuoteProducts;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $page = $block->getData('page');
-$input = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
+$input = $escaper->escapeHtmlAttr($styles->get('control.input'));
 $email = $page['account']['email'];
 $group = $page['account']['group_id'] ?? null;
 $extra = array_diff_key($page['account'], ['email' => true, 'group_id' => true]);
 $fieldBlock = $block->getChildBlock('field');
 ?>
-<section class="min-w-0 rounded-panel border border-line bg-surface" aria-labelledby="hyva-order-review-account">
-    <h2 id="hyva-order-review-account" class="m-0 px-4 py-3 text-base font-semibold text-ink">
+<section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.panel')) ?>" aria-labelledby="hyva-order-review-account">
+    <h2 id="hyva-order-review-account" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.panel-title')) ?>">
         <?= $escaper->escapeHtml(__('Account Information')) ?>
     </h2>
     <form class="grid min-w-0 gap-3 border-t border-line p-4"
@@ -34,14 +35,14 @@ $fieldBlock = $block->getChildBlock('field');
                value="<?= $escaper->escapeHtmlAttr($page['token']) ?>">
         <input type="hidden" name="operation" value="order_account">
         <div class="grid min-w-0 gap-3 sm:grid-cols-2">
-            <label class="grid min-w-0 gap-1.5 text-sm font-medium">
+            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label-stack')) ?>">
                 <?= $escaper->escapeHtml($email['label']) ?>
                 <input type="email" name="account[email]" class="<?= /* @noEscape */ $input ?>"
                        value="<?= $escaper->escapeHtmlAttr($email['value']) ?>"
                        autocomplete="email" maxlength="255" <?= $email['required'] ? 'required' : '' ?> data-order-account-field>
             </label>
             <?php if ($group): ?>
-                <label class="grid min-w-0 gap-1.5 text-sm font-medium">
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label-stack')) ?>">
                     <?= $escaper->escapeHtml($group['label']) ?>
                     <select name="account[group_id]" class="<?= /* @noEscape */ $input ?>" data-order-account-field required>
                         <?php foreach ($group['options'] as $option): ?>
@@ -61,8 +62,8 @@ $fieldBlock = $block->getChildBlock('field');
                 </div>
             <?php endif; ?>
         </div>
-        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start"
+        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?> justify-self-start"
                 type="submit" disabled><?= $escaper->escapeHtml(__('Update Account')) ?></button>
-        <p class="m-0 text-sm text-muted empty:sr-only" role="status" tabindex="-1" data-order-account-status></p>
+        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.status-text')) ?>" role="status" tabindex="-1" data-order-account-status></p>
     </form>
 </section>

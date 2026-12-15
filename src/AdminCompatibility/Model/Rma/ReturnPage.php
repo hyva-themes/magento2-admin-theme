@@ -13,7 +13,9 @@ use Hyva\AdminCompatibility\Model\Grid\DiscoveredListing;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminCompatibility\Model\Sales\StockSalesLayout;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Framework\App\Area;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\RequestInterface;
@@ -34,7 +36,7 @@ use Psr\Log\LoggerInterface;
  * Magento_Rma is optional. The pages post Magento's field names to its save, comment, tracking and close
  * controllers. A shape the translation does not read keeps the original page with an `rma.*` fallback reason.
  */
-class ReturnPage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class ReturnPage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     public const EDIT = 'adminhtml_rma_edit';
     public const CREATE = 'adminhtml_rma_new';
@@ -167,20 +169,15 @@ class ReturnPage implements ThemeRouteCapabilityInterface, ArgumentInterface
         if ($action === self::EDIT) {
             $rma = $this->registry->registry('current_rma');
             $id = $this->request->getParam('id');
-            return is_object($rma) && is_a($rma, self::RMA) && $this->isId($id) && (int) $rma->getId() === (int) $id
+            return is_object($rma) && is_a($rma, self::RMA) && Value::id($id) !== null && (int) $rma->getId() === (int) $id
                 ? $rma : null;
         }
         $order = $this->registry->registry('current_order');
         $id = $this->request->getParam('order_id');
 
-        return $order instanceof Order && $this->isId($id) && (int) $order->getId() === (int) $id
+        return $order instanceof Order && Value::id($id) !== null && (int) $order->getId() === (int) $id
             && $this->registry->registry('rma_create_model') !== null && $this->registry->registry('current_rma') === null
             ? $order : null;
-    }
-
-    private function isId(mixed $id): bool
-    {
-        return (is_int($id) || is_string($id)) && ctype_digit((string) $id) && (int) $id > 0;
     }
 
     public function getPrepared(): ?array

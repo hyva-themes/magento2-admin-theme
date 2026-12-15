@@ -11,9 +11,12 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 
 use Hyva\AdminCompatibility\Model\Form\LegacyFields;
 use Hyva\AdminCompatibility\Model\Form\TemplateFormExtensionInterface;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Newsletter\SourceControls;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\StockClass;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Backend\Model\Session;
 use Magento\Framework\App\Area;
 use Magento\Framework\App\Request\Http;
@@ -28,7 +31,6 @@ use Magento\Framework\Registry;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Newsletter\Block\Adminhtml\Template\Edit;
 use Magento\Newsletter\Block\Adminhtml\Template\Edit\Form as TemplateForm;
 use Magento\Newsletter\Controller\Adminhtml\Template as TemplateController;
@@ -36,7 +38,7 @@ use Magento\Newsletter\Controller\Adminhtml\Template\Save;
 use Magento\Newsletter\Model\Template;
 use Psr\Log\LoggerInterface;
 
-class NewsletterTemplatePage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class NewsletterTemplatePage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const ACTION = 'newsletter_template_edit';
     private const STOCK = 'template_edit';
@@ -59,8 +61,7 @@ class NewsletterTemplatePage implements ThemeRouteCapabilityInterface, ArgumentI
         private readonly Registry $registry,
         private readonly Session $session,
         private readonly DesignInterface $design,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly LegacyFields $fields,
         private readonly SourceControls $source,
         private readonly LoggerInterface $logger,
@@ -156,12 +157,13 @@ class NewsletterTemplatePage implements ThemeRouteCapabilityInterface, ArgumentI
 
     private function prepareEditor(ThemeInterface $theme, Template $model, array $draft): ?array
     {
-        $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_newsletter_template']);
-        $update->load(['admin-1column', 'default', self::ACTION]);
-        $layout = $this->layouts->create(['cacheable' => false]);
-        $layout->prepare($update);
+        $layout = $this->probe->build(
+            $theme,
+            'hyva_admin_newsletter_template',
+            ['admin-1column', 'default', self::ACTION]
+        );
         $editor = $layout->getBlock(self::STOCK);
-        if (!$editor instanceof Edit || !in_array($editor::class, [Edit::class, Edit::class . '\\Interceptor'], true)
+        if (!StockClass::is($editor, Edit::class)
             || $editor->getTemplate() !== 'Magento_Newsletter::template/edit.phtml'
             || $layout->getChildNames(self::STOCK)
         ) {
@@ -173,7 +175,7 @@ class NewsletterTemplatePage implements ThemeRouteCapabilityInterface, ArgumentI
         }
         $block = $layout->createBlock(TemplateForm::class);
         if (!$block instanceof TemplateForm
-            || !in_array($block::class, [TemplateForm::class, TemplateForm::class . '\\Interceptor'], true)
+            || !StockClass::is($block, TemplateForm::class)
             || $block->getTemplate() !== 'Magento_Backend::widget/form.phtml'
         ) {
             return null;
@@ -235,7 +237,7 @@ class NewsletterTemplatePage implements ThemeRouteCapabilityInterface, ArgumentI
         if ($id === null) {
             return 0;
         }
-        return (is_int($id) || is_string($id)) && ctype_digit((string) $id) && (int) $id > 0 ? (int) $id : null;
+        return Value::id($id);
     }
 
     private function draft(int $id): ?array

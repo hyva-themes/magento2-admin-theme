@@ -22,7 +22,7 @@
 
     const ROOT = '[data-scope-switcher]';
     const ITEM = '[data-sv-item]';
-    const format = (text, ...values) => values.reduce((out, value, index) => out.replace('%' + (index + 1), value), text);
+    const format = window.hyvaAdminUtils.fill;
     const state = new WeakMap();
     // Open menus, from their toggle events: the page follows scrolling and resizing only while one is open.
     const openMenus = new Set();
@@ -152,6 +152,12 @@
         menu.style.left = `${left}px`;
         menu.style.top = up ? `${Math.max(margin, rect.top - gap - menu.offsetHeight)}px` : `${rect.bottom + gap}px`;
     }
+
+    // Placed before the menu first paints (utils.js), not in its toggle event, which comes after a paint.
+    window.hyvaAdminUtils.placeOnOpen('[data-sv-menu]', menu => {
+        const parts = partsOf(menu.closest(ROOT));
+        if (parts) place(parts);
+    });
 
     const isOpen = parts => {
         try {

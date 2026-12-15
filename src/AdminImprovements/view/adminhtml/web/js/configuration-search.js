@@ -4,26 +4,35 @@
  * See COPYING.txt for license details.
  */
 
+/*
+ * Find a setting (config/search.phtml), at the top of Configuration's Tree panel:
+ * - from two characters it asks the server (sections and settings by name, and settings by their value at the scope
+ *   being edited, up to 12) and the results replace the Tree until the field is cleared;
+ * - each result is a Tree item: its name with the match in bold, then where it is ("Group › Section › Group"); a match
+ *   by value reads “value” · Label;
+ * - Enter opens the first result (also when pressed before the results arrive), Down moves into them (ui-tree.js
+ *   gives them the Tree's keys), Up from the first goes back to the field, Escape clears;
+ * - a result in the section on the page opens its group and focuses the setting without leaving the page, as a
+ *   link with that setting's hash does.
+ */
 (() => {
+    const { post, fill } = window.hyvaAdminUtils;
     const widget = document.querySelector('[data-setting-search-url]');
-    const directory = widget?.closest('.ha-config-directory');
-    if (!directory || !widget) {
+    const panel = widget?.closest('[data-config-nav]');
+    const results = panel?.querySelector('[data-setting-search-results]');
+    if (!widget || !panel || !results) {
         return;
     }
 
     const search = widget.querySelector('[data-setting-search-input]');
-    const sections = directory.querySelector('[data-setting-search-directory]');
-    const results = widget.querySelector('[data-setting-search-results]');
+    const sections = panel.querySelector('[data-setting-search-directory]');
     const status = results.querySelector('[role="status"]');
-    const groups = Array.from(results.querySelectorAll('[data-setting-search-kind]'), group => ({
-        element: group,
-        list: group.querySelector('ul'),
-        kind: group.dataset.settingSearchKind,
-    }));
-    // The page's width, not the window's: a docked second menu level narrows the page (shell.js).
-    const wide = (window.hyvaAdminPageQuery?.('52rem') ?? window.matchMedia('(min-width: 68rem)'));
+    const list = results.querySelector('[data-setting-search-list]');
+    const template = results.querySelector('template[data-setting-search-item]');
     let timer;
     let request;
+    // Enter pressed while the results are still on their way opens the first one when they arrive.
+    let openFirst = false;
 
     function setStatus(message, hasResults = false) {
         status.textContent = message;
@@ -34,61 +43,68 @@
         clearTimeout(timer);
         request?.abort();
         results.removeAttribute('aria-busy');
-        for (const { element, list } of groups) {
-            list.replaceChildren();
-            element.hidden = true;
-        }
+        list.replaceChildren();
     }
 
-    function getLink({ title, context, url }) {
+    // The text with the first match of the query (or else of its first word found) in bold.
+    function highlight(element, text, query) {
+        const lower = text.toLocaleLowerCase();
+        const words = [query, ...query.split(/\s+/)].map(word => word.toLocaleLowerCase()).filter(Boolean);
+        const word = words.find(candidate => lower.includes(candidate));
+        if (!word) {
+            element.append(text);
+            return;
+        }
+        const at = lower.indexOf(word);
+        const bold = document.createElement('b');
+        bold.textContent = text.slice(at, at + word.length);
+        element.append(text.slice(0, at), bold, text.slice(at + word.length));
+    }
+
+    function getItem({ title, context, url, value }, query) {
         const href = new URL(url, window.location.href);
         if (href.origin !== window.location.origin || href.username || href.password) {
             return null;
         }
 
-        const item = document.createElement('li');
-        const link = document.createElement('a');
-        const label = document.createElement('strong');
-        const path = document.createElement('span');
-        link.className = 'grid gap-0.5 rounded-control px-2.5 py-1.75 text-ink wrap-anywhere hover:bg-control-hover'
-            + ' focus-visible:bg-control-hover';
-        label.className = 'text-[.8125rem] font-semibold';
-        path.className = 'text-xs text-muted';
+        const item = template.content.firstElementChild.cloneNode(true);
+        const link = item.querySelector('a');
+        const name = item.querySelector('[data-setting-search-title]');
         link.href = href.href;
-        label.textContent = title;
-        path.textContent = context.join(' / ');
-        link.append(label, path);
-        item.append(link);
+        // A match by the setting's value here shows that value first: “value” · Label.
+        if (typeof value === 'string') {
+            const [before, after] = fill(widget.dataset.searchValue, '\u0000', title).split('\u0000');
+            name.append(before);
+            highlight(name, value, query);
+            name.append(after);
+        } else {
+            highlight(name, title, query);
+        }
+        item.querySelector('[data-setting-search-path]').textContent = context.join(' › ');
         return item;
     }
 
     async function loadResults(query, currentRequest) {
         try {
-            const url = new URL(widget.dataset.settingSearchUrl, window.location.href);
-            const response = await fetch(url, {
-                method: 'POST', body: new URLSearchParams({ q: query, form_key: widget.dataset.formKey }),
-                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                mode: 'same-origin',
+            const data = await post(widget.dataset.settingSearchUrl, { q: query, form_key: widget.dataset.formKey }, {
                 signal: currentRequest.signal,
-                redirect: 'error',
             });
-            if (!response.ok) {
-                throw new Error();
-            }
-
-            const data = await response.json();
             if (currentRequest.signal.aborted) {
                 return;
             }
 
-            let hasResults = false;
-            for (const { element, list, kind } of groups) {
-                const items = data.results.filter(record => record.kind === kind).map(getLink).filter(Boolean);
-                list.replaceChildren(...items);
-                element.hidden = !items.length;
-                hasResults ||= items.length > 0;
+            // Sections first, then settings, as the server ranks them; at most 12.
+            const records = [...data.results.filter(record => record.kind === 'section'),
+                ...data.results.filter(record => record.kind !== 'section')].slice(0, 12);
+            const items = records.map(record => getItem(record, query)).filter(Boolean);
+            list.replaceChildren(...items);
+            const hasResults = items.length > 0;
+            setStatus(hasResults ? widget.dataset.searchReady : fill(widget.dataset.searchEmpty, query), hasResults);
+            document.dispatchEvent(new Event('hyva:ui-tree:refresh'));
+            if (openFirst && hasResults && document.activeElement === search) {
+                list.querySelector('a')?.click();
             }
-            setStatus(hasResults ? widget.dataset.searchReady : widget.dataset.searchEmpty, hasResults);
+            openFirst = false;
         } catch {
             if (!currentRequest.signal.aborted) {
                 setStatus(widget.dataset.searchError);
@@ -102,6 +118,7 @@
     }
 
     function findSettings() {
+        openFirst = false;
         clearResults();
         const query = search.value.trim();
         const isSearchable = [...query].length >= 2;
@@ -158,31 +175,37 @@
         requestAnimationFrame(() => fieldGroups.forEach(group => delete group.dataset.settingJump));
     }
 
-    directory.addEventListener('keydown', event => {
+    panel.addEventListener('keydown', event => {
         const active = document.activeElement;
         if (active !== search && !results.contains(active)) {
             return;
         }
         if (event.key === 'Escape' && search.value) {
             event.preventDefault();
+            event.stopPropagation();
             search.value = '';
             findSettings();
             search.focus();
             return;
         }
 
-        const links = [...results.querySelectorAll('a')];
+        const links = [...list.querySelectorAll('a')];
         if (!links.length) {
+            if (event.key === 'Enter' && active === search && results.hasAttribute('aria-busy')) {
+                event.preventDefault();
+                openFirst = true;
+            }
             return;
         }
         if (event.key === 'Enter' && active === search) {
             event.preventDefault();
             links[0].click();
-        } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        } else if (event.key === 'ArrowDown' && active === search) {
             event.preventDefault();
-            const index = links.indexOf(active);
-            const next = event.key === 'ArrowDown' ? index + 1 : (index === -1 ? links.length - 1 : index - 1);
-            (links[next] || search).focus();
+            links[0].focus();
+        } else if (event.key === 'ArrowUp' && active === links[0]) {
+            event.preventDefault();
+            search.focus();
         }
     });
 
@@ -192,7 +215,7 @@
         findSettings();
     }
     window.addEventListener('pageshow', () => {
-        if (search.value && results.hidden) {
+        if (search.value && !list.children.length) {
             findSettings();
         }
     });
@@ -208,8 +231,9 @@
         if (window.location.hash !== link.hash) {
             window.history.pushState(null, '', link.hash);
         }
-        if (!wide.matches) {
-            directory.open = false;
+        // Over the page, the panel steps aside for the setting.
+        if (panel.matches(':popover-open')) {
+            panel.hidePopover();
         }
         requestAnimationFrame(focusLinkedSetting);
     });

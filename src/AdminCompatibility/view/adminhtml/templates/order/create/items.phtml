@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $draft = $block->getData('draft');
 $shipment = $draft['type'] === 'shipment';
 $creditmemo = $draft['type'] === 'creditmemo';
@@ -24,14 +25,18 @@ $fields = $shipment ? [] : [
     'discount' => __('Discount'), 'total' => __('Row total'),
 ];
 ?>
-<section class="min-w-0 rounded-panel border border-line bg-surface p-4 sm:p-5" aria-labelledby="hyva-draft-items">
-    <h2 id="hyva-draft-items" class="font-semibold text-ink">
-        <?= $escaper->escapeHtml($title) ?>
-    </h2>
+<?php // The order page's Items section: a frame with the items in one white card, a row each. ?>
+<section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.frame')) ?>" aria-labelledby="hyva-draft-items">
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.band')) ?>">
+        <h2 id="hyva-draft-items" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?>">
+            <?= $escaper->escapeHtml($title) ?>
+        </h2>
+    </div>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.cards')) ?>">
     <?php if (!$draft['items']): ?>
-        <p class="mt-3 text-sm text-muted"><?= $escaper->escapeHtml(__('There are no items.')) ?></p>
+        <p class="m-0 px-5 py-4 text-body text-muted"><?= $escaper->escapeHtml(__('There are no items.')) ?></p>
     <?php else: ?>
-        <ul class="mt-3 divide-y divide-line" role="list">
+        <ul class="m-0 list-none divide-y divide-line p-0 px-5" role="list">
             <?php foreach ($draft['items'] as $item): ?>
                 <?php
                 $key = $draft['type'] . '[items][' . $item['orderItemId'] . ']';
@@ -79,7 +84,7 @@ $fields = $shipment ? [] : [
                         <?php if ($showQty && $editQty): ?>
                             <label class="grid gap-1">
                                 <span class="text-xs font-medium text-ink"><?= $escaper->escapeHtml($qtyLabel) ?></span>
-                                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="number" min="0"
+                                <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> <?= $shipment ? 'qty-item' : 'qty-input' ?>" type="number" min="0"
                                        step="<?= $item['decimal'] ? 'any' : '1' ?>" required
                                        <?php if (isset($item['maxQty'])): ?>max="<?= $escaper->escapeHtmlAttr($item['maxQty']) ?>"<?php endif; ?>
                                        name="<?= $escaper->escapeHtmlAttr($key . ($creditmemo ? '[qty]' : '')) ?>"
@@ -87,9 +92,9 @@ $fields = $shipment ? [] : [
                                        value="<?= $escaper->escapeHtmlAttr($item['qty']) ?>" data-draft-qty data-draft-amount>
                             </label>
                         <?php elseif ($showQty && $shipment): ?>
-                            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
+                            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>">
                                 <input type="hidden" name="<?= $escaper->escapeHtmlAttr($key) ?>" value="0">
-                                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox"
+                                <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" type="checkbox"
                                        name="<?= $escaper->escapeHtmlAttr($key) ?>" value="<?= $escaper->escapeHtmlAttr($item['qty']) ?>"
                                        aria-label="<?= $escaper->escapeHtmlAttr(__('Ship %1', $item['name'])) ?>" data-draft-qty
                                        <?= ($item['selected'] ?? true) ? 'checked' : '' ?>>
@@ -102,8 +107,8 @@ $fields = $shipment ? [] : [
                             </p>
                         <?php endif; ?>
                         <?php if ($creditmemo && $item['canReturn']): ?>
-                            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> text-xs">
-                                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox"
+                            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> text-xs">
+                                <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" type="checkbox"
                                        name="<?= $escaper->escapeHtmlAttr($key . '[back_to_stock]') ?>" value="1"
                                        aria-label="<?= $escaper->escapeHtmlAttr(__('Return %1 to stock', $item['name'])) ?>"
                                     <?= $item['returnToStock'] ? ' checked' : '' ?>>
@@ -126,4 +131,5 @@ $fields = $shipment ? [] : [
             <?php endforeach; ?>
         </ul>
     <?php endif; ?>
+    </div>
 </section>

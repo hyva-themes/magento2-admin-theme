@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid\Column;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\AdminNotification\Block\Grid\Renderer\Actions;
 use Magento\AdminNotification\Controller\Adminhtml\Notification\MarkAsRead;
 use Magento\AdminNotification\Controller\Adminhtml\Notification\Remove;
@@ -26,7 +27,7 @@ class NotificationActions implements LegacyRowLinkRendererInterface
     public function supports(Column $column): bool
     {
         return !$column->getIndex() && !$column->getSortable() && !$column->getGrid()->getColumnSet()->isFilterVisible()
-            && in_array($column->getRenderer()::class, [Actions::class, Actions::class . '\\Interceptor'], true);
+            && StockClass::is($column->getRenderer(), Actions::class);
     }
 
     public function getCell(): string

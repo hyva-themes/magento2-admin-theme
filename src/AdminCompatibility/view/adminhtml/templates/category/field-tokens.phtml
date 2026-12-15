@@ -1,0 +1,73 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\Partial;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\Styles;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/**
+ * The category token field (appearance "tokens", Record inputs I-19): a select-looking box that opens the selector,
+ * each category a token with its path as a quiet key ("Living › Seating"), and a summary line under it.
+ *
+ * selector.phtml prints it empty as the script's template; a field with its categories known (product/field.phtml)
+ * prints it filled in, right after its control, so the page paints the field as the script shows it and
+ * category-selector.js only attaches to it.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ * @var array{id?: string, labelledby?: string, chips?: list<array>, more?: string, summary?: string, empty?: string,
+ *     choose?: string, disabled?: bool, inline?: bool, labels?: array} $hyvaCategoryTokens
+ */
+$styles = $viewModels->require(Styles::class);
+$icons = $viewModels->require(Icons::class);
+$data = $hyvaCategoryTokens;
+$uid = (string) ($data['id'] ?? '') !== '' ? $data['id'] . '-categories' : '';
+$chips = (array) ($data['chips'] ?? []);
+$summary = (string) ($data['summary'] ?? '');
+$disabled = !empty($data['disabled']);
+?>
+    <div class="grid min-w-0 gap-1.5" role="group" data-category-field-group
+         <?php if ($uid !== ''): ?>id="<?= $escaper->escapeHtmlAttr($uid) ?>"<?php endif; ?>
+         <?php if ((string) ($data['labelledby'] ?? '') !== ''): ?>aria-labelledby="<?= $escaper->escapeHtmlAttr($data['labelledby']) ?>"<?php endif; ?>>
+        <div class="relative flex min-h-(--size-field) w-full min-w-0 flex-wrap items-center gap-1.5 rounded-control border border-line-strong
+                    bg-surface py-1 ps-1.5 pe-10 shadow-(--shadow-control) hover:border-line-hover
+                    has-[[data-category-field-choose]:disabled]:border-line has-[[data-category-field-choose]:disabled]:bg-muted-surface
+                    has-[[data-category-field-choose]:disabled]:shadow-none" data-category-field-box>
+            <ul class="m-0 flex max-w-full min-w-0 list-none flex-wrap items-center gap-1.5 p-0" data-category-field-chips<?= $chips ? '' : ' hidden' ?>><?php
+                foreach ($chips as $chip): ?><?= /* @noEscape */ Partial::render(
+                    $block,
+                    'Hyva_AdminCompatibility::category/field-token.phtml',
+                    'hyvaCategoryToken',
+                    $chip + ['disabled' => $disabled, 'labels' => $data['labels'] ?? []]
+                ) ?><?php endforeach;
+                if ((string) ($data['more'] ?? '') !== ''): ?><li class="inline-flex">
+                    <button type="button" class="min-h-6 cursor-pointer rounded-pill px-2 text-caption font-medium text-accent-strong
+                                   hover:bg-accent-subtle focus-visible:outline-2 focus-visible:outline-focus"
+                            aria-expanded="false" aria-controls="<?= $escaper->escapeHtmlAttr($uid) ?>"
+                            data-category-field-more><?= $escaper->escapeHtml($data['more']) ?></button>
+                </li><?php endif; ?></ul>
+            <p class="m-0 px-1.5 text-body text-hint max-md:text-large" data-category-field-empty
+               <?php if ($uid !== ''): ?>id="<?= $escaper->escapeHtmlAttr($uid . '-empty') ?>"<?php endif; ?>
+               <?= $chips ? 'hidden' : '' ?>><?= $escaper->escapeHtml((string) ($data['empty'] ?? '')) ?></p>
+            <button type="button" class="absolute inset-0 flex cursor-pointer items-center justify-end rounded-control border-0 bg-transparent
+                           pe-3 text-muted focus-visible:shadow-[0_0_0_1px_var(--color-focus),0_0_0_4px_var(--focus-halo)]
+                           focus-visible:outline-none disabled:cursor-not-allowed"
+                    aria-haspopup="dialog" data-category-field-choose
+                    <?php if ($uid !== ''): ?>id="<?= $escaper->escapeHtmlAttr($uid . '-choose') ?>"<?php endif; ?>
+                    <?php if ($uid !== '' && !$chips): ?>aria-describedby="<?= $escaper->escapeHtmlAttr($uid . '-empty') ?>"<?php endif; ?>
+                    <?= !empty($data['inline']) ? 'aria-expanded="false"' : '' ?>
+                    <?= $disabled ? 'disabled' : '' ?>>
+                <span class="sr-only" data-category-field-choose-label><?= $escaper->escapeHtml((string) ($data['choose'] ?? '')) ?></span>
+                <?= $icons->renderHtml('compatibility/chevron-down', 'size-4', ['width' => 16, 'height' => 16]) ?>
+            </button>
+        </div>
+        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>" data-category-field-summary<?= $summary === '' ? ' hidden' : '' ?>><?= $escaper->escapeHtml($summary) ?></p>
+    </div>

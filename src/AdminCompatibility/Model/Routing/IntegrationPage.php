@@ -13,8 +13,11 @@ use Hyva\AdminCompatibility\Model\Form\IntegrationDraft;
 use Hyva\AdminCompatibility\Model\Form\IntegrationExchange;
 use Hyva\AdminCompatibility\Model\Form\IntegrationPermissions;
 use Hyva\AdminCompatibility\Model\Form\LegacyFields;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Plugin\SelectTheme;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Model\Session;
 use Magento\Framework\App\Area;
 use Magento\Framework\App\Request\Http;
@@ -27,7 +30,6 @@ use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\Layout\ProcessorInterface;
 use Magento\Integration\Block\Adminhtml\Integration\Activate\Permissions\Tab\Webapi as ReadonlyWebapi;
 use Magento\Integration\Block\Adminhtml\Integration\Edit;
@@ -38,7 +40,7 @@ use Magento\Integration\Controller\Adminhtml\Integration as Controller;
 use Magento\Integration\Model\Integration;
 use Psr\Log\LoggerInterface;
 
-class IntegrationPage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class IntegrationPage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const INDEX = 'adminhtml_integration_index';
     private const NEW = 'adminhtml_integration_new';
@@ -59,8 +61,7 @@ class IntegrationPage implements ThemeRouteCapabilityInterface, ArgumentInterfac
         private readonly Session $session,
         private readonly AuthorizationInterface $authorization,
         private readonly DesignInterface $design,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly LegacyFields $fields,
         private readonly IntegrationPermissions $permissions,
         private readonly LoggerInterface $logger,
@@ -127,10 +128,8 @@ class IntegrationPage implements ThemeRouteCapabilityInterface, ArgumentInterfac
 
     private function prepare(ThemeInterface $theme, string $action, array $record, int $id): ?array
     {
-        $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_integration']);
-        $update->load(['admin-2columns-left', 'default', $action]);
-        $layout = $this->layouts->create(['cacheable' => false]);
-        $layout->prepare($update);
+        $update = $this->probe->update($theme, 'hyva_admin_integration', ['admin-2columns-left', 'default', $action]);
+        $layout = $this->probe->layout($update);
 
         $info = $layout->getBlock(self::INFO);
         $editor = $layout->getBlock(self::FORM);
@@ -236,7 +235,8 @@ class IntegrationPage implements ThemeRouteCapabilityInterface, ArgumentInterfac
                     ? __('Reauthorization revokes the current access token and issues replacement credentials.')
                     : __('Activation issues credentials with the permissions currently saved for this integration.'),
                 'url' => $editor->getUrl($exchangeRoute, $params + ['reauthorize' => (int) $reauthorize]),
-                'reviewUrl' => $legacyExchange ? $editor->getUrl('adminhtml/integration/index', ['_query' => ['hyva_admin_legacy' => 1]])
+                'reviewUrl' => $legacyExchange
+                    ? $editor->getUrl('adminhtml/integration/index', ['_query' => [SelectTheme::COMPATIBILITY_PARAM => 1]])
                     : $editor->getUrl($edit, $params + ['_query' => ['hyva_admin_integration_review' => 1]]),
                 'external' => $external,
             ],
@@ -261,7 +261,7 @@ class IntegrationPage implements ThemeRouteCapabilityInterface, ArgumentInterfac
 
     private function matches(mixed $block, string $class, string $template): bool
     {
-        return $block instanceof AbstractBlock && in_array($block::class, [$class, $class . '\\Interceptor'], true)
+        return $block instanceof AbstractBlock && StockClass::is($block, $class)
             && $block->getTemplate() === $template;
     }
 }

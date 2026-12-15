@@ -9,8 +9,8 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction;
 use Hyva\AdminCompatibility\Model\Ui\LayoutPresentation;
 use Hyva\AdminFoundation\Model\Layout\HyvaHandles;
@@ -32,7 +32,6 @@ use Magento\Framework\Interception\InterceptorInterface;
 use Magento\Framework\Registry;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Element\AbstractBlock;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Rule\Model\AbstractModel as RuleModel;
 use Psr\Log\LoggerInterface;
 use ReflectionClass;
@@ -58,8 +57,7 @@ class DiscoveredLegacyForm
     private const RULE_MODEL = RuleModel::class;
 
     public function __construct(
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly HyvaHandles $handles,
         private readonly LegacyFormElements $elements,
         private readonly LegacyFormButtons $buttons,
@@ -144,10 +142,11 @@ class DiscoveredLegacyForm
         }
         $pageLayout = ($left !== null || ($declared['left'] ?? null) !== null) ? 'admin-2columns-left' : ($pageLayout ?: 'admin-1column');
 
-        $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_prepare_legacy_form']);
-        $update->load([$pageLayout, 'default', $action, ...$this->handles->for([$action], $action)]);
-        $layout = $this->layouts->create(['cacheable' => false]);
-        $layout->prepare($update);
+        $layout = $this->probe->build(
+            $theme,
+            'hyva_prepare_legacy_form',
+            [$pageLayout, 'default', $action, ...$this->handles->for([$action], $action)]
+        );
         $companions = $this->companionBlocks($layout, $regions['companions']);
 
         if ($regions['content'] !== null) {

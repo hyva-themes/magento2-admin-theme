@@ -9,7 +9,7 @@ use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Model\Attention\Action;
 use Hyva\AdminShell\Model\Attention\Item;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Hyva\AdminShell\ViewModel\Attention;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
@@ -18,6 +18,7 @@ use Magento\Framework\Escaper;
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
 /** @var Attention $attention */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $attention = $block->getData('attention');
 $items = $attention->getItems();
@@ -53,10 +54,10 @@ $tones = [
 $spinner = '<svg class="hidden size-3.5 flex-none animate-spin group-aria-busy/button:block motion-reduce:animate-none"'
     . ' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">'
     . '<path d="M21 12a9 9 0 1 1-6.22-8.56"/></svg>';
-$renderActions = static function (array $actions, array $tone, string $key) use ($escaper, $icons, $spinner): string {
+$renderActions = static function (array $actions, array $tone, string $key) use ($styles, $escaper, $icons, $spinner): string {
     $html = '';
     foreach ($actions as $action) {
-        $classes = ControlClasses::button('small', $action['style']) . ' group/button'
+        $classes = $styles->button('small', $action['style']) . ' group/button'
             . ($action['style'] === Action::STYLE_SECONDARY && $tone['button'] !== '' ? ' ' . $tone['button'] : '');
         $html .= '<' . $action['tag'] . ' class="' . $escaper->escapeHtmlAttr($classes) . '"';
         foreach ($action['attributes'] as $name => $value) {
@@ -127,7 +128,7 @@ $renderActions = static function (array $actions, array $tone, string $key) use 
                 <div class="flex flex-none self-center"><?= /* @noEscape */ $renderActions($actions, $tone, $key) ?></div>
             <?php endif; ?>
             <?php if ($item->dismissible): ?>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> -me-1.5 self-start"
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?> -me-1.5 self-start"
                         data-attention-dismiss aria-label="<?= $escaper->escapeHtmlAttr(__('Dismiss')) ?>"
                         aria-describedby="hyva-attention-<?= $escaper->escapeHtmlAttr($key) ?>" data-admin-tooltip>
                     <?= $icons->renderHtml('controls/close', 'inline-block size-3.5 flex-none') ?>

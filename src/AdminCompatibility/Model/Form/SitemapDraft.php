@@ -9,13 +9,11 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminCompatibility\Model\Draft\DraftSlot;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Magento\Backend\Model\Auth\Session;
 use Magento\Backend\Model\UrlInterface;
-use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\Request\Http;
-use Magento\Framework\Data\Form\FormKey;
-use Magento\Framework\Encryption\EncryptorInterface;
 
 class SitemapDraft
 {
@@ -25,34 +23,24 @@ class SitemapDraft
     private const DISCARD = 'hyva_admin_sitemap_discard';
 
     public function __construct(
-        private readonly DataPersistorInterface $data,
-        private readonly Session $session,
-        private readonly FormKey $formKey,
-        private readonly EncryptorInterface $encryptor,
+        private readonly DraftStore $drafts,
         private readonly UrlInterface $urls
     ) {
     }
 
     public function signedFlow(Http $request, int $id, string $intent): ?string
     {
-        $flow = $this->flow($request);
-        $proof = $request->getQueryValue(self::PROOF);
-
-        return $flow !== null && is_string($proof) && hash_equals($this->sign($id, $flow, $intent), $proof)
-            ? $flow : null;
+        return $this->drafts->signedFlow($request, self::FLOW, self::PROOF, $intent, self::PROOF, $id);
     }
 
     public function remember(int $id, string $flow, array $post): void
     {
-        $this->data->set($this->key($id, $flow), [
-            'revision' => bin2hex(random_bytes(16)),
-            'values' => array_intersect_key($post, array_flip(['sitemap_filename', 'sitemap_path', 'store_id'])),
-        ]);
+        $this->slot($id, $flow)->save(array_intersect_key($post, array_flip(['sitemap_filename', 'sitemap_path', 'store_id'])));
     }
 
     public function clear(int $id, string $flow): void
     {
-        $this->data->clear($this->key($id, $flow));
+        $this->slot($id, $flow)->clear();
     }
 
     public function editUrl(int $id, string $flow): string
@@ -62,18 +50,14 @@ class SitemapDraft
 
     public function prepare(Http $request, int $id, array $editor): array
     {
-        $flow = $this->signedFlow($request, $id, 'edit') ?? bin2hex(random_bytes(16));
+        $flow = $this->signedFlow($request, $id, 'edit') ?? $this->drafts->newFlow();
         $parameters = $this->editParameters($id, $flow);
-        $draft = $this->data->get($this->key($id, $flow));
-        if (is_array($draft)) {
-            $discard = $request->getQueryValue(self::DISCARD);
-            $proof = $this->sign($id, $flow, self::DISCARD . ':' . $draft['revision']);
-            if (is_string($discard) && hash_equals($proof, $discard)) {
-                $this->clear($id, $flow);
-                $draft = null;
-            } else {
-                $parameters['_query'][self::DISCARD] = $proof;
-            }
+        $slot = $this->slot($id, $flow);
+        $draft = $slot->entry();
+        if ($slot->discardIfRequested($request, self::DISCARD)) {
+            $draft = null;
+        } elseif ($draft !== null) {
+            $parameters['_query'][self::DISCARD] = $slot->discardProof(self::DISCARD);
         }
 
         $editor['action'] = $this->urls->getUrl(self::ROUTE . 'save', $this->signedParameters($id, $flow, 'save'));
@@ -130,7 +114,7 @@ class SitemapDraft
 
     private function signedParameters(int $id, string $flow, string $intent): array
     {
-        return ['_query' => [self::FLOW => $flow, self::PROOF => $this->sign($id, $flow, $intent)]];
+        return ['_query' => [self::FLOW => $flow, self::PROOF => $this->slot($id, $flow)->sign($intent)]];
     }
 
     private function editParameters(int $id, string $flow): array
@@ -138,13 +122,8 @@ class SitemapDraft
         return $this->signedParameters($id, $flow, 'edit') + ($id ? ['sitemap_id' => $id] : []);
     }
 
-    private function key(int $id, string $flow): string
+    private function slot(int $id, string $flow): DraftSlot
     {
-        return self::PROOF . '_' . (int) $this->session->getUser()?->getId() . '_' . $id . '_' . $flow;
-    }
-
-    private function sign(int $id, string $flow, string $intent): string
-    {
-        return $this->encryptor->hash($this->key($id, $flow) . ':' . $intent . ':' . $this->formKey->getFormKey());
+        return $this->drafts->slot(self::PROOF, $id, $flow);
     }
 }

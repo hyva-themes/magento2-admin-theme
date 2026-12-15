@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $page = $block->getParentBlock()->getData('view_model')->getPrepared();
 $coupon = $page['coupon'];
 $code = $coupon['code'];
@@ -38,7 +39,7 @@ $chip = 'rounded-control bg-control-hover px-2 py-1 text-sm font-medium wrap-any
                         <input type="hidden" name="operation" value="remove_coupon">
                         <input type="hidden" name="coupon_code" value="<?= $escaper->escapeHtmlAttr($applied) ?>">
                         <span class="<?= /* @noEscape */ $chip ?>"><?= $escaper->escapeHtml($applied) ?></span>
-                        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" type="submit" disabled
+                        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>" type="submit" disabled
                                 aria-label="<?= $escaper->escapeHtmlAttr(__('Remove Coupon Code %1', $applied)) ?>">
                             <?= $escaper->escapeHtml(__('Remove')) ?>
                         </button>
@@ -48,10 +49,10 @@ $chip = 'rounded-control bg-control-hover px-2 py-1 text-sm font-medium wrap-any
                       action="<?= $escaper->escapeUrl($page['action']) ?>">
                     <input type="hidden" name="operation" value="apply_coupon">
                     <label class="sr-only" for="hyva-order-coupon-code"><?= $escaper->escapeHtml(__('Apply Coupon Code')) ?></label>
-                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?> flex-1"
+                    <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.inline-input')) ?> flex-1"
                            type="text" name="coupon_code" id="hyva-order-coupon-code" autocomplete="off" spellcheck="false"
                            aria-describedby="hyva-order-products-status" maxlength="<?= (int) $coupon['maxLength'] ?>" required>
-                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="submit" disabled>
+                    <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" type="submit" disabled>
                         <?= $escaper->escapeHtml(__('Apply')) ?>
                     </button>
                 </form>
@@ -65,15 +66,15 @@ $chip = 'rounded-control bg-control-hover px-2 py-1 text-sm font-medium wrap-any
                 <span class="<?= /* @noEscape */ $chip ?>">
                     <?= $escaper->escapeHtml($code) ?>
                 </span>
-                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" type="submit" disabled>
+                <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>" type="submit" disabled>
                     <?= $escaper->escapeHtml(__('Remove Coupon')) ?>
                 </button>
             <?php else: ?>
                 <label class="sr-only" for="hyva-order-coupon-code"><?= $escaper->escapeHtml(__('Coupon Code')) ?></label>
-                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?> flex-1"
+                <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.inline-input')) ?> flex-1"
                        type="text" name="coupon_code" id="hyva-order-coupon-code" autocomplete="off" spellcheck="false"
                        aria-describedby="hyva-order-products-status" maxlength="<?= (int) $coupon['maxLength'] ?>" required>
-                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="submit" disabled>
+                <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" type="submit" disabled>
                     <?= $escaper->escapeHtml(__('Apply Coupon')) ?>
                 </button>
             <?php endif; ?>
@@ -93,7 +94,7 @@ $chip = 'rounded-control bg-control-hover px-2 py-1 text-sm font-medium wrap-any
                         <input type="hidden" name="operation" value="remove_gift_card">
                         <input type="hidden" name="giftcard_code" value="<?= $escaper->escapeHtmlAttr($card) ?>">
                         <span class="<?= /* @noEscape */ $chip ?>"><?= $escaper->escapeHtml($card) ?></span>
-                        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" type="submit" disabled
+                        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>" type="submit" disabled
                                 aria-label="<?= $escaper->escapeHtmlAttr(__('Remove gift card %1', $card)) ?>">
                             <?= $escaper->escapeHtml(__('Remove')) ?>
                         </button>
@@ -103,10 +104,10 @@ $chip = 'rounded-control bg-control-hover px-2 py-1 text-sm font-medium wrap-any
                       action="<?= $escaper->escapeUrl($page['action']) ?>">
                     <input type="hidden" name="operation" value="apply_gift_card">
                     <label class="sr-only" for="hyva-order-gift-card-code"><?= $escaper->escapeHtml(__('Gift card code')) ?></label>
-                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?> flex-1"
+                    <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.inline-input')) ?> flex-1"
                            type="text" name="giftcard_code" id="hyva-order-gift-card-code" autocomplete="off" spellcheck="false"
                            aria-describedby="hyva-order-products-status" maxlength="<?= (int) $giftCards['maxLength'] ?>" required>
-                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="submit" disabled>
+                    <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" type="submit" disabled>
                         <?= $escaper->escapeHtml(__('Add Gift Card')) ?>
                     </button>
                 </form>

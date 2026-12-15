@@ -58,7 +58,7 @@
     }
 
     function animateMove(cards, move) {
-        const before = matchMedia('(prefers-reduced-motion: reduce)').matches ? [] : cards
+        const before = window.hyvaAdminUtils.reducedMotion() ? [] : cards
             .map(card => [card, card.getBoundingClientRect()]);
         move();
 

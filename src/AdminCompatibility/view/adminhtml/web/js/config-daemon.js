@@ -15,26 +15,21 @@
             .map(element => [element.dataset.daemonValue, element]));
         let action;
 
+        // Resolves with { ok, data }: a refused action still answers with its message.
         function request(endpoint, body) {
+            const { get, post } = window.hyvaAdminUtils;
             const url = new URL(urls[endpoint], document.baseURI);
-            if (url.origin !== window.location.origin) {
-                throw new Error('Unexpected daemon endpoint.');
-            }
-            return fetch(url, {
-                method: body ? 'POST' : 'GET',
-                body,
-                credentials: 'same-origin',
-                redirect: 'error',
-                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            return (body ? post(url, body, { timeout: 0 }) : get(url)).then(data => ({ ok: true, data }), failure => {
+                if (!failure.response) throw failure;
+                return { ok: false, data: failure.body };
             });
         }
 
         async function refresh() {
             feedback.textContent = '';
             try {
-                const response = await request('status');
-                const data = await response.json();
-                if (!response.ok || typeof data.is_healthy !== 'boolean') {
+                const { ok, data } = await request('status');
+                if (!ok || typeof data.is_healthy !== 'boolean') {
                     throw new Error(labels.failed);
                 }
                 const log = data.formatted_log_size ? data.log_path + ' (' + data.formatted_log_size + ')'
@@ -73,9 +68,8 @@
             feedback.textContent = '';
             try {
                 const body = new URLSearchParams({ form_key: formKey.value });
-                const response = await request(action === 'start' ? 'start' : 'restart', body);
-                const result = await response.json();
-                if (!response.ok || !result.success) {
+                const { ok, data: result } = await request(action === 'start' ? 'start' : 'restart', body);
+                if (!ok || !result.success) {
                     feedback.textContent = result.message || labels.actionFailed;
                     return;
                 }

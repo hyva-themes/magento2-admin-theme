@@ -14,6 +14,7 @@ use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Hyva\AdminFoundation\Model\Routing\NativeHandles;
 use Hyva\AdminFoundation\Model\Routing\PostPageCapabilityInterface;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\Routing\RoutePreparationInitializerInterface;
 use Hyva\AdminFoundation\Model\Routing\RouteRegistry;
 use Hyva\AdminFoundation\Model\Routing\ThemeRequestFilterInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
@@ -42,10 +43,14 @@ class SelectTheme implements ResetAfterRequestInterface
     public const COMPATIBILITY_PARAM = 'hyva_admin_compatibility';
 
     private bool $preparingRoute = false;
+    private bool $initialized = false;
     private ?ThemeInterface $discoveredTheme = null;
     private string $discoveredAction = '';
 
-    /** @param ThemeRequestFilterInterface[] $themeRequestFilters */
+    /**
+     * @param ThemeRequestFilterInterface[] $themeRequestFilters
+     * @param RoutePreparationInitializerInterface[] $routeInitializers
+     */
     public function __construct(
         private readonly ScopeConfigInterface $config,
         private readonly Http $request,
@@ -57,13 +62,14 @@ class SelectTheme implements ResetAfterRequestInterface
         private readonly FallbackDiagnostics $diagnostics,
         private readonly RouteRegistry $registry,
         private readonly NativeHandles $nativeHandles,
-        private readonly array $routes = [],
-        private readonly array $themeRequestFilters = []
+        private readonly array $themeRequestFilters = [],
+        private readonly array $routeInitializers = []
     ) {
     }
 
     public function _resetState(): void
     {
+        $this->initialized = false;
         $this->preparingRoute = false;
         $this->discoveredTheme = null;
         $this->discoveredAction = '';
@@ -87,7 +93,7 @@ class SelectTheme implements ResetAfterRequestInterface
             return $proceed($fallback, $area);
         }
         $initialDesign = null;
-        $route = $this->routes[$action] ?? $this->registry->capability($action);
+        $route = $this->registry->capability($action);
         if ($route === null && $this->registry->layout($action) === null && $this->isNativeHandlePage($action)) {
             $candidate = $this->getCandidateTheme();
             if ($candidate && $this->duringRoutePreparation(
@@ -159,7 +165,7 @@ class SelectTheme implements ResetAfterRequestInterface
     public function isKnownRoute(): bool
     {
         $action = strtolower($this->request->getFullActionName());
-        return isset($this->routes[$action]) || $this->registry->hasCapability($action);
+        return $this->registry->hasCapability($action);
     }
 
     public function isEnabledRequest(): bool
@@ -238,6 +244,14 @@ class SelectTheme implements ResetAfterRequestInterface
         string|RouteCapabilityInterface|ThemeRouteCapabilityInterface $route,
         ThemeInterface $theme
     ): bool {
+        if (!$this->initialized) {
+            $this->initialized = true;
+            foreach ($this->routeInitializers as $initializer) {
+                if ($initializer instanceof RoutePreparationInitializerInterface) {
+                    $initializer->beforeRoutePreparation();
+                }
+            }
+        }
         return match (true) {
             $route instanceof ThemeRouteCapabilityInterface => $route->prepareForTheme($this->request, $theme),
             $route instanceof RouteCapabilityInterface => $route->prepare($this->request),

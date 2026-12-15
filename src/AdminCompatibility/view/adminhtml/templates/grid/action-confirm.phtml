@@ -5,50 +5,53 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
-use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
-$icons = $viewModels->require(Icons::class);
+$styles = $viewModels->require(Styles::class);
 $id = $block->getData('grid_id') . '-confirm-action';
 ?>
 <dialog data-grid-action-confirm role="alertdialog"
         aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
         aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-message') ?>"
-        class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm">
-    <form class="flex min-h-0 flex-1 flex-col" method="post" data-grid-confirm-form>
+        class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm">
+    <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" method="post" data-grid-confirm-form>
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-        <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
-            <div class="min-w-0 flex-1">
-                <h2 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" data-grid-confirm-title></h2>
-                <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?> wrap-anywhere" id="<?= $escaper->escapeHtmlAttr($id . '-message') ?>" data-grid-confirm-message></p>
-            </div>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
-                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-grid-confirm-cancel>
-                <?= $icons->xHtml('size-4') ?>
-            </button>
-        </header>
-        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> text-ink" data-grid-confirm-option hidden>
-            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="<?= $escaper->escapeHtmlAttr($id . '-option') ?>"
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'titleId' => $id . '-title',
+            'titleAttributes' => ['data-grid-confirm-title' => true],
+            'description' => '',
+            'descriptionId' => $id . '-message',
+            'descriptionClass' => 'wrap-anywhere',
+            'descriptionAttributes' => ['data-grid-confirm-message' => true],
+            'close' => ['attributes' => ['data-grid-confirm-cancel' => true]],
+        ]) ?>
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> text-ink" data-grid-confirm-option hidden>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>" for="<?= $escaper->escapeHtmlAttr($id . '-option') ?>"
                        data-grid-confirm-option-label></label>
-                <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
                         id="<?= $escaper->escapeHtmlAttr($id . '-option') ?>" data-config-picker required disabled></select>
             </div>
         </div>
-        <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
-            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="button"
-                    data-grid-confirm-cancel autofocus><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+        <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+            <?php /* grid-actions.js says "Go back" instead when the action itself starts with "Cancel" (Cancel order). */ ?>
+            <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" type="button"
+                    data-grid-confirm-cancel data-grid-confirm-dismiss
+                    data-default-label="<?= $escaper->escapeHtmlAttr(__('Cancel')) ?>"
+                    data-alternate-label="<?= $escaper->escapeHtmlAttr(__('Go back')) ?>"
+                    autofocus><?= $escaper->escapeHtml(__('Cancel')) ?></button>
             <?php /* grid-actions.js picks the primary style for neutral actions (exports, status changes). */ ?>
-            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'destructive')) ?>" type="submit"
+            <button class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'destructive')) ?>" type="submit"
                     data-grid-confirm-submit
-                    data-destructive-class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'destructive')) ?>"
-                    data-neutral-class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"></button>
+                    data-destructive-class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'destructive')) ?>"
+                    data-neutral-class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>"></button>
         </footer>
     </form>
 </dialog>

@@ -1,0 +1,343 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Category\Editor;
+use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
+use Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher as ScopeSwitcher;
+use Hyva\AdminCompatibility\Model\Category\Header;
+use Hyva\AdminCompatibility\Ui\StatusPill;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\Styles;
+use Magento\Framework\Escaper;
+
+/**
+ * The category editor's header (it replaces the shared toolbar/frame.phtml here): where the category sits, its name,
+ * a line of facts (products, storefront path, ID) with the unsaved note, and a status line when it is off or out of
+ * the menu; on the right the storefront link, the scope, a "⋯" menu (Delete and module links) and Save.
+ *
+ * It is the page's save bar too: it stays at the top while the page scrolls, and keeps the hooks the editor scripts
+ * use (data-editor-toolbar and data-category-toolbar, with data-dirty mirrored from [data-category-dirty] by
+ * editor-savebar.js, which leave-guard.js reads).
+ *
+ * @var Toolbar $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ */
+$styles = $viewModels->require(Styles::class);
+$icons = $viewModels->require(Icons::class);
+$presentation = $block->getPresentation();
+$form = $presentation['form'];
+/** @var Editor $editor */
+$editor = $block->getEditor();
+/** @var Header $header */
+$header = $block->getData('header');
+$facts = $presentation['facts'] ?? $header->describe($form);
+$isNew = !empty($form['parent']);
+$stores = $presentation['stores'] ?? [];
+$storeId = 'hyva-admin-category-store';
+$links = $form['links'] ?? [];
+$canDelete = !empty($form['deleteUrl']);
+$menuItem = $styles->get('control.view-menu-item') . ' group/item';
+$iconButton = $styles->get('control.icon-button');
+// Each fact draws the dot before it, which the line hides where a fact starts a line.
+$fact = $styles->get('record-header.fact');
+$options = [];
+foreach ($stores as $group) {
+    foreach ($group as $store) {
+        $options[] = [
+            'level' => (int) $store['id'] === 0 ? 'default' : 'view',
+            'id' => (int) $store['id'],
+            'label' => (string) $store['label'],
+            'value' => (string) $store['url'],
+            'current' => (int) $store['id'] === (int) $form['store'],
+        ];
+    }
+}
+$canMove = !$isNew && $form['id'] && substr_count((string) $form['path'], '/') > 1;
+$backCrumb = $facts['crumbs'] ? end($facts['crumbs']) : null;
+$hasMenu = $links || $canDelete || !empty($form['recoveryToken']) || $canMove || $facts['storefront'];
+?>
+<?php // Once the header has scrolled away a slim bar slides in (Page header, D-051): back to the parent, the name, the
+      // unsaved note, then the same actions, which category.js moves between the two. ?>
+<div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slimbar')) ?> sm:-mb-5 [--ha-product-bleed:var(--ha-category-gutter)]"
+     data-category-slimbar>
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slim')) ?>" data-category-slim>
+        <?php if ($backCrumb && !$isNew): ?>
+            <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slim-back')) ?>" href="<?= $escaper->escapeUrl($backCrumb['url']) ?>"
+               aria-label="<?= $escaper->escapeHtmlAttr(__('Back to %1', $backCrumb['name'])) ?>" data-admin-tooltip>
+                <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
+            </a>
+        <?php endif; ?>
+        <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slim-title')) ?>" data-admin-tooltip-overflow
+           <?= $isNew ? 'data-category-title data-untitled="' . $escaper->escapeHtmlAttr($presentation['title']) . '"' : '' ?>>
+            <?= $escaper->escapeHtml($presentation['title']) ?>
+        </p>
+        <span class="hidden min-w-0 editor-dirty:contents">
+            <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slim-dirty')) ?>">
+                <?= $icons->renderHtml('compatibility/circle-alert', 'size-3.5 flex-none') ?>
+                <?= $escaper->escapeHtml(__('Unsaved changes')) ?>
+            </span>
+        </span>
+        <div class="ms-auto flex min-w-0 flex-1 items-center justify-end" data-category-actions-slot="slim" data-slim-slot="slim"></div>
+    </div>
+</div>
+<header class="-mx-(--ha-category-gutter) -mt-[clamp(1.25rem,3vw,1.75rem)] grid min-w-0 gap-1
+               border-b border-line bg-canvas px-(--ha-category-gutter) pt-[clamp(1.25rem,3vw,1.75rem)] pb-4"
+        role="region" aria-label="<?= $escaper->escapeHtmlAttr($presentation['label']) ?>"
+        data-editor-header data-editor-toolbar data-category-toolbar data-slim-watch data-has-context
+        data-dirty-source="<?= $escaper->escapeHtmlAttr((string) $block->getData('dirty_source')) ?>">
+    <div class="flex min-w-0 flex-wrap items-start justify-between gap-x-4 gap-y-3">
+        <div class="grid min-w-0 flex-[1_1_20rem] gap-1">
+            <div class="flex min-w-0 items-center gap-2">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary')) ?> -ms-0.5 gap-1.5
+                                             @min-[64rem]/category:hidden"
+                        popovertarget="hyva-category-tree-panel" aria-haspopup="dialog" data-category-tree-open>
+                    <?= $icons->renderHtml('tree/folder-tree', 'size-4') ?>
+                    <?= $escaper->escapeHtml(__('Categories')) ?>
+                </button>
+                <?php if ($facts['crumbs']): ?>
+                    <nav class="min-w-0" aria-label="<?= $escaper->escapeHtmlAttr(__('Breadcrumb')) ?>">
+                        <ol class="m-0 flex min-w-0 list-none flex-wrap items-center gap-x-1 p-0 text-small text-secondary">
+                            <?php foreach ($facts['crumbs'] as $index => $crumb): ?>
+                                <li class="flex min-w-0 items-center gap-1">
+                                    <?php if ($index > 0): ?>
+                                        <?= $icons->renderHtml('compatibility/chevron-right', 'size-3 shrink-0 text-hint rtl:rotate-180') ?>
+                                    <?php endif; ?>
+                                    <a class="min-w-0 truncate rounded-tile text-secondary no-underline hover:text-ink hover:underline"
+                                       href="<?= $escaper->escapeUrl($crumb['url']) ?>"><?= $escaper->escapeHtml($crumb['name']) ?></a>
+                                </li>
+                            <?php endforeach; ?>
+                            <?php if ($isNew): ?>
+                                <?php // The category being added ends the trail, unlinked, and follows its name as it is typed. ?>
+                                <li class="flex min-w-0 items-center gap-1">
+                                    <?= $icons->renderHtml('compatibility/chevron-right', 'size-3 shrink-0 text-hint rtl:rotate-180') ?>
+                                    <span class="min-w-0 truncate font-medium text-ink" aria-current="page" data-category-title
+                                          data-untitled="<?= $escaper->escapeHtmlAttr($presentation['title']) ?>"><?= $escaper->escapeHtml($presentation['title']) ?></span>
+                                </li>
+                            <?php endif; ?>
+                        </ol>
+                    </nav>
+                <?php endif; ?>
+            </div>
+            <div class="flex min-w-0 items-center gap-2">
+                <h1 class="<?= $escaper->escapeHtmlAttr($styles->get('control.heading')) ?> m-0 min-w-0 truncate" data-admin-tooltip-overflow
+                    <?= $isNew ? 'data-category-title data-untitled="' . $escaper->escapeHtmlAttr($presentation['title']) . '"' : '' ?>>
+                    <?= $escaper->escapeHtml($presentation['title']) ?>
+                </h1>
+                <?php if ($isNew): ?>
+                    <?= /* @noEscape */ StatusPill::render($block, __('Not created yet'), 'neutral', 'before:hidden shrink-0') ?>
+                <?php endif; ?>
+            </div>
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.meta-small')) ?>">
+                <?php if ($facts['catalogue'] !== null): ?>
+                    <span class="<?= $escaper->escapeHtmlAttr($fact) ?>"><?= $escaper->escapeHtml($facts['catalogue']
+                        ? __('Catalogue · used by %1', implode(', ', $facts['catalogue']))
+                        : __('Catalogue · not used by a store')) ?></span>
+                <?php endif; ?>
+                <?php if ($facts['count'] !== null): ?>
+                    <span class="<?= $escaper->escapeHtmlAttr($fact) ?>"><?= $escaper->escapeHtml($facts['count'] === 1 ? __('1 product') : __('%1 products', $facts['count'])) ?></span>
+                <?php endif; ?>
+                <?php if ($facts['urlPath'] !== null): ?>
+                    <?php // The path truncates inside the fact, so the fact's dot, drawn outside it, is not cut off. ?>
+                    <span class="<?= $escaper->escapeHtmlAttr($fact) ?> flex min-w-0">
+                        <span class="min-w-0 truncate" data-admin-tooltip-overflow><?= $escaper->escapeHtml($facts['urlPath']) ?></span>
+                    </span>
+                <?php endif; ?>
+                <?php // The unsaved note ends the last fact, 6px after it and without a dot, so it never starts a line. ?>
+                <?php if (!$isNew && $form['id']): ?>
+                    <span class="<?= $escaper->escapeHtmlAttr($fact) ?> inline-flex items-center gap-0.5">
+                        <?= $escaper->escapeHtml(__('ID %1', $form['id'])) ?>
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.copy')) ?>"
+                                aria-label="<?= $escaper->escapeHtmlAttr(__('Copy ID')) ?>" data-admin-tooltip
+                                data-category-copy-id="<?= $escaper->escapeHtmlAttr($form['id']) ?>"
+                                data-copied-label="<?= $escaper->escapeHtmlAttr(__('ID copied')) ?>">
+                            <?= $icons->renderHtml('tree/copy', 'size-3.5') ?>
+                        </button>
+                <?php elseif ($isNew): ?>
+                    <span class="<?= $escaper->escapeHtmlAttr($fact) ?> inline-flex items-center gap-0.5">
+                        <span><?= $escaper->escapeHtml($presentation['isSubcategory']
+                            ? __('Goes inside %1, last, number %2', $form['parent']['name'], (int) ($form['parent']['children'] ?? 0) + 1)
+                            : __('New catalogue for a store')) ?></span>
+                <?php else: ?>
+                    <span class="inline-flex">
+                <?php endif; ?>
+                        <span role="status" class="ms-1 inline-flex">
+                            <?php // The unsaved note in the meta's last place, as the slim bar's (Page header ph-dirty). ?>
+                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.dirty')) ?>" data-category-dirty
+                                  data-unsaved="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>"
+                                  data-saving="<?= $escaper->escapeHtmlAttr(__('Saving category')) ?>"
+                                  <?= $form['draft'] ? '' : 'hidden' ?>>
+                                <?= $icons->renderHtml('compatibility/circle-alert', 'size-3.5 flex-none') ?>
+                                <span data-category-dirty-label><?= $escaper->escapeHtml(__('Unsaved changes')) ?></span>
+                            </span>
+                        </span>
+                    </span>
+            </p>
+            <?php if ($facts['enabled'] !== null || $facts['inMenu'] !== null): ?>
+                <p class="m-0 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-small font-medium text-ink empty:hidden
+                          has-[[data-category-status]:not([hidden])]:mt-1" data-category-status-line>
+                    <?php if ($facts['enabled'] !== null): ?>
+                        <span class="inline-flex items-center gap-1.5" data-category-status="is_active"
+                              <?= $facts['enabled'] ? 'hidden' : '' ?>>
+                            <?= $icons->renderHtml('tree/ban', 'size-4 text-muted') ?>
+                            <?= $escaper->escapeHtml(__('Disabled')) ?>
+                            <span class="font-normal text-secondary"><?= $escaper->escapeHtml(__('· Customers can’t browse it.')) ?></span>
+                        </span>
+                    <?php endif; ?>
+                    <?php if ($facts['inMenu'] !== null): ?>
+                        <span class="inline-flex items-center gap-1.5" data-category-status="include_in_menu"
+                              <?= $facts['inMenu'] ? 'hidden' : '' ?>>
+                            <?= $icons->renderHtml('tree/eye-off', 'size-4 text-muted') ?>
+                            <?= $escaper->escapeHtml(__('Hidden from the menu')) ?>
+                        </span>
+                    <?php endif; ?>
+                </p>
+            <?php endif; ?>
+        </div>
+        <?php $scheduled = $presentation['schedule'] ?? []; ?>
+        <?php if ($scheduled): ?>
+            <?php
+            // Adobe Commerce content staging (design: "Scheduled update · name · dates  View", "+n more"). Its own row
+            // under the title side and the actions, above the actions on a narrow header; it wraps between whole items.
+            $item = $styles->get('record-header.status-item');
+            $part = $item . ' ' . $fact;
+            ?>
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status') . ' ' . $styles->get('record-header.status-row')) ?>
+                      @max-[36rem]/category:order-none" data-category-schedule-line>
+                <span class="<?= $escaper->escapeHtmlAttr($item) ?>">
+                    <?= $icons->renderHtml('media/calendar', 'size-3.5 flex-none text-accent-strong') ?>
+                    <b class="font-semibold text-ink"><?= $escaper->escapeHtml(__('Scheduled update')) ?></b>
+                </span>
+                <?php // Each part draws the dot before it; View and "+n more" end the last part, so they never start a line. ?>
+                <span class="<?= $escaper->escapeHtmlAttr($part) ?>"><span><?= $escaper->escapeHtml($scheduled[0]['name']) ?></span></span>
+                <span class="<?= $escaper->escapeHtmlAttr($part) ?>">
+                    <span><?= $escaper->escapeHtml($scheduled[0]['dates']) ?></span>
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.status-link')) ?>"
+                       href="#category-section-schedule"><?= $escaper->escapeHtml(__('View')) ?></a>
+                    <?php if (count($scheduled) > 1): ?>
+                        <?php
+                        $moreText = implode('; ', array_map(
+                            static fn (array $update): string => $update['name'] . ' · ' . $update['dates'],
+                            array_slice($scheduled, 1)
+                        ));
+                        ?>
+                        <?php // A link to the Schedule section like View: reachable by keyboard and touch; its tooltip lists the rest. ?>
+                        <a class="<?= $escaper->escapeHtmlAttr($item . ' ' . $styles->get('record-header.status-more')) ?>"
+                           href="#category-section-schedule" data-admin-tooltip="<?= $escaper->escapeHtmlAttr($moreText) ?>"
+                           aria-label="<?= $escaper->escapeHtmlAttr(__('+%1 more', count($scheduled) - 1) . ': ' . $moreText) ?>">
+                            <?php // Hidden from the label check so the tooltip shows; the link's name says the same and more. ?>
+                            <span aria-hidden="true"><?= $escaper->escapeHtml(__('+%1 more', count($scheduled) - 1)) ?></span>
+                        </a>
+                    <?php endif; ?>
+                </span>
+            </p>
+        <?php endif; ?>
+        <div class="ms-auto flex max-w-full min-w-0 items-center justify-end" data-category-actions-slot="header" data-slim-slot="header">
+        <div class="flex max-w-full min-w-0 items-center justify-end gap-1.5" data-category-actions data-slim-actions>
+            <?php if ($facts['storefront']): ?>
+                <a class="<?= $escaper->escapeHtmlAttr($iconButton) ?> editor-slim:hidden" href="<?= $escaper->escapeUrl($facts['storefront']) ?>"
+                   target="_blank" rel="noopener" aria-label="<?= $escaper->escapeHtmlAttr(__('View on storefront')) ?>" data-admin-tooltip>
+                    <?= $icons->renderHtml('tree/external-link', 'size-4') ?>
+                </a>
+            <?php endif; ?>
+            <?php if ($options): ?>
+                <span class="inline-flex h-(--size-control) min-w-0 shrink items-center overflow-hidden rounded-control border border-line-strong bg-surface ps-2.5
+                             text-[.8125rem] shadow-(--shadow-control) has-[[data-sv-trigger][aria-expanded=true]]:border-focus
+                             editor-slim:[&_[data-sv-label]]:sr-only">
+                    <span class="shrink-0 text-secondary @max-[36rem]/category:sr-only editor-slim:sr-only"><?= $escaper->escapeHtml(__('Scope:')) ?></span>
+                    <?= $block->getLayout()->createBlock(ScopeSwitcher::class)->setData([
+                        'id' => $storeId . '-menu',
+                        'options' => $options,
+                        'select_id' => $storeId,
+                        'variant' => 'quiet',
+                        'label' => __('Scope'),
+                        // Printed with one store view too (a limited role), as Magento's switcher is.
+                        'always' => true,
+                    ])->toHtml() ?>
+                    <select id="<?= $escaper->escapeHtmlAttr($storeId) ?>" hidden aria-hidden="true" tabindex="-1" data-category-store>
+                        <?php foreach ($stores as $group): ?>
+                            <?php foreach ($group as $store): ?>
+                                <option value="<?= $escaper->escapeUrl($store['url']) ?>"<?= (int) $store['id'] === (int) $form['store'] ? ' selected' : '' ?>>
+                                    <?= $escaper->escapeHtml($store['label']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        <?php endforeach; ?>
+                    </select>
+                </span>
+            <?php endif; ?>
+            <?php if ($isNew): ?>
+                <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" href="<?= $escaper->escapeUrl($editor->getCancelUrl($form)) ?>"
+                   data-discard-changes><?= $escaper->escapeHtml(__('Cancel')) ?></a>
+            <?php endif; ?>
+            <?php if ($hasMenu): ?>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'secondary', true)) ?>"
+                        popovertarget="hyva-category-more" aria-haspopup="menu"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('More actions')) ?>" data-admin-tooltip data-grid-actions-trigger>
+                    <?= $icons->ellipsisHtml('size-4') ?>
+                </button>
+                <div id="hyva-category-more" popover="auto" role="menu" data-grid-actions-menu
+                     class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu')) ?>">
+                    <?php if ($canMove): ?>
+                        <?php // Opens the tree's Move to… dialog for this category; category.js shows it when the tree can move it. ?>
+                        <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($menuItem) ?>" aria-haspopup="dialog"
+                                data-category-header-move="<?= (int) $form['id'] ?>" hidden>
+                            <?= $icons->renderHtml('tree/move', $styles->get('control.menu-icon')) ?>
+                            <?= $escaper->escapeHtml(__('Move to…')) ?>
+                        </button>
+                    <?php endif; ?>
+                    <?php if ($facts['storefront']): ?>
+                        <a role="menuitem" class="<?= $escaper->escapeHtmlAttr($menuItem) ?>" href="<?= $escaper->escapeUrl($facts['storefront']) ?>"
+                           target="_blank" rel="noopener">
+                            <?= $icons->renderHtml('tree/external-link', $styles->get('control.menu-icon')) ?>
+                            <?= $escaper->escapeHtml(__('View on storefront')) ?>
+                        </a>
+                    <?php endif; ?>
+                    <?php foreach ($links as $link): ?>
+                        <a role="menuitem" class="<?= $escaper->escapeHtmlAttr($menuItem) ?>" href="<?= $escaper->escapeUrl($link['url']) ?>">
+                            <?= $icons->renderHtml('tree/arrow-right', $styles->get('control.menu-icon')) ?>
+                            <?= $escaper->escapeHtml($link['label']) ?>
+                        </a>
+                    <?php endforeach; ?>
+                    <?php if (!empty($form['recoveryToken'])): ?>
+                        <a role="menuitem" class="<?= $escaper->escapeHtmlAttr($menuItem) ?>"
+                           href="<?= $escaper->escapeUrl($editor->getResetUrl($form)) ?>" data-discard-changes>
+                            <?= $icons->renderHtml('compatibility/history', $styles->get('control.menu-icon')) ?>
+                            <?= $escaper->escapeHtml(__('Discard draft')) ?>
+                        </a>
+                    <?php endif; ?>
+                    <?php if ($canDelete): ?>
+                        <?php if ($links || !empty($form['recoveryToken']) || $canMove || $facts['storefront']): ?>
+                            <hr class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-separator')) ?>">
+                        <?php endif; ?>
+                        <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-item-destructive')) ?>"
+                                aria-haspopup="dialog" aria-controls="hyva-admin-category-delete" data-category-delete>
+                            <?= $icons->renderHtml('tree/trash-2', $styles->get('control.menu-icon-destructive')) ?>
+                            <?= $escaper->escapeHtml(__('Delete')) ?>
+                        </button>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+            <?php if ($form['groups'] && !$isNew): ?>
+                <?php // Discard while there are changes, as on the product page: the page again, as saved. ?>
+                <span class="hidden editor-dirty:contents">
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" href="" data-discard-changes><?= $escaper->escapeHtml(__('Discard')) ?></a>
+                </span>
+            <?php endif; ?>
+            <?php if ($form['groups']): ?>
+                <button type="submit" form="hyva-admin-category-edit"
+                        class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-category-save
+                        data-admin-save aria-keyshortcuts="Meta+S Control+S"
+                        <?= $isNew ? 'data-category-save-always data-category-needs-name' : '' ?> <?= $isNew || $form['draft'] ? '' : 'disabled' ?>>
+                    <?= $escaper->escapeHtml($isNew ? __('Create') : __('Save')) ?>
+                </button>
+            <?php endif; ?>
+        </div>
+        </div>
+    </div>
+</header>
+<?= $editor->getChildHtml('delete') ?>

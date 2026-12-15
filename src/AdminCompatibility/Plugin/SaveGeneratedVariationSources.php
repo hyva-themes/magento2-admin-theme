@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Product\Configurations;
 use Hyva\AdminCompatibility\Model\Product\GeneratedVariationSources;
+use Hyva\AdminCompatibility\Model\Product\SaveRequest\NativeSaveRequest;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Controller\Adminhtml\Product\Save;
 use Magento\Catalog\Model\Product;
@@ -30,13 +31,14 @@ class SaveGeneratedVariationSources
         private readonly ManagerInterface $messages,
         private readonly RedirectFactory $redirects,
         private readonly ProductRepositoryInterface $existingProducts,
-        private readonly LockManagerInterface $locks
+        private readonly LockManagerInterface $locks,
+        private readonly NativeSaveRequest $nativeRequest
     ) {
     }
 
     public function aroundExecute(Save $subject, callable $proceed): mixed
     {
-        $request = $subject->getRequest();
+        $request = $this->nativeRequest;
         $post = $request instanceof Http ? $request->getPostValue() : [];
         if (!array_key_exists(GeneratedVariationSources::PROOF, $post)) {
             return $proceed();

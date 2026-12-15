@@ -7,13 +7,14 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $item = $block->getData('item');
 $price = $item['customPrice'];
@@ -21,8 +22,8 @@ $action = $block->getData('action');
 $priceId = 'hyva-order-price-' . $item['id'];
 ?>
 <details class="w-full rounded-control border border-line bg-canvas">
-    <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> rounded-control px-3 py-2 text-sm font-medium hover:bg-control-hover" data-order-price-summary>
-        <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
+    <summary class="<?= $escaper->escapeHtmlAttr($styles->get('control.disclosure')) ?> rounded-control px-3 py-2 text-sm font-medium hover:bg-control-hover" data-order-price-summary>
+        <?= $icons->renderHtml('chevron-down', $styles->get('control.disclosure-chevron')) ?>
         <?= $escaper->escapeHtml($price['active'] ? __('Custom Price') : __('Set Custom Price')) ?>
     </summary>
     <div class="flex flex-wrap items-end gap-2.5 border-t border-line px-3 py-3">
@@ -37,12 +38,12 @@ $priceId = 'hyva-order-price-' . $item['id'];
                         $price['includesTax'] ? __('%1 including tax', $price['currency']) : __('%1 excluding tax', $price['currency'])
                     ) ?>
                 </span>
-                <input id="<?= $escaper->escapeHtmlAttr($priceId) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> max-w-36"
+                <input id="<?= $escaper->escapeHtmlAttr($priceId) ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> max-w-36"
                        name="custom_price" type="number" min="0" step="0.0001" inputmode="decimal" required
                        aria-describedby="<?= $escaper->escapeHtmlAttr($priceId . '-tax') ?>"
                        value="<?= $escaper->escapeHtmlAttr($price['value']) ?>">
             </label>
-            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" disabled>
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" disabled>
                 <?= $escaper->escapeHtml(__('Apply Price')) ?>
             </button>
         </form>
@@ -50,7 +51,7 @@ $priceId = 'hyva-order-price-' . $item['id'];
             <form method="post" data-order-product-operation action="<?= $escaper->escapeUrl($action) ?>">
                 <input type="hidden" name="operation" value="clear_price">
                 <input type="hidden" name="item_id" value="<?= (int) $item['id'] ?>">
-                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" disabled>
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>" disabled>
                     <?= $escaper->escapeHtml(__('Use Catalog Price')) ?>
                 </button>
             </form>

@@ -58,8 +58,8 @@ class AvatarStorage
     }
 
     /**
-     * Whether pictures can be WebP: Magento's image adapter must read and write it. Mage-OS's adapters do; the GD
-     * adapter of Magento Open Source and Adobe Commerce 2.4 does not.
+     * Whether pictures can be WebP: Magento's image adapter must read and write it. The GD adapter of Magento Open
+     * Source and Adobe Commerce 2.4 does not.
      */
     public function acceptsWebp(): bool
     {

@@ -5,37 +5,34 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
-use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
-$icons = $viewModels->require(Icons::class);
+$styles = $viewModels->require(Styles::class);
 $titleId = $block->getData('grid_id') . '-image-preview-title';
 ?>
 <dialog data-grid-image-preview aria-labelledby="<?= $escaper->escapeHtmlAttr($titleId) ?>"
-        class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-form">
-    <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
-        <h2 id="<?= $escaper->escapeHtmlAttr($titleId) ?>" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>"
-            data-grid-image-heading></h2>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
-                aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-grid-image-close autofocus>
-            <?= $icons->xHtml('size-4') ?>
-        </button>
-    </header>
+        class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-form">
+    <?= /* @noEscape */ DialogHeader::render($block, [
+        'titleId' => $titleId,
+        'titleAttributes' => ['data-grid-image-heading' => true],
+        'close' => ['autofocus' => true, 'attributes' => ['data-grid-image-close' => true]],
+    ]) ?>
     <?php /* A fixed stage: the image loads after the dialog opens and must not resize it. */ ?>
-    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?>">
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?>">
         <div class="grid h-[min(50dvh,24rem)] place-items-center overflow-hidden rounded-control bg-canvas p-4">
             <img class="max-h-full max-w-full object-contain" alt="" referrerpolicy="no-referrer"
                  data-grid-image-full>
         </div>
     </div>
-    <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>" hidden data-grid-image-footer>
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-grid-image-details>
+    <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>" hidden data-grid-image-footer>
+        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-grid-image-details>
             <?= $escaper->escapeHtml(__('Go to Details Page')) ?>
         </a>
     </footer>

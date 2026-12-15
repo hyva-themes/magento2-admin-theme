@@ -8,7 +8,7 @@
 use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
 /**
@@ -23,6 +23,7 @@ use Magento\Framework\Escaper;
  * @var Escaper $escaper
  * @var ViewModelRegistry $viewModels
  */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $presentation = $block->getPresentation();
 $hook = Toolbar::hook($block->getData('hook'));
@@ -46,26 +47,44 @@ $actions = $block->getChildHtml('actions');
 $dirtySource = (string) ($block->getData('dirty_source') ?? $presentation['dirtySource'] ?? '');
 $discard = $presentation['discard'] ?? null;
 ?>
-<header class="ha-editor-header grid min-w-0 gap-2" data-editor-header>
+<header class="<?= $escaper->escapeHtmlAttr($styles->get('editor-toolbar.header')) ?>" data-editor-header>
     <?php if ($back): ?>
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BACK_LINK) ?>" href="<?= $escaper->escapeUrl($back['url']) ?>" data-admin-back
-           data-admin-back-label="<?= $escaper->escapeHtmlAttr(__('Back to %1')) ?>"
-           <?php if (preg_match('/\Adata-[a-z0-9-]+\z/', $backMarker)): ?><?= $escaper->escapeHtmlAttr($backMarker) ?><?php endif; ?>>
-            <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
-            <span data-admin-back-text><?= $escaper->escapeHtml($back['text'] ?? $back['label']) ?></span>
-        </a>
+        <?php // Opened from a grid, back-links.js names the grid's view and shows the record's place on that grid page
+              // ("‹ 3 of 16 ›"); otherwise the record navigation stays hidden. ?>
+        <div class="flex min-w-0 flex-wrap items-center gap-x-1.5">
+            <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.back-link')) ?>" href="<?= $escaper->escapeUrl($back['url']) ?>" data-admin-back
+               data-admin-back-label="<?= $escaper->escapeHtmlAttr(__('Back to %1')) ?>"
+               <?php if (preg_match('/\Adata-[a-z0-9-]+\z/', $backMarker)): ?><?= $escaper->escapeHtmlAttr($backMarker) ?><?php endif; ?>>
+                <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
+                <span data-admin-back-text><?= $escaper->escapeHtml($back['text'] ?? $back['label']) ?></span>
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.back-view')) ?>" data-admin-back-view hidden></span>
+            </a>
+            <nav class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.record-nav')) ?>" data-admin-record-nav data-record-id hidden
+                 data-label="<?= $escaper->escapeHtmlAttr(__('Record %1 of %2')) ?>"
+                 data-count="<?= $escaper->escapeHtmlAttr(__('%1 of %2')) ?>">
+                <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.record-step')) ?>" data-admin-record-step="-1"
+                   aria-label="<?= $escaper->escapeHtmlAttr(__('Previous')) ?>" data-admin-tooltip>
+                    <?= $icons->renderHtml('records/chevron-left', 'size-4 rtl:rotate-180') ?>
+                </a>
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.record-count')) ?>" data-admin-record-count></span>
+                <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.record-step')) ?>" data-admin-record-step="1"
+                   aria-label="<?= $escaper->escapeHtmlAttr(__('Next')) ?>" data-admin-tooltip>
+                    <?= $icons->renderHtml('records/chevron-right', 'size-4 rtl:rotate-180') ?>
+                </a>
+            </nav>
+        </div>
     <?php endif; ?>
     <div class="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <div class="flex min-w-0 items-center gap-3">
             <?= /* @noEscape */ $identity?->getChildHtml('thumbnail') ?>
             <div class="grid min-w-0 gap-1.5">
                 <?php if ((string) $presentation['title'] !== ''): ?>
-                    <<?= /* @noEscape */ $heading ?> class="<?= $escaper->escapeHtmlAttr(ControlClasses::HEADING) ?> truncate" data-admin-tooltip-overflow>
+                    <<?= /* @noEscape */ $heading ?> class="<?= $escaper->escapeHtmlAttr($styles->get('control.heading')) ?> truncate" data-admin-tooltip-overflow>
                         <?= $escaper->escapeHtml($presentation['title']) ?>
                     </<?= /* @noEscape */ $heading ?>>
                 <?php endif; ?>
                 <?php if (trim($status . $metadata) !== ''): ?>
-                    <div class="ha-editor-meta flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted"><?= /* @noEscape */ $status ?><?= /* @noEscape */ $metadata ?></div>
+                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('editor-toolbar.header-meta')) ?>"><?= /* @noEscape */ $status ?><?= /* @noEscape */ $metadata ?></div>
                 <?php endif; ?>
                 <?php if (trim($context) !== ''): ?>
                     <?= /* @noEscape */ $context ?>
@@ -92,10 +111,11 @@ $discard = $presentation['discard'] ?? null;
         <button type="button" class="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-control px-2.5 text-[.8125rem] font-medium
                                      text-secondary hover:bg-control-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-focus
                                      aria-pressed:bg-accent-subtle aria-pressed:text-accent-strong" aria-pressed="false" data-editor-changes-filter hidden>
-            <?= $escaper->escapeHtml(__('Show changes only')) ?> <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::TAB_COUNT) ?>" data-editor-changes-count>0</span>
+            <?= $escaper->escapeHtml(__('Show changes only')) ?> <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.tab-count')) ?>" data-editor-changes-count>0</span>
         </button>
     <?php endif; ?>
-    <div class="ms-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+    <?php // At most the bar's width, so the actions wrap inside it on a phone instead of running past its edge. ?>
+    <div class="ms-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1.5">
         <?php if ($discard !== null && $dirtySource !== ''): ?>
             <a class="hidden h-(--size-control) items-center rounded-control px-3 text-sm font-medium text-secondary hover:bg-control-hover hover:text-ink"
                href="<?= $escaper->escapeUrl($discard) ?>" data-editor-discard data-discard-changes><?= $escaper->escapeHtml(__('Discard')) ?></a>

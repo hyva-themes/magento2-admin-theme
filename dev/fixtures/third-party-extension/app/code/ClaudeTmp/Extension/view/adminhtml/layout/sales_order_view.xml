@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="sales_order_tabs">
+            <block class="ClaudeTmp\Extension\Block\Adminhtml\Order\Tab" name="claude_tmp_order_tab"/>
+            <block class="ClaudeTmp\Extension\Block\Adminhtml\Order\AjaxTab" name="claude_tmp_order_ajax_tab"/>
+            <action method="addTab"><argument name="name" xsi:type="string">claude_tmp_order_tab</argument><argument name="block" xsi:type="string">claude_tmp_order_tab</argument></action>
+            <action method="addTab"><argument name="name" xsi:type="string">claude_tmp_order_ajax_tab</argument><argument name="block" xsi:type="string">claude_tmp_order_ajax_tab</argument></action>
+        </referenceBlock>
+        <referenceContainer name="order_additional_info">
+            <block class="ClaudeTmp\Extension\Block\Adminhtml\Info" name="claude_tmp_order_info" template="ClaudeTmp_Extension::info.phtml">
+                <arguments><argument name="note" xsi:type="string">Order block</argument></arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

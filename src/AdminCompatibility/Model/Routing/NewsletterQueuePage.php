@@ -11,9 +11,12 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 
 use Hyva\AdminCompatibility\Model\Form\NewsletterQueueDraft;
 use Hyva\AdminCompatibility\Model\Form\NewsletterQueueFields;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Newsletter\SourceControls;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\StockClass;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Framework\App\Area;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\RequestInterface;
@@ -25,7 +28,6 @@ use Magento\Framework\Registry;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Newsletter\Block\Adminhtml\Queue\Edit;
 use Magento\Newsletter\Block\Adminhtml\Queue\Edit\Form as QueueForm;
 use Magento\Newsletter\Controller\Adminhtml\Queue as QueueController;
@@ -33,7 +35,7 @@ use Magento\Newsletter\Controller\Adminhtml\Template as TemplateController;
 use Magento\Newsletter\Model\Queue;
 use Psr\Log\LoggerInterface;
 
-class NewsletterQueuePage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class NewsletterQueuePage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const ACTION = 'newsletter_queue_edit';
     private const STOCK = 'queue_edit';
@@ -47,8 +49,7 @@ class NewsletterQueuePage implements ThemeRouteCapabilityInterface, ArgumentInte
         private readonly AuthorizationInterface $authorization,
         private readonly Registry $registry,
         private readonly DesignInterface $design,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly NewsletterQueueFields $fields,
         private readonly NewsletterQueueDraft $draft,
         private readonly SourceControls $source,
@@ -104,7 +105,7 @@ class NewsletterQueuePage implements ThemeRouteCapabilityInterface, ArgumentInte
             return false;
         }
         $entry = $id ?? $templateId;
-        if ((!is_int($entry) && !is_string($entry)) || !ctype_digit((string) $entry) || (int) $entry < 1) {
+        if (Value::id($entry) === null) {
             return false;
         }
         if ($id !== null) {
@@ -123,12 +124,13 @@ class NewsletterQueuePage implements ThemeRouteCapabilityInterface, ArgumentInte
 
     private function prepareEditor(ThemeInterface $theme, Queue $queue, int $id, int $templateId): ?array
     {
-        $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_newsletter_queue_edit']);
-        $update->load(['admin-1column', 'default', self::ACTION]);
-        $layout = $this->layouts->create(['cacheable' => false]);
-        $layout->prepare($update);
+        $layout = $this->probe->build(
+            $theme,
+            'hyva_admin_newsletter_queue_edit',
+            ['admin-1column', 'default', self::ACTION]
+        );
         $editor = $layout->getBlock(self::STOCK);
-        if (!$editor instanceof Edit || !in_array($editor::class, [Edit::class, Edit::class . '\\Interceptor'], true)
+        if (!StockClass::is($editor, Edit::class)
             || $editor->getTemplate() !== 'Magento_Newsletter::queue/edit.phtml'
             || $layout->getChildNames(self::STOCK) || array_diff($layout->getChildNames('content'), [self::STOCK])
         ) {
@@ -136,7 +138,7 @@ class NewsletterQueuePage implements ThemeRouteCapabilityInterface, ArgumentInte
         }
         $block = $layout->createBlock(QueueForm::class);
         if (!$block instanceof QueueForm
-            || !in_array($block::class, [QueueForm::class, QueueForm::class . '\\Interceptor'], true)
+            || !StockClass::is($block, QueueForm::class)
             || $block->getTemplate() !== 'Magento_Backend::widget/form.phtml'
         ) {
             return null;

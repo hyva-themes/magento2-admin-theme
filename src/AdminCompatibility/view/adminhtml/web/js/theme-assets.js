@@ -5,6 +5,7 @@
  */
 
 (() => {
+    const { get, post } = window.hyvaAdminUtils;
     const browser = document.querySelector('[data-theme-assets]');
     if (!browser) return;
 
@@ -42,10 +43,7 @@
             url.searchParams.set(key, value);
         }
         if (body) body.set('form_key', formKey);
-        const response = await fetch(url, {
-            method: body ? 'POST' : 'GET', body, redirect: 'error',
-            headers: { 'X-Requested-With': 'XMLHttpRequest' },
-        });
+        const response = await (body ? post(url, body, { as: 'response', timeout: 0 }) : get(url, null, { as: 'response' }));
         const text = await response.text();
         if (response.ok && action === 'onInsert' && text.startsWith('../')) return text;
         if (response.ok && !text.trim() && (action === 'deleteFiles' || action === 'deleteFolder')) return;

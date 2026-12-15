@@ -1,0 +1,186 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\DialogHeader;
+use Hyva\AdminCompatibility\Ui\SortableList;
+use Hyva\AdminCompatibility\ViewModel\ProductCollectionKinds;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\Styles;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
+
+/*
+ * Manage products (js/ui-manage-products.js): the products of a list in one dialog. Add them by name or SKU or paste
+ * a list of SKUs, put them in order, look at the enabled, disabled or out of stock ones, remove some, then Done. The
+ * page prints this once (ProductCollectionKinds::claim('ui:manage-products')) with the product selector
+ * (product/selector.phtml), whose listing source it reads. See docs/ui-components.md.
+ */
+$icons = $viewModels->require(Icons::class);
+$kinds = $viewModels->require(ProductCollectionKinds::class);
+$encode = static fn (array $value): string => json_encode(array_map('strval', $value), JSON_THROW_ON_ERROR);
+$labels = [
+    'products' => __('%1 products'),
+    'product' => __('1 product'),
+    'noProducts' => __('No products'),
+    'summary' => __('%1 · changes go with the product’s Save'),
+    'searchFailed' => __('The products could not be loaded. Try again.'),
+    'addLabel' => __('Add products by name or SKU'),
+    'pasteHint' => __('Paste several SKUs to add them at once'),
+    'addedProduct' => __('Added %1.'),
+    'addedProducts' => __('Added %1 products.'),
+    'removed' => __('Removed %1.'),
+    'remove' => __('Remove %1'),
+    'move' => __('Move %1, position %2'),
+    'outOfStock' => __('Out of stock'),
+    'disabled' => __('Disabled'),
+    'pasteFound' => __('%1 found'),
+    'pasteAlready' => __('%1 already in the list'),
+    'pasteMissing' => __('%1 not found:'),
+    'pasteTooMany' => __('Paste at most %1 SKUs at a time.'),
+    'pasteChecking' => __('Looking them up…'),
+    'pasteAdd' => __('Add %1 products'),
+    'pasteAddOne' => __('Add 1 product'),
+    'pasteAddNone' => __('Add products'),
+    'viewEmpty' => __('No product in the list fits this view.'),
+    'orderOff' => __('Show all products to change the order.'),
+];
+$views = [
+    'all' => __('All'),
+    'enabled' => __('Enabled'),
+    'disabled' => __('Disabled'),
+    'out' => __('Out of stock'),
+];
+?>
+<template data-manage-products data-labels="<?= $escaper->escapeHtmlAttr($encode($labels)) ?>"
+          data-max-skus="200"
+          data-classes="<?= $escaper->escapeHtmlAttr(json_encode([
+              'thumbSmall' => $styles->get('product-list.thumb-sm'),
+              'image' => $styles->get('product-list.image'),
+              'item' => $styles->get('sortable-list.item') . ' grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3'
+                  . ' @min-[40rem]/manage:grid-cols-[auto_minmax(0,1fr)_7rem_auto]',
+              'handle' => $styles->get('sortable-list.handle'),
+              'position' => $styles->get('sortable-list.position'),
+              'start' => 'flex items-center',
+              'identity' => $styles->get('product-list.identity'),
+              'identityText' => $styles->get('product-list.identity-text'),
+              'name' => $styles->get('product-list.name'),
+              'sub' => $styles->get('product-list.sub'),
+              'badge' => $styles->get('product-list.badge'),
+              'badgeWarning' => $styles->get('product-list.badge-warning'),
+              'price' => 'hidden text-end text-body text-ink tabular-nums @min-[40rem]/manage:block',
+              'remove' => $styles->button('small', 'quiet', true) . ' ' . $styles->get('product-list.remove'),
+              'code' => $styles->get('product-list.code'),
+              'pasteLine' => $styles->get('product-list.paste-line'),
+              'pasteMissing' => $styles->get('product-list.paste-missing'),
+          ], JSON_THROW_ON_ERROR)) ?>">
+    <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-wide" data-manage-dialog
+            aria-labelledby="hyva-manage-products-title" aria-describedby="hyva-manage-products-summary">
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'class' => 'pb-3',
+            'titleId' => 'hyva-manage-products-title',
+            'titleAttributes' => ['data-manage-title' => true],
+            'description' => '',
+            'descriptionId' => 'hyva-manage-products-summary',
+            'descriptionClass' => 'm-0',
+            'descriptionAttributes' => ['data-manage-summary' => true],
+            'close' => ['attributes' => ['data-manage-cancel' => true]],
+        ]) ?>
+        <div class="relative flex shrink-0 flex-wrap items-start gap-2 border-b border-line px-6 pb-4 max-sm:px-5">
+            <div class="flex min-w-0 flex-1 basis-60" data-manage-add></div>
+            <div>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?> gap-2"
+                        data-manage-paste-toggle aria-expanded="false" aria-controls="hyva-manage-products-paste">
+                    <?= $icons->renderHtml('collections/clipboard-list', 'size-4') ?>
+                    <?= $escaper->escapeHtml(__('Paste SKUs')) ?>
+                </button>
+                <?php // Under the Paste SKUs button at the end of the bar; the bar's width on a phone. ?>
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('product-list.paste')) ?> end-6 top-[calc(100%-.5rem)] max-sm:inset-x-5 max-sm:w-auto"
+                     id="hyva-manage-products-paste"
+                     role="group" aria-labelledby="hyva-manage-products-paste-title" data-manage-paste hidden>
+                    <p class="m-0 text-body font-semibold text-ink" id="hyva-manage-products-paste-title">
+                        <?= $escaper->escapeHtml(__('Paste SKUs')) ?>
+                    </p>
+                    <div class="grid gap-1.5">
+                        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>" for="hyva-manage-products-skus">
+                            <?= $escaper->escapeHtml(__('SKUs, one per line or separated by commas')) ?>
+                        </label>
+                        <textarea id="hyva-manage-products-skus" rows="5" spellcheck="false" data-manage-paste-input
+                                  class="<?= $escaper->escapeHtmlAttr($styles->get('control.textarea') . ' ' . $styles->get('control.code-textarea')) ?>"></textarea>
+                    </div>
+                    <ul class="<?= $escaper->escapeHtmlAttr($styles->get('product-list.paste-summary')) ?>" data-manage-paste-summary
+                        aria-live="polite"></ul>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small')) ?>"
+                                data-manage-paste-cancel><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'primary')) ?>"
+                                data-manage-paste-add disabled><?= $escaper->escapeHtml($labels['pasteAddNone']) ?></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> @container/manage pt-4">
+            <div class="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.tabs')) ?> py-0" role="group"
+                     aria-label="<?= $escaper->escapeHtmlAttr(__('Show')) ?>">
+                    <?php foreach ($views as $view => $label): ?>
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.tab')) ?> cursor-pointer aria-pressed:bg-accent-subtle aria-pressed:text-accent-strong"
+                                data-manage-view="<?= $escaper->escapeHtmlAttr($view) ?>"
+                                aria-pressed="<?= $view === 'all' ? 'true' : 'false' ?>"<?= $view === 'all' ? '' : ' hidden' ?>>
+                            <?= $escaper->escapeHtml($label) ?>
+                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.tab-count')) ?>" data-manage-view-count></span>
+                        </button>
+                    <?php endforeach; ?>
+                </div>
+                <p class="m-0 flex items-center gap-1.5 text-small text-muted" data-manage-order-note hidden>
+                    <?= $escaper->escapeHtml($labels['orderOff']) ?>
+                </p>
+            </div>
+            <p id="hyva-manage-products-order-help" class="sr-only">
+                <?= $escaper->escapeHtml(__('Drag a row by its grip, or press Space on the grip and use the arrow keys.')) ?>
+            </p>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('sortable-list.frame')) ?> pt-1" data-manage-frame>
+                <ol class="<?= $escaper->escapeHtmlAttr(SortableList::LIST) ?>" data-manage-list
+                    aria-labelledby="hyva-manage-products-title"<?= /* @noEscape */ SortableList::attribute($escaper) ?>></ol>
+            </div>
+            <div class="ha-empty is-compact" data-manage-empty hidden>
+                <span class="ha-empty-icon"><?= $icons->renderHtml('collections/package-plus', 'size-5') ?></span>
+                <p class="ha-empty-title" data-manage-empty-title><?= $escaper->escapeHtml(__('No products yet')) ?></p>
+                <p class="ha-empty-text" data-manage-empty-text>
+                    <?= $escaper->escapeHtml(__('Add them by name or SKU above, or paste a list of SKUs.')) ?>
+                </p>
+            </div>
+            <p class="sr-only" role="status" data-manage-status></p>
+        </div>
+        <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+            <span class="me-auto text-small text-secondary tabular-nums" data-manage-count></span>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-manage-cancel>
+                <?= $escaper->escapeHtml(__('Cancel')) ?>
+            </button>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-manage-done>
+                <?= $escaper->escapeHtml(__('Done')) ?>
+            </button>
+        </footer>
+    </dialog>
+    <template data-manage-icon="image"><?= $icons->renderHtml('collections/image', '') ?></template>
+    <template data-manage-icon="grip"><?= $icons->renderHtml('collections/grip', 'size-4') ?></template>
+    <template data-manage-icon="remove"><?= $icons->renderHtml('collections/remove', 'size-4') ?></template>
+    <template data-manage-icon="ok"><?= $icons->renderHtml('scope/check', 'text-success') ?></template>
+    <template data-manage-icon="missing"><?= $icons->renderHtml('search/triangle-alert', 'text-warning') ?></template>
+</template>
+<?php // Its search is the shared Add field. ?>
+<?php if ($kinds->claim('ui:add-product-field')): ?>
+    <?= $block->getLayout()->createBlock(Template::class)
+        ->setTemplate('Hyva_AdminCompatibility::ui/add-product-field.phtml')
+        ->toHtml() ?>
+    <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/ui-add-product-field.js')) ?>"></script>
+<?php endif; ?>

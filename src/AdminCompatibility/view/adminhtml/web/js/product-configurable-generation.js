@@ -4,900 +4,355 @@
  * See COPYING.txt for license details.
  */
 
+/*
+ * The four-step variation wizard: Options, Values, Price (quantity, sources, images), Review.
+ *
+ * It creates the variations of a new product (or of a simple product it converts), adds variations to a saved one on
+ * multi-source sites (expansion: the options are locked) and, on a saved Configurable product, edits them as Magento's
+ * own wizard does (edit): options and values can be added and removed, Review says which variants are kept, new or
+ * removed, and Apply stages the same fields Magento's wizard posts. Nothing is saved until the product is.
+ *
+ * This file owns the wizard's context, its state, the chosen options and values, the steps and the dialog. Its parts
+ * (window.hyvaAdminConfigurable.wizard, loaded before it) add the rest to the context:
+ * - product-configurable-options.js: steps one and two (find, choose and create options and values)
+ * - product-configurable-defaults.js: step three's price, quantity and sources
+ * - product-configurable-images.js: step three's images and each new variant's image in Review
+ * - product-configurable-review.js: Review, the attribute set question and Apply
+ *
+ * The wizard talks to the Variants table (product-configurations.js) only through events on the widget:
+ * `hyva:admin-product:configurations-state` reads the variants it shows, `hyva:admin-product:generate-configurations`
+ * stages the result, and the table's `product:variants-updated` and `hyva:admin-product:sources-pending` update the
+ * open button.
+ */
 (() => {
-    const sharedImageMode = '*';
+    'use strict';
+
+    const ns = window.hyvaAdminConfigurable;
+    const { json, fill } = window.hyvaAdminUtils;
+    const steps = ['options', 'values', 'bulk', 'review'];
+    const isSaved = row => row.id != null && row.id !== '' && !Number(row.newProduct);
 
     for (const dialog of document.querySelectorAll('[data-generation-dialog]')) {
         const widget = dialog.closest('[data-product-configurations]');
         const form = widget.closest('form');
-        const config = JSON.parse(dialog.dataset.generationDialog);
-        const inventory = config.inventory;
-        const expansion = config.expansion;
-        const retained = expansion?.retained ?? [];
-        const retainedKeys = new Set(retained.map(row => row.key));
-        const rowFields = inventory ? ['sku', 'price'] : ['sku', 'price', 'qty'];
-        const bulkFields = inventory ? ['price', 'weight'] : ['price', 'qty', 'weight'];
+        const config = json(dialog, 'generationDialog');
+        if (!config) continue;
         const field = name => dialog.querySelector('[data-generation-' + name + ']');
         const open = widget.querySelector('[data-generation-open]');
-        const createLabel = open.textContent.trim();
-        const dimensions = [...dialog.querySelectorAll('[data-generation-dimension]')];
-        const tabs = [...dialog.querySelectorAll('[data-generation-tab]')];
-        const choices = field('choices');
-        const bulkPanel = field('bulk');
-        const review = field('review');
-        const next = field('next');
-        const total = field('total');
-        const preview = field('preview');
-        const apply = field('apply');
-        const back = field('back');
-        const clear = field('clear');
-        const error = field('error');
-        const rows = field('rows');
-        const rowTemplate = field('row').content.firstElementChild;
-        const sourceTemplate = field('source-row')?.content.firstElementChild;
-        const sourceMode = field('source-mode');
-        const sourceAll = field('source-all');
-        const sourceGroups = field('source-groups');
-        const sourceGroupTemplate = field('source-group')?.content.firstElementChild;
-        const imageGroup = field('image-group');
-        const imageMode = field('image-attribute');
-        const imageOptions = field('image-options');
-        const sharedPanel = field('shared-images');
-        const sharedEditor = field('image-set');
-        const imageSetTemplate = sharedEditor?.cloneNode(true);
-        const imageOptionTemplate = field('image-option')?.content.firstElementChild;
-        const sharedImageTemplate = field('shared-image')?.content.firstElementChild;
-        const emptyImageSet = { files: new Map(), roles: {} };
-        const controls = Object.fromEntries(bulkFields.map(name => [name, field(name)]));
-        const groupOption = field('group-option')?.content.firstElementChild;
-        const groups = {};
-        for (const group of dialog.querySelectorAll('[data-generation-group]')) {
-            const name = group.dataset.generationGroup;
-            const mode = group.querySelector('[data-generation-group-mode]');
-            const values = group.querySelector('[data-generation-group-values]');
-            if (groupOption && ['price', 'qty'].includes(name) && mode && values) groups[name] = { mode, values };
-        }
-        const groupedFields = Object.keys(groups);
-        const productValue = name => form.elements.namedItem('product[' + name + ']')?.value ?? '';
-        const sameSet = () => productValue('attribute_set_id') === String(config.attributeSet);
-        let applied = null;
-        let generated = [];
-        let selected = [];
-        let defaults = {};
-        let groupValues = {};
-        let images = new Map();
-        let imagesByOption = new Map();
-        let sharedSet = emptyImageSet;
-        let imageAttribute = '';
-        let rowImageViews = [];
-        let uploading = false;
-        let bulkSources = new Map();
-        let sourcesByOption = new Map();
-        let activeSources;
-        let openSourcePicker;
+        const inventory = config.inventory;
+        const expansion = config.expansion;
+        const edit = config.edit;
+        const retained = expansion?.retained ?? [];
 
-        function message(text = '') {
-            error.textContent = text;
-            error.hidden = !text;
-        }
+        /**
+         * The wizard's context, shared with its parts. `text` holds the dialog's translated labels (its data
+         * attributes); `state` is everything that changes while the wizard is used:
+         * - step: the step shown; selected: the options and values Next last accepted (see selection())
+         * - current, order, currency (edit): the variants the table showed when the wizard opened, the order the
+         *   options were chosen in, and the currency of their prices
+         * - plan (edit): which current variants Review keeps, removes or rebuilds (see classify())
+         * - generated, generatedViews: the new variants' rows and their Review rows
+         * - defaults, groupValues, bulkSources, sourcesByOption: step three's price, quantity and sources
+         * - images, imagesByOption, sharedSet, imageAttribute, rowImageViews, uploading: step three's images
+         * - applied: what the last Apply staged, so that opening the wizard again starts from it
+         */
+        const w = {
+            dialog, widget, form, config, field, open, inventory, expansion, edit, retained, isSaved,
+            text: dialog.dataset,
+            retainedKeys: new Set(retained.map(row => row.key)),
+            rowFields: inventory ? ['sku', 'price'] : ['sku', 'price', 'qty'],
+            bulkFields: inventory ? ['price'] : ['price', 'qty'],
+            numberFormat: json(widget, 'numberFormat', {}),
+            dimensions: [...dialog.querySelectorAll('[data-generation-dimension]')],
+            attributeChoices: [...dialog.querySelectorAll('[data-generation-attribute]')],
+            panels: { options: field('attributes'), values: field('choices'), bulk: field('bulk'), review: field('review') },
+            buttons: {
+                next: field('next'), preview: field('preview'), apply: field('apply'), back: field('back'),
+                clear: field('clear'), close: field('close'), cancel: field('cancel'),
+            },
+            state: {
+                step: 'options', selected: [], current: [], order: [], currency: '', plan: null,
+                generated: [], generatedViews: [], defaults: {}, groupValues: {}, bulkSources: new Map(),
+                sourcesByOption: new Map(), images: new Map(), imagesByOption: new Map(), sharedSet: undefined,
+                imageAttribute: '', rowImageViews: [], uploading: false, applied: null,
+            },
+        };
+        const s = w.state;
+        const { panels, buttons, text, dimensions, attributeChoices } = w;
+        const error = field('error');
+        const createLabel = open.textContent.trim();
+
+        Object.assign(w, {
+            message(value = '') {
+                error.textContent = value;
+                error.hidden = !value;
+            },
+            productValue: name => form.elements.namedItem('product[' + name + ']')?.value ?? '',
+            // New variations weigh what the product weighs, as in Magento's wizard; without a weight they are virtual.
+            productWeight() {
+                const input = form.elements.namedItem('product[weight]');
+                return input instanceof HTMLInputElement && !input.disabled ? input.value : '';
+            },
+            /*
+             * POSTs to an admin URL of this site, as an AJAX request unless `ajax` is false. Magento's endpoints the
+             * wizard calls answer JSON, or (the attribute save) a page reached by a redirect.
+             */
+            request(url, body, { timeout = 20000, redirect = 'error', ajax = true, headers = {} } = {}) {
+                const endpoint = new URL(url, location.href);
+                if (endpoint.origin !== location.origin || endpoint.username || endpoint.password) throw new Error();
+                return fetch(endpoint, {
+                    method: 'POST', body, mode: 'same-origin', credentials: 'same-origin', redirect,
+                    headers: { ...(ajax ? { 'X-Requested-With': 'XMLHttpRequest' } : {}), ...headers },
+                    ...(timeout ? { signal: AbortSignal.timeout(timeout) } : {}),
+                });
+            },
+            number: (value, options) => ns.number(value, w.numberFormat.locale, options),
+            money(value, symbol = s.currency) {
+                const amount = w.number(value, { minimumFractionDigits: 2 });
+                return amount ? symbol + amount : '—';
+            },
+            showStep,
+            chosenAttributes,
+            showChosenDimensions,
+            selection,
+            combinations,
+            variantsOf,
+            variantKey,
+            classify,
+            checkSelection,
+            updateButton,
+        });
 
         function updateButton() {
-            open.textContent = applied ? open.dataset.editLabel : createLabel;
-            open.disabled = !sameSet() || !expansion && !applied && widget.dataset.hasVariants === '1';
+            if (!edit) open.textContent = s.applied ? open.dataset.editLabel : createLabel;
+            open.disabled = w.productValue('attribute_set_id') !== String(config.attributeSet)
+                || widget.hasAttribute('data-sources-pending')
+                || !edit && !expansion && !s.applied && widget.dataset.hasVariants === '1';
         }
 
-        let step = 'values';
-
+        // Four steps: Options, Values, Price (quantity, sources, images), Review.
         function showStep(name) {
-            step = name;
-            choices.hidden = name !== 'values';
-            bulkPanel.hidden = name !== 'bulk';
-            review.hidden = name !== 'review';
-            next.hidden = name !== 'values';
-            preview.hidden = name !== 'bulk';
-            apply.hidden = name !== 'review';
-            back.hidden = name === 'values';
-            clear.hidden = name !== 'values' || !applied;
-            total.hidden = name === 'review';
+            s.step = name;
+            const index = steps.indexOf(name);
+            for (const [step, panel] of Object.entries(panels)) panel.hidden = step !== name;
+            buttons.next.hidden = !['options', 'values'].includes(name);
+            buttons.preview.hidden = name !== 'bulk';
+            buttons.apply.hidden = name !== 'review';
+            buttons.back.disabled = name === 'options' || s.uploading;
+            buttons.clear.hidden = edit || name !== 'options' || !s.applied;
+            const stepText = field('step');
+            stepText.textContent = fill(stepText.dataset.label, index + 1, steps.length);
             for (const label of dialog.querySelectorAll('[data-generation-step-label]')) {
-                if (label.dataset.generationStepLabel === name) label.setAttribute('aria-current', 'step');
+                const position = steps.indexOf(label.dataset.generationStepLabel);
+                if (position === index) label.setAttribute('aria-current', 'step');
                 else label.removeAttribute('aria-current');
+                label.toggleAttribute('data-done', position < index);
             }
-            message();
-            for (const panel of [choices, bulkPanel, review]) panel.scrollTop = 0;
-            if (name === 'review') field('count').focus();
-            else if (name === 'bulk') {
-                [...bulkPanel.querySelectorAll('input, select')].find(input => !input.disabled && input.checkVisibility())?.focus();
+            w.message();
+            for (const panel of Object.values(panels)) panel.scrollTop = 0;
+            if (name === 'review') {
+                w.refreshSetPanel();
+                field('count').focus();
+            } else if (name === 'bulk') {
+                field('bulk-lead').textContent = w.bulkText();
+                w.renderGroupedDefaults();
+                w.renderImageOptions();
+                [...panels.bulk.querySelectorAll('input, select')].find(input => !input.disabled && input.checkVisibility())?.focus();
+            } else if (name === 'values') {
+                dimensions.find(group => !group.hidden)?.querySelector('[data-generation-search]').focus();
+            } else {
+                (attributeChoices.find(input => !input.disabled) ?? dialog.querySelector('h3')).focus();
             }
-            else dialog.querySelector('h3').focus();
         }
 
-        // The attribute rail: one tab per attribute, arrow keys move between them, the panel lists its values.
-        function selectTab(tab, focus = false) {
-            for (const item of tabs) {
-                const selected = item === tab;
-                item.setAttribute('aria-selected', String(selected));
-                item.tabIndex = selected ? 0 : -1;
-                dialog.querySelector('#' + CSS.escape(item.getAttribute('aria-controls'))).hidden = !selected;
-            }
-            if (focus) tab.focus();
+        // Only the options chosen in the first step offer their values.
+        function chosenAttributes() {
+            return new Set(attributeChoices.filter(input => input.checked).map(input => input.value));
+        }
+
+        function showChosenDimensions() {
+            const chosen = chosenAttributes();
+            for (const group of dimensions) group.hidden = !chosen.has(group.dataset.id);
+        }
+
+        // The chosen options with their chosen values, in the order Magento's wizard keeps: the options already in use
+        // first, then the others in the order they were chosen.
+        function selection() {
+            const chosen = chosenAttributes();
+            const position = id => {
+                const index = s.order.indexOf(id);
+                return index === -1 ? s.order.length + dimensions.findIndex(group => group.dataset.id === id) : index;
+            };
+            return dimensions.filter(group => chosen.has(group.dataset.id))
+                .sort((a, b) => position(a.dataset.id) - position(b.dataset.id))
+                .map(group => ({
+                    ...group.dataset,
+                    options: [...group.querySelectorAll('[data-generation-option]:checked')].map(input => ({
+                        value: input.value,
+                        label: input.dataset.generationOption,
+                    })),
+                })).filter(attribute => attribute.options.length);
         }
 
         function combinations(attributes = selection()) {
             return attributes.length ? attributes.reduce((count, attribute) => count * attribute.options.length, 1) : 0;
         }
 
-        function updateCounts() {
-            for (const group of dimensions) {
-                const options = [...group.querySelectorAll('[data-generation-option]')];
-                const checked = options.filter(input => input.checked).length;
-                const tab = tabs.find(item => item.dataset.generationTab === group.dataset.id);
-                const badge = tab?.querySelector('[data-generation-tab-count]');
-                if (badge) {
-                    badge.textContent = checked;
-                    badge.hidden = !checked;
-                }
-                group.querySelector('[data-generation-selected]').textContent = dialog.dataset.selectedLabel
-                    .replace('%1', checked).replace('%2', options.length);
+        function variantsOf(attributes) {
+            return attributes.reduce((matrix, attribute) =>
+                matrix.flatMap(group => attribute.options.map(option => [...group, { attribute, option }])), [[]]);
+        }
+
+        function variantKey(variant) {
+            return variant.map(({ option }) => option.value).sort().join('-');
+        }
+
+        /*
+         * Edit: which of the current variants the chosen values keep, which they remove and how many they add. A
+         * variant is kept when it has exactly the chosen options and its values are all chosen, as Magento matches
+         * variations by their key; adding or removing an option therefore rebuilds every variant.
+         */
+        function classify(attributes = selection()) {
+            const codes = attributes.map(attribute => attribute.code).sort().join(',');
+            const keys = new Set(variantsOf(attributes).map(variantKey));
+            const kept = [];
+            const removed = [];
+            const pending = new Map();
+            for (const row of s.current) {
+                const values = ns.values(row.configurable_attribute);
+                const match = attributes.length > 0 && Object.keys(values).sort().join(',') === codes && keys.has(ns.key(values));
+                if (!isSaved(row)) {
+                    if (match) pending.set(ns.key(values), row);
+                } else if (match) kept.push(row);
+                else removed.push(row);
             }
-            const count = combinations();
-            const added = count - (expansion ? retained.length : 0);
-            total.textContent = !count ? dialog.dataset.totalNone
-                : expansion ? dialog.dataset.totalNew.replace('%1', count).replace('%2', Math.max(added, 0))
-                    : count === 1 ? dialog.dataset.totalOne : dialog.dataset.totalLabel.replace('%1', count);
-            total.dataset.tone = added > config.variantLimit ? 'danger' : added > config.variantWarning ? 'warning' : '';
-            if (added > config.variantWarning && added <= config.variantLimit) {
-                total.textContent = dialog.dataset.warningLabel.replace('%1', count);
-            }
-        }
-
-        function filterOptions(group) {
-            const query = group.querySelector('[data-generation-search]').value.trim().toLocaleLowerCase();
-            let visible = 0;
-            for (const input of group.querySelectorAll('[data-generation-option]')) {
-                const match = !query || input.dataset.generationOption.toLocaleLowerCase().includes(query);
-                input.closest('label').hidden = !match;
-                visible += Number(match);
-            }
-            group.querySelector('[data-generation-no-match]').hidden = visible > 0;
-        }
-
-        function changedSelection() {
-            updateCounts();
-            renderGroupedDefaults();
-            renderInventory();
-        }
-
-        for (const tab of tabs) {
-            tab.addEventListener('click', () => selectTab(tab));
-            tab.addEventListener('keydown', event => {
-                const index = tabs.indexOf(tab);
-                const target = {
-                    ArrowDown: tabs[index + 1] ?? tabs[0], ArrowRight: tabs[index + 1] ?? tabs[0],
-                    ArrowUp: tabs[index - 1] ?? tabs.at(-1), ArrowLeft: tabs[index - 1] ?? tabs.at(-1),
-                    Home: tabs[0], End: tabs.at(-1),
-                }[event.key];
-                if (!target) return;
-                event.preventDefault();
-                selectTab(target, true);
-            });
-        }
-
-        for (const group of dimensions) {
-            const search = group.querySelector('[data-generation-search]');
-            search.addEventListener('input', () => filterOptions(group));
-            search.addEventListener('keydown', event => {
-                if (event.key === 'Escape' && search.value) {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    search.value = '';
-                    filterOptions(group);
-                }
-            });
-            const setVisible = checked => {
-                for (const input of group.querySelectorAll('[data-generation-option]:not(:disabled)')) {
-                    if (!input.closest('label').hidden) input.checked = checked;
-                }
-                changedSelection();
-            };
-            group.querySelector('[data-generation-select-all]').addEventListener('click', () => setVisible(true));
-            group.querySelector('[data-generation-clear-values]').addEventListener('click', () => setVisible(false));
-            const create = group.querySelector('[data-generation-create]');
-            if (create) bindCreateValue(group, create);
-        }
-
-        // "Create New Value" as in Magento's wizard: the value is saved on the attribute right away and selected here.
-        function bindCreateValue(group, create) {
-            const input = create.querySelector('[data-generation-new-value]');
-            const add = create.querySelector('[data-generation-create-value]');
-            const status = create.querySelector('[data-generation-create-status]');
-            const options = group.querySelector('[data-generation-options]');
-            const template = field('new-option').content.firstElementChild;
-            const submit = async () => {
-                const label = input.value.trim();
-                if (!label || add.disabled) return;
-                const exists = [...group.querySelectorAll('[data-generation-option]')]
-                    .some(option => option.dataset.generationOption.trim().toLocaleLowerCase() === label.toLocaleLowerCase());
-                if (exists) {
-                    status.textContent = dialog.dataset.valueExists.replace('%1', () => group.dataset.label);
-                    input.setAttribute('aria-invalid', 'true');
-                    input.focus();
-                    return;
-                }
-                input.removeAttribute('aria-invalid');
-                add.disabled = input.disabled = true;
-                status.textContent = dialog.dataset.valueSaving;
-                try {
-                    const endpoint = new URL(config.optionUrl, location.href);
-                    if (endpoint.origin !== location.origin) throw new Error();
-                    const body = new URLSearchParams({
-                        form_key: form.elements.namedItem('form_key').value,
-                        'options[0][label]': label,
-                        'options[0][is_new]': '1',
-                        'options[0][attribute_id]': group.dataset.id,
-                        'options[0][id]': 'hyva_new',
-                    });
-                    const response = await fetch(endpoint, {
-                        method: 'POST', body, mode: 'same-origin', redirect: 'error',
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' }, signal: AbortSignal.timeout(20000),
-                    });
-                    const result = response.ok ? await response.json() : null;
-                    const value = String(result?.hyva_new ?? '');
-                    if (!/^[1-9][0-9]*$/.test(value)) {
-                        throw new Error(typeof result?.message === 'string' ? result.message : '');
-                    }
-                    const item = template.cloneNode(true);
-                    const checkbox = item.querySelector('input');
-                    checkbox.value = value;
-                    checkbox.dataset.generationOption = label;
-                    item.querySelector('span').textContent = label;
-                    options.append(item);
-                    input.value = '';
-                    group.querySelector('[data-generation-search]').value = '';
-                    filterOptions(group);
-                    changedSelection();
-                    status.textContent = dialog.dataset.valueAdded.replace('%1', () => label).replace('%2', () => group.dataset.label);
-                } catch (error) {
-                    status.textContent = error?.message || dialog.dataset.valueError;
-                } finally {
-                    add.disabled = input.disabled = false;
-                    input.focus();
-                }
-            };
-            add.addEventListener('click', submit);
-            input.addEventListener('keydown', event => {
-                if (event.key !== 'Enter') return;
-                event.preventDefault();
-                submit();
-            });
+            const keptKeys = new Set(kept.map(row => ns.key(ns.values(row.configurable_attribute))));
+            return { kept, removed, pending, keptKeys, added: attributes.length ? keys.size - keptKeys.size : 0 };
         }
 
         function checkSelection() {
-            selected = selection();
-            if (!selected.length) {
-                message(dialog.dataset.emptyError);
+            const empty = dimensions.find(group => !group.hidden
+                && !group.querySelector('[data-generation-option]:checked'));
+            if (empty) {
+                w.message(text.optionEmptyError.replace('%1', () => empty.dataset.label));
                 return false;
             }
-            const count = combinations(selected);
+            s.selected = selection();
+            if (!s.selected.length) {
+                w.message(text.emptyError);
+                return false;
+            }
+            const count = combinations(s.selected);
             if (expansion && count <= retained.length) {
-                message(dialog.dataset.expansionEmpty);
+                w.message(text.expansionEmpty);
                 return false;
             }
-            if (count - (expansion ? retained.length : 0) > config.variantLimit) {
-                message(dialog.dataset.limitError.replace('%1', config.variantLimit));
+            const added = edit ? classify(s.selected).added : count - (expansion ? retained.length : 0);
+            if (added > config.variantLimit) {
+                w.message(text.limitError.replace('%1', config.variantLimit));
                 return false;
             }
-            const name = productValue('name');
-            const sku = productValue('sku');
-            if (!name.trim() || !sku.trim()) {
-                message(dialog.dataset.parentError);
+            if (!w.productValue('name').trim() || !w.productValue('sku').trim()) {
+                w.message(text.parentError);
                 return false;
             }
             return true;
         }
 
-        function readRows() {
-            return generated.map((row, index) => {
-                const fields = rows.children[index];
-                const current = {
-                    ...row,
-                    ...Object.fromEntries(rowFields.map(name => [
-                        name, fields.querySelector('[data-generation-value="' + name + '"]').value,
-                    ])),
-                };
-                if (row.quantity_per_source) {
-                    const inputs = fields.querySelectorAll('[data-generation-source-quantities] input');
-                    current.quantity_per_source = row.quantity_per_source.map((source, position) => ({
-                        ...source, quantity_per_source: String(inputs[position].valueAsNumber),
-                    }));
-                }
-                return current;
-            });
+        // Edit: the variants the page shows now, with their pending changes, from the Variants table's script.
+        function readCurrent() {
+            const state = { rows: null, attributes: [] };
+            widget.dispatchEvent(new CustomEvent('hyva:admin-product:configurations-state', { detail: state }));
+            return state;
         }
 
-        function sourceRow(source) {
-            const row = sourceTemplate.cloneNode(true);
-            row.querySelector('span').textContent = source.source;
-            row.querySelector('input').value = source.quantity_per_source;
-            return row;
-        }
-
-        function renderSourceDefaults(panel, sources) {
-            const empty = panel.querySelector('[data-generation-source-empty]');
-            const button = panel.querySelector('[data-generation-source-open]');
-            if (empty) empty.hidden = sources.size > 0;
-            panel.querySelector('[data-generation-source-defaults]').replaceChildren(...[...sources.values()].map(source => {
-                const row = sourceRow(source);
-                const input = row.querySelector('input');
-                input.addEventListener('input', () => { source.quantity_per_source = input.value; });
-                const remove = row.querySelector('[data-generation-source-remove]');
-                remove.hidden = false;
-                remove.setAttribute('aria-label', remove.dataset.label.replace('%1', () => source.source));
-                remove.addEventListener('click', () => {
-                    sources.delete(source.source_code);
-                    row.remove();
-                    if (empty) empty.hidden = sources.size > 0;
-                    button.focus();
-                });
-                return row;
-            }));
-        }
-
-        function pickSources(panel, sources) {
-            activeSources = { panel, sources };
-            openSourcePicker ??= window.hyvaAdminInventorySourcePicker(
-                dialog, inventory.picker, JSON.parse(field('inventory').dataset.labels), {
-                    isAssigned: code => activeSources.sources.has(code),
-                    select(items) {
-                        for (const { code, name } of items) {
-                            activeSources.sources.set(code, { source_code: code, source: name, quantity_per_source: '0' });
-                        }
-                        renderSourceDefaults(activeSources.panel, activeSources.sources);
-                    },
-                }
-            );
-            openSourcePicker();
-        }
-
-        function renderInventory(attributeCode = sourceMode?.value) {
-            if (!sourceMode) {
-                if (sourceAll) renderSourceDefaults(sourceAll, bulkSources);
-                return;
-            }
-            const attributes = selection();
-            const grouped = attributes.find(attribute => attribute.code === attributeCode);
-            sourceMode.replaceChildren(sourceMode.options[0], ...attributes.map(attribute => new Option(attribute.label, attribute.code)));
-            sourceMode.value = grouped?.code ?? '';
-            sourceMode.closest('label').hidden = !attributes.length;
-            sourceAll.hidden = Boolean(grouped);
-            sourceGroups.hidden = !grouped;
-            sourceGroups.replaceChildren(...(grouped?.options ?? []).map(option => {
-                const panel = sourceGroupTemplate.cloneNode(true);
-                panel.querySelector('[data-generation-source-option]').textContent = option.label;
-                if (!sourcesByOption.has(option.value)) sourcesByOption.set(option.value, new Map());
-                const sources = sourcesByOption.get(option.value);
-                panel.querySelector('[data-generation-source-open]').addEventListener('click', () => pickSources(panel, sources));
-                renderSourceDefaults(panel, sources);
-                return panel;
-            }));
-            if (!grouped) renderSourceDefaults(sourceAll, bulkSources);
-        }
-
-        function restoreSources(sources = []) {
-            return new Map(sources.map(source => [source.source_code, { ...source }]));
-        }
-
-        function sourceValues(sources) {
-            return [...sources.values()].map(source => ({
-                ...source, quantity_per_source: String(Number(source.quantity_per_source)),
-            }));
-        }
-
-        function sourcesFor(preset, attributes) {
-            return (preset.sourceAttribute ? preset.sourcesByOption[attributes[preset.sourceAttribute]] : preset.sources) ?? [];
-        }
-
-        sourceMode?.addEventListener('change', () => renderInventory());
-        sourceAll?.querySelector('[data-generation-source-open]').addEventListener('click', () => {
-            pickSources(sourceAll, bulkSources);
-        });
-
-        function selection() {
-            return dimensions.map(group => ({
-                ...group.dataset,
-                options: [...group.querySelectorAll('[data-generation-option]:checked')].map(input => ({
-                    value: input.value,
-                    label: input.dataset.generationOption,
-                })),
-            })).filter(attribute => attribute.options.length);
-        }
-
-        function renderGroupedDefaults(rules = {}) {
-            const attributes = selection();
-            for (const name of groupedFields) {
-                const { mode, values } = groups[name];
-                const attribute = attributes.find(item => item.code === (rules[name]?.code ?? mode.value));
-                mode.replaceChildren(mode.options[0], ...attributes.map(item => new Option(item.label, item.code)));
-                mode.value = attribute?.code ?? '';
-                mode.closest('label').hidden = !attributes.length;
-                controls[name].disabled = !!attribute;
-                controls[name].closest('label').hidden = !!attribute;
-                values.hidden = !attribute;
-                values.replaceChildren(...(attribute?.options ?? []).map(option => {
-                    const label = groupOption.cloneNode(true);
-                    label.querySelector('span').textContent = option.label;
-                    const input = label.querySelector('input');
-                    input.value = groupValues[name][option.value] ?? '';
-                    input.addEventListener('input', () => { groupValues[name][option.value] = input.value; });
-                    return label;
-                }));
-            }
-        }
-
-        function defaultValue(preset, name, attributes) {
-            const rule = preset.groups?.[name];
-            return rule?.code ? rule.values[attributes[rule.code]] : preset[name];
-        }
-
-        function stage(data, count) {
-            return widget.dispatchEvent(new CustomEvent('hyva:admin-product:generate-configurations', {
-                detail: { data, count, expansion: Boolean(expansion) },
-                cancelable: true,
-            }));
-        }
-
-        function variationImage(row) {
-            const shared = imageAttribute === sharedImageMode;
-            const option = imageAttribute && !shared ? JSON.parse(row.configurable_attribute)[imageAttribute] : null;
-            const set = shared ? sharedSet : imagesByOption.get(option);
-            const grouped = set?.files.get(set.roles.thumbnail) ?? set?.files.values().next().value;
-            const overridden = images.has(row.variationKey);
-            return {
-                attachment: overridden ? images.get(row.variationKey) : grouped,
-                set: overridden ? null : set,
-                inherited: grouped && !overridden,
-                canRestore: grouped && overridden,
-                shared,
-            };
-        }
-
-        function renderImageOptions() {
-            if (!imageMode || !imageOptions) return;
-
-            const attribute = selected.find(item => item.code === imageAttribute);
-            const shared = imageAttribute === sharedImageMode;
-            if (!shared) imageAttribute = attribute?.code ?? '';
-            const baseOptions = [...imageMode.options].filter(item => !item.value || item.value === sharedImageMode);
-            imageMode.replaceChildren(...baseOptions, ...selected.map(item => new Option(item.label, item.code)));
-            imageMode.value = imageAttribute;
-            if (sharedPanel) sharedPanel.hidden = !shared;
-            imageOptions.hidden = !attribute;
-            imageOptions.replaceChildren(...(attribute?.options ?? []).map(({ value, label }) => {
-                const container = imageOptionTemplate.cloneNode(true);
-                container.querySelector('[data-generation-image-label]').textContent = label;
-                container.dataset.option = value;
-                const editor = imageSetTemplate.cloneNode(true);
-                container.append(editor);
-                bindImageSet(editor, () => imagesByOption.get(value), set => imagesByOption.set(value, set))();
-                return container;
-            }));
-        }
-
-        function bindImageSet(editor, read, write) {
-            const list = editor.querySelector('[data-generation-shared-files]');
-            const roles = editor.querySelector('[data-generation-shared-roles]');
-            const controls = [...roles.querySelectorAll('[data-generation-shared-role]')];
-            const refresh = () => {
-                const set = read() ?? emptyImageSet;
-                const attachments = [...set.files.values()];
-                list.hidden = roles.hidden = !attachments.length;
-                list.replaceChildren(...attachments.map(attachment => {
-                    const item = sharedImageTemplate.cloneNode(true);
-                    const button = item.querySelector('button');
-                    item.querySelector('img').src = attachment.url;
-                    item.querySelector('span').textContent = attachment.name;
-                    button.setAttribute('aria-label', dialog.dataset.sharedImageRemove.replace('%1', () => attachment.name));
-                    button.addEventListener('click', () => {
-                        if (uploading) return;
-                        const current = read();
-                        const files = new Map(current.files);
-                        files.delete(attachment.file);
-                        const assigned = Object.fromEntries(Object.entries(current.roles).filter(([, file]) => file !== attachment.file));
-                        write({ files, roles: assigned });
-                        update();
-                        editor.querySelector('[data-generation-choose-image]').focus({ preventScroll: true });
-                    });
-                    return item;
-                }));
-                for (const input of controls) {
-                    input.replaceChildren(input.options[0], ...attachments.map(image => new Option(image.name, image.file)));
-                    input.value = set.roles[input.dataset.generationSharedRole] ?? '';
-                }
-            };
-            const update = () => {
-                refresh();
-                rowImageViews.forEach(refreshRow => refreshRow());
-            };
-            bindImageUpload(editor, attachment => {
-                const set = read() ?? emptyImageSet;
-                const files = new Map(set.files);
-                files.set(attachment.file, attachment);
-                const assigned = set.files.size ? set.roles : Object.fromEntries(config.media.roles.map(role => [role, attachment.file]));
-                write({ files, roles: assigned });
-            }, update);
-            for (const input of controls) {
-                input.addEventListener('change', () => {
-                    const set = read();
-                    const assigned = { ...set.roles };
-                    const role = input.dataset.generationSharedRole;
-                    if (input.value) assigned[role] = input.value;
-                    else delete assigned[role];
-                    write({ files: set.files, roles: assigned });
-                    rowImageViews.forEach(refreshRow => refreshRow());
-                });
-            }
-            return refresh;
-        }
-        const refreshSharedSet = sharedEditor && bindImageSet(sharedEditor, () => sharedSet, set => { sharedSet = set; });
-
-        function bindImage(container, read, write, restore) {
-            const image = container.querySelector('[data-generation-thumbnail]');
-            const choose = container.querySelector('[data-generation-choose-image]');
-            const remove = container.querySelector('[data-generation-remove-image]');
-            const useGroup = container.querySelector('[data-generation-restore-image]');
-            const status = container.querySelector('[data-generation-image-status]');
-            const restoreLabel = useGroup?.textContent.trim();
-            const refresh = () => {
-                const { attachment, inherited, canRestore, shared } = read();
-                image.hidden = remove.hidden = !attachment;
-                if (useGroup) {
-                    useGroup.hidden = !canRestore;
-                    useGroup.textContent = shared ? dialog.dataset.sharedImageRestore : restoreLabel;
-                }
-                if (attachment) image.src = attachment.url;
-                else image.removeAttribute('src');
-                status.textContent = attachment?.name ?? '';
-                if (inherited) {
-                    status.textContent = shared ? dialog.dataset.sharedImageLabel
-                        : dialog.dataset.groupImageLabel.replace('%1', () => attachment.name);
-                }
-            };
-            remove.addEventListener('click', () => {
-                if (uploading) return;
-                write(null);
-                refresh();
-                choose.focus({ preventScroll: true });
-            });
-            useGroup?.addEventListener('click', () => {
-                if (uploading || !restore) return;
-                restore();
-                refresh();
-                choose.focus({ preventScroll: true });
-            });
-            bindImageUpload(container, write, refresh);
-            refresh();
-            return refresh;
-        }
-
-        function bindImageUpload(container, write, refresh) {
-            const choose = container.querySelector('[data-generation-choose-image]');
-            const input = container.querySelector('[data-generation-image]');
-            const status = container.querySelector('[data-generation-image-status]');
-            choose.addEventListener('click', () => { if (!uploading) input.click(); });
-            input.addEventListener('change', async () => {
-                const files = [...input.files];
-                input.value = '';
-                if (uploading || !files.length) return;
-                uploading = apply.disabled = back.disabled = field('close').disabled = true;
-                if (imageMode) imageMode.disabled = true;
-                status.textContent = dialog.dataset.uploadLabel;
-                try {
-                    for (const file of files) write(await uploadImage(file));
-                    status.textContent = '';
-                    refresh();
-                } catch {
-                    refresh();
-                    status.textContent = dialog.dataset.uploadError;
-                } finally {
-                    uploading = apply.disabled = back.disabled = field('close').disabled = false;
-                    if (imageMode) imageMode.disabled = false;
-                }
-            });
-        }
-
-        async function uploadImage(file) {
-            const endpoint = new URL(config.media.url, location.href);
-            if (endpoint.origin !== location.origin || endpoint.username || endpoint.password) throw new Error();
-            const body = new FormData();
-            body.set('form_key', form.elements.namedItem('form_key').value);
-            body.set('hyva_admin_variation_media', config.media.reference);
-            body.set('image', file);
-            const response = await fetch(endpoint, {
-                method: 'POST', body, mode: 'same-origin', redirect: 'error', signal: AbortSignal.timeout(20000),
-            });
-            if (!response.ok) throw new Error();
-            const result = await response.json();
-            if (result.error || typeof result.file !== 'string' || typeof result.url !== 'string'
-                || !/^\/[a-z0-9_-]\/[a-z0-9_-]\/[a-z0-9_-][a-z0-9_-][a-z0-9_.-]*\.(jpe?g|gif|png|webp|avif)\.tmp$/i.test(result.file)
-            ) throw new Error();
-            const url = new URL(result.url, location.href);
-            if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password
-                || !decodeURIComponent(url.pathname).endsWith('/tmp/catalog/product' + result.file.slice(0, -4))
-            ) throw new Error();
-            return { file: result.file, url: url.href, name: file.name };
-        }
-
-        function prepareReview() {
-            if (!checkSelection()) {
-                const text = error.textContent;
-                showStep('values');
-                message(text);
-                return;
-            }
-            const name = productValue('name');
-            const sku = productValue('sku');
-            const groupedSources = selected.find(attribute => attribute.code === sourceMode?.value);
-            const missing = groupedSources?.options.findIndex(option => !sourcesByOption.get(option.value)?.size) ?? -1;
-            if (missing >= 0) {
-                message(dialog.dataset.sourceGroupError.replace('%1', () => groupedSources.options[missing].label));
-                sourceGroups.children[missing].querySelector('[data-generation-source-open]').focus();
-                return;
-            }
-            const sourcePanel = groupedSources ? sourceGroups : sourceAll;
-            const inputs = [
-                ...Object.values(controls), ...bulkPanel.querySelectorAll('[data-generation-group-values] input'),
-                ...(sourcePanel?.querySelectorAll('[data-generation-source-defaults] input') ?? []),
-            ];
-            if (inputs.some(input => !input.reportValidity())) return;
-
-            const bulk = {
-                ...Object.fromEntries(bulkFields.map(key => [key, controls[key].value])),
-                sources: sourceValues(bulkSources),
-                sourceAttribute: groupedSources?.code ?? '',
-                sourcesByOption: Object.fromEntries((groupedSources?.options ?? []).map(option =>
-                    [option.value, sourceValues(sourcesByOption.get(option.value))])),
-                groups: Object.fromEntries(groupedFields.map(name => [name, {
-                    code: groups[name].mode.value, values: { ...groupValues[name] },
-                }])),
-            };
-            const prior = new Map(generated.map(row => [row.variationKey, row]));
-            const variants = selected.reduce((matrix, attribute) =>
-                matrix.flatMap(group => attribute.options.map(option => [...group, { attribute, option }])), [[]]);
-            const keyFor = variant => variant.map(({ option }) => option.value).sort().join('-');
-            generated = variants.filter(variant => !retainedKeys.has(keyFor(variant))).map((variant, index) => {
-                const suffix = variant.map(({ option }) => '-' + option.label).join('');
-                const variationKey = keyFor(variant);
-                const previous = prior.get(variationKey);
-                const attributes = Object.fromEntries(variant.map(({ attribute, option }) => [attribute.code, option.value]));
-                const price = defaultValue(bulk, 'price', attributes);
-                const qty = defaultValue(bulk, 'qty', attributes);
-                const previousSources = new Map(Array.isArray(previous?.quantity_per_source)
-                    ? previous.quantity_per_source.map(source => [source.source_code, source.quantity_per_source])
-                    : []);
-                const previousDefaults = new Map(sourcesFor(defaults, attributes).map(source => [source.source_code, source.quantity_per_source]));
-                const sources = sourcesFor(bulk, attributes).map(source => ({
-                    ...source,
-                    quantity_per_source: source.quantity_per_source === previousDefaults.get(source.source_code)
-                        ? previousSources.get(source.source_code) ?? source.quantity_per_source : source.quantity_per_source,
-                }));
-                return {
-                    id: null,
-                    newProduct: 1,
-                    status: 1,
-                    was_changed: true,
-                    record_id: index,
-                    variationKey,
-                    name: name + suffix,
-                    sku: previous?.sku ?? sku + suffix,
-                    price: previous && defaultValue(defaults, 'price', attributes) === price ? previous.price : price,
-                    ...(!inventory ? { qty: previous && defaultValue(defaults, 'qty', attributes) === qty ? previous.qty : qty } : {}),
-                    ...(inventory ? { quantity_per_source: sources.length ? sources : '' } : {}),
-                    weight: bulk.weight,
-                    configurable_attribute: JSON.stringify(attributes),
-                    attributes: variant.map(({ attribute, option }) => attribute.label + ': ' + option.label).join(', '),
-                };
-            });
-            defaults = bulk;
-            rowImageViews = [];
-            renderImageOptions();
-            refreshSharedSet?.();
-            rows.replaceChildren(...generated.map(variant => {
-                const row = rowTemplate.cloneNode(true);
-                const values = JSON.parse(variant.configurable_attribute);
-                const label = selected.map(attribute => attribute.options.find(option => option.value === values[attribute.code])?.label)
-                    .filter(Boolean).join(' · ');
-                const heading = row.querySelector('[data-generation-label]');
-                heading.textContent = label || variant.attributes;
-                heading.title = variant.attributes;
-                for (const name of rowFields) {
-                    const input = row.querySelector('[data-generation-value="' + name + '"]');
-                    input.value = variant[name];
-                    input.setAttribute('aria-label', input.dataset.label.replace('%1', () => heading.textContent));
-                }
-                if (variant.quantity_per_source) {
-                    row.querySelector('[data-generation-source-quantities]').replaceChildren(...variant.quantity_per_source.map(sourceRow));
-                }
-                const media = row.querySelector('[data-generation-media]');
-                if (media) {
-                    const key = variant.variationKey;
-                    rowImageViews.push(bindImage(media, () => variationImage(variant),
-                        attachment => images.set(key, attachment), () => images.delete(key)));
-                }
-                return row;
-            }));
-            field('count').textContent = generated.length === 1 ? dialog.dataset.countOne
-                : dialog.dataset.countLabel.replace('%1', generated.length);
-            const kept = field('retained');
-            kept.textContent = dialog.dataset.retainedLabel.replace('%1', retained.length);
-            kept.hidden = !retained.length;
-            field('sku-pattern').textContent = generated.length
-                ? dialog.dataset.skuPattern.replace('%1', () => sku + selected.map(attribute => '-' + attribute.label).join('')) : '';
-            showStep('review');
-        }
-
-        function applyVariations() {
-            if (config.conversionProof && [...new FormData(form).keys()].some(name => name.startsWith('product[options]['))) {
-                message(dialog.dataset.optionsError);
-                return;
-            }
-            const shared = imageAttribute === sharedImageMode;
-            if (shared && (!sharedSet.files.size || (config.media.roles.includes('thumbnail') && !sharedSet.roles.thumbnail))) {
-                message(dialog.dataset.sharedImageError);
-                imageGroup.open = true;
-                (sharedSet.files.size ? sharedPanel.querySelector('[data-generation-shared-role="thumbnail"]')
-                    : sharedPanel.querySelector('[data-generation-choose-image]')).focus();
-                return;
-            }
-            const attribute = selected.find(item => item.code === imageAttribute);
-            const missing = attribute?.options.find(({ value }) => {
-                const set = imagesByOption.get(value);
-                return !set?.files.size || (!set.roles.image && !set.roles.thumbnail);
-            });
-            if (missing) {
-                message(dialog.dataset.groupImageError.replace('%1', () => missing.label));
-                imageGroup.open = true;
-                const panel = imageOptions.querySelector('[data-option="' + missing.value + '"]');
-                const selector = imagesByOption.get(missing.value)?.files.size
-                    ? '[data-generation-shared-role="thumbnail"], [data-generation-shared-role="image"]'
-                    : '[data-generation-choose-image]';
-                panel.querySelector(selector)?.focus();
-                return;
-            }
-            const matrix = readRows();
-            const skus = new Set([productValue('sku'), ...retained.map(row => row.sku)].map(sku => sku.toLowerCase()));
-            for (const [index, row] of matrix.entries()) {
-                const sku = row.sku.trim().toLowerCase();
-                const invalid = !sku || row.sku !== row.sku.trim() || [...row.sku].length > config.skuLimit;
-                if (invalid || skus.has(sku)) {
-                    message(invalid ? dialog.dataset.invalidSkuError : dialog.dataset.skuError);
-                    rows.children[index].querySelector('[data-generation-value="sku"]').focus();
-                    return;
-                }
-                skus.add(sku);
-            }
-            if ([...rows.querySelectorAll('input')].some(input => !input.reportValidity())) return;
-
-            let hasImages = false;
-            for (const row of matrix) {
-                const { attachment, set } = variationImage(row);
-                if (!attachment) continue;
-                hasImages = true;
-                const attachments = set ? [...set.files.values()] : [attachment];
-                const roles = set?.roles ?? Object.fromEntries(config.media.roles.map(role => [role, attachment.file]));
-                Object.assign(row, roles);
-                row.thumbnail_image = attachment.url;
-                row.media_gallery = {
-                    images: Object.fromEntries(attachments.map(({ file }, index) => [
-                        index, { file, position: String(index + 1), disabled: 0, label: '' },
-                    ])),
-                };
-            }
-
-            const variants = Object.fromEntries(selected.map(({ id, code, label, options }, position) => [
-                id,
-                {
-                    attribute_id: id,
-                    code,
-                    label,
-                    position,
-                    ...expansion?.fields[id],
-                    values: Object.fromEntries(options.map(({ value }) => [value, { include: '1', value_index: value }])),
-                },
-            ]));
-            const linked = retained.map(({ id }) => ({ id, newProduct: 0, was_changed: false }));
-            const data = {
-                attributes: selected.map(attribute => attribute.id),
-                affect_configurable_product_attributes: '1',
-                'new-variations-attribute-set-id': config.attributeSet,
-                'associated_product_ids_serialized': JSON.stringify(retained.map(({ id }) => id)),
-                'configurable-matrix-serialized': JSON.stringify([...linked, ...matrix]),
-                'product[configurable_attributes_data]': variants,
-            };
-            if (config.conversionProof) data.hyva_admin_configurable_conversion = config.conversionProof;
-            if (inventory) data.hyva_admin_generated_variation_sources = inventory.proof;
-            if (hasImages) data.hyva_admin_variation_media = config.media.reference;
-            if (!stage(data, matrix.length)) {
-                message(expansion ? dialog.dataset.expansionConflict : dialog.dataset.applyError);
-                return;
-            }
-            applied = {
-                rows: matrix, selected, defaults, imageAttribute,
-                images: new Map(images), imagesByOption: new Map(imagesByOption),
-                sharedSet,
-            };
-            updateButton();
-            dialog.close();
-        }
+        for (const part of Object.values(ns.wizard)) part(w);
 
         open.addEventListener('click', () => {
-            generated = applied?.rows ?? [];
-            images = new Map(applied?.images);
-            imagesByOption = new Map(applied?.imagesByOption);
-            sharedSet = applied?.sharedSet ?? emptyImageSet;
-            imageAttribute = applied?.imageAttribute ?? '';
-            if (imageGroup) imageGroup.open = Boolean(imageAttribute);
-            defaults = applied?.defaults ?? { price: productValue('price'), qty: '', weight: productValue('weight') };
-            groupValues = Object.fromEntries(groupedFields.map(name => [name, { ...defaults.groups?.[name]?.values }]));
-            bulkSources = restoreSources(defaults.sources);
-            sourcesByOption = new Map(Object.entries(defaults.sourcesByOption ?? {}).map(
-                ([value, sources]) => [value, restoreSources(sources)]
-            ));
-            const previous = new Map(applied?.selected.map(({ id, options }) => [id, options.map(option => option.value)]));
-            for (const group of dimensions) {
-                const values = previous.get(group.dataset.id) ?? [];
-                group.querySelector('[data-generation-search]').value = '';
-                for (const input of group.querySelectorAll('[data-generation-option]')) {
-                    input.checked = input.disabled || values.includes(input.value);
+            let state = null;
+            const { applied } = s;
+            if (edit) {
+                state = readCurrent();
+                if (!Array.isArray(state.rows)) {
+                    // The table holds a variant this wizard cannot account for: Magento's own wizard edits it.
+                    widget.querySelector('[data-configurations-open]')?.click();
+                    return;
                 }
-                filterOptions(group);
+                // After an Apply the table shows its result; the variants it removed still count as removed.
+                const shown = new Set(state.rows.filter(isSaved).map(row => String(row.id)));
+                s.current = [
+                    ...state.rows,
+                    ...(applied ? s.current.filter(row => isSaved(row) && !shown.has(String(row.id))) : []),
+                ];
+                s.currency = s.current.find(row => typeof row.price_currency === 'string')?.price_currency ?? '';
             }
-            selectTab(tabs.find(tab => previous.has(tab.dataset.generationTab)) ?? tabs[0]);
-            updateCounts();
-            for (const name of bulkFields) controls[name].value = defaults[name];
-            for (const name of groupedFields) groups[name].mode.value = '';
-            renderGroupedDefaults(defaults.groups);
-            renderInventory(defaults.sourceAttribute);
-            rows.replaceChildren();
+            s.generated = applied?.rows ?? [];
+            const first = s.current.find(isSaved);
+            s.defaults = applied?.defaults ?? {
+                price: edit ? ns.plain(first?.price) : w.productValue('price'),
+                qty: edit ? ns.plain(first?.qty) : '',
+                modes: {},
+            };
+            let previous = new Map(applied?.selected.map(({ id, options }) => [id, options.map(option => option.value)]));
+            s.order = applied ? applied.selected.map(({ id }) => id) : [];
+            if (edit && !applied) {
+                // The options of the current variants, in the order the page posts them, with the values they use.
+                const known = new Set(attributeChoices.map(input => input.value));
+                const ids = state.attributes.map(String).filter(id => known.has(id));
+                s.order = ids.length ? ids : attributeChoices.filter(input => input.hasAttribute('data-current')).map(input => input.value);
+                previous = new Map(s.order.map(id => {
+                    const code = dimensions.find(group => group.dataset.id === id)?.dataset.code;
+                    return [id, [...new Set(s.current.map(row => ns.values(row.configurable_attribute)[code])
+                        .filter(value => value != null).map(String))]];
+                }));
+            }
+            for (const input of attributeChoices) input.checked = input.disabled || previous.has(input.value);
+            showChosenDimensions();
+            for (const group of dimensions) w.resetDimension(group, previous.get(group.dataset.id) ?? []);
+            const name = w.productValue('name').trim();
+            const count = edit ? s.current.length : retained.length;
+            const kept = count ? ns.count(count, { one: text.variantOne, many: text.variantMany }) : '';
+            field('description').textContent = name && kept
+                ? text.description.replace('%1', () => name).replace('%2', kept) : name || kept;
+            s.selected = selection();
+            w.updateCounts();
+            w.resetDefaults();
+            w.resetImages(applied);
+            w.resetReview();
             dialog.showModal();
-            showStep('values');
+            showStep('options');
         });
-        choices.addEventListener('change', event => {
-            if (event.target.matches('[data-generation-option]')) changedSelection();
-        });
-        bulkPanel.addEventListener('change', event => {
-            if (event.target.matches('[data-generation-group-mode]')) renderGroupedDefaults();
-        });
-        next.addEventListener('click', () => {
+        buttons.next.addEventListener('click', () => {
+            if (s.step === 'options') {
+                if (!chosenAttributes().size) {
+                    w.message(text.attributesError);
+                    attributeChoices[0]?.focus();
+                    return;
+                }
+                showStep('values');
+                return;
+            }
             if (!checkSelection()) return;
             showStep('bulk');
         });
-        imageMode?.addEventListener('change', () => {
-            imageAttribute = imageMode.value;
-            renderImageOptions();
-            rowImageViews.forEach(refresh => refresh());
+        buttons.back.addEventListener('click', () => {
+            if (s.step === 'review') s.generated = w.readRows();
+            showStep(steps[Math.max(0, steps.indexOf(s.step) - 1)]);
         });
-        preview.addEventListener('click', prepareReview);
-        apply.addEventListener('click', applyVariations);
-        back.addEventListener('click', () => {
-            if (step === 'review') generated = readRows();
-            showStep(step === 'review' ? 'bulk' : 'values');
+        buttons.clear.addEventListener('click', () => {
+            if (w.stage({}, 0)) dialog.close();
+            else w.message(text.applyError);
         });
-        clear.addEventListener('click', () => {
-            if (stage({}, 0)) dialog.close();
-            else message(dialog.dataset.applyError);
-        });
-        field('close').addEventListener('click', () => dialog.close());
-        dialog.addEventListener('cancel', event => { if (uploading) event.preventDefault(); });
+        buttons.close.addEventListener('click', () => dialog.close());
+        buttons.cancel.addEventListener('click', () => { if (!s.uploading) dialog.close(); });
+        dialog.addEventListener('cancel', event => { if (s.uploading) event.preventDefault(); });
         dialog.addEventListener('close', () => open.focus({ preventScroll: true }));
-        dialog.addEventListener('keydown', event => {
-            if (event.key === 'Enter' && event.target.matches('input:not([data-generation-new-value])')) event.preventDefault();
-        });
-        dialog.addEventListener('input', event => event.stopPropagation());
-        dialog.addEventListener('change', event => event.stopPropagation());
+        ns.isolate(dialog, 'input:not([data-generation-new-value])');
         widget.addEventListener('product:variants-updated', () => {
-            applied = null;
+            s.applied = null;
             updateButton();
         });
+        widget.addEventListener('hyva:admin-product:sources-pending', updateButton);
         form.addEventListener('product:attribute-set-updated', updateButton);
         updateButton();
     }

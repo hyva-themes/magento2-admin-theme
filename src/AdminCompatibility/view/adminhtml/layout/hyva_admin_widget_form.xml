@@ -10,7 +10,7 @@
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <update handle="hyva_admin_original_page"/>
-    <update handle="hyva_admin_full_width"/>
+    <update handle="hyva_admin_record_editor"/>
     <update handle="hyva_admin_category_selector"/>
     <head>
         <remove src="prototype/windows/themes/default.css"/>
@@ -19,9 +19,6 @@
         <script src="Hyva_AdminCompatibility::js/widget-entity.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/widget-form.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/legacy-form.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/editor-savebar.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/editor-sections.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/editor-find.js" defer="defer"/>
     </head>
     <body>
         <referenceBlock name="widget_instance_edit" remove="true"/>

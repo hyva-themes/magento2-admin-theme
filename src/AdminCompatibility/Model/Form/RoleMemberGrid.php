@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\User\Block\Role\Grid\User;
 
 class RoleMemberGrid
@@ -23,7 +24,7 @@ class RoleMemberGrid
     // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared role member grid projection.
     public static function supports(mixed $grid): bool
     {
-        return $grid instanceof User && in_array($grid::class, [User::class, User::class . '\\Interceptor'], true)
+        return StockClass::is($grid, User::class)
             && array_keys($grid->getColumnSet()->getColumns()) === self::COLUMNS
             && $grid->getCollection();
     }

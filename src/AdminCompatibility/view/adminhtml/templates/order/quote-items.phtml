@@ -7,17 +7,18 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $page = $block->getData('page');
 ?>
-<section class="min-w-0 rounded-panel border border-line bg-surface" data-order-quote-items aria-labelledby="hyva-order-items-title">
+<section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.panel')) ?>" data-order-quote-items aria-labelledby="hyva-order-items-title">
     <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
         <h2 id="hyva-order-items-title" class="text-base font-semibold text-ink" tabindex="-1">
             <?= $escaper->escapeHtml(__('Items Ordered')) ?>
@@ -29,7 +30,7 @@ $page = $block->getData('page');
                     <form method="post" data-order-product-operation data-order-quantity-batch
                           action="<?= $escaper->escapeUrl($page['action']) ?>">
                         <input type="hidden" name="operation" value="update_quantities">
-                        <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" disabled>
+                        <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" disabled>
                             <?= $escaper->escapeHtml(__('Update quantities')) ?>
                         </button>
                     </form>
@@ -71,8 +72,8 @@ $page = $block->getData('page');
                         <?php endif; ?>
                         <?php if ($item['tierPrices']): ?>
                             <details class="mt-2 text-sm text-muted" data-order-tier-prices>
-                                <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?> w-fit font-medium text-accent hover:underline">
-                                    <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
+                                <summary class="<?= $escaper->escapeHtmlAttr($styles->get('control.disclosure')) ?> w-fit font-medium text-accent hover:underline">
+                                    <?= $icons->renderHtml('chevron-down', $styles->get('control.disclosure-chevron')) ?>
                                     <?= $escaper->escapeHtml(__('Tier Pricing')) ?>
                                 </summary>
                                 <ul class="m-0 mt-1 list-none space-y-1 ps-4">
@@ -109,12 +110,12 @@ $page = $block->getData('page');
                               action="<?= $escaper->escapeUrl($page['action']) ?>">
                             <input type="hidden" name="operation" value="update">
                             <input type="hidden" name="item_id" value="<?= (int) $item['id'] ?>">
-                            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?> max-w-20" type="number"
+                            <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.inline-input')) ?> max-w-20" type="number"
                                    min="0.0001" step="any" required name="qty"
                                    data-order-quantity
                                    value="<?= $escaper->escapeHtmlAttr($item['qty']) ?>"
                                    aria-label="<?= $escaper->escapeHtmlAttr(__('Quantity for %1', $item['name'])) ?>">
-                            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="submit" disabled
+                            <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" type="submit" disabled
                                     aria-label="<?= $escaper->escapeHtmlAttr(__('Update quantity for %1', $item['name'])) ?>">
                                 <?= $escaper->escapeHtml(__('Update')) ?>
                             </button>
@@ -122,7 +123,7 @@ $page = $block->getData('page');
                         <form method="post" data-order-product-operation action="<?= $escaper->escapeUrl($page['action']) ?>">
                             <input type="hidden" name="operation" value="remove">
                             <input type="hidden" name="item_id" value="<?= (int) $item['id'] ?>">
-                            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON) ?>"
+                            <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.icon-button')) ?>"
                                     type="submit" disabled data-admin-tooltip
                                     aria-label="<?= $escaper->escapeHtmlAttr(__('Remove %1', $item['name'])) ?>">
                                 <?= $icons->xHtml('size-4', ['stroke-linecap' => null]) ?>

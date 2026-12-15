@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Form\CheckedImport;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Controller\ResultInterface;
@@ -32,7 +33,7 @@ class ImportResult
         $response = $this->results->create()->setHeader('Cache-Control', 'private, no-store', true);
         try {
             $block = $result->getLayout()->getBlock('import.frame.result');
-            if ($block instanceof Result && in_array($block::class, [Result::class, Result::class . '\\Interceptor'], true)) {
+            if (StockClass::is($block, Result::class)) {
                 $actions = json_decode($block->getResponseJson(), true, 512, JSON_THROW_ON_ERROR);
                 $ids = $actions['value'][ImportModel::FIELD_IMPORT_IDS] ?? [];
                 $history = $actions['value'][CheckedImport::HISTORY] ?? null;

@@ -12,9 +12,9 @@ use Hyva\AdminFoundation\ViewModel\Icons;
 use Magento\Framework\Escaper;
 
 /**
- * The product's context under its name, like the store view picker on a grid: the store view being edited and the
- * attribute set, each a quiet menu. The menus drive hidden selects, so leaving with unsaved changes still asks first
- * and an attribute set change still previews the new form.
+ * The store view being edited, in the header's actions as "Scope: Default configuration": the shared store view
+ * switcher in a bordered control. The menu drives a hidden select, so leaving with unsaved changes still asks first
+ * (product-form.js).
  *
  * @var Escaper $escaper
  * @var Toolbar $toolbar
@@ -22,12 +22,12 @@ use Magento\Framework\Escaper;
  */
 $icons = $viewModels->require(Icons::class);
 $toolbar = $block->getParentBlock();
-$editor = $toolbar->getEditor();
 $presentation = $toolbar->getPresentation();
 $form = $presentation['form'];
 $stores = $presentation['stores'] ?? [];
-$attributeSets = $presentation['attributeSets'] ?? [];
-$menu = 'ha-pop fixed inset-auto m-0 max-h-[min(60dvh,26rem)] w-64 max-w-[calc(100vw-1rem)] overflow-auto rounded-panel border border-line bg-surface p-1 text-ink shadow-(--shadow-overlay)';
+if (!$stores) {
+    return;
+}
 $storeOptions = [];
 foreach ($stores as $options) {
     foreach ($options as $store) {
@@ -37,68 +37,40 @@ foreach ($stores as $options) {
             'label' => (string) $store['label'],
             'value' => (string) $store['url'],
             'current' => (int) $store['id'] === (int) $form['store'],
+            'offered' => $store['offered'] ?? true,
         ];
     }
 }
-$setLabel = '';
-foreach ($attributeSets as $set) {
-    if ((int) $set['value'] === (int) $form['set']) {
-        $setLabel = (string) $set['label'];
-    }
-}
+// The switcher's own trigger becomes the value part of one bordered control; its hit area covers the whole control.
+$scope = 'relative inline-flex h-(--size-control) min-w-0 max-w-full items-center gap-1.5 rounded-control border border-line'
+    . ' @max-[35rem]/header:basis-full @max-[35rem]/header:[[data-product-slim]_&]:ms-9'
+    . ' @max-[35rem]/header:[[data-product-slim]_&]:basis-[calc(100%-2.25rem)]'
+    . ' bg-surface ps-3 pe-2 text-body text-secondary shadow-(--shadow-control) hover:border-line-strong'
+    . ' has-[[data-sv-trigger]:focus-visible]:outline-2 has-[[data-sv-trigger]:focus-visible]:outline-focus'
+    . ' [&_[data-sv-trigger]]:static [&_[data-sv-trigger]]:m-0 [&_[data-sv-trigger]]:gap-1.5 [&_[data-sv-trigger]]:p-0'
+    . ' [&_[data-sv-trigger]]:font-medium [&_[data-sv-trigger]]:text-ink [&_[data-sv-trigger]]:hover:bg-transparent'
+    . ' [&_[data-sv-trigger]]:aria-expanded:bg-transparent [&_[data-sv-trigger]]:focus-visible:outline-none'
+    . ' [&_[data-sv-trigger]]:after:absolute [&_[data-sv-trigger]]:after:inset-0 [&_[data-sv-trigger]]:after:content-[\'\']'
+    . ' [&_[data-sv-icon]]:hidden [&_[data-sv-trigger]>svg]:text-muted';
 ?>
-<p class="m-0 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-small text-muted" data-product-context-line>
-    <?php if ($stores): ?>
-        <?= $block->getLayout()->createBlock(ScopeSwitcher::class)->setData([
-            'id' => 'hyva-admin-product-store-menu',
-            'options' => $storeOptions,
-            'select_id' => 'hyva-admin-product-store',
-        ])->toHtml() ?>
-        <select id="hyva-admin-product-store" hidden aria-hidden="true" tabindex="-1" data-product-store data-product-context>
-            <?php foreach ($stores as $options): ?>
-                <?php foreach ($options as $store): ?>
-                    <option value="<?= $escaper->escapeUrl($store['url']) ?>"<?= (int) $store['id'] === (int) $form['store'] ? ' selected' : '' ?>>
-                        <?= $escaper->escapeHtml($store['label']) ?>
-                    </option>
-                <?php endforeach; ?>
-            <?php endforeach; ?>
-        </select>
-    <?php endif; ?>
-    <?php if ($stores && $attributeSets): ?>
-        <span aria-hidden="true">·</span>
-    <?php endif; ?>
-    <?php if ($attributeSets): ?>
-        <button type="button" class="ha-scope-trigger" popovertarget="hyva-admin-product-set-menu" data-grid-actions-trigger
-                aria-label="<?= $escaper->escapeHtmlAttr(__('Attribute set: %1', $setLabel)) ?>">
-            <span class="text-muted"><?= $escaper->escapeHtml(__('Attribute set')) ?></span>
-            <span class="truncate"><?= $escaper->escapeHtml($setLabel) ?></span>
-            <?= $icons->renderHtml('compatibility/chevron-down', 'size-3.5', ['stroke-width' => '1.75']) ?>
-        </button>
-        <span id="hyva-admin-product-set-menu" popover="auto" data-grid-actions-menu data-menu-align="start" role="menu"
-              class="<?= $escaper->escapeHtmlAttr($menu) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__('Attribute set')) ?>">
-            <?php foreach ($attributeSets as $set): ?>
-                <?php $value = $form['id'] ? (int) $set['value'] : $editor->getUrl(
-                    'catalog/product/new',
-                    ['set' => $set['value'], 'type' => $form['type']]
-                ); ?>
-                <button type="button" class="ha-scope-option w-full text-start" role="menuitemradio"
-                        aria-checked="<?= (int) $set['value'] === (int) $form['set'] ? 'true' : 'false' ?>"
-                        data-product-pick="hyva-admin-product-set" data-value="<?= $escaper->escapeHtmlAttr($value) ?>">
-                    <?= $escaper->escapeHtml($set['label']) ?>
-                </button>
-            <?php endforeach; ?>
-        </span>
-        <select id="hyva-admin-product-set" hidden aria-hidden="true" tabindex="-1"
-                <?= $form['id'] ? 'data-product-attribute-set' : 'data-product-context' ?>>
-            <?php foreach ($attributeSets as $set): ?>
-                <?php $value = $form['id'] ? (int) $set['value'] : $editor->getUrl(
-                    'catalog/product/new',
-                    ['set' => $set['value'], 'type' => $form['type']]
-                ); ?>
-                <option value="<?= $escaper->escapeHtmlAttr($value) ?>"<?= (int) $set['value'] === $form['set'] ? ' selected' : '' ?>>
-                    <?= $escaper->escapeHtml($set['label']) ?>
+<span class="<?= $escaper->escapeHtmlAttr($scope) ?>" data-product-scope>
+    <?= $icons->renderHtml('scope/globe', 'size-4 flex-none text-muted') ?>
+    <span class="flex-none max-[30rem]:sr-only" aria-hidden="true"><?= $escaper->escapeHtml(__('Scope:')) ?></span>
+    <?= $block->getLayout()->createBlock(ScopeSwitcher::class)->setData([
+        'id' => 'hyva-admin-product-store-menu',
+        'label' => __('Scope'),
+        'options' => $storeOptions,
+        'select_id' => 'hyva-admin-product-store',
+        // The control is printed either way: a role limited to one store view still sees where it is, as in Magento.
+        'always' => true,
+    ])->toHtml() ?>
+    <select id="hyva-admin-product-store" hidden aria-hidden="true" tabindex="-1" data-product-store data-product-context>
+        <?php foreach ($stores as $options): ?>
+            <?php foreach ($options as $store): ?>
+                <option value="<?= $escaper->escapeUrl($store['url']) ?>"<?= (int) $store['id'] === (int) $form['store'] ? ' selected' : '' ?>>
+                    <?= $escaper->escapeHtml($store['label']) ?>
                 </option>
             <?php endforeach; ?>
-        </select>
-    <?php endif; ?>
-</p>
+        <?php endforeach; ?>
+    </select>
+</span>

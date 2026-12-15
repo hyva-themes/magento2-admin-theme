@@ -13,6 +13,7 @@ use Hyva\AdminCompatibility\Model\CartPriceRule\CouponDraft;
 use Hyva\AdminCompatibility\Model\CartPriceRule\Form;
 use Hyva\AdminCompatibility\Model\CartPriceRule\FormDraft;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Backend\Model\Session;
 use Magento\SalesRule\Controller\Adminhtml\Promo\Quote;
 use Magento\Framework\App\Request\DataPersistorInterface;
@@ -45,7 +46,7 @@ class CartPriceRulePage implements RouteCapabilityInterface, ArgumentInterface
     {
         $id = $request->getParam('id');
         if (!$request instanceof Http || !$this->authorization->isAllowed(Quote::ADMIN_RESOURCE) || $request->getParam('isAjax')
-            || ($id !== null && ((!is_string($id) && !is_int($id)) || !ctype_digit((string) $id) || (int) $id < 1))
+            || ($id !== null && Value::id($id) === null)
         ) {
             return false;
         }

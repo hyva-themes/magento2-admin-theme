@@ -16,6 +16,7 @@
         <script src="Hyva_AdminCompatibility::js/document-comments.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/customer-assistance.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/picker.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/order-tabs.js" defer="defer"/>
     </head>
     <body>
         <referenceBlock name="lac.confirmation.popup" remove="true"/>
@@ -45,11 +46,13 @@
                     <block name="hyva.admin.document.items.options" as="item_options"
                            template="Hyva_AdminCompatibility::order/item-options.phtml"/>
                 </block>
-                <block name="hyva.admin.document.comments" as="history" template="Hyva_AdminCompatibility::order/history.phtml">
+                <block name="hyva.admin.document.comments" as="history" template="Hyva_AdminCompatibility::order/document-history.phtml">
                     <block class="Magento\Backend\Block\Template" name="hyva.admin.document.comments.form" as="comment"
                            template="Hyva_AdminCompatibility::order/document-comment.phtml"/>
                 </block>
                 <block name="hyva.admin.document.totals" as="totals" template="Hyva_AdminCompatibility::order/totals.phtml"/>
+                <block class="Magento\Backend\Block\Template" name="hyva.admin.document.order.tabs" as="order_tabs"
+                       template="Hyva_AdminCompatibility::order/tabs.phtml"/>
             </block>
         </referenceContainer>
     </body>

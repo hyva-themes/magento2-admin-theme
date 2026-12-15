@@ -10,13 +10,14 @@ use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Model\Sales\OrderDraftVat;
 use Hyva\AdminCompatibility\Model\Sales\OrderQuoteProducts;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $page = $block->getData('view_model')->getPrepared();
 if (($page['stage'] ?? null) !== 'addresses') {
@@ -25,7 +26,7 @@ if (($page['stage'] ?? null) !== 'addresses') {
 ?>
 <form class="grid w-full min-w-0 gap-5 pb-8" method="post" action="<?= $escaper->escapeUrl($page['action']) ?>"
       data-order-draft-addresses data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>"
       <?php if ($page['vat']): ?>
           data-order-vat="<?= $escaper->escapeHtmlAttr(json_encode($page['vat'] + [
               'operation' => OrderDraftVat::UPDATE_GROUP,
@@ -48,9 +49,9 @@ if (($page['stage'] ?? null) !== 'addresses') {
     <input type="hidden" name="<?= $escaper->escapeHtmlAttr(OrderQuoteProducts::TOKEN) ?>"
            value="<?= $escaper->escapeHtmlAttr($page['token']) ?>" data-order-draft-token>
     <input type="hidden" name="operation" value="addresses">
-    <header class="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
+    <header class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.page')) ?>">
         <div>
-            <a class="inline-flex min-h-8 items-center gap-2 text-sm font-medium text-muted hover:text-ink"
+            <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.page-back')) ?>"
                href="<?= $escaper->escapeUrl($page['back']) ?>" data-admin-back>
                 <?= $icons->arrowLeftHtml(
                     'size-4 rtl:rotate-180',
@@ -58,25 +59,25 @@ if (($page['stage'] ?? null) !== 'addresses') {
                 ) ?>
                 <?= $escaper->escapeHtml(__('Products')) ?>
             </a>
-            <h1 class="m-0 text-3xl font-semibold tracking-tight text-ink"><?= $escaper->escapeHtml(__('Order Addresses')) ?></h1>
+            <h1 class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.page-title')) ?>"><?= $escaper->escapeHtml(__('Order Addresses')) ?></h1>
             <?= $block->getChildHtml('source') ?>
         </div>
         <div class="flex flex-wrap gap-2">
-            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" disabled>
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" disabled>
                 <?= $escaper->escapeHtml(__('Save Addresses')) ?>
             </button>
-            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-order-continue
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-order-continue
                     data-continue="<?= $escaper->escapeUrl($page['next']) ?>" disabled>
                 <?= $escaper->escapeHtml(__('Save and Continue')) ?>
             </button>
         </div>
     </header>
-    <p class="m-0 text-sm text-muted empty:sr-only" role="status" data-order-address-status></p>
+    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.status-text')) ?>" role="status" data-order-address-status></p>
 
     <?php if (!$page['virtual']): ?>
         <input type="hidden" name="shipping_as_billing" value="<?= $page['same'] ? '1' : '0' ?>" data-order-shipping-value>
-        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?> my-1 flex-wrap items-center font-medium">
-            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
+        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> my-1 flex-wrap items-center font-medium">
+            <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>"
                    <?= $page['same'] ? 'checked' : '' ?> data-order-same-address>
             <?= $escaper->escapeHtml(__('Use the billing address for shipping')) ?>
         </label>

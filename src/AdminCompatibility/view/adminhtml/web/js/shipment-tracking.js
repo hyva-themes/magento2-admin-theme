@@ -26,7 +26,6 @@
     function toggleControls(disabled) {
         for (const button of panel.querySelectorAll(`button[type="submit"], ${removeSelector}`)) {
             button.disabled = disabled;
-            button.hidden = false;
         }
     }
 
@@ -36,10 +35,9 @@
     }
 
     async function refreshTracks() {
-        const response = await fetch(location.href, { cache: 'no-store', redirect: 'error', mode: 'same-origin' });
-        if (!response.ok) throw new Error();
+        const html = await window.hyvaAdminUtils.get(location.href, null, { as: 'text', ajax: false, timeout: 0 });
 
-        const fresh = parse(await response.text()).querySelector('[data-document-tracking]');
+        const fresh = parse(html).querySelector('[data-document-tracking]');
         const list = fresh?.querySelector('[data-shipment-tracks]');
         if (fresh?.dataset.shipmentId !== panel.dataset.shipmentId || !list || list.querySelector('script, iframe, object, embed')) {
             throw new Error();
@@ -52,7 +50,6 @@
         carrier.addEventListener('change', () => {
             add.elements.namedItem('title').value = carrier.value === 'custom' ? '' : carrier.selectedOptions[0].text;
         });
-        add.hidden = false;
     }
     toggleControls(false);
 
@@ -87,9 +84,8 @@
         status.hidden = error.hidden = true;
         if (!adding) dialog.close();
         try {
-            const response = await fetch(form.action, {
-                method: 'POST', body: new URLSearchParams(data), mode: 'same-origin', redirect: 'error',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            const response = await window.hyvaAdminUtils.post(form.action, new URLSearchParams(data), {
+                as: 'response', timeout: 0,
             });
             if (!response.ok) throw new Error();
             if (response.headers.get('Content-Type')?.includes('application/json')) {

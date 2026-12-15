@@ -38,15 +38,9 @@
             buttons.forEach(control => { control.disabled = true; });
             error.hidden = true;
             try {
-                const response = await fetch(button.hasAttribute('formaction') ? button.formAction : form.action, {
-                    method: 'POST',
-                    body: new URLSearchParams(new FormData(form)),
-                    credentials: 'same-origin',
-                    mode: 'same-origin',
-                    redirect: 'error',
-                    headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' }
-                });
-                if (!response.ok || (await response.json()).success !== true) throw new Error();
+                const result = await window.hyvaAdminUtils.post(button.hasAttribute('formaction') ? button.formAction : form.action,
+                    new URLSearchParams(new FormData(form)), { timeout: 0 });
+                if (result?.success !== true) throw new Error();
                 dialog.close();
             } catch {
                 error.hidden = false;

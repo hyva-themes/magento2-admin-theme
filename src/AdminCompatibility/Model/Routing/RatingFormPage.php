@@ -11,9 +11,12 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 
 use Hyva\AdminCompatibility\Model\Form\LegacyFields;
 use Hyva\AdminCompatibility\Model\Form\RatingDraft;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\StockClass;
+use Hyva\AdminFoundation\Model\Value;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
 use Magento\Backend\Model\Session;
@@ -29,7 +32,6 @@ use Magento\Framework\Registry;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\Result\Page;
 use Magento\Review\Block\Adminhtml\Rating\Edit as RatingEditor;
 use Magento\Review\Block\Adminhtml\Rating\Edit\Tab\Form as RatingFields;
@@ -39,7 +41,7 @@ use Magento\Review\Controller\Adminhtml\Rating\Edit;
 use Magento\Review\Model\RatingFactory;
 use Psr\Log\LoggerInterface;
 
-class RatingFormPage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class RatingFormPage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const ACTION = 'review_rating_edit';
 
@@ -51,8 +53,7 @@ class RatingFormPage implements ThemeRouteCapabilityInterface, ArgumentInterface
         private readonly Http $request,
         private readonly Registry $registry,
         private readonly Session $session,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly RatingFactory $ratings,
         private readonly LegacyFields $fields,
         private readonly RatingDraft $ratingDraft,
@@ -85,7 +86,7 @@ class RatingFormPage implements ThemeRouteCapabilityInterface, ArgumentInterface
         }
 
         $id = $request->getParam('id');
-        if (($id !== null && ((!is_string($id) && !is_int($id)) || !ctype_digit((string) $id) || (int) $id < 1))
+        if (($id !== null && Value::id($id) === null)
             || $this->registry->registry('rating_data') !== null
         ) {
             return false;
@@ -98,10 +99,11 @@ class RatingFormPage implements ThemeRouteCapabilityInterface, ArgumentInterface
         }
         $registered = false;
         try {
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_rating_edit']);
-            $update->load(['admin-2columns-left', 'default', self::ACTION]);
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->build(
+                $theme,
+                'hyva_admin_rating_edit',
+                ['admin-2columns-left', 'default', self::ACTION]
+            );
             if ($layout->getChildNames('content') || $layout->getChildNames('left')) {
                 return false;
             }
@@ -115,7 +117,7 @@ class RatingFormPage implements ThemeRouteCapabilityInterface, ArgumentInterface
             }
 
             $block = $layout->createBlock(RatingFields::class);
-            if (!in_array($block::class, [RatingFields::class, RatingFields::class . '\\Interceptor'], true)
+            if (!StockClass::is($block, RatingFields::class)
                 || $block->getTemplate() !== 'Magento_Review::rating/form.phtml'
             ) {
                 return false;

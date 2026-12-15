@@ -1,0 +1,19 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\ConfigurableProduct\Block\Adminhtml\Product\Attribute\NewAttribute\Product\Created;
+use Magento\Framework\Escaper;
+
+/**
+ * The attribute Magento's popup save created, as Magento's own page hands it to its wizard (id, label, code and
+ * options), for the native wizard's "New option" to read. The page is fetched, never shown.
+ *
+ * @var Created $block
+ * @var Escaper $escaper
+ */
+?>
+<div data-hyva-admin-attribute-created="<?= $escaper->escapeHtmlAttr($block->getAttributesBlockJson()) ?>"></div>

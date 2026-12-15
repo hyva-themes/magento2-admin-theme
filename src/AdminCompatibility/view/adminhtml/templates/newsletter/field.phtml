@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $field = $block->getData('field');
 $name = $field['name'];
 ?>
@@ -23,13 +24,13 @@ $parent = $block->getParentBlock();
 $editor = $name === 'text' && $parent
     ? ($block->getData('editor') ?? $parent->getData('view_model')?->getPrepared()) : [];
 ?>
-<div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>" data-newsletter-source="<?= $escaper->escapeHtmlAttr($name) ?>">
+<div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>" data-newsletter-source="<?= $escaper->escapeHtmlAttr($name) ?>">
     <div class="flex flex-wrap items-center justify-between gap-2">
-        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="<?= $escaper->escapeHtmlAttr($field['id']) ?>">
+        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>" for="<?= $escaper->escapeHtmlAttr($field['id']) ?>">
             <?= $escaper->escapeHtml($field['label']) ?>
         </label>
         <?php if ($name === 'template_text'): ?>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-email-insert-variable
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-email-insert-variable
                     aria-haspopup="dialog" aria-controls="hyva-email-template-variables" hidden>
                 <?= $escaper->escapeHtml(__('Insert Variable')) ?>
             </button>
@@ -37,19 +38,19 @@ $editor = $name === 'text' && $parent
         <?php if (!$field['disabled'] && (!empty($editor['widgets']) || !empty($editor['media']) || !empty($editor['variableUrl']))): ?>
             <div class="flex flex-wrap items-center gap-2">
                 <?php if (!empty($editor['variableUrl'])): ?>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-newsletter-variable
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-newsletter-variable
                             aria-haspopup="dialog" aria-controls="ha-newsletter-variables" hidden>
                         <?= $escaper->escapeHtml(__('Insert Variable')) ?>
                     </button>
                 <?php endif; ?>
                 <?php if (!empty($editor['media'])): ?>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-newsletter-media
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-newsletter-media
                             aria-haspopup="dialog" aria-controls="ha-newsletter-media" hidden>
                         <?= $escaper->escapeHtml(__('Insert Image')) ?>
                     </button>
                 <?php endif; ?>
                 <?php if (!empty($editor['widgets'])): ?>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-newsletter-widget
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-newsletter-widget
                             aria-haspopup="dialog" aria-controls="hyva-admin-inline-widget" hidden>
                         <?= $escaper->escapeHtml(__('Insert Widget')) ?>
                     </button>
@@ -62,7 +63,7 @@ $editor = $name === 'text' && $parent
             <?= $escaper->escapeHtml(__('The Media Gallery could not be loaded.')) ?>
         </p>
     <?php endif; ?>
-    <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?> font-mono"
+    <textarea class="<?= $escaper->escapeHtmlAttr($styles->get('control.textarea')) ?> font-mono"
               id="<?= $escaper->escapeHtmlAttr($field['id']) ?>" name="<?= $escaper->escapeHtmlAttr($name) ?>"
               rows="<?= in_array($name, ['text', 'template_text'], true) ? 13 : 6 ?>" spellcheck="false"
               <?= $field['required'] ? 'required' : '' ?> <?= $field['disabled'] ? 'disabled' : '' ?>
@@ -71,7 +72,7 @@ $editor = $name === 'text' && $parent
     >
 <?= $escaper->escapeHtml(str_replace('&', '&amp;', (string) $field['value'])) ?></textarea>
     <?php if ($field['notice'] !== ''): ?>
-        <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" id="<?= $escaper->escapeHtmlAttr($field['id'] . '-help') ?>">
+        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>" id="<?= $escaper->escapeHtmlAttr($field['id'] . '-help') ?>">
             <?= $escaper->escapeHtml($field['notice']) ?>
         </p>
     <?php endif; ?>

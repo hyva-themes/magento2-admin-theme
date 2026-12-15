@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Product;
 
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Type;
@@ -18,13 +19,15 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Inventory\Model\ResourceModel\SourceItem as SourceItemResource;
 use Magento\InventoryApi\Api\Data\SourceItemInterface;
-use Magento\InventoryApi\Api\Data\SourceItemInterfaceFactory;
 use Magento\InventoryApi\Api\SourceItemsDeleteInterface;
 use Magento\InventoryApi\Api\SourceItemsSaveInterface;
 use Magento\InventoryApi\Api\SourceRepositoryInterface;
-use Magento\InventoryCatalogApi\Model\IsSingleSourceModeInterface;
 use Magento\InventoryConfigurableProductAdminUi\Model\GetQuantityInformationPerSource;
 
+/**
+ * MSI services are resolved through InventorySources and only for multi-source stores (see supports()), so the product
+ * editor still builds this class on a store without MSI.
+ */
 class ConfigurableSourceQuantities
 {
     public const FIELD = 'hyva_admin_configurable_source_quantities';
@@ -32,15 +35,10 @@ class ConfigurableSourceQuantities
 
     public function __construct(
         private readonly ScopedSaveToken $tokens,
-        private readonly IsSingleSourceModeInterface $inventoryMode,
+        private readonly InventorySources $inventoryMode,
         private readonly ProductRepositoryInterface $products,
-        private readonly GetQuantityInformationPerSource $sources,
         private readonly AuthorizationInterface $authorization,
-        private readonly SourceRepositoryInterface $sourceRepository,
         private readonly ResourceConnection $resource,
-        private readonly SourceItemInterfaceFactory $sourceItemFactory,
-        private readonly SourceItemsDeleteInterface $sourceItemsDelete,
-        private readonly SourceItemsSaveInterface $sourceItemsSave,
         private readonly ConfigurableVariantValues $variantValues
     ) {
     }
@@ -156,10 +154,10 @@ class ConfigurableSourceQuantities
             $updated = array_intersect_key($sources, $draft['changes'] + ($draft['assignments'] ?? []));
             if (!empty($draft['removals'])) {
                 $removed = array_map(fn (string $code) => $this->sourceItem($sku, $code), $draft['removals']);
-                $this->sourceItemsDelete->execute($removed);
+                $this->inventoryMode->get(SourceItemsDeleteInterface::class)->execute($removed);
             }
             if ($updated) {
-                $this->sourceItemsSave->execute(array_map(function (array $source) use ($sku): SourceItemInterface {
+                $this->inventoryMode->get(SourceItemsSaveInterface::class)->execute(array_map(function (array $source) use ($sku): SourceItemInterface {
                     $item = $this->sourceItem($sku, $source['source_code']);
                     $item->setQuantity($source['quantity_per_source']);
                     $item->setStatus($source['status']);
@@ -188,7 +186,7 @@ class ConfigurableSourceQuantities
 
     private function sourceItem(string $sku, string $code): SourceItemInterface
     {
-        $item = $this->sourceItemFactory->create();
+        $item = $this->inventoryMode->create(SourceItemInterface::class);
         $item->setSku($sku);
         $item->setSourceCode($code);
         return $item;
@@ -197,7 +195,9 @@ class ConfigurableSourceQuantities
     private function supports(Product $product): bool
     {
         return $product->getId() && $product->getTypeId() === Configurable::TYPE_CODE
-            && !(int) $product->getStoreId() && !$product->isReadonly() && !$this->inventoryMode->execute();
+            && !(int) $product->getStoreId() && !$product->isReadonly() && !$this->inventoryMode->isSingleSourceMode()
+            // The source matrix reads MSI's configurable admin module, which a store may remove on its own.
+            && $this->inventoryMode->has(GetQuantityInformationPerSource::class);
     }
 
     private function decode(mixed $payload): ?array
@@ -224,7 +224,7 @@ class ConfigurableSourceQuantities
         if (!$child) {
             return null;
         }
-        $sources = $this->sourceRows($this->sources->execute($child->getSku()));
+        $sources = $this->sourceRows($this->inventoryMode->get(GetQuantityInformationPerSource::class)->execute($child->getSku()));
         return $sources !== null
             && $this->tokens->matches($parent, $this->purpose($draft['id'], $child->getSku(), $sources), $draft['proof'])
             ? $this->stagedSources($draft, $sources) : null;
@@ -250,7 +250,7 @@ class ConfigurableSourceQuantities
                 return null;
             }
             try {
-                $source = $this->sourceRepository->get((string) $code);
+                $source = $this->inventoryMode->get(SourceRepositoryInterface::class)->get((string) $code);
             } catch (NoSuchEntityException) {
                 return null;
             }

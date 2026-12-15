@@ -4,6 +4,7 @@
  * See COPYING.txt for license details.
  */
 
+const { get } = window.hyvaAdminUtils;
 const PAGE_SIZE = 20;
 
 /**
@@ -36,10 +37,7 @@ async function openProductSelector(dialog, { url, values, apply, close, fallback
                 if (filters.type) request.searchParams.set('hyva_product_type', filters.type);
                 if (filters.status) request.searchParams.set('hyva_product_status', filters.status);
             }
-            const response = await fetch(request, {
-                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                mode: 'same-origin', cache: 'no-store', redirect: 'error', signal,
-            });
+            const response = await get(request, null, { headers: { Accept: 'application/json' }, signal, as: 'response' });
             if (response.status === 422 && fallback) throw Object.assign(new Error('Legacy chooser'), { closeReason: 'legacy' });
             if (!response.ok) throw new Error('Products unavailable');
             const data = await response.json();
@@ -105,9 +103,8 @@ export function openConditionPicker(dialog, { url, options, values, apply, close
                 url.searchParams.set('searchKey', term);
                 url.searchParams.set('page', String(page));
                 url.searchParams.set('limit', String(pageSize));
-                const response = await fetch(url, {
-                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                    mode: 'same-origin', cache: 'no-store', redirect: 'error', signal: controller.signal,
+                const response = await get(url, null, {
+                    headers: { Accept: 'application/json' }, signal: controller.signal, as: 'response',
                 });
                 if (controller.signal.aborted) return;
                 if (response.status === 422 && fallback) {

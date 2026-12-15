@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid\Column;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Grid\Column;
 use Magento\Backend\Block\Widget\Grid\Column\Filter\AbstractFilter;
 use Magento\Customer\Block\Adminhtml\Edit\Tab\View\Grid\Renderer\Item;
@@ -19,7 +20,7 @@ class CustomerItemName implements LegacyTextFilterInterface
 {
     public function supports(Column $column): bool
     {
-        return in_array($column->getRenderer()::class, [Item::class, Item::class . '\\Interceptor'], true)
+        return StockClass::is($column->getRenderer(), Item::class)
             && in_array($column->getIndex(), ['name', 'product_name'], true);
     }
 
@@ -43,6 +44,6 @@ class CustomerItemName implements LegacyTextFilterInterface
 
     public function supportsTextFilter(AbstractFilter $filter): bool
     {
-        return in_array($filter::class, [Text::class, Text::class . '\\Interceptor'], true);
+        return StockClass::is($filter, Text::class);
     }
 }

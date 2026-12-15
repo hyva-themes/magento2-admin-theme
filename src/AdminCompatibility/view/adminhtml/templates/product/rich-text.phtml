@@ -5,18 +5,20 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $field = $block->getData('field');
-$quiet = ControlClasses::button('small', 'quiet');
+$quiet = $styles->button('small', 'quiet');
 $id = $field['id'];
 $widgets = ($field['allowWidgets'] ?? true) && $block->getData('widgetBrowser')->isAvailable();
 $mediaPicker = ($field['allowImages'] ?? true) ? $block->getData('mediaPicker') : null;
@@ -27,8 +29,8 @@ $variableBlock = $block->getChildBlock('variablePicker');
 $variableUrl = $field['visualMode'] && $variableBlock && ($field['allowDirectives'] ?? true) && ($field['allowVariables'] ?? true)
     ? $block->getData('variablePicker')?->getUrl() : '';
 $tableDialog = $field['visualMode'] && !empty($field['allowTables']) ? $block->getChildBlock('tableDialog') : null;
-$tool = ControlClasses::button('small', 'quiet', true);
-$textTool = ControlClasses::button('small', 'menu');
+$tool = $styles->button('small', 'quiet', true);
+$textTool = $styles->button('small', 'menu');
 // Formatting commands are icon buttons named by their label (also the tooltip and the insert dialog's title).
 $commands = [
     'bold' => [__('Bold'), 'editor/bold'], 'italic' => [__('Italic'), 'editor/italic'],
@@ -64,7 +66,7 @@ if ($field['allowDirectives'] ?? true) {
         </button>
         <span class="text-xs text-muted" role="status" data-rich-status></span>
     </div>
-    <textarea class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?> min-h-32"
+    <textarea class="<?= $escaper->escapeHtmlAttr($styles->get('control.textarea')) ?> min-h-32"
               name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"
               rows="6" data-rich-source<?= /* @noEscape */ $block->getData('attributes') ?>><?= $escaper->escapeHtml(
                   "\n" . str_replace('&', '&amp;', (string) $field['value'])
@@ -73,7 +75,7 @@ if ($field['allowDirectives'] ?? true) {
         <div class="flex flex-wrap items-center gap-1 border-b border-line bg-subtle px-2 py-1.5" role="group" aria-label="<?= $escaper->escapeHtmlAttr(__('Formatting')) ?>">
             <label class="sr-only" for="<?= $escaper->escapeHtmlAttr($id . '-block-style') ?>"><?= $escaper->escapeHtml(__('Block style')) ?></label>
             <select id="<?= $escaper->escapeHtmlAttr($id . '-block-style') ?>"
-                    class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?>" data-config-picker data-rich-block-style>
+                    class="<?= $escaper->escapeHtmlAttr($styles->get('control.inline-input')) ?>" data-config-picker data-rich-block-style>
                 <option value="" disabled><?= $escaper->escapeHtml(__('Block style')) ?></option>
                 <option value="paragraph" selected><?= $escaper->escapeHtml(__('Paragraph')) ?></option>
                 <?php for ($level = 1; $level <= 6; $level++): ?>
@@ -82,7 +84,7 @@ if ($field['allowDirectives'] ?? true) {
             </select>
             <label class="sr-only" for="<?= $escaper->escapeHtmlAttr($id . '-text-alignment') ?>"><?= $escaper->escapeHtml(__('Text alignment')) ?></label>
             <select id="<?= $escaper->escapeHtmlAttr($id . '-text-alignment') ?>"
-                    class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?>" data-config-picker data-rich-text-alignment>
+                    class="<?= $escaper->escapeHtmlAttr($styles->get('control.inline-input')) ?>" data-config-picker data-rich-text-alignment>
                 <?php foreach ($alignments as $value => $label): ?>
                     <option value="<?= $escaper->escapeHtmlAttr($value) ?>"><?= $escaper->escapeHtml($label) ?></option>
                 <?php endforeach; ?>
@@ -118,14 +120,18 @@ if ($field['allowDirectives'] ?? true) {
         </div>
         <div class="ha-rich-text min-w-0" data-rich-mount></div>
     </div>
-    <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm"
+    <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm"
             data-rich-dialog aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-insert-label') ?>">
-        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
-            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-insert-label') ?>"
-                   data-rich-insert-label for="<?= $escaper->escapeHtmlAttr($id . '-insert') ?>"><?= $escaper->escapeHtml(__('Insert')) ?></label>
-        </div>
-        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> gap-3">
-            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-insert') ?>"
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'tag' => 'div',
+            'titleTag' => 'label',
+            'title' => __('Insert'),
+            'titleId' => $id . '-insert-label',
+            'titleAttributes' => ['data-rich-insert-label' => true, 'for' => $id . '-insert'],
+            'close' => false,
+        ]) ?>
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> gap-3">
+            <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-insert') ?>"
                    data-rich-insert autocomplete="off" autofocus>
             <?php if ($media): ?>
                 <button type="button" class="<?= $escaper->escapeHtmlAttr($quiet) ?> justify-self-start" hidden
@@ -136,9 +142,9 @@ if ($field['allowDirectives'] ?? true) {
             <?php endif; ?>
             <p class="min-h-5 text-sm text-danger" role="alert" data-rich-insert-error></p>
         </div>
-        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-rich-cancel><?= $escaper->escapeHtml(__('Cancel')) ?></button>
-            <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-rich-cancel><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>"
                     data-rich-apply><?= $escaper->escapeHtml(__('Apply')) ?></button>
         </div>
     </dialog>
@@ -156,18 +162,17 @@ if ($field['allowDirectives'] ?? true) {
         <?= $tableDialog->setData('dialog_id', $id . '-table-dialog')->toHtml() ?>
     <?php endif; ?>
     <?php if ($widgets): ?>
-        <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-wide"
+        <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-wide"
                 data-rich-widget-dialog
                 data-url="<?= $escaper->escapeUrl($block->getUrl('hyva_admin_config/widget/index')) ?>"
                 aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-widgets') ?>">
-            <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?> border-b border-line">
-                <h3 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-widgets') ?>">
-                    <?= $escaper->escapeHtml(__('Insert Magento widget')) ?></h3>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>"
-                        aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip data-rich-widget-close>
-                    <?= $icons->xHtml('size-4', ['stroke-width' => '1.5', 'stroke-linecap' => null]) ?>
-                </button>
-            </header>
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'class' => 'border-b border-line',
+                'titleTag' => 'h3',
+                'title' => __('Insert Magento widget'),
+                'titleId' => $id . '-widgets',
+                'close' => ['attributes' => ['data-rich-widget-close' => true]],
+            ]) ?>
             <iframe class="block min-h-0 w-full flex-1 border-0 bg-surface" data-rich-widget-frame
                     title="<?= $escaper->escapeHtmlAttr(__('Magento widget options')) ?>"></iframe>
         </dialog>

@@ -7,7 +7,8 @@
 (() => {
     const frame = document.querySelector('[data-config-frame]');
     const save = document.querySelector('[data-config-frame-save]');
-    const toolbar = document.querySelector('.ha-config-toolbar');
+    // The slim header bar sticks over the top of the frame once the page header has scrolled away.
+    const toolbar = document.querySelector('.ha-config-slimbar');
     const messages = document.querySelector('[data-config-frame-messages]');
     if (!frame || !save) {
         return;
@@ -173,11 +174,18 @@
         };
         form.addEventListener('input', markDirty);
         form.addEventListener('change', markDirty);
+        // Magento's Save Config works once RequireJS has bound its widgets: the button's (which turns a click into a
+        // save event on the form) and the form's (which validates and submits on it). The frame's load event can come
+        // before that on a busy machine, and a click then did nothing, so Save waits for both. Each widget marks its
+        // element as it binds (ui-button on the button; novalidate on the form, from the validation bound with it),
+        // which the observer below sees.
+        const bound = () => Boolean(view?.jQuery?.(button).data('uiButton') && view.jQuery(form).data('mageForm'));
         const syncSave = () => {
-            save.disabled = button.matches(':disabled, .disabled, [aria-disabled="true"]');
+            save.disabled = !bound() || button.matches(':disabled, .disabled, [aria-disabled="true"]');
         };
         saveObserver = new MutationObserver(syncSave);
         saveObserver.observe(button, { attributes: true, attributeFilter: ['disabled', 'aria-disabled', 'class'] });
+        saveObserver.observe(form, { attributes: true, attributeFilter: ['novalidate'] });
         syncSave();
         document.body.dataset.configSaveProxied = '';
     }

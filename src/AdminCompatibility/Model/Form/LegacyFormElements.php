@@ -75,10 +75,6 @@ class LegacyFormElements
         'password-not-equal-to-user-name', 'pattern', 'phoneUK', 'phoneUS', 'range-words', 'stripped-min-length', 'time',
         'time12h', 'url2', 'vinUS', 'zip-range', 'required-number', 'validate-rating',
     ];
-    private const NATIVE_RULES = [
-        'validate-number', 'validate-digits', 'validate-zero-or-greater', 'validate-url', 'validate-code',
-        'no-marginal-whitespace',
-    ];
 
     public function __construct(
         private readonly LegacyFormExtensions $extensions,
@@ -664,7 +660,7 @@ class LegacyFormElements
         }
         $other = [];
         foreach ($classes as $class) {
-            if ($class === 'required-entry' || ($class === 'validate-select' && in_array($type, ['select', 'multiselect', 'radios'], true))) {
+            if (LegacyValidation::requires($class, $type)) {
                 $required = true;
             } elseif ($text && preg_match('/\Amaximum-length-(\d+)\z/', $class, $matches)) {
                 $validation['max_text_length'] = min($validation['max_text_length'] ?? PHP_INT_MAX, (int) $matches[1]);
@@ -674,12 +670,8 @@ class LegacyFormElements
                 $validation['validate-length'] = true;
             } elseif ($type === 'text' && $class === 'validate-email') {
                 $fieldType = 'email';
-            } elseif ($text && $class === 'validate-not-negative-number') {
-                $validation['validate-zero-or-greater'] = true;
-            } elseif ($text && $class === 'integer') {
-                $validation['validate-integer'] = true;
-            } elseif ($text && in_array($class, self::NATIVE_RULES, true)) {
-                $validation[$class] = true;
+            } elseif ($text && ($rule = LegacyValidation::rule($class)) !== null) {
+                $validation[$rule] = true;
             } elseif ($text && $class === 'validate-digits-range' && ($range = $this->digitsRange($classes)) !== null) {
                 $presentation = $range;
             } elseif ($type === 'text' && $class === 'validate-forbidden-extensions'

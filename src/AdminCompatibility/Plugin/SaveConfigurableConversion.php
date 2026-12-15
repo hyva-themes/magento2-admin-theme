@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Hyva\AdminCompatibility\Model\Product\ConfigurableConversion;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Controller\Adminhtml\Product\Save;
@@ -19,7 +20,6 @@ use Magento\Framework\Controller\Result\RedirectFactory;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Lock\LockManagerInterface;
 use Magento\Framework\Message\ManagerInterface;
-use Magento\InventoryCatalogApi\Model\IsSingleSourceModeInterface;
 
 class SaveConfigurableConversion
 {
@@ -27,7 +27,7 @@ class SaveConfigurableConversion
         private readonly Http $request,
         private readonly ProductRepositoryInterface $products,
         private readonly ConfigurableConversion $conversion,
-        private readonly IsSingleSourceModeInterface $inventoryMode,
+        private readonly InventorySources $inventoryMode,
         private readonly LockManagerInterface $locks,
         private readonly ManagerInterface $messages,
         private readonly RedirectFactory $redirects
@@ -47,7 +47,7 @@ class SaveConfigurableConversion
         $lock = ConfigurableConversion::PROOF . '_' . $id;
         if (!$id || !$set || (int) $this->request->getParam('id') !== $id || (int) $this->request->getParam('store')
             || !in_array($this->request->getParam('type'), [Type::TYPE_SIMPLE, Type::TYPE_VIRTUAL], true) || !is_string($proof)
-            || !$this->inventoryMode->execute() || !$this->locks->lock($lock, 0)
+            || !$this->inventoryMode->isSingleSourceMode() || !$this->locks->lock($lock, 0)
         ) {
             return $this->reject($id);
         }

@@ -8,12 +8,13 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
 /** @var Escaper $escaper */
 /** @var Toolbar $toolbar */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 // Toolbar actions for legacy forms: the editor's own actions (such as previous/next), the save button, and
 // everything else (extra saves, reset, delete) gathered in a More menu so the toolbar stays short.
@@ -23,52 +24,58 @@ $presentation = $toolbar->getPresentation();
 $data = $presentation['form'];
 $delete = $data['deletePost'] ?? null;
 $deleteId = $presentation['deleteId'];
-$menuItem = ControlClasses::MENU_ITEM . ' w-full justify-start px-2.5 font-medium';
+$menuItem = $styles->get('control.view-menu-item');
+$destructive = $styles->get('control.view-menu-item-destructive');
 $additionalSave = trim((string) $editor->getChildHtml('additional_save'));
 $hasReset = !empty($data['reset']);
 $hasMore = $additionalSave !== '' || $hasReset || !empty($data['deleteUrl']) || $delete;
 ?>
 <?= $editor->getChildHtml('actions') ?>
 <?php foreach ($data['links'] ?? [] as $link): ?>
-    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($link['url']) ?>"
+    <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" href="<?= $escaper->escapeUrl($link['url']) ?>"
         <?php if (!empty($link['confirm'])): ?>data-admin-confirm="<?= $escaper->escapeHtmlAttr($link['confirm']) ?>"<?php endif; ?>>
         <?= $escaper->escapeHtml($link['label']) ?>
     </a>
 <?php endforeach; ?>
 <?php if ($hasMore): ?>
-    <details class="relative" data-toolbar-more>
-        <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'tinted', true)) ?> list-none [&::-webkit-details-marker]:hidden"
-                 aria-label="<?= $escaper->escapeHtmlAttr(__('More actions')) ?>" aria-haspopup="menu" data-admin-tooltip>
-            <?= $icons->ellipsisHtml('size-4') ?>
-        </summary>
-        <div class="absolute end-0 top-full z-10 mt-1.5 grid w-52 gap-0.5 rounded-panel border border-line bg-surface p-1.5 text-ink shadow-(--shadow-overlay)"
-             role="menu">
-            <?= /* @noEscape */ $additionalSave ?>
-            <?php if (($data['reset'] ?? null) === true): ?>
-                <button type="reset" class="<?= $escaper->escapeHtmlAttr($menuItem) ?>" role="menuitem">
-                    <?= $escaper->escapeHtml($data['resetLabel'] ?? __('Reset')) ?>
-                </button>
-            <?php elseif ($hasReset): ?>
-                <a class="<?= $escaper->escapeHtmlAttr($menuItem) ?>" role="menuitem"
-                   href="<?= $escaper->escapeUrl($data['reset']) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></a>
+    <?php // The shared menu (menus.js): a popover beside its trigger, arrow keys, Escape and Tab return focus. ?>
+    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'tinted', true)) ?>"
+            popovertarget="hyva-admin-toolbar-more" aria-haspopup="menu" aria-expanded="false" data-menu-trigger
+            aria-label="<?= $escaper->escapeHtmlAttr(__('More actions')) ?>" data-admin-tooltip data-toolbar-more>
+        <?= $icons->ellipsisHtml('size-4') ?>
+    </button>
+    <div id="hyva-admin-toolbar-more" popover="auto" role="menu" data-menu
+         class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu')) ?>"
+         aria-label="<?= $escaper->escapeHtmlAttr(__('More actions')) ?>">
+        <?= /* @noEscape */ $additionalSave ?>
+        <?php if (($data['reset'] ?? null) === true): ?>
+            <button type="reset" class="<?= $escaper->escapeHtmlAttr($menuItem) ?>" role="menuitem">
+                <?= $escaper->escapeHtml($data['resetLabel'] ?? __('Reset')) ?>
+            </button>
+        <?php elseif ($hasReset): ?>
+            <a class="<?= $escaper->escapeHtmlAttr($menuItem) ?>" role="menuitem"
+               href="<?= $escaper->escapeUrl($data['reset']) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></a>
+        <?php endif; ?>
+        <?php if (!empty($data['deleteUrl']) || $delete): ?>
+            <?php if ($additionalSave !== '' || $hasReset): ?>
+                <hr class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-separator')) ?>">
             <?php endif; ?>
-            <?php if (!empty($data['deleteUrl'])): ?>
-                <a href="<?= $escaper->escapeUrl($data['deleteUrl']) ?>" role="menuitem"
-                   class="<?= $escaper->escapeHtmlAttr($menuItem) ?> text-danger!">
-                    <?= $escaper->escapeHtml($data['deleteLabel']) ?>
-                </a>
-            <?php endif; ?>
-            <?php if ($delete): ?>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr($menuItem) ?> text-danger!" role="menuitem"
-                        aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($deleteId) ?>" data-legacy-open-delete>
-                    <?= $escaper->escapeHtml($delete['label']) ?>
-                </button>
-            <?php endif; ?>
-        </div>
-    </details>
+        <?php endif; ?>
+        <?php if (!empty($data['deleteUrl'])): ?>
+            <a href="<?= $escaper->escapeUrl($data['deleteUrl']) ?>" role="menuitem" class="<?= $escaper->escapeHtmlAttr($destructive) ?>">
+                <?= $escaper->escapeHtml($data['deleteLabel']) ?>
+            </a>
+        <?php endif; ?>
+        <?php if ($delete): ?>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($destructive) ?>" role="menuitem"
+                    aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($deleteId) ?>" data-legacy-open-delete>
+                <?= $escaper->escapeHtml($delete['label']) ?>
+            </button>
+        <?php endif; ?>
+    </div>
 <?php endif; ?>
 <?php if (empty($data['readOnly'])): ?>
-    <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-legacy-save data-admin-save aria-keyshortcuts="Meta+S Control+S">
+    <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-legacy-save data-admin-save aria-keyshortcuts="Meta+S Control+S">
         <?= $escaper->escapeHtml($data['saveLabel'] ?? __($editor->getData('save_label'))) ?>
     </button>
 <?php endif; ?>

@@ -4,40 +4,7 @@ Open Quick Search from the admin menu or with **Ctrl+K** / **⌘K**. **Everythin
 
 **Orders to ship** opens a filtered Orders grid. **Actions** includes shortcuts to Magento workflows such as creating records or managing indexers. **Flush Magento Cache** requires confirmation and applies to all store views.
 
-[Quick Search](../../docs/quick-search.md) describes providers that need no PHP, self-describing actions, ordering, the rules providers follow and the JSON endpoints.
-
-## Register a provider
-
-Implement `Hyva\AdminImprovements\Api\QuickSearch\SearchProviderInterface` and register the model in your module's `etc/adminhtml/di.xml`. Add `Hyva_AdminImprovements` to your module's sequence.
-
-```xml
-<type name="Hyva\AdminImprovements\Model\QuickSearch\Search">
-    <arguments>
-        <argument name="providers" xsi:type="array">
-            <item name="vendor_returns" xsi:type="object">Vendor\Returns\Model\QuickSearch\Returns</item>
-        </argument>
-    </arguments>
-</type>
-```
-
-- `getCategory()` supplies a lowercase ID such as `returns`. To add results to an existing category, use its ID and label. Use `content` and **Content** for other content providers. `all` is reserved for **Everything**.
-- `getLabel()` returns the translated category label as a string. `isAllowed()` checks the current admin's permissions.
-- `search(SearchContext $context)` returns an array of `SearchResult` objects. Use `SearchResult::link($title, $signedAdminUrl, $contextLabels, $typeLabel)` for a destination.
-- To support favourites, pass a stable, non-sensitive `pinId` to `SearchResult::link()`. Use an entity ID or a configuration identifier. The browser stores only that identifier and the provider code. On a request with `$context->pinIds`, return matching records with current display data, permissions and store restrictions. Action results use their registered action ID. Providers without pin identifiers continue to supply search results.
-- Use `$context->allowedStoreIds` and `$context->allowedWebsiteIds` to filter store-owned data for restricted roles, including **All Store Views**. A null list means unrestricted access. An empty list means no permitted stores.
-- An empty query without pin IDs requests suggestions. Use narrow, indexed record matches in **Everything** and reserve broader queries for `$context->deep`. Apply `$context->limit` to the query and honor `$context->storeId` and `$context->websiteId` wherever the data is scoped. A null store ID requests all records the current admin can access.
-
-To omit a tab while keeping its results in **Everything**, register the category ID in the `hiddenCategories` array on `Search`. The Navigation and Settings providers use this configuration.
-
-See [Orders to ship](Model/QuickSearch/Provider/OrdersToShip.php) for a shortcut and [Order search](Model/QuickSearch/Provider/OrderSearch.php) for a record provider.
-
-## Register an action
-
-Implement `Hyva\AdminImprovements\Api\QuickSearch\DescribedSearchActionInterface` and register the model with a unique ID in the `actions` array on `Hyva\AdminImprovements\Model\QuickSearch\Actions`; Quick Search then lists it by its title and keywords. An action that implements only `SearchActionInterface` is registered the same way and needs a provider that returns `SearchResult::action($title, $actionId, $contextLabels, $typeLabel)`. The [built-in registrations](etc/adminhtml/di.xml) wire up both parts.
-
-`getConfirmation()` supplies the review text. `execute(SearchContext $context)` receives the selected store scope and returns the translated success message. Use `global: true` on `SearchResult::action()` for operations that affect all store views. Quick Search runs actions through an authenticated POST with Magento's form key and checks `isAllowed()` again before execution. Check any additional permissions required for the selected scope before making changes.
-
-The Configuration sidebar uses the same setting search model and retains its existing scope and payment-country handling.
+[Quick Search](../../docs/quick-search.md) describes how to add a provider (with or without PHP) and an action, ordering, the rules providers follow and the JSON endpoints. [Orders to ship](Model/QuickSearch/Provider/OrdersToShip.php) is an example shortcut and [Order search](Model/QuickSearch/Provider/OrderSearch.php) an example record provider. The Configuration sidebar uses the same setting search model and keeps its own scope and payment-country handling.
 
 ## Media Gallery
 

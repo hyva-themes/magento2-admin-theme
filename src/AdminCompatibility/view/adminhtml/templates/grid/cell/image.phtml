@@ -28,7 +28,7 @@ $preview = !empty($column['imagePreview']) ? ($row[$key . '_orig_src'] ?? '') : 
             data-grid-image-title="<?= $escaper->escapeHtmlAttr($title) ?>"
             data-grid-image-link="<?= $escaper->escapeHtmlAttr($row[$key . '_link'] ?? '') ?>">
 <?php endif; ?>
-<img class="size-10 max-w-none rounded-control border border-line object-cover" loading="lazy" width="40" height="40"
+<img class="size-10 max-w-none rounded-control border border-line object-cover lg:size-12" loading="lazy" width="48" height="48"
      src="<?= $escaper->escapeUrl($src) ?>" alt="<?= $escaper->escapeHtmlAttr($alt) ?>">
 <?php if ($preview): ?>
     </button>

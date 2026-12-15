@@ -9,12 +9,11 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
-use Magento\Backend\Model\Auth\Session;
+use Hyva\AdminCompatibility\Model\Draft\DraftSlot;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Backend\Model\UrlInterface;
-use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\Request\Http;
-use Magento\Framework\Data\Form\FormKey;
-use Magento\Framework\Encryption\EncryptorInterface;
 
 class TaxRuleDraft
 {
@@ -25,40 +24,29 @@ class TaxRuleDraft
     private const MULTISELECT = ['tax_customer_class', 'tax_product_class', 'tax_rate'];
 
     public function __construct(
-        private readonly DataPersistorInterface $data,
-        private readonly Session $session,
-        private readonly FormKey $formKey,
-        private readonly EncryptorInterface $encryptor,
+        private readonly DraftStore $drafts,
         private readonly UrlInterface $urls
     ) {
     }
 
     public function signedFlow(Http $request, int $ruleId): ?string
     {
-        $flow = $this->flow($request);
-        $proof = $request->getQueryValue(self::PROOF);
-
-        return $flow !== null && is_string($proof) && hash_equals($this->sign($ruleId, $flow, self::PROOF), $proof)
-            ? $flow : null;
+        return $this->drafts->signedFlow($request, self::FLOW, self::PROOF, self::PROOF, self::PROOF, $ruleId);
     }
 
     public function prepare(Http $request, int $ruleId): array
     {
-        $flow = $this->flow($request) ?? bin2hex(random_bytes(16));
-        $draft = $this->data->get($this->key($ruleId, $flow));
+        $flow = $this->drafts->flow($request, self::FLOW) ?? $this->drafts->newFlow();
+        $slot = $this->slot($ruleId, $flow);
+        $draft = $slot->entry();
         $parameters = $this->parameters($ruleId, $flow);
-        if (is_array($draft)) {
-            $discard = $request->getQueryValue(self::DISCARD);
-            $proof = $this->sign($ruleId, $flow, self::DISCARD . ':' . $draft['revision']);
-            if (is_string($discard) && hash_equals($proof, $discard)) {
-                $this->clear($ruleId, $flow);
-                $draft = null;
-            } else {
-                $parameters['_query'][self::DISCARD] = $proof;
-            }
+        if ($slot->discardIfRequested($request, self::DISCARD)) {
+            $draft = null;
+        } elseif ($draft !== null) {
+            $parameters['_query'][self::DISCARD] = $slot->discardProof(self::DISCARD);
         }
 
-        $save = ['_query' => [self::FLOW => $flow, self::PROOF => $this->sign($ruleId, $flow, self::PROOF)]];
+        $save = ['_query' => [self::FLOW => $flow, self::PROOF => $slot->sign(self::PROOF)]];
 
         return [
             'values' => $draft['values'] ?? [],
@@ -81,32 +69,22 @@ class TaxRuleDraft
             $selection = $post[$name] ?? [];
             $values[$name] = array_values(array_unique(array_filter(
                 is_array($selection) ? $selection : [],
-                static fn ($id) => (is_string($id) || is_int($id)) && ctype_digit((string) $id) && (int) $id > 0
+                static fn ($id) => Value::id($id) !== null
             )));
         }
         $values['calculate_subtotal'] = in_array($post['calculate_subtotal'] ?? null, [1, '1'], true) ? '1' : '';
 
-        $this->data->set($this->key($ruleId, $flow), [
-            'revision' => bin2hex(random_bytes(16)),
-            'values' => $values,
-        ]);
+        $this->slot($ruleId, $flow)->save($values);
     }
 
     public function clear(int $ruleId, string $flow): void
     {
-        $this->data->clear($this->key($ruleId, $flow));
+        $this->slot($ruleId, $flow)->clear();
     }
 
     public function editUrl(int $ruleId, string $flow): string
     {
         return $this->urls->getUrl($this->route($ruleId), $this->parameters($ruleId, $flow));
-    }
-
-    private function flow(Http $request): ?string
-    {
-        $flow = $request->getQueryValue(self::FLOW);
-
-        return is_string($flow) && preg_match('/\A[0-9a-f]{32}\z/', $flow) ? $flow : null;
     }
 
     private function route(int $ruleId): string
@@ -119,13 +97,8 @@ class TaxRuleDraft
         return ['_query' => [self::FLOW => $flow]] + ($ruleId ? ['rule' => $ruleId] : []);
     }
 
-    private function key(int $ruleId, string $flow): string
+    private function slot(int $ruleId, string $flow): DraftSlot
     {
-        return self::PROOF . '_' . (int) $this->session->getUser()?->getId() . '_' . $ruleId . '_' . $flow;
-    }
-
-    private function sign(int $ruleId, string $flow, string $intent): string
-    {
-        return $this->encryptor->hash($this->key($ruleId, $flow) . ':' . $intent . ':' . $this->formKey->getFormKey());
+        return $this->drafts->slot(self::PROOF, $ruleId, $flow);
     }
 }

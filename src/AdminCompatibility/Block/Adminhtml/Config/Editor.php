@@ -23,7 +23,9 @@ use Magento\Framework\View\Element\AbstractBlock;
 class Editor extends Template
 {
     private const EDIT = 'adminhtml/system_config/edit';
-    private const HELP_TAGS = ['a', 'b', 'br', 'code', 'em', 'i', 'li', 'ol', 'p', 'small', 'strong', 'ul'];
+    /** A section's first top-level groups always show open; past them, frames start closed (Payment Methods). */
+    public const OPEN_FRAMES = 10;
+    private const HELP_TAGS =['a', 'b', 'br', 'code', 'em', 'i', 'li', 'ol', 'p', 'small', 'strong', 'ul'];
 
     public function __construct(
         Template\Context $context,
@@ -39,7 +41,7 @@ class Editor extends Template
 
     public function getSectionForm(): ?array
     {
-        $section = $this->sectionForm->get($this->getSectionId());
+        $section = $this->sectionForm->get($this->getSectionId(), true);
         if ($section === null) {
             return null;
         }
@@ -51,13 +53,17 @@ class Editor extends Template
             return null;
         }
 
-        return $this->hasFieldControls($field, $section['groups'])
-            ? $this->drafts->prepare(
-                $section,
-                $this->getRequest()->getQueryValue(SectionDraft::FLOW),
-                $this->getRequest()->getQueryValue(SectionDraft::DISCARD)
-            )
-            : null;
+        if (!$this->hasFieldControls($field, $section['groups'])) {
+            return null;
+        }
+        $section = $this->drafts->prepare(
+            $section,
+            $this->getRequest()->getQueryValue(SectionDraft::FLOW),
+            $this->getRequest()->getQueryValue(SectionDraft::DISCARD)
+        );
+
+        // A recovered draft's values may show or hide other fields and rows.
+        return isset($section['discardQuery']) ? $this->sectionForm->judgeDependencies($section) : $section;
     }
 
     private function hasFieldControls(AbstractBlock $field, array $items): bool
@@ -102,6 +108,7 @@ class Editor extends Template
             foreach ($tab->getChildren() as $section) {
                 $id = $section->getId();
                 $links[] = [
+                    'id' => (string) $id,
                     'label' => $section->getLabel(),
                     'url' => $this->getUrl(self::EDIT, ['section' => $id] + $scope),
                     'current' => $id === $this->getSectionId(),
@@ -109,7 +116,9 @@ class Editor extends Template
             }
             if ($links) {
                 $tabs[] = [
+                    'id' => (string) $tab->getId(),
                     'label' => $tab->getLabel(),
+                    'brand' => self::getTabBrand((string) $tab->getId(), (string) $tab->getClass()),
                     'links' => $links,
                     'current' => in_array(true, array_column($links, 'current'), true),
                 ];
@@ -117,6 +126,89 @@ class Editor extends Template
         }
 
         return $tabs;
+    }
+
+    /**
+     * The mark a tab carries in the section list, only where Magento shows a brand today: a tab with a CSS class of
+     * its own (how an extension puts its logo there). Hyvä's own tabs get the Hyvä mark, any other a letter tile.
+     *
+     * @return string|null 'hyva', 'letter' or null for no mark.
+     */
+    public static function getTabBrand(string $id, string $class): ?string
+    {
+        if (trim($class) === '') {
+            return null;
+        }
+
+        return stripos($class . ' ' . $id, 'hyva') !== false ? 'hyva' : 'letter';
+    }
+
+    /**
+     * A group's on/off switch, for the section index and the folded list (Payment Methods' methods): a Yes/No (or
+     * Enable/Disable) field of the group itself whose path ends in active or enabled. Null when it has none.
+     *
+     * @return array{id: string, on: bool}|null
+     */
+    public static function getGroupSwitch(array $group): ?array
+    {
+        foreach ($group['items'] ?? [] as $item) {
+            if (($item['kind'] ?? '') !== 'field' || ($item['type'] ?? '') !== 'select') {
+                continue;
+            }
+            $path = explode('/', (string) ($item['configPath'] ?? ''));
+            if (!in_array(end($path), ['active', 'enabled', 'enable'], true)) {
+                continue;
+            }
+            $values = [];
+            foreach ((array) ($item['options'] ?? []) as $key => $option) {
+                $value = is_array($option) ? ($option['value'] ?? null) : $key;
+                if (is_scalar($value)) {
+                    $values[] = (string) $value;
+                }
+            }
+            sort($values);
+            if ($values !== ['0', '1']) {
+                continue;
+            }
+            $value = $item['value'] ?? null;
+
+            return ['id' => (string) $item['id'], 'on' => $value === true || (string) $value === '1'];
+        }
+
+        return null;
+    }
+
+    /** The tab (group of sections) the current section is listed under, for the page header's lead. */
+    public function getTabLabel(array $tabs): string
+    {
+        foreach ($tabs as $tab) {
+            if ($tab['current']) {
+                return (string) $tab['label'];
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * The settings a section form shows: every labelled field but hidden inputs, headings and actions, in nested groups
+     * too, whether or not its dependencies show it now. A button (Validate VAT Number) or a field without a label is
+     * not a setting.
+     */
+    public function countSettings(array $items): int
+    {
+        $count = 0;
+        foreach ($items as $item) {
+            if (($item['kind'] ?? '') === 'group') {
+                $count += $this->countSettings($item['items']);
+            } elseif (!in_array($item['type'] ?? '', ['hidden', 'heading', 'action'], true)
+                && trim((string) ($item['label'] ?? '')) !== ''
+            ) {
+                $count++;
+            }
+        }
+
+        return $count;
     }
 
     public function getScopeUrls(Switcher $switcher): array
@@ -173,7 +265,18 @@ class Editor extends Template
     public function getDraftDiscardUrl(array $query): string
     {
         return $this->getUrl(self::EDIT, ['section' => $this->getSectionId(), '_query' => $query]
-            + $this->getScopeParameters());
+            + $this->getScopeParameters() + $this->getCountryParameters());
+    }
+
+    /**
+     * Where a setting set at a wider scope (LockedRows) can be changed: this section at the default or at the store
+     * view's website, at the setting.
+     */
+    public function getLockedRowUrl(array $row): string
+    {
+        return $this->getUrl(self::EDIT, ['section' => $this->getSectionId()]
+            + ($row['website'] !== null ? ['website' => $row['website']] : [])
+            + $this->getCountryParameters()) . '#' . rawurlencode((string) $row['id']);
     }
 
     public function getGroupStateUrl(): string
@@ -249,6 +352,97 @@ class Editor extends Template
         $selected = is_string($selected) ? $this->getSectionId() . '_' . str_replace('/', '_', $selected) : '';
 
         return $selected === $group['id'] || (bool) ($extra['configState'][$group['id']] ?? true);
+    }
+
+    /**
+     * Whether a section's top-level group is a frame that can be closed: in a big section (Payment Methods), the frames
+     * past the first ten. The others are open Section frames that never close.
+     */
+    public function isFrameClosable(int $index, int $count): bool
+    {
+        return $count > self::OPEN_FRAMES && $index >= self::OPEN_FRAMES;
+    }
+
+    /**
+     * Whether a frame that can be closed starts open: when a link asks for it (the group parameter), or when this admin
+     * left it open (Magento's per-user group state); otherwise closed.
+     */
+    public function isFrameOpen(array $group): bool
+    {
+        $extra = $this->authSession->getUser()?->getExtra();
+        $selected = $this->getRequest()->getParam('group');
+        $selected = is_string($selected) ? $this->getSectionId() . '_' . str_replace('/', '_', $selected) : '';
+        $stored = $extra['configState'][$group['id']] ?? null;
+
+        return $selected === $group['id'] || str_starts_with($selected, $group['id'] . '_') || (bool) $stored;
+    }
+
+    /** The scope the page edits: default, website or store (a store view). */
+    public function getScopeLevel(): string
+    {
+        $scope = $this->getScopeParameters();
+
+        return isset($scope['store']) ? 'store' : (isset($scope['website']) ? 'website' : 'default');
+    }
+
+    /**
+     * A group's items as the page lays them out: the settings set at a wider scope (LockedRows) in their place, and
+     * every field or row that depends on an earlier one of the group under it ('children'), so it reads as part of it.
+     * Subgroups stay where they are.
+     *
+     * @param array $items The group's items (SectionForm).
+     * @param array $locked The group's rows set at a wider scope, each with the id of the item it goes before.
+     * @return list<array{kind: string, item: array, children: list<array>}>
+     */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Pure layout of form data, tested on its own.
+    public static function arrangeItems(array $items, array $locked): array
+    {
+        $ids = array_column($items, 'id');
+        $flat = [];
+        foreach ($items as $item) {
+            foreach ($locked as $row) {
+                if (($row['before'] ?? null) === $item['id']) {
+                    $flat[] = $row;
+                }
+            }
+            $flat[] = $item;
+        }
+        foreach ($locked as $row) {
+            if (!in_array($row['before'] ?? null, $ids, true)) {
+                $flat[] = $row;
+            }
+        }
+
+        // Nodes by position; a dependent's parent is the earliest earlier setting one of its rules names.
+        $nodes = [];
+        $byId = [];
+        $roots = [];
+        foreach ($flat as $index => $item) {
+            $kind = (string) ($item['kind'] ?? 'field');
+            $nodes[$index] = ['kind' => $kind, 'item' => $item, 'children' => []];
+            $parent = null;
+            if ($kind !== 'group') {
+                foreach ((array) ($item['depends'] ?? []) as $rule) {
+                    if (isset($byId[$rule['id'] ?? ''])) {
+                        $parent = $byId[$rule['id']];
+                        break;
+                    }
+                }
+                $byId[(string) $item['id']] = $index;
+            }
+            if ($parent === null) {
+                $roots[] = $index;
+            } else {
+                $nodes[$parent]['children'][] = $index;
+            }
+        }
+        $build = static function (int $index) use (&$build, $nodes): array {
+            $node = $nodes[$index];
+            $node['children'] = array_map($build, $node['children']);
+            return $node;
+        };
+
+        return array_map($build, $roots);
     }
 
     private function getSectionId(): string

@@ -9,13 +9,11 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
-use Magento\Backend\Model\Auth\Session;
+use Hyva\AdminCompatibility\Model\Draft\DraftSlot;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Directory\Model\Config\Source\Country;
-use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\Request\Http;
-use Magento\Framework\Data\Form\FormKey;
-use Magento\Framework\Encryption\EncryptorInterface;
 
 class TaxRateDraft
 {
@@ -25,10 +23,7 @@ class TaxRateDraft
     private const TEXT = ['code', 'tax_postcode', 'zip_from', 'zip_to', 'rate'];
 
     public function __construct(
-        private readonly DataPersistorInterface $data,
-        private readonly Session $session,
-        private readonly FormKey $formKey,
-        private readonly EncryptorInterface $encryptor,
+        private readonly DraftStore $drafts,
         private readonly UrlInterface $urls,
         private readonly Country $countries
     ) {
@@ -36,33 +31,25 @@ class TaxRateDraft
 
     public function signedFlow(Http $request, int $id): ?string
     {
-        $flow = $this->flow($request);
-        $proof = $request->getQueryValue(self::PROOF);
-
-        return $flow !== null && is_string($proof) && hash_equals($this->sign($id, $flow, self::PROOF), $proof) ? $flow : null;
+        return $this->drafts->signedFlow($request, self::FLOW, self::PROOF, self::PROOF, self::PROOF, $id);
     }
 
     public function prepare(Http $request, int $id): array
     {
-        $flow = $this->flow($request) ?? bin2hex(random_bytes(16));
-        $draft = $this->data->get($this->key($id, $flow));
+        $flow = $this->drafts->flow($request, self::FLOW) ?? $this->drafts->newFlow();
+        $slot = $this->slot($id, $flow);
+        $slot->discardIfRequested($request, self::DISCARD);
         $reset = $this->parameters($id, $flow);
-        if (is_array($draft)) {
-            $discard = $request->getQueryValue(self::DISCARD);
-            $proof = $this->sign($id, $flow, self::DISCARD . ':' . $draft['revision']);
-            if (is_string($discard) && hash_equals($proof, $discard)) {
-                $this->clear($id, $flow);
-                $draft = null;
-            } else {
-                $reset['_query'][self::DISCARD] = $proof;
-            }
+        $proof = $slot->discardProof(self::DISCARD);
+        if ($proof !== null) {
+            $reset['_query'][self::DISCARD] = $proof;
         }
 
         return [
-            'values' => $draft['values'] ?? [],
+            'values' => $slot->values(),
             'action' => $this->urls->getUrl('tax/rate/save', ['_query' => [
                 self::FLOW => $flow,
-                self::PROOF => $this->sign($id, $flow, self::PROOF),
+                self::PROOF => $slot->sign(self::PROOF),
             ]]),
             'resetUrl' => $this->urls->getUrl($this->route($id), $reset),
         ];
@@ -87,10 +74,7 @@ class TaxRateDraft
         $titles = $post['title'] ?? [];
         $values['title'] = is_array($titles) ? array_filter($titles, 'is_string') : [];
 
-        $this->data->set($this->key($id, $flow), [
-            'revision' => bin2hex(random_bytes(16)),
-            'values' => $values,
-        ]);
+        $this->slot($id, $flow)->save($values);
     }
 
     public function formContext(array $values): array
@@ -105,19 +89,12 @@ class TaxRateDraft
 
     public function clear(int $id, string $flow): void
     {
-        $this->data->clear($this->key($id, $flow));
+        $this->slot($id, $flow)->clear();
     }
 
     public function editUrl(int $id, string $flow): string
     {
         return $this->urls->getUrl($this->route($id), $this->parameters($id, $flow));
-    }
-
-    private function flow(Http $request): ?string
-    {
-        $flow = $request->getQueryValue(self::FLOW);
-
-        return is_string($flow) && preg_match('/\A[0-9a-f]{32}\z/', $flow) ? $flow : null;
     }
 
     private function route(int $id): string
@@ -130,13 +107,8 @@ class TaxRateDraft
         return ['_query' => [self::FLOW => $flow]] + ($id ? ['rate' => $id] : []);
     }
 
-    private function key(int $id, string $flow): string
+    private function slot(int $id, string $flow): DraftSlot
     {
-        return self::PROOF . '_' . (int) $this->session->getUser()?->getId() . '_' . $id . '_' . $flow;
-    }
-
-    private function sign(int $id, string $flow, string $intent): string
-    {
-        return $this->encryptor->hash($this->key($id, $flow) . ':' . $intent . ':' . $this->formKey->getFormKey());
+        return $this->drafts->slot(self::PROOF, $id, $flow);
     }
 }

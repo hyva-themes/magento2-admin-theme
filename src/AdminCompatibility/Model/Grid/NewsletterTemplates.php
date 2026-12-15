@@ -9,7 +9,9 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid;
 
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
 use Magento\Framework\App\Area;
 use Magento\Framework\App\Request\Http;
@@ -20,14 +22,13 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Newsletter\Block\Adminhtml\Template as TemplatePage;
 use Magento\Newsletter\Block\Adminhtml\Template\Grid;
 use Magento\Newsletter\Controller\Adminhtml\Template;
 use Psr\Log\LoggerInterface;
 
-class NewsletterTemplates implements SourceInterface, ThemeRouteCapabilityInterface
+class NewsletterTemplates implements SourceInterface, ThemeRouteCapabilityInterface, PageHooksInterface
 {
     private const ACTION = 'newsletter_template_index';
     private const STOCK = 'template';
@@ -41,8 +42,7 @@ class NewsletterTemplates implements SourceInterface, ThemeRouteCapabilityInterf
         private readonly Response $response,
         private readonly AuthorizationInterface $authorization,
         private readonly DesignInterface $design,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly LegacyGrid $translator,
         private readonly OriginalPage $originalPage,
         private readonly LoggerInterface $logger
@@ -69,10 +69,11 @@ class NewsletterTemplates implements SourceInterface, ThemeRouteCapabilityInterf
         }
 
         try {
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_newsletter_templates']);
-            $update->load(['admin-1column', 'default', self::ACTION]);
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->build(
+                $theme,
+                'hyva_admin_newsletter_templates',
+                ['admin-1column', 'default', self::ACTION]
+            );
             if ($layout->getChildNames('content')) {
                 return false;
             }
@@ -118,8 +119,8 @@ class NewsletterTemplates implements SourceInterface, ThemeRouteCapabilityInterf
         $grid = $stock ? $stock->getChildBlock('grid') : false;
         $toolbar = $layout->getBlock('page.actions.toolbar');
         $button = $toolbar ? $toolbar->getChildBlock('add_button') : false;
-        if (!$stock instanceof TemplatePage || !in_array($stock::class, [TemplatePage::class, TemplatePage::class . '\\Interceptor'], true)
-            || !$grid instanceof Grid || !in_array($grid::class, [Grid::class, Grid::class . '\\Interceptor'], true)
+        if (!StockClass::is($stock, TemplatePage::class)
+            || !StockClass::is($grid, Grid::class)
             || $stock->getTemplate() !== 'Magento_Newsletter::template/list.phtml'
             || $layout->getChildNames(self::STOCK) !== [$grid->getNameInLayout()]
             || !$button || $button->getOnclick() !== "window.location='" . $stock->getCreateUrl() . "'"

@@ -7,11 +7,12 @@
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Cms\Editor;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
 /** @var Editor $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $form = $block->getFormData();
 if ($form === null) {
     return;
@@ -30,6 +31,34 @@ $firstSection = $form['groups'][0]['label'] ?? __('Sections');
 $sectionsLabel = $form['kind'] === 'page' ? __('Page sections') : __('Block sections');
 $backLabel = $form['kind'] === 'page' ? __('Back to Pages') : __('Back to Blocks');
 $toolbarLabel = $form['kind'] === 'page' ? __('Page editor controls') : __('Block editor controls');
+// The section list (cms/navigation.phtml, folded into the header on narrow pages) and its search: section-index.js.
+$sectionIndex = [
+    'form' => '[data-cms-form]',
+    'section' => '[data-cms-section]',
+    'title' => '[data-cms-section-title]',
+    'nav' => '[data-cms-navigation] nav',
+    'link' => '[data-cms-section-link]',
+    'top' => '[data-cms-toolbar]',
+    'heightVar' => ['name' => '--ha-cms-toolbar-height', 'from' => '[data-cms-toolbar]'],
+    'compact' => '[data-cms-section-nav]',
+    'caption' => '[data-cms-active-section]',
+    'relocate' => [
+        'element' => '[data-cms-navigation]',
+        'wide' => '[data-cms-sidebar]',
+        'narrow' => '[data-cms-toolbar-navigation]',
+        'query' => '47rem',
+    ],
+    'history' => 'hyvaAdminCmsScrollTop',
+    'search' => [
+        'input' => '[data-cms-search]',
+        'wrap' => '[data-cms-search-wrap]',
+        'status' => '[data-cms-search-status]',
+        'empty' => '[data-cms-no-results]',
+        'field' => '[data-product-field]',
+        'text' => ['data-product-field-code'],
+    ],
+    'marks' => true,
+];
 $isEnabled = null;
 foreach ($form['groups'] as $group) {
     foreach ($group['fields'] as $field) {
@@ -40,11 +69,12 @@ foreach ($form['groups'] as $group) {
     }
 }
 ?>
-<div class="group/editor grid w-full min-w-0 gap-5 [&_[data-cms-search-excluded]]:hidden"
+<div class="group/editor grid w-full min-w-0 gap-5"
      data-cms-editor
+     data-section-index="<?= $escaper->escapeHtmlAttr(json_encode($sectionIndex, JSON_THROW_ON_ERROR)) ?>"
      <?= $form['draft'] ? 'data-cms-edited' : '' ?>
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-     data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+     data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
     <?php if ($toolbar = $block->getChildBlock('toolbar')): ?>
         <?php $toolbar->setData('presentation', [
             'title' => $form['title'],
@@ -65,13 +95,18 @@ foreach ($form['groups'] as $group) {
         <?php endif; ?>
         <form id="hyva-admin-cms-form" class="grid min-w-0 gap-5 [&_:focus-visible]:scroll-mt-[calc(var(--ha-cms-toolbar-height,4rem)+.75rem)]"
               action="<?= $escaper->escapeUrl($form['saveUrl']) ?>"
-              method="post" data-cms-form
+              method="post" data-cms-form data-form-single-values
               <?= $form['kind'] === 'block' ? 'data-cms-block' : '' ?>
               data-creating="<?= $form['id'] ? '0' : '1' ?>"
               data-cms-editor-field="<?= $escaper->escapeHtmlAttr($form['editorField']) ?>"
               data-cms-preview-field="<?= $escaper->escapeHtmlAttr($form['previewField']) ?>"
               data-content-draft="<?= $form['contentDraft'] ? '1' : '0' ?>"
               data-duplicate-fields="<?= $escaper->escapeHtmlAttr(json_encode($form['duplicateFields'], JSON_THROW_ON_ERROR)) ?>"
+              <?php if (isset($form['originalContent'])): ?>
+                  data-original-content="<?= $escaper->escapeHtmlAttr(
+                      json_encode($form['originalContent'], JSON_THROW_ON_ERROR)
+                  ) ?>"
+              <?php endif; ?>
               data-page-builder="<?= $form['pageBuilder'] ? '1' : '0' ?>"
               data-date-locale="<?= $escaper->escapeHtmlAttr($form['locale']) ?>"
               data-dates="<?= $escaper->escapeHtmlAttr(json_encode($form['dates'], JSON_THROW_ON_ERROR)) ?>"
@@ -79,7 +114,7 @@ foreach ($form['groups'] as $group) {
               data-invalid-content="<?= $escaper->escapeHtmlAttr(__('Use the original Magento page linked below to edit Page Builder content.')) ?>">
             <?= $block->getChildHtml('editRecovery') ?>
             <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-            <?php foreach ($form['hidden'] as $name => $value): ?>
+            <?php foreach ([...$form['hidden'], ...$form['providerValues'] ?? []] as $name => $value): ?>
                 <?php $inputName = is_array($value) ? $name . '[]' : $name; ?>
                 <?php foreach ((array) $value as $inputValue): ?>
                     <input type="hidden" name="<?= $escaper->escapeHtmlAttr($inputName) ?>"
@@ -97,7 +132,7 @@ foreach ($form['groups'] as $group) {
                         </p>
                     </div>
                     <?php if ($form['liveviewUrl'] && !$preview): ?>
-                        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+                        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>"
                            href="<?= $escaper->escapeUrl($form['liveviewUrl']) ?>"><?= $escaper->escapeHtml(__('Open %1', $form['editorLabel'])) ?></a>
                     <?php endif; ?>
                     <?php if ($preview): ?>
@@ -105,7 +140,7 @@ foreach ($form['groups'] as $group) {
                     <?php endif; ?>
                 </section>
             <?php endif; ?>
-            <p class="rounded-panel bg-subtle px-4.5 py-5 text-sm text-muted" data-cms-no-results hidden>
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('card-empty.inline')) ?>" data-cms-no-results hidden>
                 <?= $escaper->escapeHtml(__('No fields match your search.')) ?>
             </p>
             <?php foreach ($form['groups'] as $group): ?>
@@ -115,7 +150,7 @@ foreach ($form['groups'] as $group) {
                         data-cms-section-title tabindex="-1">
                         <?= $escaper->escapeHtml($group['label']) ?>
                     </h2>
-                    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> gap-x-4 px-4.5 pt-3 pb-4.5 ha-field-pairs
+                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-group')) ?> gap-x-4 px-4.5 pt-3 pb-4.5 ha-field-pairs
                                 [&>[data-cms-external-editor]]:col-span-full [&>[data-cms-stock-editor]]:col-span-full">
                         <?php foreach ($group['fields'] as $field): ?>
                             <?php if ($selectEditor && $field['name'] === $form['previewField']): ?>
@@ -133,7 +168,7 @@ foreach ($form['groups'] as $group) {
                             <?php if ($selectEditor && $field['name'] === $form['editorField']): ?>
                                 <div class="grid min-w-0 justify-items-start gap-4" data-cms-external-editor <?= $liveview ? '' : 'hidden' ?>>
                                     <?php if ($form['liveviewUrl'] && !$preview): ?>
-                                        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+                                        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>"
                                            href="<?= $escaper->escapeUrl($form['liveviewUrl']) ?>"
                                            target="_blank" rel="noopener">
                                             <?= $escaper->escapeHtml(__('Open %1', $form['editorLabel'])) ?>

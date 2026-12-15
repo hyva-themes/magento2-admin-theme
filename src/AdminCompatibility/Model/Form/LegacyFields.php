@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Store\Switcher\Form\Renderer\Fieldset as StoreSwitcherFieldset;
 use Magento\Backend\Block\Store\Switcher\Form\Renderer\Fieldset\Element as StoreSwitcherElement;
 use Magento\Backend\Block\Widget\Form\Renderer;
@@ -92,6 +93,7 @@ class LegacyFields
         }
         $classes = preg_split('/\s+/', trim((string) $element->getClass()), -1, PREG_SPLIT_NO_EMPTY);
         $validation = [];
+        $required = (bool) $element->getRequired();
         if (ctype_digit((string) $element->getMaxlength())) {
             $validation['max_text_length'] = (int) $element->getMaxlength();
         }
@@ -106,11 +108,11 @@ class LegacyFields
                 $validation[$class] = true;
             } elseif ($type === 'text' && $class === 'validate-email') {
                 $type = 'email';
-            } elseif ($class === 'validate-not-negative-number') {
-                $validation['validate-zero-or-greater'] = true;
-            } elseif (in_array($class, ['validate-number', 'validate-zero-or-greater', 'validate-digits', 'validate-url', 'validate-code'], true)) {
-                $validation[$class] = true;
-            } elseif (!in_array($class, ['input-text', 'input-select', 'select', 'multiselect', 'required-entry', 'validate-length'], true)) {
+            } elseif (($rule = LegacyValidation::rule($class)) !== null) {
+                $validation[$rule] = true;
+            } elseif (LegacyValidation::requires($class, $type)) {
+                $required = true;
+            } elseif (!in_array($class, ['input-text', 'input-select', 'select', 'multiselect', 'validate-length'], true)) {
                 return null;
             }
         }
@@ -132,7 +134,7 @@ class LegacyFields
             'type' => $type,
             'value' => $value,
             'options' => $options,
-            'required' => (bool) $element->getRequired() || in_array('required-entry', $classes, true),
+            'required' => $required,
             'disabled' => (bool) $element->getDisabled(),
             'validation' => $validation,
             'omitUntouched' => false,
@@ -154,7 +156,7 @@ class LegacyFields
         $renderer = $element->getRenderer();
 
         return $renderer instanceof StoreSwitcherFieldset
-            && in_array($renderer::class, [StoreSwitcherFieldset::class, StoreSwitcherFieldset::class . '\\Interceptor'], true)
+            && StockClass::is($renderer, StoreSwitcherFieldset::class)
             && $renderer->getTemplate() === 'Magento_Backend::store/switcher/form/renderer/fieldset.phtml'
             && !$element->getFieldsetContainerId() && !$element->getNoContainer() && !$element->getHeaderBar()
             && !$element->getComment() && !$element->hasHtmlContent();

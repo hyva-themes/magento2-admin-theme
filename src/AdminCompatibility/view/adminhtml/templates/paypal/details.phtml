@@ -6,12 +6,13 @@
  */
 
 use Hyva\AdminCompatibility\Ui\StatusPill;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $details = $block->getData('view_model')->getPrepared();
 if (!$details) {
     return;
@@ -19,7 +20,7 @@ if (!$details) {
 ?>
 <article class="w-full grid min-w-0 gap-5 sm:gap-6"
          aria-labelledby="hyva-paypal-title" data-paypal-details>
-    <header class="flex min-w-0 flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+    <header class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.page-wide')) ?>">
         <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
             <h1 id="hyva-paypal-title" class="wrap-anywhere text-3xl font-semibold tracking-tight">
                 <?= $escaper->escapeHtml($details['title']) ?>
@@ -29,7 +30,7 @@ if (!$details) {
             <?php endif; ?>
         </div>
         <nav class="flex flex-wrap gap-2" aria-label="<?= $escaper->escapeHtmlAttr(__('Record actions')) ?>" data-admin-grid>
-            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" href="<?= $escaper->escapeUrl($details['back']) ?>" data-admin-back>
+            <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" href="<?= $escaper->escapeUrl($details['back']) ?>" data-admin-back>
                 <?= $escaper->escapeHtml(__('Back')) ?>
             </a>
             <?php foreach ($details['confirm'] as $action): ?>

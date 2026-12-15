@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Grid;
 
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
 use Magento\Backend\Model\View\Result\Redirect;
@@ -23,7 +24,6 @@ use Magento\Framework\App\RequestInterface;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\View\Design\ThemeInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Framework\View\Result\Page;
 use Psr\Log\LoggerInterface;
@@ -34,8 +34,7 @@ class ProductAttributes implements SourceInterface, ThemeRouteCapabilityInterfac
 
     public function __construct(
         private readonly AuthorizationInterface $authorization,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly LegacyGrid $translator,
         private readonly OriginalPage $originalPage,
         private readonly RedirectFactory $redirects,
@@ -55,17 +54,18 @@ class ProductAttributes implements SourceInterface, ThemeRouteCapabilityInterfac
         }
 
         try {
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_product_attributes']);
-            $update->load(['admin-1column', 'default', $request->getFullActionName()]);
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->build(
+                $theme,
+                'hyva_admin_product_attributes',
+                ['admin-1column', 'default', $request->getFullActionName()]
+            );
             if ($layout->getChildNames('content')) {
                 return false;
             }
             $container = $layout->createBlock(AttributeContainer::class);
             $grid = $container instanceof AttributeContainer ? $container->getChildBlock('grid') : null;
             if (!$this->supportsContainer($container, $layout) || !$grid instanceof Grid
-                || !in_array($grid::class, [Grid::class, Grid::class . '\\Interceptor'], true)
+                || !StockClass::is($grid, Grid::class)
             ) {
                 return false;
             }
@@ -109,7 +109,7 @@ class ProductAttributes implements SourceInterface, ThemeRouteCapabilityInterfac
     private function supportsContainer(mixed $container, LayoutInterface $layout): bool
     {
         if (!$container instanceof AttributeContainer
-            || !in_array($container::class, [AttributeContainer::class, AttributeContainer::class . '\\Interceptor'], true)
+            || !StockClass::is($container, AttributeContainer::class)
             || $container->getTemplate() !== 'Magento_Backend::widget/grid/container.phtml'
             || $container->getCreateUrl() !== $container->getUrl('catalog/product_attribute/new')
             || !($grid = $container->getChildBlock('grid'))

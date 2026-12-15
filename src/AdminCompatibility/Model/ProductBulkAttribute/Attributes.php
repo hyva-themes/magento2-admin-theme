@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\ProductBulkAttribute;
 
 use Hyva\AdminCompatibility\Model\Form\LegacyFields;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Catalog\Api\Data\ProductAttributeInterface;
 use Magento\Catalog\Block\Adminhtml\Form\Renderer\Fieldset\Element as Renderer;
 use Magento\Catalog\Block\Adminhtml\Product\Helper\Form\Boolean;
@@ -82,7 +83,7 @@ class Attributes
             || !is_string($code) || !preg_match('/\A[a-z0-9_]+\z/', $code)
             || $element->getName() !== 'attributes[' . $code . ']' . ($element instanceof Multiselect ? '[]' : '')
             || !$renderer instanceof Renderer
-            || !in_array($renderer::class, [Renderer::class, Renderer::class . '\\Interceptor'], true)
+            || !StockClass::is($renderer, Renderer::class)
             || $renderer->getTemplate() !== 'Magento_Catalog::catalog/form/renderer/fieldset/element.phtml'
             || $element->getAfterElementJs() || $element->getToggleCode()
             || !$this->hasChangeToggle((string) $element->getData('after_element_html'), $code)

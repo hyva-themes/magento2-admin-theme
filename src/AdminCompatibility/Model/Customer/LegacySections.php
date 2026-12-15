@@ -13,6 +13,7 @@ use Hyva\AdminCompatibility\Model\Form\LegacyFields;
 use Hyva\AdminCompatibility\Model\Grid\LegacyGrid;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Form as WidgetForm;
 use Magento\Backend\Block\Widget\Grid;
 use Magento\Customer\Controller\RegistryConstants;
@@ -583,6 +584,6 @@ class LegacySections
 
     private function matches(mixed $block, string $class): bool
     {
-        return $class !== '' && is_object($block) && in_array($block::class, [$class, $class . '\\Interceptor'], true);
+        return $class !== '' && StockClass::is($block, $class);
     }
 }

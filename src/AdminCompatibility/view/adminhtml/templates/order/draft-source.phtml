@@ -8,13 +8,14 @@
 use Hyva\AdminCompatibility\ViewModel\OrderDraftParty;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $page = $block->getData('view_model')->getPrepared();
 $source = $page['source'] ?? null;
@@ -48,8 +49,8 @@ $link = 'text-accent underline underline-offset-2 hover:text-ink';
         </a>
     <?php elseif ($source && $cancel): ?>
         <details class="max-w-full">
-            <summary class="<?= $escaper->escapeHtmlAttr(ControlClasses::DISCLOSURE) ?>">
-                <?= $icons->renderHtml('chevron-down', ControlClasses::DISCLOSURE_CHEVRON) ?>
+            <summary class="<?= $escaper->escapeHtmlAttr($styles->get('control.disclosure')) ?>">
+                <?= $icons->renderHtml('chevron-down', $styles->get('control.disclosure-chevron')) ?>
                 <?= $escaper->escapeHtml(__('Cancel Draft')) ?>
             </summary>
             <p class="mb-0 mt-1">

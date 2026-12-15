@@ -5,6 +5,7 @@
  */
 
 (() => {
+    const { get, post } = window.hyvaAdminUtils;
     const documentView = document.querySelector('[data-sales-document]');
     const status = documentView?.querySelector('[data-document-comment-status]');
     if (!status) return;
@@ -24,24 +25,27 @@
         return fragment.content;
     }
 
+    // Magento's own comments block carries inline styles, which the page's Content Security Policy reports as
+    // blocked as soon as any parser reads them; it is only checked for its marker, so it is read as text.
+    function hasMarker(html, marker) {
+        const id = marker.replace(/^#/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return new RegExp(`\\sid\\s*=\\s*["']?${id}["'\\s>]`).test(html);
+    }
+
     function updateControls() {
         for (const form of [add, edit]) {
             if (!form) continue;
-            form.hidden = false;
             if (saving) form.setAttribute('aria-busy', 'true');
             else form.removeAttribute('aria-busy');
             form.querySelector('[type="submit"]').disabled = saving || uncertain;
         }
         for (const button of documentView.querySelectorAll(editSelector)) {
-            button.hidden = false;
             button.disabled = saving || uncertain;
         }
     }
 
     async function refreshList() {
-        const response = await fetch(location.href, { cache: 'no-store', redirect: 'error', mode: 'same-origin' });
-        if (!response.ok) throw new Error();
-        const replacement = parse(await response.text()).querySelector('[data-sales-document]');
+        const replacement = parse(await get(location.href, null, { as: 'text', ajax: false })).querySelector('[data-sales-document]');
         const list = replacement?.querySelector(listSelector);
         if (!list || replacement.dataset.salesDocument !== documentView.dataset.salesDocument
             || replacement.dataset.salesDocumentId !== documentView.dataset.salesDocumentId
@@ -82,10 +86,7 @@
         error.hidden = status.hidden = true;
         updateControls();
         try {
-            const response = await fetch(form.action, {
-                method: 'POST', body: data, mode: 'same-origin', redirect: 'error',
-                headers: { 'X-Requested-With': 'XMLHttpRequest' },
-            });
+            const response = await post(form.action, data, { as: 'response', timeout: 0 });
             if (!response.ok) throw new Error();
             if (response.headers.get('Content-Type')?.includes('application/json')) {
                 const result = await response.json();
@@ -96,7 +97,7 @@
             }
             // Magento answers with its refreshed comments block: sales documents print #comments_block.
             const marker = documentView.dataset.documentCommentMarker || '#comments_block';
-            if (!parse(await response.text()).querySelector(marker)) throw new Error();
+            if (!hasMarker(await response.text(), marker)) throw new Error();
             await refreshList();
             form.reset();
             if (form === edit) dialog.close();

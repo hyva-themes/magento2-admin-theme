@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <tab id="claude_tmp" translate="label" sortOrder="999"><label>Claude Tmp</label></tab>
+        <section id="claude_tmp" translate="label" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+            <label>Claude Tmp Extension</label>
+            <tab>claude_tmp</tab>
+            <resource>ClaudeTmp_Extension::config</resource>
+            <group id="general" translate="label" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>General</label>
+                <field id="greeting" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Greeting</label>
+                    <comment>Saved in upper case by a custom backend model.</comment>
+                    <frontend_model>ClaudeTmp\Extension\Block\Adminhtml\System\Config\Badge</frontend_model>
+                    <backend_model>ClaudeTmp\Extension\Model\Config\Upper</backend_model>
+                </field>
+            </group>
+            <group id="broken" translate="label" sortOrder="20" showInDefault="1">
+                <label>Deliberately broken parts</label>
+                <field id="template" type="select" sortOrder="0" showInDefault="1"><label>Break: template</label><source_model>Magento\Config\Model\Config\Source\Yesno</source_model></field>
+                <field id="data_provider" type="select" sortOrder="10" showInDefault="1"><label>Break: data_provider</label><source_model>Magento\Config\Model\Config\Source\Yesno</source_model></field>
+                <field id="save_plugin" type="select" sortOrder="20" showInDefault="1"><label>Break: save_plugin</label><source_model>Magento\Config\Model\Config\Source\Yesno</source_model></field>
+                <field id="warning" type="select" sortOrder="30" showInDefault="1"><label>Break: warning</label><source_model>Magento\Config\Model\Config\Source\Yesno</source_model></field>
+                <field id="js_field" type="select" sortOrder="40" showInDefault="1"><label>Break: js_field</label><source_model>Magento\Config\Model\Config\Source\Yesno</source_model></field>
+                <field id="unknown_component" type="select" sortOrder="50" showInDefault="1"><label>Break: unknown_component</label><source_model>Magento\Config\Model\Config\Source\Yesno</source_model></field>
+                <field id="ajax_tab" type="select" sortOrder="60" showInDefault="1"><label>Break: ajax_tab</label><source_model>Magento\Config\Model\Config\Source\Yesno</source_model></field>
+                <field id="submit_script" type="select" sortOrder="70" showInDefault="1"><label>Break: submit_script</label><source_model>Magento\Config\Model\Config\Source\Yesno</source_model></field>
+            </group>
+            <group id="parts" translate="label" sortOrder="30" showInDefault="1">
+                <label>Optional parts</label>
+                <field id="provider_only" type="select" sortOrder="0" showInDefault="1"><label>Provider values without a field</label><source_model>Magento\Config\Model\Config\Source\Yesno</source_model></field>
+            </group>
+        </section>
+        <section id="claude_tmp_native" translate="label" sortOrder="11" showInDefault="1" showInWebsite="1" showInStore="1">
+            <label>Claude Tmp Plain</label>
+            <tab>general</tab>
+            <resource>ClaudeTmp_Extension::config</resource>
+            <group id="general" translate="label" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Plain settings</label>
+                <field id="visible_text" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1"><label>Visible text</label></field>
+                <field id="hidden_value" type="hidden" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1"><label>Hidden value</label><backend_model>ClaudeTmp\Extension\Model\Config\Upper</backend_model></field>
+            </group>
+        </section>
+    </system>
+</config>

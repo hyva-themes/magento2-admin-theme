@@ -31,7 +31,8 @@
     <type name="Magento\Framework\View\Asset\ConfigInterface">
         <plugin name="hyva_admin_native_scripts_unmerged" type="Hyva\AdminFoundation\Plugin\KeepNativeScriptsSeparate"/>
     </type>
-    <type name="Magento\Config\Model\Config\Structure\Element\Field">
+    <!-- Mage-OS only: the type does not exist on Magento Open Source and Adobe Commerce, so the plugin is never used there. -->
+    <type name="MageOS\ThemeAdminhtmlSwitcher\Model\Config\Source\AdminThemeList">
         <plugin name="hyva_admin_theme_options" type="Hyva\AdminFoundation\Plugin\FilterAdminThemes"/>
     </type>
     <type name="Magento\Framework\View\Model\Layout\Merge">

@@ -17,7 +17,9 @@ class ControlClasses
         . ' disabled:cursor-not-allowed disabled:opacity-65 aria-disabled:cursor-not-allowed aria-disabled:opacity-65';
 
     private const BUTTON_SIZE = 'min-h-(--size-control) rounded-control py-1.5 text-body';
-    private const BUTTON_BASE = self::BUTTON_FRAME . ' ' . self::BUTTON_SIZE . ' px-4';
+    // A default-size text button's inline padding (a named part, so a theme style override reaches every button).
+    private const BUTTON_PADDING = 'px-4';
+    private const BUTTON_BASE = self::BUTTON_FRAME . ' ' . self::BUTTON_SIZE . ' ' . self::BUTTON_PADDING;
     // Secondary: white with a neutral edge and shadow-xs; it follows the surface it sits on (ha-tone-brand).
     private const SECONDARY = 'ha-button-secondary border-line-strong bg-surface text-ink shadow-(--shadow-control) ha-accent-hover'
         . ' hover:border-line-hover';
@@ -26,7 +28,11 @@ class ControlClasses
     // A quiet action with words reads as a link: accent text, underlined, nothing behind it until hover.
     private const LINK = 'ha-button-link border-transparent bg-transparent text-accent underline underline-offset-3'
         . ' decoration-accent/35 hover:text-accent-strong hover:decoration-current';
-    private const PRIMARY = 'ha-button-primary border-action bg-action text-accent-ink ha-accent-fill';
+    // Disabled, it greys out (muted fill, disabled text, no shadow) rather than fading, as the design's buttons do.
+    private const PRIMARY = 'ha-button-primary border-action bg-action text-accent-ink ha-accent-fill'
+        . ' disabled:border-transparent disabled:bg-muted-surface disabled:text-disabled disabled:opacity-100 disabled:shadow-none'
+        . ' aria-disabled:border-transparent aria-disabled:bg-muted-surface aria-disabled:text-disabled aria-disabled:opacity-100'
+        . ' aria-disabled:shadow-none';
     // Destructive: only for the confirm button of an irreversible action, in a dialog or review step.
     private const DESTRUCTIVE = 'ha-button-destructive border-danger-fill bg-danger-fill text-white hover:border-danger'
         . ' hover:bg-danger focus-visible:outline-danger';
@@ -35,15 +41,18 @@ class ControlClasses
 
     private const SIZES = [
         'small' => ['min-h-(--size-control-sm) rounded-control-sm text-small', 'px-3 py-1', 'w-(--size-control-sm)'],
-        'default' => [self::BUTTON_SIZE, 'px-4', 'w-(--size-control)'],
+        'default' => [self::BUTTON_SIZE, self::BUTTON_PADDING, 'w-(--size-control)'],
         'large' => ['min-h-(--size-control-lg) rounded-control-lg text-body', 'px-5 py-2', 'w-(--size-control-lg)'],
         'xl' => ['min-h-13 rounded-control-lg text-large', 'px-5 py-2.5', 'w-13'],
     ];
 
     // Fields: an edge in border-control with shadow-xs; on every focus a 2px accent edge and a 3px halo that ease in;
     // read-only is a quiet grey fill; invalid is the same focus shape in red. 16px text under 768px for iOS.
-    private const INPUT_BASE = 'ha-input min-w-0 rounded-control border border-line-strong bg-surface px-3 py-1.5'
-        . ' text-body text-ink shadow-(--shadow-control) placeholder:text-hint hover:border-line-hover max-md:text-large'
+    private const INPUT_EDGE = 'border border-line-strong bg-surface';
+    private const INPUT_BASE = 'ha-input min-w-0 rounded-control ' . self::INPUT_EDGE . ' px-3 py-1.5 text-body'
+        . self::INPUT_STATES;
+    private const INPUT_STATES = ' text-ink shadow-(--shadow-control) placeholder:text-hint hover:border-line-hover'
+        . ' max-md:text-large'
         . ' focus:border-focus focus:shadow-[0_0_0_1px_var(--color-focus),0_0_0_4px_var(--focus-halo)] focus:outline-none'
         . ' motion-safe:transition-[border-color,box-shadow] motion-safe:duration-(--duration-fast) motion-safe:ease-(--ease-out)'
         . ' [&[readonly]]:border-line [&[readonly]]:bg-subtle [&[readonly]]:text-secondary [&[readonly]]:shadow-none'
@@ -57,14 +66,50 @@ class ControlClasses
     // Entries in menus and lists of sections: plain until hovered, like menu items.
     public const MENU_ITEM = self::BUTTON_BASE . ' ' . self::QUIET;
     // A view's menu, opened beside its tab by a right-click, Shift+F10 or a button (grid views, dashboard views).
-    public const VIEW_MENU = 'ha-pop fixed inset-auto m-0 grid min-w-52 max-w-[calc(100vw-1rem)] gap-px rounded-panel border'
-        . ' border-line bg-surface p-1 text-ink shadow-(--shadow-overlay)';
-    public const VIEW_MENU_ITEM = self::MENU_ITEM . ' w-full justify-start gap-2.5 px-2.5 text-start font-normal';
-    public const VIEW_MENU_LABEL = 'px-2.5 pt-1.5 pb-1 text-caption font-medium text-muted truncate';
+    // Hum Backstage Menu: 224px at least, 6px inside, radius-lg. Laid out as a grid only while open, so a closed
+    // popover keeps the browser's display: none instead of sitting invisible (and clickable) in the page.
+    public const VIEW_MENU = 'ha-pop fixed inset-auto m-0 hidden open:grid min-w-56 max-w-[calc(100vw-1rem)] gap-px'
+        . ' rounded-panel border border-line bg-surface p-1.5 text-ink shadow-(--shadow-overlay)';
+    // Menu rows: 36px (44px on touch), 8px inside with an 8px gap, radius-tile so they sit concentric in the panel.
+    private const MENU_ROW = 'min-h-(--size-control) rounded-tile py-1.5 text-body pointer-coarse:min-h-11';
+    public const VIEW_MENU_ITEM = self::BUTTON_FRAME . ' ' . self::MENU_ROW . ' ' . self::QUIET
+        . ' w-full justify-start px-2 text-start font-normal';
+    public const VIEW_MENU_LABEL = 'px-2 pt-2 pb-1 text-caption font-medium text-muted truncate';
+    // A destructive entry (Delete, Cancel order…): red at rest, a red tint on hover and focus; it comes last, after a
+    // VIEW_MENU_SEPARATOR. Pair the item's icon with MENU_ICON; the icon takes the item's colour.
+    public const VIEW_MENU_ITEM_DESTRUCTIVE = self::BUTTON_FRAME . ' ' . self::MENU_ROW
+        . ' ha-button-quiet w-full justify-start border-transparent bg-transparent px-2 text-start font-normal'
+        . ' text-danger hover:bg-danger-subtle focus-visible:bg-danger-subtle'
+        . ' motion-safe:transition-colors motion-safe:duration-(--duration-fast)';
+    // A full-bleed rule between groups of menu items (inside a VIEW_MENU).
+    public const VIEW_MENU_SEPARATOR = '-mx-1.5 my-1.5 h-px border-0 bg-line';
+    // A menu item's 16px leading icon: tertiary at rest, secondary while its item is hovered or focused.
+    public const MENU_ICON = 'size-4 flex-none text-muted group-hover/item:text-secondary group-focus-visible/item:text-secondary';
+    public const MENU_ICON_DESTRUCTIVE = 'size-4 flex-none text-current';
+
+    /** The tooltip (tooltips.js): the white Float surface shared by menus and popovers, a few words, never links. */
+    public const TOOLTIP = 'ha-tooltip pointer-events-none fixed inset-auto z-100 m-0 w-max rounded-control border-0 bg-surface'
+        . ' px-2.5 py-1.5 text-xs/[inherit] font-medium wrap-anywhere text-ink shadow-(--shadow-float)';
+    // The row "⋯" trigger: a 30px icon button on a white plate that shows while its row (group/row) is hovered, has
+    // focus inside or its menu is open, while the grid is used from the keyboard (data-grid-keys on an ancestor), and
+    // always on touch screens, where it drops the plate.
+    public const ROW_MORE = 'ha-row-more inline-grid size-(--size-control-sm) flex-none cursor-pointer place-items-center'
+        . ' rounded-control-sm border-0 bg-surface p-0 text-secondary shadow-[0_0_0_1px_var(--color-line),var(--shadow-control)]'
+        . ' hover:text-ink active:scale-94 aria-expanded:text-ink'
+        . ' opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 focus-visible:opacity-100'
+        . ' aria-expanded:opacity-100 in-data-grid-keys:opacity-100'
+        . ' motion-safe:transition-[opacity,scale] motion-safe:duration-(--duration-fast) motion-safe:ease-(--ease-out)'
+        . ' pointer-coarse:size-11 pointer-coarse:bg-transparent pointer-coarse:text-muted pointer-coarse:opacity-100'
+        . ' pointer-coarse:shadow-none';
     public const PRIMARY_BUTTON = self::BUTTON_BASE . ' ' . self::PRIMARY;
-    public const ICON_BUTTON = self::BUTTON_FRAME . ' ' . self::BUTTON_SIZE . ' ' . self::QUIET . ' w-(--size-control) flex-none px-0';
+    public const ICON_BUTTON = self::BUTTON_FRAME . ' ' . self::BUTTON_SIZE . ' ' . self::QUIET
+        . ' w-(--size-control) flex-none px-0';
     // Fields follow the density (32px in Compact); buttons keep 36px in either density.
     public const INPUT = self::INPUT_BASE . ' min-h-(--size-field) w-full';
+    // The design system's input-sm for dense places (wizard steps, a quantity in a list row): 30px, 13px text, the
+    // small radius. Touch screens get the full field height.
+    public const SMALL_INPUT = 'ha-input min-w-0 rounded-control-sm ' . self::INPUT_EDGE . ' px-3 py-1 text-small'
+        . self::INPUT_STATES . ' min-h-(--size-control-sm) w-full pointer-coarse:min-h-(--size-field)';
     public const INLINE_INPUT = self::INPUT_BASE . ' ha-input-inline min-h-(--size-field) w-auto max-w-full';
     public const TEXTAREA = self::INPUT_BASE . ' min-h-24 w-full resize-y';
     public const MULTISELECT = self::INPUT_BASE . ' min-h-24 w-full';
@@ -81,7 +126,26 @@ class ControlClasses
     public const HELP ='ha-help text-small text-muted';
     public const HELP_ERROR = 'ha-help ha-help-error text-small text-danger';
     public const LABEL = 'ha-label text-small font-medium text-secondary';
+    // A record field's label (product/field.phtml): above its control, in the default text colour; an optional field
+    // ends it with OPTIONAL_MARK "(optional)", a required one carries no marker.
+    public const FIELD_LABEL = 'ha-label text-small font-medium text-ink';
+    public const OPTIONAL_MARK = 'font-normal text-muted';
     public const FIELD = 'ha-field grid min-w-0 gap-1.5';
+    // Input group: a unit or currency joined to its input (€ before a price, kg after a weight, the storefront
+    // address before a URL key). The input keeps its own ring on top (INPUT_IN_GROUP), so focus shows on every side;
+    // the input drops the corners it shares with ADDON_BEFORE (rounded-s-none) or ADDON_AFTER (rounded-e-none).
+    public const INPUT_GROUP = 'flex min-w-0 items-stretch';
+    public const INPUT_IN_GROUP = 'relative z-1 grid min-w-0 flex-1';
+    private const ADDON = 'flex max-w-[45%] shrink-0 cursor-text items-center border border-line-strong bg-subtle px-3'
+        . ' text-body whitespace-nowrap text-muted select-none max-md:text-large [&>span]:truncate';
+    public const ADDON_BEFORE = self::ADDON . ' -me-px rounded-s-control';
+    public const ADDON_AFTER = self::ADDON . ' -ms-px rounded-e-control';
+    // A hint line with a counter at its end ("43 of 60"): the hint on the left, the count in tabular figures; the
+    // count turns to the warning tone past the recommended length (data-over), but never blocks saving.
+    public const FIELD_COUNT = 'ha-help flex justify-between gap-3 text-small text-muted';
+    public const COUNT = 'ms-auto flex-none tabular-nums data-over:text-warning';
+    // Code (layout XML…): the textarea in the mono font, no counter.
+    public const CODE_TEXTAREA = 'font-mono text-small';
     public const FIELD_GROUP = 'grid min-w-0 grid-cols-1 items-start gap-4';
     public const FIELDSET = 'ha-fieldset grid min-w-0 gap-3 [&>legend]:font-semibold [&>legend]:text-ink';
     // Cards separate by tone, not borders: bg-subtle on the white Stage, radius 14, inset-card 20 (16 on phones).
@@ -106,6 +170,14 @@ class ControlClasses
     public const DIALOG_CLOSE = 'ha-button ha-button-quiet -mt-1 inline-grid size-8 flex-none cursor-pointer place-items-center'
         . ' rounded-full border-0 bg-transparent text-muted hover:bg-control-hover hover:text-ink pointer-coarse:size-11';
 
+    /**
+     * Classes for a button of the given size and variant, square when it holds only an icon.
+     *
+     * @param string $size default, small or another key of SIZES.
+     * @param string $variant primary, secondary, quiet, menu, tinted or destructive.
+     * @param bool $icon
+     * @return string
+     */
     // phpcs:ignore Magento2.Functions.StaticFunction -- Preserve the class helper API shared by Admin Shell and compatibility templates.
     public static function button(string $size = 'default', string $variant = 'secondary', bool $icon = false): string
     {
@@ -138,7 +210,8 @@ class ControlClasses
     public const SIDE_KBD = 'flex-none rounded-[.375rem] border border-navigation-line px-1.5 py-[.0625rem] font-sans'
         . ' text-[.6875rem]/4 font-medium text-navigation-muted group-data-[sidebar-compact=true]/shell:hidden';
 
-    // An admin's avatar: their picture over their initials (AdminAvatar::renderHtml()); callers add a size and text size.
+    // An admin's avatar: their picture over their initials (AdminAvatar::renderHtml()); callers add a size and
+    // text size.
     public const AVATAR = 'relative grid flex-none place-items-center overflow-hidden rounded-full bg-surface font-semibold'
         . ' leading-none text-ink not-italic ring-1 ring-hairline select-none';
     public const AVATAR_IMAGE = 'absolute inset-0 size-full object-cover';
@@ -168,4 +241,16 @@ class ControlClasses
         . ' focus-visible:-outline-offset-2';
     public const TAB_COUNT = 'inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5 text-micro'
         . ' font-semibold text-secondary tabular-nums';
+
+    /** A form that is a dialog's content: it fills the dialog between head and foot, so its body scrolls. */
+    public const DIALOG_FORM = 'flex min-h-0 flex-1 flex-col';
+
+    /** A live status line under a form or list (role="status"): muted, and only for screen readers while empty. */
+    public const STATUS_TEXT = 'm-0 text-sm text-muted empty:sr-only';
+
+    /** A link in running text or beside a heading. */
+    public const TEXT_LINK = 'text-sm text-accent underline-offset-4 hover:underline';
+
+    /** A label that wraps its control: the words above the field. */
+    public const LABEL_STACK = 'grid min-w-0 gap-1.5 text-sm font-medium';
 }

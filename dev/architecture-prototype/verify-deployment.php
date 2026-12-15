@@ -24,4 +24,5 @@ foreach (['styles.css', 'scripts.js', 'inter-latin.woff2', 'inter-latin-ext.woff
         throw new RuntimeException("Expected an unbranded $file at the root of pub/static.");
     }
 }
+// phpcs:ignore Magento2.Security.LanguageConstruct.DirectOutput -- a CLI script prints its report.
 echo "PASS  Magento admin static deployment published the sign-in page assets to the root of pub/static.\n";

@@ -1,0 +1,93 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\ViewModel\ProductCollectionKinds;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\Styles;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+$styles = $viewModels->require(Styles::class);
+
+/*
+ * The generic product collection kind: tier prices, Linked-style module lists that are not product link lists, listing
+ * pickers on discovered forms, and anything a kind does not claim. product-collections.js draws it as it is, except
+ * a row editor with columns (a collection with 'layout' => 'table' and 'columns', such as tier prices), which
+ * product-collection-rows.js draws as Repeating rows (Hyva\AdminCompatibility\Ui\RepeatingRows).
+ *
+ * A kind's partial is rendered inside the collection's root (product/collection.phtml) with the block data
+ * 'section' (the translated section) and 'kind'. It may print:
+ * - <template data-collection-kind-config data-classes="{…}" data-labels="{…}"></template>: JSON merged over
+ *   the shared class strings and labels of product/collection.phtml, to restyle the generic rendering;
+ * - <template data-collection-icon="name">: an icon the kind's script clones (icon('name'));
+ * - its script, once per page (ProductCollectionKinds::claim()), which registers the kind; see
+ *   docs/form-extensions.md "Add or restyle a product collection kind".
+ */
+
+/** @var Template $block */
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+$section = $block->getData('section');
+$tables = array_filter(
+    (array) ($section['data']['collections'] ?? []),
+    static fn ($collection): bool => is_array($collection) && ($collection['layout'] ?? null) === 'table'
+        && !empty($collection['columns']) && empty($collection['linkRows'])
+);
+if (!$tables) {
+    return;
+}
+$kinds = $viewModels->require(ProductCollectionKinds::class);
+$icons = $viewModels->require(Icons::class);
+$encode = static fn (array $value): string => json_encode($value, JSON_THROW_ON_ERROR);
+$classes = [
+    'rowsFrame' => $styles->get('repeating-rows.frame'),
+    'rowsHead' => $styles->get('repeating-rows.head'),
+    'rowsList' => $styles->get('repeating-rows.rows'),
+    'rowsRow' => $styles->get('repeating-rows.row') . ' @max-[35rem]:items-start',
+    // The row's cells: the columns from 35rem; under it two to a line, the first on a line of its own.
+    'rowsCells' => 'grid min-w-0 grid-cols-2 items-start gap-x-3 gap-y-2 @min-[35rem]:items-center',
+    'rowsCell' => 'grid min-w-0 gap-1',
+    'rowsFirst' => 'col-span-full @min-[35rem]:col-span-1',
+    'rowsCaption' => 'hidden text-caption font-medium text-muted @max-[35rem]:block',
+    'rowsInput' => $styles->get('control.input') . ' tabular-nums',
+    'rowsGroup' => $styles->get('control.input-group'),
+    'rowsInGroup' => $styles->get('control.input-in-group'),
+    'rowsAddonBefore' => $styles->get('control.addon-before'),
+    'rowsAddonAfter' => $styles->get('control.addon-after'),
+    'rowsRemove' => $styles->get('repeating-rows.remove') . ' @max-[35rem]:mt-5',
+    'rowsAdd' => $styles->get('repeating-rows.add'),
+    'rowsCount' => $styles->get('product-list.count') . ' ms-2 align-[1px]',
+    'rowsEmpty' => $styles->get('card-empty.root'),
+    'rowsEmptyIcon' => $styles->get('card-empty.icon'),
+    'rowsEmptyText' => $styles->get('card-empty.text'),
+    'rowsEmptyTitle' => $styles->get('card-empty.title'),
+    'rowsEmptyDesc' => $styles->get('card-empty.desc'),
+    'rowsEmptyActions' => $styles->get('card-empty.actions'),
+    'rowsEmptyButton' => $styles->button('small'),
+    // Column widths from 35rem: tier prices (customer group, from quantity, price type, price), with the website
+    // first when prices are per website; any other row editor shares the width evenly.
+    'rowsColumns1' => '@min-[35rem]:grid-cols-1',
+    'rowsColumns2' => '@min-[35rem]:grid-cols-[repeat(2,minmax(0,1fr))]',
+    'rowsColumns3' => '@min-[35rem]:grid-cols-[repeat(3,minmax(0,1fr))]',
+    'rowsColumns4' => '@min-[35rem]:grid-cols-[minmax(0,1.3fr)_minmax(0,.8fr)_minmax(0,1fr)_minmax(0,1.3fr)]',
+    'rowsColumns5' => '@min-[35rem]:grid-cols-[minmax(0,1.15fr)_minmax(0,1.15fr)_minmax(0,.75fr)_minmax(0,.95fr)_minmax(0,1.2fr)]',
+    'rowsColumns6' => '@min-[35rem]:grid-cols-[repeat(6,minmax(0,1fr))]',
+];
+$labels = [
+    'rowsLabel' => __('%1, row %2'),
+    'rowsRemoveTip' => __('Remove row'),
+    'rowsRemoved' => __('Row %1 removed.'),
+    'rowsNone' => __('Nothing added yet'),
+];
+?>
+<template data-collection-kind-config data-classes="<?= $escaper->escapeHtmlAttr($encode($classes)) ?>"
+          data-labels="<?= $escaper->escapeHtmlAttr($encode(array_map('strval', $labels))) ?>"></template>
+<template data-collection-icon="rows-remove"><?= $icons->renderHtml('menu/trash-2', '', ['width' => 16, 'height' => 16]) ?></template>
+<template data-collection-icon="rows-empty"><?= $icons->renderHtml('records/badge-percent', '', ['width' => 20, 'height' => 20]) ?></template>
+<?php if ($kinds->claim('script:rows')): ?>
+    <script defer src="<?= $escaper->escapeUrl($block->getViewFileUrl('Hyva_AdminCompatibility::js/product-collection-rows.js')) ?>"></script>
+<?php endif; ?>

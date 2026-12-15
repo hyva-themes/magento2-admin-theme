@@ -5,15 +5,22 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Category\Tree;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
-/** @var Tree $block */
-/** @var Escaper $escaper */
-/** @var ViewModelRegistry $viewModels */
+/**
+ * The Categories panel: a searchable tree beside the page (L3R), a drawer below 64rem (R2). The panel is a popover
+ * so the drawer opens in the top layer; beside the page the popover is simply shown in place.
+ *
+ * @var Tree $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $nodes = $block->getNavigation();
 $nodeBlock = $block->getChildBlock('node');
@@ -22,6 +29,29 @@ $canAdd = $defaultStore && (int) $block->getCategoryId() > 0;
 $canAddChild = $canAdd && $block->canAddSubCategory();
 $canAddRoot = $canAdd && $block->canAddRootCategory();
 $move = $block->canMoveNodes();
+// The Add menu: inside the open category, next to it (in its parent), or a new catalogue (a root).
+$current = $block->getCategory();
+$currentName = $current ? (string) $current->getName() : '';
+$sibling = $canAddChild ? $block->getSiblingAdd() : null;
+$addItems = [];
+if ($canAddChild) {
+    $addItems[] = [
+        'key' => 'child', 'url' => $block->getAddUrl(false), 'icon' => 'tree/folder-plus',
+        'label' => __('Inside %1', $currentName), 'note' => __('As its last subcategory'),
+    ];
+}
+if ($sibling) {
+    $addItems[] = [
+        'key' => 'sibling', 'url' => $sibling['url'], 'icon' => 'tree/folder-input',
+        'label' => __('Next to %1', $currentName), 'note' => __('In %1', $sibling['name']),
+    ];
+}
+if ($canAddRoot) {
+    $addItems[] = [
+        'key' => 'root', 'url' => $block->getAddUrl(true), 'icon' => 'store',
+        'label' => __('A new catalogue'), 'note' => __('A root for another store'),
+    ];
+}
 $hasEditableTree = (bool) array_filter(
     $nodes,
     static fn (array $node): bool => !empty($node['allowDrag']) || !empty($node['children'])
@@ -30,90 +60,210 @@ $hasBranches = (bool) array_filter(
     $nodes,
     static fn (array $node): bool => !empty($node['children']) || isset($node['childrenUrl'])
 );
+$urls = $block->getRowUrls();
+$menuItem = $styles->get('control.view-menu-item') . ' group/item';
+$iconButton = $styles->button('small', 'quiet', true);
 ?>
-<aside class="sticky top-[calc(var(--ha-category-toolbar-height,4rem)+1rem)] z-3 row-start-1 min-w-0
-              @max-[64rem]/category:col-start-2 @min-[64rem]/category:col-start-3"
-       aria-label="<?= $escaper->escapeHtmlAttr(__('Category navigation')) ?>"
+<div class="contents @min-[64rem]/category:sticky @min-[64rem]/category:top-0 @min-[64rem]/category:col-start-1
+            @min-[64rem]/category:row-span-full @min-[64rem]/category:block
+            @min-[64rem]/category:h-(--ha-category-pane-height,100dvh) @min-[64rem]/category:min-w-0
+            @min-[64rem]/category:overflow-y-auto @min-[64rem]/category:overscroll-contain
+            @min-[64rem]/category:border-e @min-[64rem]/category:border-line" data-category-tree-column>
+<aside id="hyva-category-tree-panel" popover="auto"
+       class="m-0 h-dvh max-h-none w-[min(22rem,88vw)] overflow-y-auto overscroll-contain border-0 border-e border-line bg-surface
+              p-0 text-ink shadow-(--shadow-modal) backdrop:bg-(--color-overlay) inset-y-0 start-0 end-auto
+              @min-[64rem]/category:static @min-[64rem]/category:block @min-[64rem]/category:h-auto
+              @min-[64rem]/category:w-auto @min-[64rem]/category:overflow-visible @min-[64rem]/category:border-0
+              @min-[64rem]/category:bg-transparent @min-[64rem]/category:shadow-none"
+       aria-labelledby="hyva-admin-category-tree-label" data-category-tree-panel
        data-category-branch-error="<?= $escaper->escapeHtmlAttr(__('Subcategories could not be loaded. Try again.')) ?>"
+       data-category-row-urls="<?= $escaper->escapeHtmlAttr(json_encode($urls, JSON_THROW_ON_ERROR)) ?>"
+       data-category-id-placeholder="<?= $escaper->escapeHtmlAttr(Tree::ID_PLACEHOLDER) ?>"
+       data-category-search-url="<?= $escaper->escapeUrl($block->getSearchUrl()) ?>"
+       data-category-search-error="<?= $escaper->escapeHtmlAttr(__('Categories could not be searched. Try again.')) ?>"
+       data-category-search-none="<?= $escaper->escapeHtmlAttr(__('No categories match “%1”.')) ?>"
+       data-category-search-count="<?= $escaper->escapeHtmlAttr(__('%1 of %2 categories')) ?>"
+       data-category-search-more="<?= $escaper->escapeHtmlAttr(__('%1 of %2 categories, the first %3 shown')) ?>"
+       data-category-copied="<?= $escaper->escapeHtmlAttr(__('Copied ID %1')) ?>"
     <?php if ($move): ?>
        data-category-move-url="<?= $escaper->escapeUrl($block->getMoveUrl()) ?>"
        data-category-move-error="<?= $escaper->escapeHtmlAttr(__('The category could not be moved.')) ?>"
        data-category-move-reload="<?= $escaper->escapeHtmlAttr(__('The tree could not be refreshed. Reload this page before moving another category.')) ?>"
        data-category-move-success="<?= $escaper->escapeHtmlAttr(__('You moved the category.')) ?>"
-       data-category-move-invalid="<?= $escaper->escapeHtmlAttr(__('Choose another target position.')) ?>"
     <?php endif; ?>>
-    <details class="group/category-tree relative" data-category-navigation open>
-        <summary class="flex min-h-(--size-control) cursor-pointer items-center justify-between gap-2 rounded-control
-                        border border-line bg-accent-subtle px-2.5 text-start text-[.8125rem] font-semibold text-ink
-                        hover:text-accent pointer-coarse:min-h-11 @min-[64rem]/category:hidden [&::-webkit-details-marker]:hidden">
-            <span class="min-w-0 truncate"><?= $escaper->escapeHtml(__('Browse categories')) ?></span>
-            <?= $icons->renderHtml(
-                'compatibility/chevron-down',
-                'size-3.5 shrink-0 text-accent group-open/category-tree:rotate-180 motion-safe:transition-transform'
-            ) ?>
-        </summary>
-        <div class="absolute end-0 top-full mt-1 max-h-[min(60dvh,28rem)] w-[min(20rem,calc(100vw-2rem))]
-                    overflow-y-auto overscroll-contain rounded-panel border border-line bg-surface px-2.5 py-2 shadow-(--shadow-overlay)
-                    @min-[64rem]/category:static @min-[64rem]/category:mt-0
-                    @min-[64rem]/category:max-h-[calc(100dvh-var(--size-topbar)-var(--ha-category-toolbar-height,4rem)-1.5rem)]
-                    @min-[64rem]/category:w-full @min-[64rem]/category:shadow-none">
-            <h2 id="hyva-admin-category-tree-label" class="px-2 py-1.5 text-sm font-semibold text-ink">
+    <div class="grid min-w-0 gap-3 px-5 pt-6 pb-4 @min-[64rem]/category:px-6 @min-[64rem]/category:pt-7">
+        <div class="flex min-w-0 items-center gap-0.5">
+            <h2 id="hyva-admin-category-tree-label" class="m-0 me-auto min-w-0 truncate text-large font-semibold text-ink">
                 <?= $escaper->escapeHtml(__('Categories')) ?>
             </h2>
-            <?php if ($nodes): ?>
-                <?php if ($hasBranches): ?>
-                    <div class="flex flex-wrap items-center gap-1 border-b border-line pb-2" data-category-tree-actions hidden>
-                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
-                                aria-controls="hyva-admin-category-navigation-tree" data-category-expand-all>
-                            <?= $escaper->escapeHtml(__('Expand all')) ?>
-                        </button>
-                        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
-                                aria-controls="hyva-admin-category-navigation-tree" data-category-collapse-all>
-                            <?= $escaper->escapeHtml(__('Collapse all')) ?>
-                        </button>
-                    </div>
-                <?php endif; ?>
-                <nav id="hyva-admin-category-navigation-tree" aria-labelledby="hyva-admin-category-tree-label"
-                     class="pt-0.5 pb-2" data-category-tree
-                     data-category-tree-url="<?= $escaper->escapeUrl($block->getFullTreeUrl()) ?>">
-                    <ul class="grid gap-0.5">
-                        <?php foreach ($nodes as $node): ?>
-                            <?= $nodeBlock->setData('node', $node)->toHtml() ?>
-                        <?php endforeach; ?>
-                    </ul>
-                </nav>
-                <?php if (!$hasEditableTree): ?>
-                    <p class="px-2 pb-3 text-sm text-muted">
-                        <?= $escaper->escapeHtml($canAddChild
-                            ? __('Add a subcategory to build your category tree.')
-                            : __('No subcategories are available in this store view.')) ?>
+            <?php if ($nodes && $hasBranches): ?>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($iconButton) ?> group/expand"
+                        aria-controls="hyva-admin-category-navigation-tree" aria-pressed="false"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Expand all')) ?>"
+                        data-label-expand="<?= $escaper->escapeHtmlAttr(__('Expand all')) ?>"
+                        data-label-collapse="<?= $escaper->escapeHtmlAttr(__('Collapse all')) ?>"
+                        data-category-expand-toggle data-admin-tooltip hidden>
+                    <?= $icons->renderHtml('tree/list-chevrons-up-down', 'size-4 group-aria-pressed/expand:hidden') ?>
+                    <?= $icons->renderHtml('tree/list-chevrons-down-up', 'hidden size-4 group-aria-pressed/expand:block') ?>
+                </button>
+            <?php endif; ?>
+            <?php if (count($addItems) > 1): ?>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($iconButton) ?>" popovertarget="hyva-category-add-menu"
+                        aria-haspopup="menu" aria-label="<?= $escaper->escapeHtmlAttr(__('Add category')) ?>"
+                        data-admin-tooltip data-grid-actions-trigger>
+                    <?= $icons->plusHtml('size-4') ?>
+                </button>
+                <div id="hyva-category-add-menu" popover="auto" role="menu" data-grid-actions-menu data-menu-align="start"
+                     aria-label="<?= $escaper->escapeHtmlAttr(__('Add a category')) ?>"
+                     class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu')) ?> w-64">
+                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-label')) ?> m-0" role="none">
+                        <?= $escaper->escapeHtml(__('Add a category')) ?>
                     </p>
-                <?php endif; ?>
-            <?php else: ?>
-                <p class="px-2 py-2 text-sm text-muted">
-                    <?= $escaper->escapeHtml(__('No categories are available in this store view.')) ?>
+                    <?php foreach ($addItems as $item): ?>
+                        <?php if ($item['key'] === 'root' && count($addItems) > 1): ?>
+                            <hr class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-separator')) ?>">
+                        <?php endif; ?>
+                        <a role="menuitem" class="<?= $escaper->escapeHtmlAttr($menuItem . ' ' . $styles->get('editor-row.menu-item-two-lines')) ?>"
+                           href="<?= $escaper->escapeUrl($item['url']) ?>">
+                            <?= $icons->renderHtml($item['icon'], $styles->get('control.menu-icon') . ' mt-0.5') ?>
+                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('editor-row.menu-item-text')) ?>">
+                                <span class="font-medium text-ink"><?= $escaper->escapeHtml($item['label']) ?></span>
+                                <span class="<?= $escaper->escapeHtmlAttr($styles->get('editor-row.menu-item-note')) ?>"><?= $escaper->escapeHtml($item['note']) ?></span>
+                            </span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            <?php elseif ($addItems): ?>
+                <a class="<?= $escaper->escapeHtmlAttr($iconButton) ?>" href="<?= $escaper->escapeUrl($addItems[0]['url']) ?>"
+                   aria-label="<?= $escaper->escapeHtmlAttr($addItems[0]['key'] === 'root' ? __('Add root category') : __('Add subcategory')) ?>" data-admin-tooltip>
+                    <?= $icons->plusHtml('size-4') ?>
+                </a>
+            <?php endif; ?>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($iconButton) ?> @min-[64rem]/category:hidden"
+                    popovertarget="hyva-category-tree-panel" popovertargetaction="hide"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip>
+                <?= $icons->xHtml('size-4') ?>
+            </button>
+        </div>
+        <?php if ($nodes): ?>
+            <div class="grid min-w-0 gap-1.5">
+                <label class="relative block">
+                    <span class="sr-only"><?= $escaper->escapeHtml(__('Search categories')) ?></span>
+                    <?= $icons->renderHtml('records/search', 'pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted') ?>
+                    <input type="search" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> ps-9! min-h-8!"
+                           placeholder="<?= $escaper->escapeHtmlAttr(__('Search categories')) ?>" autocomplete="off" maxlength="255"
+                           aria-controls="hyva-admin-category-search-results" aria-describedby="hyva-admin-category-search-status"
+                           data-category-tree-search>
+                </label>
+                <p id="hyva-admin-category-search-status" class="m-0 px-0.5 text-caption text-muted empty:hidden" role="status"
+                   data-category-search-status></p>
+            </div>
+        <?php endif; ?>
+    </div>
+    <div class="min-w-0 px-5 pb-6 @min-[64rem]/category:px-6">
+        <?php if ($nodes): ?>
+            <ul id="hyva-admin-category-search-results" class="grid min-w-0 gap-px" aria-label="<?= $escaper->escapeHtmlAttr(__('Search results')) ?>"
+                data-category-search-results hidden></ul>
+            <template data-category-search-result>
+                <li class="min-w-0">
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('tree.row')) ?> min-h-9 gap-1! ps-2 no-underline outline-none hover:no-underline
+                              focus-visible:shadow-[inset_0_0_0_2px_var(--color-focus)] aria-[current=page]:bg-accent-subtle aria-[current=page]:text-accent-strong"
+                       data-category-search-link>
+                        <span class="grid min-w-0 flex-1">
+                            <span class="truncate text-body text-current in-data-disabled:text-muted" data-category-search-name></span>
+                            <span class="truncate text-caption font-normal text-muted" data-category-search-path></span>
+                        </span>
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('tree.count')) ?> me-1 in-aria-[current=page]:bg-accent-muted in-aria-[current=page]:text-accent-strong"
+                              data-category-search-count hidden><span class="sr-only"><?= $escaper->escapeHtml(__('Products:')) ?></span> <span data-category-search-number></span></span>
+                    </a>
+                </li>
+            </template>
+            <nav aria-labelledby="hyva-admin-category-tree-label" class="ms-3 min-w-0" data-category-tree
+                 data-category-tree-url="<?= $escaper->escapeUrl($block->getFullTreeUrl()) ?>">
+                <ul id="hyva-admin-category-navigation-tree" role="tree" aria-labelledby="hyva-admin-category-tree-label"
+                    class="<?= $escaper->escapeHtmlAttr($styles->get('tree.tree')) ?> -ms-3" data-ui-tree>
+                    <?php foreach ($nodes as $node): ?>
+                        <?= $nodeBlock->setData('node', $node)->toHtml() ?>
+                    <?php endforeach; ?>
+                </ul>
+            </nav>
+            <?php if (!$hasEditableTree): ?>
+                <p class="m-0 mt-2 text-small text-muted">
+                    <?= $escaper->escapeHtml($canAddChild
+                        ? __('Add a subcategory to build your category tree.')
+                        : __('No subcategories are available in this store view.')) ?>
                 </p>
             <?php endif; ?>
-            <p class="px-2 pb-2 text-sm text-danger empty:hidden" role="status" data-category-branch-status></p>
-            <?php if ($canAddChild || $canAddRoot): ?>
-                <div class="grid gap-1 border-t border-line pt-2">
-                    <?php if ($canAddChild): ?>
-                        <a href="<?= $escaper->escapeUrl($block->getAddUrl(false)) ?>"
-                           class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?> justify-start">
-                            <?= $escaper->escapeHtml(__('Add subcategory')) ?>
-                        </a>
-                    <?php endif; ?>
-                    <?php if ($canAddRoot): ?>
-                        <a href="<?= $escaper->escapeUrl($block->getAddUrl(true)) ?>"
-                           class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?> justify-start">
-                            <?= $escaper->escapeHtml(__('Add root category')) ?>
-                        </a>
-                    <?php endif; ?>
-                </div>
-            <?php endif; ?>
+        <?php else: ?>
+            <div class="ha-empty is-compact">
+                <p class="ha-empty-text"><?= $escaper->escapeHtml(__('No categories are available in this store view.')) ?></p>
+            </div>
+        <?php endif; ?>
+        <p class="m-0 mt-2 text-small text-danger empty:hidden" role="status" data-category-branch-status></p>
+        <p class="m-0 mt-2 text-small text-muted empty:hidden" role="status" data-category-move-status></p>
+    </div>
+    <div id="hyva-category-row-menu" popover="auto" role="menu" data-category-row-menu-panel
+         aria-label="<?= $escaper->escapeHtmlAttr(__('Category actions')) ?>"
+         class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu')) ?> w-64">
+        <div class="flex min-w-0 items-baseline gap-2 px-2.5 pt-1 pb-1.5" role="none">
+            <span class="min-w-0 flex-1 truncate text-small font-medium text-ink" data-category-menu-name></span>
+            <span class="shrink-0 text-caption text-muted"><?= $escaper->escapeHtml(__('ID')) ?>
+                <b class="font-semibold text-ink tabular-nums" data-category-menu-id></b></span>
+            <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($iconButton) ?> size-6! min-h-6! self-center"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Copy ID')) ?>" data-admin-tooltip data-category-menu-copy>
+                <?= $icons->renderHtml('tree/copy', 'size-3.5') ?>
+            </button>
         </div>
-    </details>
-    <?php if ($move): ?>
-        <?= $block->getChildHtml('move') ?>
-    <?php endif; ?>
+        <hr class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-separator')) ?>" data-category-menu-parent-rule>
+        <a role="menuitem" class="<?= $escaper->escapeHtmlAttr($menuItem) ?>" data-category-menu-parent>
+            <?= $icons->renderHtml('tree/corner-left-up', $styles->get('control.menu-icon')) ?>
+            <span class="min-w-0 truncate" data-category-menu-parent-name></span>
+        </a>
+        <hr class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-separator')) ?>" data-category-menu-actions-rule>
+        <a role="menuitem" class="<?= $escaper->escapeHtmlAttr($menuItem) ?>" data-category-menu-add>
+            <?= $icons->renderHtml('tree/folder-plus', $styles->get('control.menu-icon')) ?>
+            <?= $escaper->escapeHtml(__('Add subcategory')) ?>
+        </a>
+        <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($menuItem) ?>" aria-haspopup="dialog" data-category-menu-move>
+            <?= $icons->renderHtml('tree/move', $styles->get('control.menu-icon')) ?>
+            <?= $escaper->escapeHtml(__('Move to…')) ?>
+        </button>
+        <a role="menuitem" class="<?= $escaper->escapeHtmlAttr($menuItem) ?>" target="_blank" rel="noopener" data-category-menu-storefront>
+            <?= $icons->renderHtml('tree/external-link', $styles->get('control.menu-icon')) ?>
+            <?= $escaper->escapeHtml(__('View on storefront')) ?>
+        </a>
+        <hr class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-separator')) ?>" data-category-menu-delete-rule>
+        <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-item-destructive')) ?>"
+                aria-haspopup="dialog" data-category-menu-delete>
+            <?= $icons->renderHtml('tree/trash-2', $styles->get('control.menu-icon-destructive')) ?>
+            <?= $escaper->escapeHtml(__('Delete')) ?>
+        </button>
+    </div>
 </aside>
+<?php if ($move): ?>
+    <?= $block->getChildHtml('move') ?>
+<?php endif; ?>
+<?php if (isset($urls['delete'])): ?>
+    <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm" role="alertdialog"
+            aria-labelledby="hyva-category-row-delete-title" aria-describedby="hyva-category-row-delete-note" data-category-row-delete>
+        <form method="post" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>">
+            <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'titleId' => 'hyva-category-row-delete-title',
+                'titleAttributes' => ['data-title' => __('Delete %1?')],
+                'description' => __('This also deletes any subcategories. Products stay in the catalog.'),
+                'descriptionId' => 'hyva-category-row-delete-note',
+                'close' => ['attributes' => ['data-category-row-delete-cancel' => true]],
+            ]) ?>
+            <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+                <button type="button" autofocus class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-category-row-delete-cancel>
+                    <?= $escaper->escapeHtml(__('Cancel')) ?>
+                </button>
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'destructive')) ?>">
+                    <?= $escaper->escapeHtml(__('Delete category')) ?>
+                </button>
+            </footer>
+        </form>
+    </dialog>
+<?php endif; ?>
+</div>

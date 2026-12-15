@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Form\ExportFields;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Controller\Result\RawFactory;
 use Magento\Framework\Controller\ResultInterface;
@@ -33,7 +34,7 @@ class ExportFilters
             $layout = $result->getLayout();
             $filter = $layout->getBlock('export.filter');
             if (is_string($entity) && $filter instanceof Filter
-                && in_array($filter::class, [Filter::class, Filter::class . '\\Interceptor'], true)
+                && StockClass::is($filter, Filter::class)
                 && ($attributes = $this->fields->attributes($filter, $entity)) !== null
             ) {
                 $html = $layout->createBlock(Template::class)->setTemplate('Hyva_AdminCompatibility::transfer/export-attributes.phtml')

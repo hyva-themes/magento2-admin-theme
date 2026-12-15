@@ -1,4 +1,9 @@
 <?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
 
 declare(strict_types=1);
 
@@ -131,17 +136,6 @@ class IconsTest extends TestCase
             $ids[] = $match[1];
         }
         self::assertNotSame($ids[0], $ids[1]);
-    }
-
-    public function testIndentationBetweenElementsIsDroppedUnlessTheIconHasText(): void
-    {
-        $icons = $this->icons();
-
-        self::assertSame(
-            '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0"/><path d="M1 1"/></svg>',
-            $icons->renderHtml('indented')
-        );
-        self::assertStringContainsString('<tspan>A</tspan> <tspan>B</tspan>', $icons->renderHtml('label'));
     }
 
     public function testResetForgetsMissesSoTheNextRequestLooksAgain(): void

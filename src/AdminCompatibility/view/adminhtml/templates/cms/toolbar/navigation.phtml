@@ -24,7 +24,8 @@ $sectionsLabel = $presentation['sectionsLabel'];
 $firstSection = $presentation['firstSection'];
 ?>
 <h1 class="sr-only page-lg:hidden"><?= $escaper->escapeHtml($form['title']) ?></h1>
-<details class="group/sections relative min-w-0 page-lg:hidden" data-cms-section-nav hidden>
+<?php // Shown from the first paint on narrow pages (page-lg:hidden does the rest), as section-index.js would. ?>
+<details class="group/sections relative min-w-0 page-lg:hidden" data-cms-section-nav>
     <summary class="flex min-h-(--size-control) cursor-pointer items-center gap-2 rounded-control
                     bg-accent-subtle px-2 text-start sm:gap-2.5 [&::-webkit-details-marker]:hidden">
         <span class="grid min-w-0 gap-1">
@@ -32,8 +33,8 @@ $firstSection = $presentation['firstSection'];
                 <span class="truncate text-base leading-tight font-semibold tracking-tight text-ink">
                     <?= $escaper->escapeHtml($form['title']) ?>
                 </span>
-                <span class="invisible size-1.5 shrink-0 rounded-full bg-accent group-data-[cms-edited]/editor:visible
-                             group-data-[cms-submitting]/editor:invisible" aria-hidden="true"></span>
+                <span class="invisible size-1.5 shrink-0 rounded-full bg-accent editor-edited:visible
+                             editor-submitting:invisible" aria-hidden="true"></span>
             </span>
             <span class="sr-only"><?= $escaper->escapeHtml($sectionsLabel) ?></span>
             <span class="truncate text-xs leading-tight font-medium text-accent" data-cms-active-section>

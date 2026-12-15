@@ -45,6 +45,8 @@ class LegacyColumns
         Searchquery::class => 'text',
     ];
 
+    private const MONEY_RENDERERS = [Renderer\Currency::class, Renderer\Price::class];
+
     private const FILTERS = [
         Filter\Text::class => 'text',
         Filter\Select::class => 'select',
@@ -102,7 +104,8 @@ class LegacyColumns
                 return null;
             }
             $filter = $column->getFilter();
-            $rendererAdapter = $this->renderers[$adapter] ?? null;
+            // PHP 8.5 deprecates null offsets, and a null adapter must not reach a renderer keyed ''.
+            $rendererAdapter = $adapter === null ? null : ($this->renderers[$adapter] ?? null);
             // A getter di.xml names for the grid column reads a display value, so it cannot sort or filter.
             $knownGetter = $getter && ($kind === 'text' || $rendererAdapter !== null)
                 && ($this->getters[$this->className($grid)][$key] ?? null) === $getter
@@ -113,7 +116,7 @@ class LegacyColumns
                 return null;
             }
             $filterClass = $filter ? $this->className($filter) : null;
-            $filterType = self::FILTERS[$filterClass] ?? null;
+            $filterType = $filterClass === null ? null : (self::FILTERS[$filterClass] ?? null);
             $filterOptions = null;
             if ($filterType === null && $filter) {
                 [$filterType, $filterOptions] = $this->filterTypes->resolve($filter) ?? [null, null];
@@ -161,6 +164,8 @@ class LegacyColumns
                 'label' => $label,
                 'cell' => $adapter === null ? ($kind === 'actions' ? 'actions' : 'text') : $this->renderers[$adapter]->getCell(),
                 'rendererAdapter' => $adapter,
+                // Money lines up on the end edge with tabular figures (DataGrid cell types).
+                'numeric' => !$hasFrame && in_array($rendererClass, self::MONEY_RENDERERS, true),
                 'choices' => $storeFilter || $countryFilter || $customOptions !== null ? [] : $options,
                 'sortable' => $kind !== 'actions' && (bool) ($grid->getSortable() ?? true)
                     && (bool) ($column->getSortable() ?? true),

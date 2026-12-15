@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Form;
 
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Integration\Block\Adminhtml\Integration\Activate\Permissions\Tab\Webapi as ReadonlyWebapi;
 use Magento\Integration\Block\Adminhtml\Integration\Edit\Tab\Webapi;
@@ -104,7 +105,7 @@ class IntegrationPermissions
 
     private function matches(mixed $block, string $class, string $template): bool
     {
-        return $block instanceof AbstractBlock && in_array($block::class, [$class, $class . '\\Interceptor'], true)
+        return $block instanceof AbstractBlock && StockClass::is($block, $class)
             && $block->getTemplate() === $template;
     }
 }

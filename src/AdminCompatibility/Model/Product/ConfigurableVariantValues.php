@@ -9,12 +9,12 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Product;
 
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Type;
 use Magento\CatalogInventory\Api\StockRegistryInterface;
 use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
-use Magento\InventoryCatalogApi\Model\IsSingleSourceModeInterface;
 
 class ConfigurableVariantValues
 {
@@ -23,7 +23,7 @@ class ConfigurableVariantValues
 
     public function __construct(
         private readonly ScopedSaveToken $tokens,
-        private readonly IsSingleSourceModeInterface $inventoryMode,
+        private readonly InventorySources $inventoryMode,
         private readonly ProductRepositoryInterface $products,
         private readonly StockRegistryInterface $stock
     ) {
@@ -144,7 +144,7 @@ class ConfigurableVariantValues
 
     private function fields(): array
     {
-        return $this->inventoryMode->execute() ? self::FIELDS : ['price'];
+        return $this->inventoryMode->isSingleSourceMode() ? self::FIELDS : ['price'];
     }
 
     private function childrenDigest(array $children): string

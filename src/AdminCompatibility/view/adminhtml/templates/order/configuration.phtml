@@ -10,13 +10,14 @@ use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Model\Sales\OrderCustomerActivityConfigurationAction;
 use Hyva\AdminCompatibility\Model\Sales\OrderQuoteProducts;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $page = $block->getData('view_model')->getPrepared();
 if (($page['stage'] ?? null) !== 'configure') {
@@ -26,7 +27,7 @@ $adding = $page['operation'] !== 'configure_update';
 ?>
 <section class="grid w-full min-w-0 gap-5 pb-8" aria-labelledby="hyva-order-configuration-title">
     <header class="border-b border-line pb-4">
-        <a class="inline-flex min-h-8 items-center gap-2 text-sm font-medium text-muted hover:text-ink"
+        <a class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.page-back')) ?>"
            href="<?= $escaper->escapeUrl($page['back']) ?>" data-admin-back>
             <?= $icons->arrowLeftHtml(
                 'size-4 rtl:rotate-180',
@@ -44,7 +45,7 @@ $adding = $page['operation'] !== 'configure_update';
           <?= $page['hasFiles'] ? 'enctype="multipart/form-data"' : '' ?>
           data-back="<?= $escaper->escapeUrl($page['back']) ?>"
           data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-          data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
+          data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>"
           data-working="<?= $escaper->escapeHtmlAttr(__('Updating the order…')) ?>"
           data-error="<?= $escaper->escapeHtmlAttr(__('The configuration could not be saved. Check the choices and try again.')) ?>">
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($page['formKey']) ?>">
@@ -67,12 +68,12 @@ $adding = $page['operation'] !== 'configure_update';
             'configuration' => $page, 'file_item_id' => $adding ? null : $page['id'],
         ])->toHtml() ?>
         <div class="flex flex-wrap items-center gap-3 border-t border-line pt-4">
-            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" disabled>
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" disabled>
                 <?= $escaper->escapeHtml($adding ? __('Add to Order') : __('Save Configuration')) ?>
             </button>
-            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+            <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>"
                href="<?= $escaper->escapeUrl($page['back']) ?>" data-order-configuration-cancel><?= $escaper->escapeHtml(__('Cancel')) ?></a>
         </div>
-        <p class="m-0 text-sm text-muted empty:sr-only" role="status" data-order-configuration-status></p>
+        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.status-text')) ?>" role="status" data-order-configuration-status></p>
     </form>
 </section>

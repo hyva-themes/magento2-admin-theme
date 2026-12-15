@@ -9,7 +9,9 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Catalog\Api\Data\ProductCustomOptionInterface as Option;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Block\Adminhtml\Product\Composite\Fieldset;
@@ -26,6 +28,7 @@ use Magento\ConfigurableProduct\Model\Product\Type\Configurable as ConfigurableT
 use Magento\Framework\DataObject;
 use Magento\Framework\Exception\InputException;
 use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Framework\Model\AbstractModel;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Layout\ProcessorFactory;
@@ -50,10 +53,22 @@ class OrderProductConfiguration
     ];
     private const DATE_TYPES = ['date', 'date_time', 'time'];
 
+    /**
+     * @param ProductRepositoryInterface $products
+     * @param ProcessorFactory $updates
+     * @param LegacyLayoutFactory $layouts
+     * @param ConfigurableData $variants
+     * @param ConfigurableAttributeData $attributes
+     * @param ConfigurationPool $configurations
+     * @param StoreManagerInterface $stores
+     * @param PriceCurrencyInterface $currency
+     * @param OrderDateOptions $dates
+     * @param OrderFileOptions $files
+     * @param OrderCompositeConfigurationInterface[] $composites keyed by product type
+     */
     public function __construct(
         private readonly ProductRepositoryInterface $products,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly ConfigurableData $variants,
         private readonly ConfigurableAttributeData $attributes,
         private readonly ConfigurationPool $configurations,
@@ -65,12 +80,25 @@ class OrderProductConfiguration
     ) {
     }
 
+    /**
+     * Check whether the order's product picker should offer to configure this product before adding it.
+     *
+     * @param Product $product
+     * @return bool
+     */
     public function candidate(Product $product): bool
     {
         return $this->supportedType($product)
-            && ($this->composite((string) $product->getTypeId()) || $product->getHasOptions() || $product->canConfigure());
+            && ($this->composite((string) $product->getTypeId()) || $product->getHasOptions()
+                || $product->canConfigure());
     }
 
+    /**
+     * Check whether the product is simple, virtual, configurable or a type with a declared composite configuration.
+     *
+     * @param Product $product
+     * @return bool
+     */
     private function supportedType(Product $product): bool
     {
         $type = (string) $product->getTypeId();
@@ -78,6 +106,12 @@ class OrderProductConfiguration
             || in_array($type, [Type::TYPE_SIMPLE, Type::TYPE_VIRTUAL, ConfigurableType::TYPE_CODE], true);
     }
 
+    /**
+     * Check whether the editor can configure the product: a supported type with only custom options it can show.
+     *
+     * @param Product $product
+     * @return bool
+     */
     public function accepts(Product $product): bool
     {
         if (!$this->supportedType($product)) {
@@ -89,9 +123,16 @@ class OrderProductConfiguration
             }
         }
         return !$product->getHasOptions() || $product->getOptions()
-            || $this->composite((string) $product->getTypeId()) || $product->getTypeId() === ConfigurableType::TYPE_CODE;
+            || $this->composite((string) $product->getTypeId())
+            || $product->getTypeId() === ConfigurableType::TYPE_CODE;
     }
 
+    /**
+     * Check whether the editor can reconfigure a quote item, its composite type included.
+     *
+     * @param Item $item
+     * @return bool
+     */
     public function acceptsItem(Item $item): bool
     {
         $product = $item->getProduct();
@@ -99,6 +140,13 @@ class OrderProductConfiguration
         return $this->accepts($product) && (!$composite || $composite->acceptsItem($item));
     }
 
+    /**
+     * Load a product the editor can configure in the quote's store and website, or null when there is none.
+     *
+     * @param int $id
+     * @param Quote $quote
+     * @return Product|null
+     */
     public function find(int $id, Quote $quote): ?Product
     {
         try {
@@ -111,8 +159,21 @@ class OrderProductConfiguration
             ? $product : null;
     }
 
-    public function prepare(Product $product, Quote $quote, ThemeInterface $theme, ?DataObject $saved = null): ?array
-    {
+    /**
+     * Build the product's configuration form (custom options, variants, composite choices), or null when unsupported.
+     *
+     * @param Product $product
+     * @param Quote $quote
+     * @param ThemeInterface $theme
+     * @param DataObject|null $saved
+     * @return array|null
+     */
+    public function prepare(
+        Product $product,
+        Quote $quote,
+        ThemeInterface $theme,
+        ?DataObject $saved = null
+    ): ?array {
         if (!$this->accepts($product) || !$this->candidate($product)) {
             return null;
         }
@@ -121,10 +182,11 @@ class OrderProductConfiguration
         $store = $this->stores->getStore()->getId();
         $this->stores->setCurrentStore($quote->getStoreId());
         try {
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_order_product_configuration']);
-            $update->load(['CATALOG_PRODUCT_COMPOSITE_CONFIGURE', 'catalog_product_view_type_' . $product->getTypeId()]);
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->build(
+                $theme,
+                'hyva_order_product_configuration',
+                ['CATALOG_PRODUCT_COMPOSITE_CONFIGURE', 'catalog_product_view_type_' . $product->getTypeId()]
+            );
             $name = 'product.composite.fieldset';
             $fieldset = $layout->getBlock($name);
             $options = $layout->getBlock($name . '.options');
@@ -133,8 +195,8 @@ class OrderProductConfiguration
             if ($composite || $type === ConfigurableType::TYPE_CODE) {
                 $children[] = $name . '.' . $type;
             }
-            if (!$this->matches($fieldset, Fieldset::class)
-                || !($this->matches($options, Options::class)
+            if (!StockClass::is($fieldset, Fieldset::class)
+                || !(StockClass::is($options, Options::class)
                     && $options->getTemplate() === 'Magento_Catalog::catalog/product/composite/fieldset/options.phtml')
                 || array_diff($layout->getChildNames($name), $children)
                 || array_diff($layout->getChildNames($name . '.options'), array_map(
@@ -150,8 +212,9 @@ class OrderProductConfiguration
             }
             $variantChoices = ['variants' => [], 'variantAttributes' => []];
             if ($type === ConfigurableType::TYPE_CODE) {
-                if (!$this->matches($variant, Configurable::class)
-                    || $variant->getTemplate() !== 'Magento_ConfigurableProduct::catalog/product/composite/fieldset/configurable.phtml'
+                if (!StockClass::is($variant, Configurable::class)
+                    || $variant->getTemplate()
+                        !== 'Magento_ConfigurableProduct::catalog/product/composite/fieldset/configurable.phtml'
                     || $layout->getChildNames($name . '.configurable')) {
                     return null;
                 }
@@ -170,13 +233,38 @@ class OrderProductConfiguration
         }
     }
 
-    public function wishlistFiles(Product $product, WishlistItem $item, DataObject $request): ?array
+    /**
+     * Collect the files a wishlist item's file options hold, for adding the item to the order.
+     *
+     * The item is typed loosely because this class has a generated proxy, which cannot be generated for a signature
+     * naming a class of Magento_Wishlist, an optional module often removed with a composer replace.
+     *
+     * @param Product $product
+     * @param WishlistItem $item
+     * @param DataObject $request
+     * @return array|null
+     */
+    public function wishlistFiles(Product $product, AbstractModel $item, DataObject $request): ?array
     {
         return $this->files->wishlistFiles((array) $product->getOptions(), $item, $request);
     }
 
-    public function payload(array $configuration, array $submitted, array $uploads = [], ?int $itemId = null): array
-    {
+    /**
+     * Validate the submitted choices against the prepared configuration and build Magento's buy request from them.
+     *
+     * @param array $configuration
+     * @param array $submitted
+     * @param array $uploads
+     * @param int|null $itemId
+     * @return array
+     * @throws InputException
+     */
+    public function payload(
+        array $configuration,
+        array $submitted,
+        array $uploads = [],
+        ?int $itemId = null
+    ): array {
         $composite = $this->composite($configuration['type']);
         $fields = array_fill_keys($composite?->fields() ?? [], true);
         if (array_diff_key($submitted, $fields + array_fill_keys(['options', 'variation_id', 'remove_files'], true))) {
@@ -186,7 +274,12 @@ class OrderProductConfiguration
         if (!is_array($options) || array_diff_key($options, $configuration['options'])) {
             throw new InputException(__('The available product choices changed. Open the configuration again.'));
         }
-        $payload = $this->files->payload($configuration['options'], $uploads, $submitted['remove_files'] ?? [], $itemId);
+        $payload = $this->files->payload(
+            $configuration['options'],
+            $uploads,
+            $submitted['remove_files'] ?? [],
+            $itemId
+        );
         foreach ($configuration['options'] as $id => $option) {
             $value = $options[$id] ?? null;
             if (isset($option['file'])) {
@@ -229,15 +322,27 @@ class OrderProductConfiguration
         ) : []);
     }
 
+    /**
+     * List a quote item's chosen options as plain label and value lines, without duplicates.
+     *
+     * @param Item $item
+     * @return array<int, array{label: string, value: string}>
+     */
     public function summarize(Item $item): array
     {
         $store = $this->stores->getStore()->getId();
         $this->stores->setCurrentStore($item->getQuote()->getStoreId());
         try {
-            $options = $this->configurations->getByProductType($item->getProductType())->getOptions($item);
+            $helper = $this->configurations->getByProductType($item->getProductType());
+            // An optional product type's helper is registered by class name (see di.xml) and built on first use.
+            $helper = is_string($helper) ? $this->configurations->get($helper) : $helper;
+            $options = $helper->getOptions($item);
             if ($item->getProductType() === ConfigurableType::TYPE_CODE) {
                 $product = $item->getProduct();
-                $options = array_merge($options, $product->getTypeInstance()->getOrderOptions($product)['attributes_info'] ?? []);
+                $options = array_merge(
+                    $options,
+                    $product->getTypeInstance()->getOrderOptions($product)['attributes_info'] ?? []
+                );
             }
         } finally {
             $this->stores->setCurrentStore($store);
@@ -248,16 +353,26 @@ class OrderProductConfiguration
                 continue;
             }
             $values = array_filter((array) $option['value'], 'is_scalar');
-            $summary[] = [
+            $line = [
                 'label' => (string) $option['label'],
                 'value' => implode(', ', array_map(static fn (mixed $value): string =>
                     // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode the saved option markup for display as plain text.
                     html_entity_decode(strip_tags((string) $value), ENT_QUOTES | ENT_HTML5, 'UTF-8'), $values)),
             ];
+            // Magento's configurable plugin on the catalog configuration helper already lists the chosen attributes.
+            $summary[$line['label'] . "\0" . $line['value']] = $line;
         }
-        return $summary;
+        return array_values($summary);
     }
 
+    /**
+     * Build the custom option fields with their values, fees and saved choices, or null when a renderer is customised.
+     *
+     * @param Options $block
+     * @param Quote $quote
+     * @param DataObject|null $saved
+     * @return array<int, array>|null
+     */
     private function options(Options $block, Quote $quote, ?DataObject $saved): ?array
     {
         $selected = (array) $saved?->getOptions();
@@ -280,16 +395,18 @@ class OrderProductConfiguration
             ];
             if ($type === 'file') {
                 $renderer = $block->getChildBlock('file');
-                if (!$this->matches($renderer, FileOption::class)
-                    || $renderer->getTemplate() !== 'Magento_Catalog::catalog/product/composite/fieldset/options/type/file.phtml'
+                if (!StockClass::is($renderer, FileOption::class)
+                    || $renderer->getTemplate()
+                        !== 'Magento_Catalog::catalog/product/composite/fieldset/options/type/file.phtml'
                     || ($field['file'] = $this->files->prepare($option, $selected[$id] ?? null)) === null
                 ) {
                     return null;
                 }
             } elseif (in_array($type, self::DATE_TYPES, true)) {
                 $renderer = $block->getChildBlock('date');
-                if (!$this->matches($renderer, DateOption::class)
-                    || $renderer->getTemplate() !== 'Magento_Catalog::catalog/product/composite/fieldset/options/type/date.phtml'
+                if (!StockClass::is($renderer, DateOption::class)
+                    || $renderer->getTemplate()
+                        !== 'Magento_Catalog::catalog/product/composite/fieldset/options/type/date.phtml'
                     || ($field['date'] = $this->dates->prepare($type, $selected[$id] ?? null)) === null
                 ) {
                     return null;
@@ -300,12 +417,23 @@ class OrderProductConfiguration
         return $options;
     }
 
+    /**
+     * List the salable variants by their attribute values, and the attribute choices when every variant is unique.
+     *
+     * @param Configurable $block
+     * @param Product $product
+     * @param DataObject|null $saved
+     * @return array{variants: array, variantAttributes: array}
+     */
     private function combinations(Configurable $block, Product $product, ?DataObject $saved): array
     {
         $products = $block->getAllowProducts();
         $data = $this->variants->getOptions($product, $products);
         $attributes = $this->attributes->getAttributesData($product, $data)['attributes'];
-        $labels = array_map(static fn (array $attribute): array => array_column($attribute['options'], 'label', 'id'), $attributes);
+        $labels = array_map(
+            static fn (array $attribute): array => array_column($attribute['options'], 'label', 'id'),
+            $attributes
+        );
         $selected = array_map('strval', (array) $saved?->getSuperAttribute());
         $variants = $combinations = [];
         foreach ($products as $child) {
@@ -336,13 +464,23 @@ class OrderProductConfiguration
         if (count($combinations) === count($variants)) {
             foreach ($attributes as $id => $attribute) {
                 $available = array_fill_keys(array_column(array_column($variants, 'attributes'), $id), true);
-                $choices[$id] = ['label' => $attribute['label'], 'options' => array_intersect_key($labels[$id], $available)];
+                $choices[$id] = [
+                    'label' => $attribute['label'],
+                    'options' => array_intersect_key($labels[$id], $available)
+                ];
             }
         }
 
         return ['variants' => $variants, 'variantAttributes' => $choices];
     }
 
+    /**
+     * Check a submitted custom option value: text within its limit, or one or more of the option's own values.
+     *
+     * @param mixed $value
+     * @param array $option
+     * @return bool
+     */
     private function validOption(mixed $value, array $option): bool
     {
         if (in_array($option['type'], ['text', 'textarea'], true)) {
@@ -358,6 +496,13 @@ class OrderProductConfiguration
             && count($value) === count(array_unique($value));
     }
 
+    /**
+     * Format an option's price as a signed fee suffix in the quote's currency, or empty when it costs nothing.
+     *
+     * @param object $option
+     * @param Quote $quote
+     * @return string
+     */
     private function fee(object $option, Quote $quote): string
     {
         $amount = (float) $option->getPrice();
@@ -374,11 +519,12 @@ class OrderProductConfiguration
         return $amount > 0 ? ' +' . $value : ' −' . $value;
     }
 
-    private function matches(mixed $block, string $class): bool
-    {
-        return $block instanceof $class && in_array($block::class, [$class, $class . '\\Interceptor'], true);
-    }
-
+    /**
+     * Find the declared composite configuration for a product type, such as bundle, or null when there is none.
+     *
+     * @param string $type
+     * @return OrderCompositeConfigurationInterface|null
+     */
     private function composite(string $type): ?OrderCompositeConfigurationInterface
     {
         return $this->composites[$type] ?? null;

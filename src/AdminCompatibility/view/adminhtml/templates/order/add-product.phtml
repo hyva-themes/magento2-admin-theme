@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $row = $block->getData('row');
 $product = $row['qty'] ?? null;
 $page = $block->getData('view_model')->getPrepared();
@@ -21,6 +22,7 @@ $batch = !empty($page['batchRevision']);
 $sku = is_scalar($row['sku'] ?? null) ? (string) $row['sku'] : '';
 ?>
 <?php if ($product['native']): ?>
+    <?php // The column is a grid's standard width: the select box gets its own line, quantity and Add share the next. ?>
     <form class="flex flex-wrap items-center gap-2 py-1" method="post" data-order-product-operation
           <?php if ($batch): ?>
           data-order-product-id="<?= (int) $product['id'] ?>"
@@ -29,23 +31,23 @@ $sku = is_scalar($row['sku'] ?? null) ? (string) $row['sku'] : '';
           <?php endif; ?>
           action="<?= $escaper->escapeUrl($page['action']) ?>">
         <?php if ($batch): ?>
-            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
-                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox" data-order-select-product
+            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> basis-full">
+                <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" type="checkbox" data-order-select-product
                        aria-label="<?= $escaper->escapeHtmlAttr(__('Select %1', $product['name'])) ?>" disabled>
                 <?= $escaper->escapeHtml(__('Select')) ?>
             </label>
         <?php endif; ?>
         <input type="hidden" name="item_id" value="<?= (int) $product['id'] ?>">
         <input type="hidden" name="operation" value="add">
-        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?> max-w-20" type="number" min="0.0001" step="any"
+        <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.inline-input')) ?> w-20! max-w-20!" type="number" min="0.0001" step="any"
                value="1" required name="qty" aria-label="<?= $escaper->escapeHtmlAttr(__('Quantity to add for %1', $product['name'])) ?>">
-        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="submit" disabled
+        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" type="submit" disabled
                 aria-label="<?= $escaper->escapeHtmlAttr(__('Add %1 to the order', $product['name'])) ?>">
             <?= $escaper->escapeHtml(__('Add')) ?>
         </button>
     </form>
 <?php elseif (!empty($product['configureUrl'])): ?>
-    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+    <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>"
        href="<?= $escaper->escapeUrl($product['configureUrl']) ?>"
        <?php if ($batch): ?>
        data-order-configure-selection data-order-product-id="<?= (int) $product['id'] ?>"
@@ -61,7 +63,7 @@ $sku = is_scalar($row['sku'] ?? null) ? (string) $row['sku'] : '';
         </span>
     <?php endif; ?>
 <?php else: ?>
-    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+    <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>"
        href="<?= $escaper->escapeUrl($page['original']) ?>"
        aria-label="<?= $escaper->escapeHtmlAttr(__('Configure %1 in Magento', $product['name'])) ?>">
         <?= $escaper->escapeHtml(__('Configure in Magento')) ?>

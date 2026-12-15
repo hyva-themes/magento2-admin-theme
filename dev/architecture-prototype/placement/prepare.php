@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return static function (string $site): void {
     if (!preg_match('~^/tmp/hyva-admin-prototype\.[a-zA-Z0-9]+$~D', $site) || realpath($site) !== $site
+        // phpcs:ignore Magento2.Security.IncludeFile.FoundIncludeFile -- a CLI script loads Magento's bootstrap or its own helper.
         || (require $site . '/app/etc/env.php')['db']['connection']['default']['dbname'] !== 'prototype'
         || realpath($site . '/app/code') !== $site . '/app/code' || is_link($site . '/app/code/HyvaPrototype')
         || is_link($site . '/app/etc/config.php')
@@ -64,6 +65,7 @@ return static function (string $site): void {
     }
 
     $file = $site . '/app/etc/config.php';
+    // phpcs:ignore Magento2.Security.IncludeFile.FoundIncludeFile -- a CLI script loads Magento's bootstrap or its own helper.
     $config = require $file;
     $config['modules']['HyvaPrototype_Placement'] = 1;
     file_put_contents($file, "<?php\nreturn " . var_export($config, true) . ";\n");

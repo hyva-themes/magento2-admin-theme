@@ -19,21 +19,25 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Data\Form\FormKey;
 use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Module\Manager;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\Design\ThemeInterface;
-use Magento\GroupedProduct\Model\Product\Type\Grouped;
 use Magento\Quote\Api\CartRepositoryInterface;
 use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\QuoteFactory;
 use Magento\Quote\Model\ResourceModel\QuoteItemRetriever;
 use Magento\Store\Model\StoreManagerInterface;
-use Magento\Wishlist\Model\ItemFactory;
-use Magento\Wishlist\Model\WishlistFactory;
 use Magento\Framework\Serialize\Serializer\Serialize;
 
 class ItemConfiguration
 {
     public const ITEM = 'hyva_customer_configure_item';
     public const TOKEN = 'hyva_customer_item_token';
+    // Magento_Wishlist is often removed with a composer replace, and every legacy grid builds this class.
+    private const WISHLIST_ITEM = \Magento\Wishlist\Model\Item::class;
+    private const WISHLIST = \Magento\Wishlist\Model\Wishlist::class;
+    // Grouped::TYPE_CODE, spelled out: reading the constant would load the optional Grouped Product module.
+    private const GROUPED = 'grouped';
 
     public function __construct(
         private readonly Serialize $serializer,
@@ -41,8 +45,8 @@ class ItemConfiguration
         private readonly CartRepositoryInterface $quotes,
         private readonly QuoteFactory $quoteFactory,
         private readonly QuoteItemRetriever $quoteItems,
-        private readonly ItemFactory $wishlistItems,
-        private readonly WishlistFactory $wishlists,
+        private readonly Manager $modules,
+        private readonly ObjectManagerInterface $objects,
         private readonly StoreManagerInterface $stores,
         private readonly AuthorizationInterface $authorization,
         private readonly UrlInterface $urls,
@@ -65,7 +69,7 @@ class ItemConfiguration
     public function candidate(string $view, Product $product): bool
     {
         return $this->isAllowed($view) && $this->options->candidate($product)
-            && ($view === 'wishlist' || $product->getTypeId() !== Grouped::TYPE_CODE);
+            && ($view === 'wishlist' || $product->getTypeId() !== self::GROUPED);
     }
 
     public function prepare(
@@ -119,7 +123,7 @@ class ItemConfiguration
             if ($configuration === null) {
                 return null;
             }
-            if ($view === 'wishlist' && $configuration['type'] === Grouped::TYPE_CODE) {
+            if ($view === 'wishlist' && $configuration['type'] === self::GROUPED) {
                 $configuration['composite']['wishlist'] = true;
             }
 
@@ -155,11 +159,14 @@ class ItemConfiguration
 
     private function wishlist(int $customer, int $id): ?array
     {
-        $item = $this->wishlistItems->create()->loadWithOptions($id);
+        if (!$this->modules->isEnabled('Magento_Wishlist') || !class_exists(self::WISHLIST_ITEM)) {
+            return null;
+        }
+        $item = $this->objects->create(self::WISHLIST_ITEM)->loadWithOptions($id);
         if (!$item->getWishlistId()) {
             return null;
         }
-        $wishlist = $this->wishlists->create()->load($item->getWishlistId());
+        $wishlist = $this->objects->create(self::WISHLIST)->load($item->getWishlistId());
         if ((int) $wishlist->getCustomerId() !== $customer || !$item->getStoreId()) {
             return null;
         }

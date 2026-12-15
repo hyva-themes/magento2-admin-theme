@@ -9,9 +9,9 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Logging;
 
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Grid\LegacyGrid;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminCompatibility\Model\Grid\SourceInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
@@ -24,7 +24,6 @@ use Magento\Framework\Interception\InterceptorInterface;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Registry;
 use Magento\Framework\View\Design\ThemeInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -52,8 +51,7 @@ class DetailsPage implements ThemeRouteCapabilityInterface, SourceInterface
         private readonly AuthorizationInterface $authorization,
         private readonly ObjectManagerInterface $objects,
         private readonly Registry $registry,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly LegacyGrid $grids,
         private readonly UrlInterface $urls,
         private readonly LoggerInterface $logger
@@ -168,12 +166,7 @@ class DetailsPage implements ThemeRouteCapabilityInterface, SourceInterface
 
     private function layout(ThemeInterface $theme): ?LegacyLayout
     {
-        $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_logging_details']);
-        $update->load(['admin-1column', 'default', self::ACTION]);
-        $layout = $this->layouts->create(['cacheable' => false]);
-        $layout->prepare($update);
-
-        return $layout;
+        return $this->probe->build($theme, 'hyva_admin_logging_details', ['admin-1column', 'default', self::ACTION]);
     }
 
     private function onlyBackButton(LegacyLayout $layout, object $details, string $back): bool

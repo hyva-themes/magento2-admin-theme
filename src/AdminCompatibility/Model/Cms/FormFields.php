@@ -11,10 +11,12 @@ namespace Hyva\AdminCompatibility\Model\Cms;
 
 use Hyva\AdminCompatibility\Model\Form\BlockFieldInterface;
 use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
+use Hyva\AdminCompatibility\Model\Form\ProviderRemainder;
+use Hyva\AdminCompatibility\Model\Form\SelectInitialValue;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Framework\App\Config\ScopeConfigInterface;
-use Magento\Framework\Phrase;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Ui\Component\DataSource;
 use Magento\Ui\Component\Form\Field;
@@ -22,10 +24,17 @@ use Magento\Ui\Component\Form\Fieldset;
 use Magento\Ui\Component\Container;
 use Magento\Ui\Component\HtmlContent;
 use Magento\Ui\Config\DataFactory;
+use Hyva\AdminCompatibility\Model\Form\FieldBehavior;
 
 class FormFields
 {
     private const PAGE_BUILDER = 'Magento_PageBuilder/js/form/element/wysiwyg';
+
+    /**
+     * Page and block data the editor posts in its own way (ids, store views) or that Magento's form does not post as
+     * such (Adobe Commerce's staging ids). The rest of the record goes as Magento's form posts it.
+     */
+    private const MAGENTO_DATA = ['page_id', 'block_id', 'store_id', 'stores', 'row_id', 'created_in', 'updated_in'];
     private const ELEMENTS = [
         'input' => 'abstract',
         'select' => 'select',
@@ -41,15 +50,20 @@ class FormFields
         'validate-date', 'validate-date-range',
     ];
 
+    private readonly FieldBehavior $behavior;
+
     public function __construct(
         private readonly ScopeConfigInterface $config,
         private readonly FallbackDiagnostics $diagnostics,
         private readonly FieldExtensions $extensions,
         private readonly DataFactory $uiConfig,
+        private readonly ProviderRemainder $providerRemainder,
         private readonly array $externalEditor = [],
         private readonly array $legacyGroups = [],
-        private readonly array $blockFields = []
+        private readonly array $blockFields = [],
+        ?FieldBehavior $behavior = null
     ) {
+        $this->behavior = $behavior ?? new FieldBehavior();
     }
 
     public function prepare(
@@ -107,13 +121,13 @@ class FormFields
         $inputCount = $id && $idField === 'page_id' ? 8 : 7;
         $namespace = (string) $form->getContext()->getNamespace();
 
-        foreach ($this->ordered($form) as $group) {
+        foreach (FieldBehavior::ordered($form) as $group) {
             if ($group instanceof DataSource || in_array($group->getName(), $this->legacyGroups, true)) {
                 continue;
             }
             $config = (array) $group->getData('config');
             if (!$group instanceof Fieldset || $this->hasBehavior($config)
-                || !empty($config['dataScope']) || !$this->isText($config['label'] ?? '')
+                || !empty($config['dataScope']) || !Value::isText($config['label'] ?? '')
             ) {
                 $this->diagnostics->record('form-group-unsupported', [
                     'component' => $namespace, 'group' => $group->getName(), 'class' => $group::class,
@@ -123,7 +137,7 @@ class FormFields
             }
 
             $fields = [];
-            foreach ($this->ordered($group) as $child) {
+            foreach (FieldBehavior::ordered($group) as $child) {
                 $configField = $this->extensions->configuration($child);
                 $name = $configField['dataScope'] ?? $child->getName();
                 if (in_array($child->getName(), [$editorField, $stylesField], true)) {
@@ -255,6 +269,15 @@ class FormFields
                 return null;
             }
         }
+        // What a module adds to the page or block data without a field: Magento's form posts it with every save.
+        $providerValues = $this->providerRemainder->inputs(
+            array_diff_key($record, array_flip(self::MAGENTO_DATA)),
+            $hidden + $duplicateFields + $seen + $this->declaredFields($form)
+        );
+        if ($providerValues === null) {
+            $this->diagnostics->record('form-provider-data-unsupported', ['component' => $namespace]);
+            return null;
+        }
 
         return [
             'groups' => $groups,
@@ -269,7 +292,33 @@ class FormFields
             'liveview' => $liveview,
             'savedLiveview' => $savedLiveview,
             'pageBuilder' => $pageBuilder,
+            'providerValues' => $providerValues,
+            // Unchanged content goes back exactly as stored, as Magento's form posts it (a textarea's value loses
+            // carriage returns).
+            'originalContent' => $id ? $rawContent : null,
         ];
+    }
+
+    /**
+     * The data names of every field the form declares: the editor shows, keeps or deliberately leaves out each one.
+     *
+     * @param UiComponentInterface $component
+     * @return array<string,true>
+     */
+    private function declaredFields(UiComponentInterface $component): array
+    {
+        $names = [];
+        foreach ($component->getChildComponents() as $child) {
+            if ($child instanceof Field) {
+                $name = $child->getData('config/dataScope') ?? $child->getName();
+                if (is_string($name) && $name !== '') {
+                    $names[$name] = true;
+                }
+            }
+            $names += $this->declaredFields($child);
+        }
+
+        return $names;
     }
 
     /**
@@ -393,7 +442,7 @@ class FormFields
         $label = $config['label'] ?? '';
         $notice = $config['notice'] ?? '';
         $validation = $config['validation'] ?? [];
-        if (!$this->isText($label) || !$this->isText($notice) || !is_array($validation)) {
+        if (!Value::isText($label) || !Value::isText($notice) || !is_array($validation)) {
             return null;
         }
         $component = $config['component'] ?? '';
@@ -467,7 +516,7 @@ class FormFields
         $values = [];
         foreach (PickerConfig::optionGroups($options) as $group) {
             foreach ($group as $option) {
-                if (!isset($option['value'], $option['label']) || !is_scalar($option['value']) || !$this->isText($option['label'])) {
+                if (!isset($option['value'], $option['label']) || !is_scalar($option['value']) || !Value::isText($option['label'])) {
                     return null;
                 }
                 if (empty($option['disabled'])) {
@@ -488,7 +537,9 @@ class FormFields
         if (!is_scalar($value)) {
             return null;
         }
-        if ($this->isText($caption) && !in_array('', $values, true)) {
+        // Magento's select without a caption shows its first option for a missing value, and the form posts it.
+        $value = SelectInitialValue::resolve($value, $config, $options);
+        if (Value::isText($caption) && !in_array('', $values, true)) {
             $options = [['label' => $caption, 'value' => ''], ...$options];
             $values[] = '';
         }
@@ -496,7 +547,7 @@ class FormFields
             if ((string) $value !== '') {
                 return null;
             }
-            $options = [['label' => $this->isText($caption) ? $caption : __('Please select'), 'value' => ''], ...$options];
+            $options = [['label' => Value::isText($caption) ? $caption : __('Please select'), 'value' => ''], ...$options];
         }
 
         return [$options, $values, $value];
@@ -524,26 +575,6 @@ class FormFields
 
     private function hasBehavior(array $config): bool
     {
-        foreach (['switcherConfig', 'imports', 'exports', 'links', 'listens', 'deps', 'service', 'additionalForGroup'] as $key) {
-            if (!empty($config[$key])) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private function isText(mixed $value): bool
-    {
-        return is_string($value) || $value instanceof Phrase;
-    }
-
-    private function ordered(UiComponentInterface $parent): array
-    {
-        $children = $parent->getChildComponents();
-        uasort($children, static fn (UiComponentInterface $left, UiComponentInterface $right): int =>
-            (int) $left->getData('config/sortOrder') <=> (int) $right->getData('config/sortOrder'));
-
-        return $children;
+        return $this->behavior->has($config, [], ['additionalForGroup']);
     }
 }

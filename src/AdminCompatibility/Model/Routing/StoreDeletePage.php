@@ -10,7 +10,10 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Routing;
 
 use Hyva\AdminCompatibility\Model\Form\LegacyFields;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\StockClass;
+use Hyva\AdminFoundation\Model\Value;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
 use Magento\Backend\Block\System\Store\Delete;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
@@ -32,7 +35,7 @@ use Magento\Store\Model\Store;
 use Magento\Store\Model\Website;
 use Psr\Log\LoggerInterface;
 
-class StoreDeletePage implements RouteCapabilityInterface
+class StoreDeletePage implements RouteCapabilityInterface, PageHooksInterface
 {
     private const NATIVE = 'hyva.admin.store.delete';
     private const CONFIRM = 'adminhtml_admin_delete_confirm';
@@ -73,7 +76,7 @@ class StoreDeletePage implements RouteCapabilityInterface
         $this->admitted = $this->controllerReady && $request instanceof Http && $request->isGet() && !$request->isAjax()
             && isset(self::ROUTES[strtolower($request->getFullActionName())])
             && $this->authorization->isAllowed(StoreController::ADMIN_RESOURCE)
-            && (is_string($id) || is_int($id)) && ctype_digit((string) $id) && (int) $id > 0;
+            && Value::id($id) !== null;
 
         return $this->admitted;
     }
@@ -176,7 +179,7 @@ class StoreDeletePage implements RouteCapabilityInterface
 
     private function stock(mixed $block, string $class, string $template): bool
     {
-        return is_object($block) && in_array($block::class, [$class, $class . '\\Interceptor'], true)
+        return StockClass::is($block, $class)
             && $block->getTemplate() === $template;
     }
 }

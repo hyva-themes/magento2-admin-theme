@@ -10,9 +10,9 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Form;
 
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\AuthorizationInterface;
-use Magento\Framework\Phrase;
 use Magento\Framework\View\Element\UiComponent\ContextFactory;
 use Magento\Framework\View\Element\UiComponentFactory;
 use Magento\Framework\View\Element\UiComponentInterface;
@@ -69,7 +69,7 @@ class InsertListing
             || !in_array($button['template'] ?? null, [
                 null, 'ui/form/components/button/simple', 'ui/form/components/button/container', ...$launcherTemplates,
             ], true)
-            || !$this->isText($button['title'] ?? null) || !$this->isText($button['notice'] ?? '')
+            || !Value::isText($button['title'] ?? null) || !Value::isText($button['notice'] ?? '')
             || !$this->matchesLauncher($button['actions'] ?? null, $modalName, $pickerName, $autoRender)
             || isset($button['provider']) || ($button['componentType'] ?? 'container') !== 'container'
             || array_diff(array_keys($button), [
@@ -89,7 +89,7 @@ class InsertListing
             || array_diff(array_keys($dialog), ['component', 'options', 'sortOrder', 'dataScope', 'componentType', 'template', 'provider'])
             || ($dialog['provider'] ?? $formProvider) !== $formProvider || !empty($dialog['dataScope'])
             || !in_array($dialog['template'] ?? null, [null, 'ui/modal/modal-component'], true)
-            || !is_array($options) || !$this->isText($options['title'] ?? null)
+            || !is_array($options) || !Value::isText($options['title'] ?? null)
             || !in_array($options['type'] ?? 'popup', ['slide', 'popup'], true)
             || array_diff(array_keys($options), ['title', 'type', 'buttons'])
             || !$this->matchesModalButtons($options['buttons'] ?? null, $pickerName)
@@ -249,7 +249,7 @@ class InsertListing
         }
         $button = array_values($buttons);
         foreach ($button as $item) {
-            if (!is_array($item) || !$this->isText($item['text'] ?? null)
+            if (!is_array($item) || !Value::isText($item['text'] ?? null)
                 || array_diff(array_keys($item), ['text', 'class', 'actions'])
             ) {
                 return false;
@@ -279,11 +279,6 @@ class InsertListing
             }
             return ['targetName' => $action['targetName'] ?? null, 'actionName' => $action['actionName'] ?? null];
         }, array_values($actions)) === $expected;
-    }
-
-    private function isText(mixed $value): bool
-    {
-        return is_string($value) || $value instanceof Phrase;
     }
 
     private function reject(UiComponentInterface $component, string $reason, array $context = []): ?array

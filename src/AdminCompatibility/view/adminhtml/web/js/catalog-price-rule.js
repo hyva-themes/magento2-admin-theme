@@ -23,7 +23,6 @@
         const discount = form.elements.namedItem('discount_amount');
         const action = form.elements.namedItem('simple_action');
         const sizeError = editor.querySelector('[data-condition-error]');
-        const saveOptions = form.querySelector('[data-catalog-rule-saves]');
         const sentences = JSON.parse(editor.dataset.conditionSentences || '{}');
 
         const format = new Intl.DateTimeFormat(editor.dataset.dateLocale, {
@@ -291,12 +290,6 @@
             sizeError.focus();
         }, true);
         if (namespace !== 'rule') return;
-        saveOptions?.addEventListener('keydown', event => {
-            if (event.key !== 'Escape' || !saveOptions.open) return;
-            event.preventDefault();
-            saveOptions.open = false;
-            saveOptions.querySelector('summary').focus();
-        });
         const updateDate = () => {
             if (from && to) {
                 to.setCustomValidity(from.value && to.value && to.value < from.value ? editor.dataset.dateError : '');

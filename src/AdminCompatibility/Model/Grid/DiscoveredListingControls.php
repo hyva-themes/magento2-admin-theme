@@ -10,8 +10,8 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Grid;
 
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Framework\AuthorizationInterface;
-use Magento\Framework\Phrase;
 use Magento\Framework\View\Element\UiComponent\Control\ButtonProviderFactory;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Ui\Component\Bookmark;
@@ -27,6 +27,16 @@ use Magento\Ui\Component\Paging;
 
 class DiscoveredListingControls
 {
+    /**
+     * @param PreparedAdminAction $actions
+     * @param AuthorizationInterface $authorization
+     * @param ListingEditor $editor
+     * @param ButtonProviderFactory $buttonProviders
+     * @param FallbackDiagnostics $diagnostics
+     * @param array $listings
+     * @param array $filterComponents
+     * @param array $selectionComponents
+     */
     public function __construct(
         private readonly PreparedAdminAction $actions,
         private readonly AuthorizationInterface $authorization,
@@ -34,13 +44,19 @@ class DiscoveredListingControls
         private readonly ButtonProviderFactory $buttonProviders,
         private readonly FallbackDiagnostics $diagnostics,
         private readonly array $listings = [],
-        private readonly array $filterComponents = []
+        private readonly array $filterComponents = [],
+        private readonly array $selectionComponents = []
     ) {
     }
 
     /**
+     * Check whether the listing's filters hide the filters of the fields the page address scopes.
+     *
      * Whether the listing's filters component is a declared one that hides the filter of each field the page address
      * scopes (`hide_scoped_filters` in `filterComponents`), so the native grid offers no filter for those fields.
+     *
+     * @param UiComponentInterface $listing
+     * @return bool
      */
     public function hidesScopedFilters(UiComponentInterface $listing): bool
     {
@@ -57,6 +73,13 @@ class DiscoveredListingControls
         return false;
     }
 
+    /**
+     * Check that the listing has only one stock toolbar with controls the native grid reproduces.
+     *
+     * @param UiComponentInterface $listing
+     * @param string $massActionType
+     * @return bool
+     */
     public function supports(UiComponentInterface $listing, string $massActionType = MassAction::class): bool
     {
         if ($listing->getData('actions') || $listing->getData('html_blocks')) {
@@ -107,6 +130,12 @@ class DiscoveredListingControls
         return true;
     }
 
+    /**
+     * Translate the listing's page buttons into toolbar links the user may open, or null when one is unsupported.
+     *
+     * @param UiComponentInterface $listing
+     * @return array|null
+     */
     public function buttons(UiComponentInterface $listing): ?array
     {
         $buttons = [];
@@ -123,13 +152,13 @@ class DiscoveredListingControls
             if (is_string($acl) && $acl !== '' && !$this->authorization->isAllowed($acl)) {
                 continue;
             }
-            if (!is_array($button) || !$this->isText($button['label'] ?? null)
+            if (!is_array($button) || !Value::isText($button['label'] ?? null)
                 || ($acl !== null && (!is_string($acl) || $acl === ''))
                 || array_diff(array_keys($button), [
                     'url', 'on_click', 'name', 'id', 'title', 'label', 'class', 'type', 'sort_order', 'aclResource',
                 ])
                 || ($button['type'] ?? 'button') !== 'button' || !is_string($button['class'] ?? '')
-                || (isset($button['title']) && !$this->isText($button['title']))
+                || (isset($button['title']) && !Value::isText($button['title']))
                 || (isset($button['id']) && !is_string($button['id']))
                 || !preg_match('/\A[\w\s-]*\z/', $button['class'] ?? '')
             ) {
@@ -165,6 +194,12 @@ class DiscoveredListingControls
         return $buttons;
     }
 
+    /**
+     * Replace button provider classes in the listing's buttons with the button data they give, dropping empty ones.
+     *
+     * @param UiComponentInterface $listing
+     * @return void
+     */
     public function resolveButtonProviders(UiComponentInterface $listing): void
     {
         $buttons = $listing->getData('buttons');
@@ -185,6 +220,12 @@ class DiscoveredListingControls
         $listing->setData('buttons', $buttons);
     }
 
+    /**
+     * Describe the inline editor's save URL and index field, empty without one, or null when it cannot be reproduced.
+     *
+     * @param Columns $columns
+     * @return array|null
+     */
     public function editorContract(Columns $columns): ?array
     {
         $config = $columns->getData('config/editorConfig');
@@ -206,6 +247,18 @@ class DiscoveredListingControls
         ];
     }
 
+    /**
+     * Translate the mass actions the user may run on selected rows, empty when none, or null when unsupported.
+     *
+     * @param UiComponentInterface|null $component
+     * @param Columns $columns
+     * @param string $namespace
+     * @param array $editorContract
+     * @param bool $canEdit
+     * @param array $sourceActions
+     * @param array $scope
+     * @return array|null
+     */
     public function bulkActions(
         ?UiComponentInterface $component,
         Columns $columns,
@@ -215,7 +268,9 @@ class DiscoveredListingControls
         array $sourceActions,
         array $scope
     ): ?array {
-        if (!$component instanceof MassAction || $component->getData('config/componentDisabled')
+        // The listing has already matched the component against its mass-action class, which need not extend Magento's
+        // (the product grid's is Magento\Catalog\Ui\Component\Product\MassAction).
+        if ($component === null || $component->getData('config/componentDisabled')
             || $component->getData('config/visible') === false
         ) {
             return [];
@@ -229,8 +284,10 @@ class DiscoveredListingControls
         $selections = array_filter($columns->getChildComponents(), static fn ($column) => $column instanceof Selection);
         $selection = count($selections) === 1 ? reset($selections) : null;
         $id = $selection ? $selection->getData('config/indexField') : null;
-        if (!is_string($id) || !preg_match('/\A[a-zA-Z0-9_]+\z/', $id)
-            || $selection->getData('config/component') !== 'Magento_Ui/js/grid/columns/multiselect'
+        $selector = $selection?->getData('config/component');
+        $selects = $selector === 'Magento_Ui/js/grid/columns/multiselect'
+            || (is_string($selector) && ($this->selectionComponents[$selector] ?? false) === true);
+        if (!is_string($id) || !preg_match('/\A[a-zA-Z0-9_]+\z/', $id) || !$selects
             || $selection->getData('config/componentDisabled')
         ) {
             $this->rejectControl('grid.controls.mass_action_selection', $namespace, $selection ?? $component);
@@ -258,14 +315,16 @@ class DiscoveredListingControls
                 continue;
             }
             if (!$resource || !is_string($type) || isset($actions[$type]) || !preg_match('/\A[a-zA-Z0-9_-]+\z/', $type)
-                || ($action['component'] ?? null) !== 'uiComponent' || !$this->isText($action['label'] ?? null)
+                || ($action['component'] ?? null) !== 'uiComponent' || !Value::isText($action['label'] ?? null)
                 || ($action['isAjax'] ?? false) !== false
                 || (array_key_exists('aclResource', $action) && (!is_string($acl) || $acl === ''))
                 || (array_key_exists('confirm', $action) && (!is_array($confirm)
-                    || !$this->isText($confirm['message'] ?? null)
+                    || !Value::isText($confirm['message'] ?? null)
                     || array_diff(array_keys($confirm), ['title', 'message'])))
+                // sortOrder only places the action in Magento's list (Adobe Commerce's Move to Archive sets it).
                 || array_diff(array_keys($action), [
                     'type', 'url', 'label', 'confirm', 'actionDisable', 'component', 'isAjax', 'visible', 'aclResource',
+                    'sortOrder',
                 ])
             ) {
                 $this->rejectControl('grid.controls.mass_action', $namespace, $component, [
@@ -294,6 +353,13 @@ class DiscoveredListingControls
         return $bulk;
     }
 
+    /**
+     * Resolve the URL a button opens, from its route or its navigating click handler.
+     *
+     * @param UiComponentInterface $listing
+     * @param array $button
+     * @return string|null
+     */
     private function buttonUrl(UiComponentInterface $listing, array $button): ?string
     {
         if (isset($button['url'])) {
@@ -303,18 +369,26 @@ class DiscoveredListingControls
         return $this->actions->getNavigationUrl($button['on_click'] ?? null);
     }
 
-    private function rejectControl(string $code, string $listing, UiComponentInterface $control, array $context = []): void
-    {
+    /**
+     * Record why a listing control keeps the grid on Magento's page, for the developer fallback report.
+     *
+     * @param string $code
+     * @param string $listing
+     * @param UiComponentInterface $control
+     * @param array $context
+     * @return void
+     */
+    private function rejectControl(
+        string $code,
+        string $listing,
+        UiComponentInterface $control,
+        array $context = []
+    ): void {
         $this->diagnostics->record($code, $context + [
             'component' => $listing,
             'control' => $control->getName(),
             'class' => $control::class,
             'javascript' => $control->getData('config/component'),
         ]);
-    }
-
-    private function isText(mixed $value): bool
-    {
-        return is_string($value) || $value instanceof Phrase;
     }
 }

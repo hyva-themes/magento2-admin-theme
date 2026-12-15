@@ -17,8 +17,8 @@
     const parent = form.elements.namedItem('parent');
     const status = form.querySelector('[data-product-category-status]');
     const save = form.querySelector('button[type="submit"]');
-    const formKey = productField.form.elements.namedItem('form_key').value;
-    const defaults = JSON.parse(dialog.dataset.defaults);
+    const formKey = window.hyvaAdminUtils.formKey(productField);
+    const defaults = window.hyvaAdminUtils.json(dialog, 'defaults', {});
     let pending = false;
 
     function message(text = '', error = false) {
@@ -63,11 +63,11 @@
         pending = close.disabled = save.disabled = true;
         message(dialog.dataset.saving);
         try {
-            const response = await fetch(form.action, {
-                mode: 'same-origin', redirect: 'error', method: 'POST', body, signal: AbortSignal.timeout(30000),
-                headers: {'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json'},
+            // Magento's `error: true` answer carries the messages to show; another HTTP failure reads as none.
+            const result = await window.hyvaAdminUtils.post(form.action, body).catch(failure => {
+                if (failure.response) return failure.response.ok ? failure.body : null;
+                throw failure;
             });
-            const result = response.ok ? await response.json() : null;
             const {entity_id: id, name} = result?.category ?? {};
             if (result?.error !== false || !/^[1-9]\d*$/.test(String(id)) || typeof name !== 'string' || !name) {
                 message(messages(result) || dialog.dataset.error, true);

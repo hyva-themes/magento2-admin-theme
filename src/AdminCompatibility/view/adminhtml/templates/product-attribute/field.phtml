@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $field = $block->getData('field');
 ?>
 <?php if ($field['type'] === 'attribute_options'): ?>
@@ -22,9 +23,9 @@ $apply = $field['apply'] ?? null;
 ?>
 <?php if ($apply): ?>
     <div class="grid min-w-0 gap-2">
-        <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Apply To')) ?></span>
-            <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-attribute-apply
+        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+            <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Apply To')) ?></span>
+            <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" data-attribute-apply
                     <?= $field['disabled'] ? 'disabled' : '' ?>>
                 <option value="0"><?= $escaper->escapeHtml($apply['all']) ?></option>
                 <option value="1" <?= $field['value'] ? 'selected' : '' ?>><?= $escaper->escapeHtml($apply['custom']) ?></option>

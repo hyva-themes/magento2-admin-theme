@@ -7,25 +7,15 @@
 /* The gallery context menu: right-click, Shift+F10 or the ContextMenu key on an image or folder, or its "more"
    button (always shown on touch screens). Right-clicking an image outside the selection selects it alone first;
    inside a selection of several the menu acts on the whole selection.
-   The menu is a manual popover that this module dismisses itself (outside press, Esc, resize): an automatic one
-   would be light-dismissed by the very mouse-up that ends the right-click when the browser opens context menus on
-   mouse-down, and the menu is kept [hidden] whenever it is closed so its display utility cannot leave it on screen. */
+   It is a context menu of menus.js (window.hyvaAdminMenus.openAt): a press outside, Escape, Tab or a resize closes it. */
 
 const cardSelector = '[data-gallery-card]';
 const folderSelector = 'a[data-gallery-folder-link]:not([data-gallery-folder-link=""])';
 const dialogActions = new Set(['upload', 'create', 'rename-folder', 'move-assets', 'move-folder', 'delete-assets', 'delete-folder']);
 const menus = new WeakMap();
-let openMenu;
-
-function hide(restoreFocus = false) {
-    if (!openMenu) return;
-    const { menu, trigger, button } = openMenu;
-    openMenu = undefined;
-    if (menu.matches(':popover-open')) menu.hidePopover();
-    menu.hidden = true;
-    button?.setAttribute('aria-expanded', 'false');
-    if (restoreFocus && trigger?.isConnected) trigger.focus({ preventScroll: true });
-}
+const shared = () => window.hyvaAdminMenus;
+const opened = () => shared().current();
+const hide = restoreFocus => shared().close(restoreFocus);
 
 function targetOf(element) {
     const card = element.closest(cardSelector);
@@ -41,7 +31,6 @@ function show(gallery, element, x, y, button = null) {
     const menu = gallery.querySelector('[data-gallery-context-menu]');
     if (!target || !menu?.showPopover) return false;
     hide();
-
     let kind = target.kind;
     let ids = [];
     let folder = '';
@@ -94,15 +83,7 @@ function show(gallery, element, x, y, button = null) {
     }
     if (!visible) return false;
 
-    openMenu = { menu, gallery, kind, ids, folder, trigger: target.focus, button, target };
-    button?.setAttribute('aria-expanded', 'true');
-    menu.popover = 'manual';
-    menu.hidden = false;
-    menu.showPopover();
-    const { width, height } = menu.getBoundingClientRect();
-    menu.style.left = `${Math.max(8, Math.min(x, innerWidth - width - 8))}px`;
-    menu.style.top = `${Math.max(8, Math.min(y, innerHeight - height - 8))}px`;
-    menu.querySelector('[role="menuitem"]:not([hidden])')?.focus({ preventScroll: true });
+    shared().openAt(menu, x, y, { gallery, kind, ids, folder, trigger: target.focus, button, target });
     return true;
 }
 
@@ -116,7 +97,7 @@ async function copy(menu, text) {
 }
 
 function run(entry) {
-    const { menu, gallery, kind, ids, folder, trigger, target } = openMenu;
+    const { menu, gallery, kind, ids, folder, trigger, target } = opened();
     const action = entry.dataset.galleryMenuAction;
     const api = menus.get(gallery);
     if (entry.getAttribute('aria-disabled') === 'true') return;
@@ -142,7 +123,7 @@ function run(entry) {
 export function bindGalleryMenu(gallery, api) {
     menus.set(gallery, api);
     const menu = gallery.querySelector('[data-gallery-context-menu]');
-    if (menu && openMenu?.menu !== menu) menu.hidden = true;
+    if (menu && opened()?.menu !== menu) menu.hidden = true;
     gallery.querySelectorAll('[data-gallery-menu-trigger]').forEach(button => { button.hidden = false; });
 }
 
@@ -164,27 +145,16 @@ document.addEventListener('click', event => {
     if (button.matches('[data-gallery-menu-trigger]')) {
         event.preventDefault();
         const gallery = button.closest('[data-media-gallery]');
-        if (openMenu?.button === button) {
+        if (opened()?.button === button) {
             hide(true);
             return;
         }
         const { left, bottom } = button.getBoundingClientRect();
         show(gallery, button, left, bottom + 4, button);
-    } else if (openMenu?.menu.contains(button) && button.matches('[data-gallery-menu-action]')) {
+    } else if (opened()?.menu.contains(button) && button.matches('[data-gallery-menu-action]')) {
         run(button);
     }
 });
-
-// Dismiss on a press outside the menu (its own "more" button toggles it instead) and when the window resizes.
-document.addEventListener('pointerdown', event => {
-    if (!openMenu || openMenu.menu.contains(event.target) || openMenu.button?.contains(event.target)) return;
-    hide();
-}, true);
-addEventListener('resize', () => hide());
-
-document.addEventListener('toggle', event => {
-    if (openMenu?.menu === event.target && event.newState === 'closed') hide();
-}, true);
 
 document.addEventListener('keydown', event => {
     if ((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu') {
@@ -192,30 +162,5 @@ document.addEventListener('keydown', event => {
         if (!gallery || !menus.has(gallery) || !targetOf(event.target)) return;
         const anchor = (targetOf(event.target).focus).getBoundingClientRect();
         if (show(gallery, event.target, anchor.left + 12, anchor.bottom - 8)) event.preventDefault();
-        return;
-    }
-    if (openMenu && event.key === 'Escape' && !openMenu.menu.contains(event.target)) {
-        event.preventDefault();
-        hide(true);
-        return;
-    }
-    if (!openMenu?.menu.contains(event.target)) return;
-    const options = [...openMenu.menu.querySelectorAll('[role="menuitem"]:not([hidden])')];
-    const current = options.indexOf(document.activeElement);
-    const position = {
-        ArrowDown: (current + 1) % options.length,
-        ArrowUp: (current + options.length - 1) % options.length,
-        Home: 0,
-        End: options.length - 1,
-    }[event.key];
-    if (event.key === 'Escape') {
-        event.preventDefault();
-        hide(true);
-    } else if (event.key === 'Tab') {
-        event.preventDefault();
-        hide(true);
-    } else if (position !== undefined) {
-        event.preventDefault();
-        options[position]?.focus();
     }
 });

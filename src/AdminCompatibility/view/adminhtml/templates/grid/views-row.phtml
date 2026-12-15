@@ -5,10 +5,11 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminCompatibility\ViewModel\GridNumber;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
@@ -21,6 +22,7 @@ use Magento\Framework\Escaper;
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $number = $viewModels->require(GridNumber::class);
 $views = $block->getData('grid_views');
@@ -32,11 +34,11 @@ $id = $block->getData('grid_id') . '-views';
 $active = $views['active'];
 $modified = $views['modified'];
 $canUpdate = ($active['actions']['update'] ?? null) === true;
-$countClasses = ControlClasses::TAB_COUNT . ' group-aria-[current=page]:bg-accent-muted group-aria-[current=page]:text-accent-strong';
-$item = ControlClasses::VIEW_MENU_ITEM;
+$countClasses = $styles->get('control.tab-count') . ' group-aria-[current=page]:bg-accent-muted group-aria-[current=page]:text-accent-strong';
+$item = $styles->get('control.view-menu-item');
 $danger = $item . ' text-danger hover:text-danger';
-$menuClasses = ControlClasses::VIEW_MENU;
-$menuLabel = ControlClasses::VIEW_MENU_LABEL;
+$menuClasses = $styles->get('control.view-menu');
+$menuLabel = $styles->get('control.view-menu-label');
 $viewData = static fn (array $view): string => json_encode([
     'ref' => $view['ref'],
     'label' => $view['label'],
@@ -53,14 +55,14 @@ $viewData = static fn (array $view): string => json_encode([
      data-current-snapshot="<?= $escaper->escapeHtmlAttr(json_encode((object) $views['current'], JSON_THROW_ON_ERROR)) ?>"
      data-active="<?= $escaper->escapeHtmlAttr($viewData($active)) ?>"
      data-error="<?= $escaper->escapeHtmlAttr(__('The view couldn’t be changed. Try again.')) ?>">
-    <nav class="<?= $escaper->escapeHtmlAttr(ControlClasses::TABS) ?> flex-1 scroll-px-4 data-[overflow=end]:[mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)]
+    <nav class="<?= $escaper->escapeHtmlAttr($styles->get('control.tabs')) ?> flex-1 scroll-px-4 data-[overflow=end]:[mask-image:linear-gradient(to_right,#000_calc(100%-2.5rem),transparent)]
          data-[overflow=start]:[mask-image:linear-gradient(to_left,#000_calc(100%-2.5rem),transparent)]
                 data-[overflow=both]:[mask-image:linear-gradient(to_right,transparent,#000_2.5rem,#000_calc(100%-2.5rem),transparent)]"
          aria-label="<?= $escaper->escapeHtmlAttr(__('Views')) ?>" data-grid-views-tabs>
         <?php foreach ($views['views'] as $view): ?>
             <?php $current = $view['ref'] === $active['ref']; ?>
             <span class="flex shrink-0 items-center">
-                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::TAB) ?>"
+                <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.tab')) ?>"
                    href="<?= $escaper->escapeUrl($viewUrl($view)) ?>" data-grid-request
                    data-grid-view="<?= $escaper->escapeHtmlAttr($viewData($view)) ?>"
                    aria-keyshortcuts="Shift+F10"<?= $current ? ' aria-current="page"' : '' ?>>
@@ -85,18 +87,18 @@ $viewData = static fn (array $view): string => json_encode([
     <div class="flex flex-none items-center gap-1.5">
         <p role="alert" class="max-w-60 truncate text-small text-danger empty:hidden" data-grid-views-status></p>
         <?php if ($modified): ?>
-            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'menu')) ?> gap-1.5 text-secondary"
+            <a class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'menu')) ?> gap-1.5 text-secondary"
                href="<?= $escaper->escapeUrl($viewUrl($active)) ?>" data-grid-request data-grid-view-reset>
                 <?= $icons->renderHtml('compatibility/undo', 'size-4') ?>
                 <?= $escaper->escapeHtml(__('Reset')) ?>
             </a>
             <span class="inline-flex">
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?><?= $canUpdate ? ' rounded-e-none' : '' ?>"
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small')) ?><?= $canUpdate ? ' rounded-e-none' : '' ?>"
                         data-grid-view-save="<?= $canUpdate ? 'update' : 'create' ?>"<?= $canUpdate ? '' : ' aria-haspopup="dialog"' ?>>
                     <?= $escaper->escapeHtml($canUpdate ? __('Save view') : __('Save as view…')) ?>
                 </button>
                 <?php if ($canUpdate): ?>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'secondary', true)) ?> -ms-px rounded-s-none"
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary', true)) ?> -ms-px rounded-s-none"
                             aria-haspopup="menu" aria-expanded="false" data-grid-view-save-trigger data-admin-tooltip
                             aria-label="<?= $escaper->escapeHtmlAttr(__('More ways to save')) ?>">
                         <?= $icons->renderHtml('compatibility/chevron-down-small', 'size-4') ?>
@@ -104,7 +106,7 @@ $viewData = static fn (array $view): string => json_encode([
                 <?php endif; ?>
             </span>
         <?php endif; ?>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> text-secondary"
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?> text-secondary"
                 aria-haspopup="menu" aria-expanded="false" data-grid-view-more data-admin-tooltip
                 aria-label="<?= $escaper->escapeHtmlAttr(__('Views: new, rename, share…')) ?>">
             <?= $icons->renderHtml('ellipsis', 'size-4') ?>
@@ -190,59 +192,60 @@ $viewData = static fn (array $view): string => json_encode([
         </div>
     <?php endif; ?>
 
-    <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm" data-grid-view-dialog
+    <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm" data-grid-view-dialog
             aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-dialog-title') ?>"
             data-new-title="<?= $escaper->escapeHtmlAttr(__('New view')) ?>"
             data-rename-title="<?= $escaper->escapeHtmlAttr(__('Rename view')) ?>"
             data-new-name="<?= $escaper->escapeHtmlAttr(__('My view')) ?>">
-        <form class="flex min-h-0 flex-1 flex-col" data-grid-view-form>
-            <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
-                <h2 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-dialog-title') ?>" data-grid-view-dialog-title></h2>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_CLOSE) ?>" data-grid-view-dialog-cancel
-                        data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>">
-                    <?= $icons->xHtml('size-4') ?>
-                </button>
-            </header>
-            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> text-ink">
-                <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
-                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>" for="<?= $escaper->escapeHtmlAttr($id . '-name') ?>">
+        <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" data-grid-view-form>
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'titleId' => $id . '-dialog-title',
+                'titleAttributes' => ['data-grid-view-dialog-title' => true],
+                'close' => ['attributes' => ['data-grid-view-dialog-cancel' => true]],
+            ]) ?>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> text-ink">
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
+                    <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>" for="<?= $escaper->escapeHtmlAttr($id . '-name') ?>">
                         <?= $escaper->escapeHtml(__('View name')) ?>
                     </label>
-                    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="text" name="label" required maxlength="80"
+                    <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" type="text" name="label" required maxlength="80"
                            autocomplete="off" id="<?= $escaper->escapeHtmlAttr($id . '-name') ?>">
                 </div>
                 <?php if ($views['canShare']): ?>
-                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>" data-grid-view-share>
-                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox" name="share" value="1">
+                    <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>" data-grid-view-share>
+                        <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" type="checkbox" name="share" value="1">
                         <span><?= $escaper->escapeHtml(__('Share with the team')) ?></span>
                     </label>
                 <?php endif; ?>
-                <p role="alert" class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP_ERROR) ?> min-h-5" data-grid-view-error></p>
+                <p role="alert" class="<?= $escaper->escapeHtmlAttr($styles->get('control.help-error')) ?> min-h-5" data-grid-view-error></p>
             </div>
-            <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-grid-view-dialog-cancel><?= $escaper->escapeHtml(__('Cancel')) ?></button>
-                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"><?= $escaper->escapeHtml(__('Save')) ?></button>
+            <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-grid-view-dialog-cancel><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>"><?= $escaper->escapeHtml(__('Save')) ?></button>
             </footer>
         </form>
     </dialog>
 
-    <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-confirm" role="alertdialog" data-grid-view-confirm
+    <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm" role="alertdialog" data-grid-view-confirm
             aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-confirm-title') ?>"
             aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-confirm-message') ?>"
             data-title="<?= $escaper->escapeHtmlAttr(__('Delete “%1”?')) ?>"
             data-personal="<?= $escaper->escapeHtmlAttr(__('The view is deleted for you. This can’t be undone.')) ?>"
             data-shared="<?= $escaper->escapeHtmlAttr(__('The view is deleted for everyone on the team. Anyone who wants to keep it can make it personal first. This can’t be undone.')) ?>">
-        <form class="flex min-h-0 flex-1 flex-col" data-grid-view-confirm-form>
-            <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
-                <div class="min-w-0 flex-1">
-                    <h2 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-confirm-title') ?>" data-grid-view-confirm-title></h2>
-                    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_DESC) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-confirm-message') ?>" data-grid-view-confirm-message></p>
-                    <p role="alert" class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP_ERROR) ?> mt-2 empty:hidden" data-grid-view-error></p>
-                </div>
-            </header>
-            <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-grid-view-dialog-cancel autofocus><?= $escaper->escapeHtml(__('Keep view')) ?></button>
-                <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', 'destructive')) ?>"><?= $escaper->escapeHtml(__('Delete')) ?></button>
+        <form class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>" data-grid-view-confirm-form>
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'titleId' => $id . '-confirm-title',
+                'titleAttributes' => ['data-grid-view-confirm-title' => true],
+                'description' => '',
+                'descriptionId' => $id . '-confirm-message',
+                'descriptionAttributes' => ['data-grid-view-confirm-message' => true],
+                'after' => '<p role="alert" class="' . $escaper->escapeHtmlAttr($styles->get('control.help-error'))
+                    . ' mt-2 empty:hidden" data-grid-view-error></p>',
+                'close' => false,
+            ]) ?>
+            <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-grid-view-dialog-cancel autofocus><?= $escaper->escapeHtml(__('Keep view')) ?></button>
+                <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'destructive')) ?>"><?= $escaper->escapeHtml(__('Delete')) ?></button>
             </footer>
         </form>
     </dialog>

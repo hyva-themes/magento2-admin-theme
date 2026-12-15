@@ -9,15 +9,11 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
+use Hyva\AdminCompatibility\Model\Draft\SaveGuard;
 use Hyva\AdminCompatibility\Model\Form\TaxRateDraft;
 use Hyva\AdminCompatibility\Model\RedirectTarget;
 use Magento\Backend\Model\Session;
-use Magento\Framework\App\Request\Http;
-use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\Redirect;
-use Magento\Framework\Data\Form\FormKey\Validator;
-use Magento\Framework\Message\ManagerInterface;
-use Magento\Framework\Message\MessageInterface;
 use Magento\Framework\Model\AbstractModel;
 use Magento\Tax\Controller\Adminhtml\Rate\Save;
 use Magento\Tax\Model\ResourceModel\Calculation\Rate;
@@ -30,18 +26,14 @@ class TaxRateSaveDraft
     public function __construct(
         private readonly TaxRateDraft $draft,
         private readonly Session $session,
-        private readonly AuthorizationInterface $authorization,
-        private readonly Validator $formKey,
-        private readonly ManagerInterface $messages
+        private readonly SaveGuard $guard
     ) {
     }
 
     public function aroundExecute(Save $action, callable $proceed): mixed
     {
         $request = $action->getRequest();
-        if (!$request instanceof Http || !$request->isPost() || !$this->authorization->isAllowed(Save::ADMIN_RESOURCE)
-            || !$this->formKey->validate($request) || $request->getPostValue('form_key') !== $request->getParam('form_key')
-        ) {
+        if (!$this->guard->accepts($request, Save::ADMIN_RESOURCE)) {
             return $proceed();
         }
 
@@ -54,7 +46,7 @@ class TaxRateSaveDraft
         }
 
         $previous = $this->session->getFormData();
-        $before = $this->messages->getMessages()->getItems();
+        $before = $this->guard->snapshot();
         $this->saving = true;
         try {
             $result = $proceed();
@@ -72,10 +64,10 @@ class TaxRateSaveDraft
             return $result;
         }
 
-        if ($this->hasNewMessage(MessageInterface::TYPE_SUCCESS, $before)) {
+        if ($this->guard->succeeded($before)) {
             $this->draft->clear($id, $flow);
         } elseif (!$reachedResource && $this->session->getFormData() === $post
-            && $this->hasNewMessage(MessageInterface::TYPE_ERROR, $before)
+            && $this->guard->failed($before)
         ) {
             $this->draft->remember($id, $flow, $post);
             $this->session->setFormData($previous);
@@ -92,16 +84,5 @@ class TaxRateSaveDraft
         }
 
         return null;
-    }
-
-    private function hasNewMessage(string $type, array $before): bool
-    {
-        foreach ($this->messages->getMessages()->getItemsByType($type) as $message) {
-            if (!in_array($message, $before, true)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

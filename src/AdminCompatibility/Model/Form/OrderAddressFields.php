@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Customer\Block\Adminhtml\Edit\Renderer\Region;
 use Magento\Customer\Block\Adminhtml\Sales\Order\Address\Form\Renderer\Vat;
 use Magento\Directory\Helper\Data as Directory;
@@ -53,7 +54,7 @@ class OrderAddressFields extends LegacyFields
     {
         $renderer = $element->getRenderer();
         if ($element->getId() === 'vat_id' && $renderer instanceof Vat
-            && in_array($renderer::class, [Vat::class, Vat::class . '\\Interceptor'], true)
+            && StockClass::is($renderer, Vat::class)
             && $renderer->getTemplate() === 'Magento_Customer::sales/order/create/address/form/renderer/vat.phtml'
         ) {
             $copy = clone $element;
@@ -61,7 +62,7 @@ class OrderAddressFields extends LegacyFields
             return $field && $field['type'] === 'text' ? $field + ['validateVat' => !$field['disabled']] : null;
         }
         if ($element->getId() === 'region') {
-            if (!$renderer || !in_array($renderer::class, [Region::class, Region::class . '\\Interceptor'], true)) {
+            if (!$renderer || !StockClass::is($renderer, Region::class)) {
                 return null;
             }
             $copy = clone $element;

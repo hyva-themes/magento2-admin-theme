@@ -12,8 +12,10 @@
     const toolbar = editor.querySelector('[data-cms-toolbar]');
     const save = toolbar.querySelector('[data-cms-save]');
     const submitButtons = toolbar.querySelectorAll('[data-cms-save], [data-cms-save-option]');
+    // The Save options: a shared menu (menus.js), a popover after its toggle.
     const options = toolbar.querySelector('[data-cms-save-options]');
-    const optionsToggle = options?.querySelector('summary');
+    const optionsToggle = toolbar.querySelector('[data-cms-save-toggle]');
+    const closeOptions = () => { if (options?.matches(':popover-open')) options.hidePopover(); };
     const deleteTrigger = toolbar.querySelector('[data-cms-delete]');
     const deleteDialog = deleteTrigger && document.getElementById(deleteTrigger.getAttribute('aria-controls'));
     const deleteButton = deleteDialog?.querySelector('button[type=submit]');
@@ -25,6 +27,7 @@
     const original = content?.value;
     const block = form.hasAttribute('data-cms-block');
     const duplicateFields = JSON.parse(form.dataset.duplicateFields || '{}');
+    const storedContent = form.dataset.originalContent === undefined ? null : JSON.parse(form.dataset.originalContent);
     const dates = Object.entries(JSON.parse(form.dataset.dates));
     const dateFormatter = new Intl.DateTimeFormat(form.dataset.dateLocale, {
         dateStyle: 'short', timeZone: 'UTC', calendar: 'gregory'
@@ -48,7 +51,7 @@
         if (options) {
             if (value) {
                 optionsToggle.setAttribute('aria-disabled', 'true');
-                options.open = false;
+                closeOptions();
             } else {
                 optionsToggle.removeAttribute('aria-disabled');
             }
@@ -80,19 +83,10 @@
     }
 
     if (options) {
-        document.addEventListener('click', ({ target }) => {
-            if (options.open && !options.contains(target)) options.open = false;
+        options.addEventListener('beforetoggle', event => {
+            if (submitting && event.newState === 'open') event.preventDefault();
         });
-        optionsToggle.addEventListener('click', event => {
-            if (submitting) event.preventDefault();
-        });
-        options.addEventListener('keydown', event => {
-            if (event.key !== 'Escape' || !options.open) return;
-            options.open = false;
-            optionsToggle.focus({ preventScroll: true });
-            event.stopPropagation();
-        });
-        form.addEventListener('invalid', () => { options.open = false; }, true);
+        form.addEventListener('invalid', closeOptions, true);
     }
 
     const { cmsEditorField, cmsPreviewField } = form.dataset;
@@ -154,8 +148,10 @@
             }
         } else if (block && !event.formData.has('content') && Object.hasOwn(duplicateFields, 'content')) {
             event.formData.set('content', duplicateFields.content);
-        } else if (!block && form.dataset.creating !== '1' && form.dataset.contentDraft !== '1' && content?.value === original) {
-            event.formData.delete('content');
+        } else if (form.dataset.creating !== '1' && form.dataset.contentDraft !== '1' && content?.value === original
+            && storedContent !== null) {
+            // Unchanged content goes back as stored, as Magento's form posts it.
+            event.formData.set('content', storedContent);
         }
         for (const [name] of dates) {
             const value = event.formData.get(name);

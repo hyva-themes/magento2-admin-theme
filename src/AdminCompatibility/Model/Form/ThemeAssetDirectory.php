@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Framework\App\Area;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\App\RequestInterface;
@@ -48,7 +49,7 @@ class ThemeAssetDirectory
         $id = $request->getParam(StorageHelper::PARAM_THEME_ID);
         $type = $request->getParam(StorageHelper::PARAM_CONTENT_TYPE);
         $node = $request->getParam(StorageHelper::PARAM_NODE, StorageHelper::NODE_ROOT);
-        if ((!is_string($id) && !is_int($id)) || !ctype_digit((string) $id) || (int) $id < 1
+        if (Value::id($id) === null
             || !in_array($type, [Storage::TYPE_IMAGE, Storage::TYPE_FONT], true) || !is_string($node)
         ) {
             return false;

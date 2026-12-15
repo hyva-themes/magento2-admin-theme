@@ -11,8 +11,10 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 
 use Hyva\AdminCompatibility\Model\Form\LegacyFields;
 use Hyva\AdminCompatibility\Model\Form\SitemapDraft;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
 use Magento\Backend\Block\Template;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
@@ -29,7 +31,6 @@ use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Framework\View\Result\Page;
 use Magento\Sitemap\Block\Adminhtml\Edit;
@@ -38,7 +39,7 @@ use Magento\Sitemap\Controller\Adminhtml\Sitemap as Action;
 use Magento\Sitemap\Model\Sitemap;
 use Psr\Log\LoggerInterface;
 
-class SitemapPage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class SitemapPage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const EDIT = 'adminhtml_sitemap_edit';
     private const MODEL = 'sitemap_sitemap';
@@ -51,8 +52,7 @@ class SitemapPage implements ThemeRouteCapabilityInterface, ArgumentInterface
         private readonly DesignInterface $design,
         private readonly AuthorizationInterface $authorization,
         private readonly Registry $registry,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly LegacyFields $fields,
         private readonly SitemapDraft $draft,
         private readonly OriginalPage $original,
@@ -132,10 +132,7 @@ class SitemapPage implements ThemeRouteCapabilityInterface, ArgumentInterface
 
     private function prepareEditor(ThemeInterface $theme, int $id): ?array
     {
-        $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_sitemap']);
-        $update->load(['admin-1column', 'default', self::EDIT]);
-        $layout = $this->layouts->create(['cacheable' => false]);
-        $layout->prepare($update);
+        $layout = $this->probe->build($theme, 'hyva_admin_sitemap', ['admin-1column', 'default', self::EDIT]);
         if ($layout->getChildNames('content')) {
             return null;
         }
@@ -164,7 +161,7 @@ class SitemapPage implements ThemeRouteCapabilityInterface, ArgumentInterface
 
     private function stockForm(LayoutInterface $layout, AbstractBlock $editor): ?StockForm
     {
-        if (!$editor instanceof Edit || !in_array($editor::class, [Edit::class, Edit::class . '\\Interceptor'], true)
+        if (!StockClass::is($editor, Edit::class)
             || $editor->getTemplate() !== 'Magento_Backend::widget/form/container.phtml'
         ) {
             return null;
@@ -179,7 +176,7 @@ class SitemapPage implements ThemeRouteCapabilityInterface, ArgumentInterface
             $this->toolbar($layout, $editor)
         );
         if (!$form instanceof StockForm
-            || !in_array($form::class, [StockForm::class, StockForm::class . '\\Interceptor'], true)
+            || !StockClass::is($form, StockForm::class)
             || $form->getTemplate() !== 'Magento_Backend::widget/form.phtml'
             || $layout->getChildNames($editor->getNameInLayout()) !== [$form->getNameInLayout()]
             || $layout->getChildNames($form->getNameInLayout())

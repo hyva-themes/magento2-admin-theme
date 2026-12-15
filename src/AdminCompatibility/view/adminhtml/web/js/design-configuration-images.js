@@ -11,7 +11,6 @@
     const script = document.currentScript.src;
     const dialog = document.querySelector('#design-config-media-gallery[data-media-picker]');
     const formKey = form.elements.namedItem('form_key').value;
-    const request = {mode: 'same-origin', redirect: 'error', headers: {'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json'}};
     const extension = name => name.split('.').at(-1).toLowerCase();
     let uploads = 0;
     function url(value) {
@@ -24,11 +23,14 @@
         element.hidden = !text;
         element.toggleAttribute('data-error', error);
     }
+    // An upload Magento refuses answers OK with its error: read it as a result.
     async function post(address, data) {
         data.set('form_key', formKey);
-        const response = await fetch(address, {...request, method: 'POST', body: data, signal: AbortSignal.timeout(30000)});
-        if (!response.ok) throw new Error();
-        return response.json();
+        return window.hyvaAdminUtils.post(address, data).catch(failure => {
+            if (!failure.response) throw failure;
+            if (failure.response.ok) return failure.body;
+            throw new Error();
+        });
     }
 
     function gallery() {

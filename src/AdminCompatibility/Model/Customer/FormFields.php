@@ -9,8 +9,12 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Customer;
 
+use Hyva\AdminCompatibility\Model\Form\FieldBehavior;
 use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
+use Hyva\AdminCompatibility\Model\Form\ProviderRemainder;
+use Hyva\AdminCompatibility\Model\Form\SelectInitialValue;
 use Hyva\AdminCompatibility\Model\Form\SingleCheckboxValue;
+use Hyva\AdminCompatibility\Model\Form\UiFormSubmission;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Magento\Customer\Api\CustomerMetadataInterface;
 use Magento\Framework\AuthorizationInterface;
@@ -38,14 +42,57 @@ class FormFields
     ];
     private const ASSISTANCE = 'extension_attributes.assistance_allowed';
 
+    /** Customer form data the editor posts in its own way (the account, the customer id, the address book). */
+    private const MAGENTO_DATA = ['customer', 'customer_id', 'address'];
+
+    /** Account data the editor posts in its own way; the rest goes as Magento's form posts it. */
+    private const MAGENTO_CUSTOMER_DATA = ['entity_id', 'id', 'extension_attributes', 'custom_attributes', 'addresses'];
+
+    private readonly FieldBehavior $behavior;
+
     public function __construct(
         private readonly AuthorizationInterface $authorization,
         private readonly TimezoneInterface $timezone,
         private readonly CreateScope $createScope,
         private readonly FormDraft $drafts,
         private readonly CustomerMetadataInterface $metadata,
-        private readonly FieldExtensions $extensions
+        private readonly FieldExtensions $extensions,
+        private readonly ProviderRemainder $providerRemainder,
+        private readonly UiFormSubmission $submission,
+        ?FieldBehavior $behavior = null
     ) {
+        $this->behavior = $behavior ?? new FieldBehavior();
+    }
+
+    /**
+     * The customer form data the account form shows no field for, posted as Magento's form posts it.
+     *
+     * Magento's form posts its whole data source with every save: the account (its stored dates, default addresses,
+     * failure count…), the default billing and shipping address of the Customer View and a module's own entries, each
+     * field with its starting value. The address book has its own editor.
+     *
+     * @param array $source The customer form data: customer, addresses and a module's own entries.
+     * @param array $form The prepared account form.
+     * @param UiComponentInterface|null $component The customer_form component, for the starting values of its fields.
+     * @return array<string,string>|null Request name => value, or null when a value cannot be posted.
+     */
+    public function providerValues(array $source, array $form, ?UiComponentInterface $component = null): ?array
+    {
+        if ($component !== null) {
+            $source = $this->submission->record($component, $source)['record'];
+        }
+        $customer = (array) ($source['customer'] ?? []);
+        $posted = $form['hidden'] ?? [];
+        foreach (array_keys($form['fields'] ?? []) as $code) {
+            $posted['customer[' . strtok((string) $code, '.') . ']'] = true;
+        }
+
+        return $this->providerRemainder->inputs(
+            ['customer' => array_diff_key($customer, array_flip(self::MAGENTO_CUSTOMER_DATA))]
+                + array_diff_key($source, array_flip(self::MAGENTO_DATA)),
+            $posted,
+            ['customer']
+        );
     }
 
     public function prepare(
@@ -116,8 +163,8 @@ class FormFields
             $options = $defaults['options'];
             $selection = $creating ? $defaults['store'] : ($storedView ?? $defaults['firstStore']);
             if (!$creating && $storedView === 0) {
+                // Magento's form posts an empty Send Welcome Email From for a customer without a store view.
                 $selection = '';
-                $configs['sendemail_store_id']['required'] = true;
                 array_unshift($options, ['value' => '', 'label' => __('Choose a Store View')]);
             }
             $customer += [
@@ -209,17 +256,7 @@ class FormFields
                 $inputName = $translated['name'] . ($translated['type'] === 'multiselect' ? '[]' : '');
                 $requiredWebsites[$inputName] = array_map('strval', $translated['validation']['required-entry-website']);
             }
-            if (!$creating && $value === null && $translated['type'] !== 'checkbox'
-                && ($translated['type'] !== 'multiselect' || $translated['value'] === [])
-            ) {
-                $omit[$translated['name']] = '';
-            }
-            if (!$creating && $name === 'sendemail_store_id' && !$unassigned) {
-                $omit[$translated['name']] = (string) $storedView;
-            }
-            if (!$creating && $name === self::ASSISTANCE) {
-                $omit[$translated['name']] = (string) $translated['value'];
-            }
+            // Every field posts its value, empty or untouched, as Magento's form posts it ($omit stays empty).
             $fields[$name] = $translated;
             $inputCount += $translated['type'] === 'multiselect'
                 ? 1 + array_sum(array_map('count', PickerConfig::optionGroups($translated['options']))) : 2;
@@ -352,10 +389,8 @@ class FormFields
         ) {
             return null;
         }
-        foreach (['imports', 'exports', 'listens', 'links', 'switcherConfig', 'filterBy', 'service', 'deps'] as $behavior) {
-            if (!empty($config[$behavior])) {
-                return null;
-            }
+        if ($this->behavior->has($config)) {
+            return null;
         }
 
         $options = $config['options'] ?? [];
@@ -370,7 +405,8 @@ class FormFields
             }
             [$options, $value] = $selection;
         } elseif (is_scalar($value)) {
-            $value = (string) $value;
+            // Magento's select without a caption shows its first option for a missing value, and the form posts it.
+            $value = (string) ($element === 'select' ? SelectInitialValue::resolve($value, $config, $options) : $value);
         } else {
             return null;
         }

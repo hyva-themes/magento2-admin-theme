@@ -5,19 +5,20 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminCompatibility\Ui\FormCard;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 $readOnly = $data['readOnly'];
 $mode = $data['mode'];
 ?>
-<fieldset id="integration-api-resources" class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?> grid gap-4">
-    <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml(__('API Resources')) ?></legend>
+<fieldset id="integration-api-resources" class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.card')) ?> grid gap-4">
+    <legend class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.legend')) ?>"><?= $escaper->escapeHtml(__('API Resources')) ?></legend>
     <?php if ($readOnly): ?>
         <p class="text-sm text-muted">
             <?= $escaper->escapeHtml($data['all'] ? __('This integration may access all API resources.') : __('Saved API permissions for this integration.')) ?>
@@ -33,8 +34,11 @@ $mode = $data['mode'];
         <?php endif; ?>
     <?php else: ?>
         <div class="grid max-w-xs gap-1.5">
-            <label class="font-semibold" for="hyva-integration-resource-access"><?= $escaper->escapeHtml(__('Resource Access')) ?></label>
-            <select id="hyva-integration-resource-access" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+            <?php $chips = PickerConfig::choices($data['options'], [(string) $mode]); ?>
+            <label class="font-semibold" for="hyva-integration-resource-access" id="hyva-integration-resource-access-picker-label-0"><?= $escaper->escapeHtml(__('Resource Access')) ?></label>
+            <?php if ($chips): ?><div class="<?= $escaper->escapeHtmlAttr($styles->get('picker.field')) ?>" data-picker-field><?php endif; ?>
+            <select id="hyva-integration-resource-access" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input') . ($chips ? ' ha-picker-source' : '')) ?>"
+                    <?= /* @noEscape */ $chips ? PickerConfig::sourceAttributes() : '' ?>
                     <?php if ($data['modeName']): ?>name="<?= $escaper->escapeHtmlAttr($data['modeName']) ?>"<?php endif; ?>
                     data-role-access-mode data-config-picker data-config-choices>
                 <?php foreach ($data['options'] as $option): ?>
@@ -43,13 +47,17 @@ $mode = $data['mode'];
                     </option>
                 <?php endforeach; ?>
             </select>
+            <?php if ($chips): ?><?= /* @noEscape */ PickerConfig::renderChoices($block, [
+                'id' => 'hyva-integration-resource-access', 'chips' => $chips,
+                'labelledby' => 'hyva-integration-resource-access-picker-label-0',
+            ]) ?></div><?php endif; ?>
             <input type="hidden" name="all_resources" value="<?= $mode === 'all' ? '1' : '0' ?>">
         </div>
         <?php if ($data['roleName']): ?>
             <div class="grid min-w-0 gap-1.5" data-integration-roles="<?= $escaper->escapeHtmlAttr($data['roleName']) ?>" <?= $mode !== 'roles' ? 'hidden' : '' ?>>
                 <label class="font-semibold" for="hyva-integration-roles"><?= $escaper->escapeHtml(__('Roles')) ?></label>
                 <select id="hyva-integration-roles" name="<?= $escaper->escapeHtmlAttr($data['roleName']) ?>[]" multiple data-config-picker
-                        class="<?= $escaper->escapeHtmlAttr(ControlClasses::MULTISELECT) ?>">
+                        class="<?= $escaper->escapeHtmlAttr($styles->get('control.multiselect')) ?>">
                     <?php foreach ($data['roles'] as $role): ?>
                         <option value="<?= $escaper->escapeHtmlAttr($role['value']) ?>"
                                 <?= in_array((int) $role['value'], $data['selectedRoles'], true) ? 'selected' : '' ?>>
@@ -65,7 +73,7 @@ $mode = $data['mode'];
         <div class="grid min-w-0 gap-3" data-role-tree <?= $mode !== 'custom' && !$readOnly ? 'hidden' : '' ?>>
             <div class="flex flex-wrap gap-1.5">
                 <?php foreach (['expand' => __('Expand all'), 'collapse' => __('Collapse all'), 'selected' => __('Expand selected')] as $key => $label): ?>
-                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>"
+                    <button class="<?= $escaper->escapeHtmlAttr($styles->button('small')) ?>"
                             type="button" data-role-tree-action="<?= $escaper->escapeHtmlAttr($key) ?>">
                         <?= $escaper->escapeHtml($label) ?>
                     </button>

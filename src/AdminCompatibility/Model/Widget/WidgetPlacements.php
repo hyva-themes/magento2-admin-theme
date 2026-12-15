@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Widget;
 
 use Hyva\AdminCompatibility\Model\Form\LegacyFields;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Framework\App\State;
 use Magento\Framework\View\Element\Html\Select;
 use Magento\Framework\View\LayoutInterface;
@@ -140,7 +141,7 @@ class WidgetPlacements
     private function chooserOptions(LayoutInterface $layout, Instance $widget, string $class): ?array
     {
         $chooser = $layout->createBlock($class);
-        if (!in_array($chooser::class, [$class, $class . '\\Interceptor'], true)) {
+        if (!StockClass::is($chooser, $class)) {
             return null;
         }
         $chooser->setName('layout_handle')->setArea($widget->getArea())->setTheme($widget->getThemeId())->toHtml();
@@ -151,7 +152,7 @@ class WidgetPlacements
     private function containerOptions(LayoutInterface $layout, Instance $widget, string $handle): ?array
     {
         $chooser = $layout->createBlock(Container::class);
-        if (!in_array($chooser::class, [Container::class, Container::class . '\\Interceptor'], true)) {
+        if (!StockClass::is($chooser, Container::class)) {
             return null;
         }
         $chooser->setArea($widget->getArea())->setTheme($widget->getThemeId())->setLayoutHandle($handle)

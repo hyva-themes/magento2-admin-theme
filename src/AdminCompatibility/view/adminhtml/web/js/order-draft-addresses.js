@@ -32,7 +32,7 @@
         saved.addEventListener('change', () => {
             const option = saved.selectedOptions[0];
             if (!option?.dataset.address) return;
-            const values = JSON.parse(option.dataset.address);
+            const values = window.hyvaAdminUtils.json(option, 'address', {});
             applying = true;
             country.value = values.country_id ?? country.value;
             country.dispatchEvent(new Event('change'));
@@ -66,18 +66,15 @@
         form.setAttribute('aria-busy', String(busy));
     };
 
-    const announce = (element, message, error = false) => {
-        element.textContent = message;
-        element.classList.toggle('text-danger', error);
-        element.classList.toggle('text-muted', !error);
-    };
+    const announce = window.hyvaAdminUtils.setStatus;
 
-    const post = async (url, body, signal) => {
-        const response = await fetch(url, {
-            method: 'POST', body, signal, cache: 'no-store', mode: 'same-origin', redirect: 'error',
-        });
-        return [response.ok, await response.json()];
-    };
+    // [whether the answer was OK, its body]: a refused answer still carries the message to show.
+    const post = (url, body, signal) => window.hyvaAdminUtils.post(url, body, {
+        ajax: false, timeout: 0, signal, cache: 'no-store',
+    }).then(result => [true, result], failure => {
+        if (!failure.response) throw failure;
+        return [failure.response.ok, failure.body];
+    });
 
     const save = async payload => {
         const [ok, result] = await post(form.action, payload);
@@ -115,9 +112,10 @@
     setBusy(false);
 
     if (!form.dataset.orderVat) return;
-    const settings = JSON.parse(form.dataset.orderVat);
+    const settings = window.hyvaAdminUtils.json(form, 'orderVat');
+    if (!settings) return;
     const resetVat = new EventTarget();
-    const formKey = form.elements.form_key.value;
+    const formKey = window.hyvaAdminUtils.formKey(form);
     const token = form.querySelector('[data-order-draft-token]');
 
     for (const control of form.querySelectorAll('[data-order-vat-control]')) {

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Hyva\AdminCompatibility\Model\ProductBulkAttribute\Draft;
 use Hyva\AdminCompatibility\Model\ProductBulkAttribute\Inventory;
 use Hyva\AdminCompatibility\Model\ProductBulkAttribute\Selection;
@@ -16,13 +17,12 @@ use Hyva\AdminCompatibility\Model\Routing\ProductBulkAttributePage;
 use Magento\Backend\Model\View\Result\RedirectFactory;
 use Magento\Catalog\Controller\Adminhtml\Product\Action\Attribute\Save;
 use Magento\Framework\Message\ManagerInterface;
-use Magento\InventoryCatalogApi\Model\IsSingleSourceModeInterface;
 
 class ProductBulkAttributeSave
 {
     public function __construct(
         private readonly Selection $selection,
-        private readonly IsSingleSourceModeInterface $inventoryMode,
+        private readonly InventorySources $inventoryMode,
         private readonly ManagerInterface $messages,
         private readonly RedirectFactory $redirects,
         private readonly Draft $draft
@@ -59,7 +59,7 @@ class ProductBulkAttributeSave
             }
             $data[$field] = $value;
         }
-        if (!$this->inventoryMode->execute() && array_intersect(array_keys($data['inventory']), Inventory::SINGLE_SOURCE_FIELDS)) {
+        if (!$this->inventoryMode->isSingleSourceMode() && array_intersect(array_keys($data['inventory']), Inventory::SINGLE_SOURCE_FIELDS)) {
             $this->messages->addErrorMessage(__('The available settings changed. Review the bulk update and try again.'));
         } elseif (array_filter($data)) {
             $result = $proceed();

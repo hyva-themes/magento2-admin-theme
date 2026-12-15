@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid\Column;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Cache\Grid\Column\Statuses;
 use Magento\Backend\Block\Widget\Grid\Column;
 use Magento\Backend\Block\Widget\Grid\Column\Renderer\Options;
@@ -25,9 +26,9 @@ class CacheStatus implements LegacyFrameRendererInterface
 
     public function supports(Column $column): bool
     {
-        return in_array($column::class, [Statuses::class, Statuses::class . '\\Interceptor'], true)
+        return StockClass::is($column, Statuses::class)
             && $column->getFrameCallback() === [$column, 'decorateStatus']
-            && in_array($column->getRenderer()::class, [Options::class, Options::class . '\\Interceptor'], true);
+            && StockClass::is($column->getRenderer(), Options::class);
     }
 
     public function getCell(): string

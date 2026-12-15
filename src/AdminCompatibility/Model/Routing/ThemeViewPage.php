@@ -11,8 +11,10 @@ namespace Hyva\AdminCompatibility\Model\Routing;
 
 use Hyva\AdminCompatibility\Model\Form\VirtualTheme;
 use Hyva\AdminCompatibility\Model\Form\VirtualThemeDraft;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
 use Magento\Backend\Block\Widget\Form\Renderer;
 use Magento\Backend\Model\Session;
@@ -30,7 +32,6 @@ use Magento\Framework\Registry;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Theme\Block\Html\Title as PageTitle;
 use Magento\Theme\Block\Adminhtml\System\Design\Theme\Edit;
@@ -40,7 +41,7 @@ use Magento\Theme\Controller\Adminhtml\System\Design\Theme as ThemeController;
 use Magento\Theme\Model\Theme;
 use Psr\Log\LoggerInterface;
 
-class ThemeViewPage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class ThemeViewPage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const ACTION = 'adminhtml_system_design_theme_edit';
     private const BLOCK = 'hyva.admin.theme.view';
@@ -53,8 +54,7 @@ class ThemeViewPage implements ThemeRouteCapabilityInterface, ArgumentInterface
         private readonly DesignInterface $design,
         private readonly Registry $registry,
         private readonly AuthorizationInterface $authorization,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly LoggerInterface $logger,
         private readonly Session $session,
         private readonly VirtualTheme $virtualTheme,
@@ -105,7 +105,7 @@ class ThemeViewPage implements ThemeRouteCapabilityInterface, ArgumentInterface
 
         $id = $request->getParam('id');
         $current = $this->registry->registry('current_theme');
-        if ((!is_string($id) && !is_int($id)) || !ctype_digit((string) $id) || (int) $id < 1
+        if (Value::id($id) === null
             || !$current instanceof Theme || (int) $current->getId() !== (int) $id
             || $current->getArea() !== Area::AREA_FRONTEND || (!$current->isPhysical() && !$current->isVirtual())
         ) {
@@ -113,11 +113,8 @@ class ThemeViewPage implements ThemeRouteCapabilityInterface, ArgumentInterface
         }
         if (!$this->details) {
             try {
-                $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_theme_view']);
                 // Preparing default chrome can build the controller's layout before its handles are added.
-                $update->load(['admin-2columns-left', self::ACTION]);
-                $layout = $this->layouts->create(['cacheable' => false]);
-                $layout->prepare($update);
+                $layout = $this->probe->build($theme, 'hyva_admin_theme_view', ['admin-2columns-left', self::ACTION]);
                 $this->details = $this->prepare($layout, $current);
             } catch (\Throwable $error) {
                 $this->logger->debug('Cannot translate the Magento theme details.', ['exception' => $error]);

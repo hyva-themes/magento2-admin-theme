@@ -8,14 +8,21 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminImprovements\ViewModel\ConfigurationSearch;
-use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
-/** @var Template $block */
-/** @var Escaper $escaper */
-/** @var ConfigurationSearch $search */
-/** @var ViewModelRegistry $viewModels */
+/**
+ * Find a setting, at the top of Configuration's Tree panel (D-003). The editor prints it in two parts: the field under
+ * the panel's title (part "input") and, at the top of the panel's list, the results that replace the Tree while
+ * something is typed (part "results"). configuration-search.js runs both.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ * @var ConfigurationSearch $search
+ * @var ViewModelRegistry $viewModels
+ */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $search = $block->getData('view_model');
 $url = $search->getUrl();
@@ -23,32 +30,39 @@ if ($url === null) {
     return;
 }
 ?>
-<div data-configuration-search
-     data-form-key="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"
-     data-setting-search-url="<?= $escaper->escapeUrl($url) ?>"
-     data-search-idle="<?= $escaper->escapeHtmlAttr(__('Enter at least two characters to search.')) ?>"
-     data-search-loading="<?= $escaper->escapeHtmlAttr(__('Searching configuration…')) ?>"
-     data-search-empty="<?= $escaper->escapeHtmlAttr(__('No matching sections or settings.')) ?>"
-     data-search-ready="<?= $escaper->escapeHtmlAttr(__('Search results are available.')) ?>"
-     data-search-error="<?= $escaper->escapeHtmlAttr(__('Configuration search is unavailable.')) ?>">
-    <label class="relative mb-1.5 block">
-        <span class="sr-only"><?= $escaper->escapeHtml(__('Search configuration')) ?></span>
-        <?= $icons->renderHtml(
-            'search/search',
-            'pointer-events-none absolute start-2.25 top-1/2 size-4.5 -translate-y-1/2 text-muted'
-        ) ?>
-        <input class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?> ps-8! text-[.8125rem]" type="search" data-setting-search-input autocomplete="off" maxlength="120"
-               placeholder="<?= $escaper->escapeHtmlAttr(__('Search configuration')) ?>">
-    </label>
-    <div data-setting-search-results hidden>
-        <p class="text-xs text-muted not-[.sr-only]:px-2.5 not-[.sr-only]:py-1.75" role="status"></p>
-        <div data-setting-search-kind="section" hidden>
-            <h2 class="mx-2.5 mt-2.5 mb-1 text-xs font-semibold text-muted"><?= $escaper->escapeHtml(__('Sections')) ?></h2>
-            <ul class="grid gap-0.5"></ul>
-        </div>
-        <div data-setting-search-kind="field" hidden>
-            <h2 class="mx-2.5 mt-2.5 mb-1 text-xs font-semibold text-muted"><?= $escaper->escapeHtml(__('Settings')) ?></h2>
-            <ul class="grid gap-0.5"></ul>
-        </div>
+<?php if ($block->getData('part') === 'results'): ?>
+    <div class="min-w-0" data-setting-search-results hidden>
+        <p class="m-0 text-small text-muted not-[.sr-only]:px-1 not-[.sr-only]:py-1.5" role="status" id="hyva-admin-setting-search-status"></p>
+        <ul role="tree" aria-label="<?= $escaper->escapeHtmlAttr(__('Settings found')) ?>"
+            class="<?= $escaper->escapeHtmlAttr($styles->get('tree.tree')) ?> -ms-1" data-ui-tree data-setting-search-list></ul>
+        <template data-setting-search-item>
+            <li role="none" class="min-w-0">
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('tree.row')) ?> min-h-11" data-ui-tree-row>
+                    <a role="treeitem" tabindex="-1" aria-level="1"
+                       class="<?= $escaper->escapeHtmlAttr($styles->get('tree.name')) ?> grid! gap-px whitespace-normal! ps-2!">
+                        <span class="truncate text-body text-ink [&_b]:font-semibold [&_b]:text-accent-strong" data-setting-search-title></span>
+                        <span class="truncate text-caption text-muted" data-setting-search-path></span>
+                    </a>
+                </div>
+            </li>
+        </template>
     </div>
-</div>
+<?php else: ?>
+    <div class="min-w-0" data-configuration-search
+         data-form-key="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>"
+         data-setting-search-url="<?= $escaper->escapeUrl($url) ?>"
+         data-search-idle="<?= $escaper->escapeHtmlAttr(__('Enter at least two characters to search.')) ?>"
+         data-search-loading="<?= $escaper->escapeHtmlAttr(__('Searching configuration…')) ?>"
+         data-search-empty="<?= $escaper->escapeHtmlAttr(__('No setting matches “%1”.')) ?>"
+         data-search-ready="<?= $escaper->escapeHtmlAttr(__('Search results are available.')) ?>"
+         data-search-error="<?= $escaper->escapeHtmlAttr(__('Configuration search is unavailable.')) ?>"
+         data-search-value="<?= $escaper->escapeHtmlAttr(__('“%1” · %2')) ?>">
+        <label class="relative block">
+            <span class="sr-only"><?= $escaper->escapeHtml(__('Find a setting')) ?></span>
+            <?= $icons->renderHtml('records/search', 'pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted') ?>
+            <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> min-h-8! w-full ps-9!" type="search"
+                   data-setting-search-input autocomplete="off" maxlength="120" aria-describedby="hyva-admin-setting-search-status"
+                   placeholder="<?= $escaper->escapeHtmlAttr(__('Find a setting')) ?>">
+        </label>
+    </div>
+<?php endif; ?>

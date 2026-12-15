@@ -52,13 +52,14 @@
             form.setAttribute('aria-busy', 'true');
             let opened = false;
             try {
-                const response = await fetch(destination, {
-                    method: 'POST', credentials: 'same-origin', redirect: 'error',
-                    headers: {Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
-                    body: new URLSearchParams(new FormData(form)),
-                });
-                const data = await response.json();
-                if (response.ok && typeof data.redirectUrl === 'string' && !storefront.closed) {
+                let ok = true;
+                const data = await window.hyvaAdminUtils.post(destination, new URLSearchParams(new FormData(form)), {timeout: 0})
+                    .catch(failure => {
+                        if (!failure.response) throw failure;
+                        ok = failure.response.ok;
+                        return failure.body;
+                    });
+                if (ok && typeof data.redirectUrl === 'string' && !storefront.closed) {
                     const url = new URL(data.redirectUrl);
                     if (['http:', 'https:'].includes(url.protocol) && !url.username && !url.password) {
                         storefront.location.replace(url.href);

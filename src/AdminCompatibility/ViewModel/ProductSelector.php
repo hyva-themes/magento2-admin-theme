@@ -54,6 +54,7 @@ class ProductSelector implements ArgumentInterface
             'search' => SelectorFields::SEARCH_PARAM,
             'type' => SelectorFields::TYPE_PARAM,
             'status' => SelectorFields::STATUS_PARAM,
+            'skus' => SelectorFields::SKUS_PARAM,
         ];
     }
 }

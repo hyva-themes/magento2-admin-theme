@@ -11,11 +11,28 @@
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <update handle="hyva_admin_category_selector"/>
     <head>
-        <script src="Hyva_AdminCompatibility::js/widget-entity.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/catalog-price-rule.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/inline-widget.js" defer="defer"/>
     </head>
     <body>
+        <!-- A widget's entity choosers and rule conditions load once a widget with them is in the dialog. -->
+        <referenceBlock name="hyva.admin.on-demand">
+            <arguments>
+                <argument name="scripts" xsi:type="array">
+                    <item name="widget-entity" xsi:type="array">
+                        <item name="selector" xsi:type="string">[data-inline-widget] [data-widget-entity]</item>
+                        <item name="files" xsi:type="array">
+                            <item name="0" xsi:type="string">Hyva_AdminCompatibility::js/widget-entity.js</item>
+                        </item>
+                    </item>
+                    <item name="rule-conditions" xsi:type="array">
+                        <item name="selector" xsi:type="string">[data-inline-widget] [data-catalog-rule-conditions]</item>
+                        <item name="files" xsi:type="array">
+                            <item name="0" xsi:type="string">Hyva_AdminCompatibility::js/catalog-price-rule.js</item>
+                        </item>
+                    </item>
+                </argument>
+            </arguments>
+        </referenceBlock>
         <referenceContainer name="content">
             <block name="hyva.admin.inline.widget.picker" template="Hyva_AdminCompatibility::widget/inline-dialog.phtml">
                 <arguments>

@@ -31,18 +31,18 @@
         <script src="Hyva_AdminCompatibility::js/product-inheritance.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-stock-inventory.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-source-assignments.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/product-navigation.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/section-index.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-attribute-form.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-attribute-swatches.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-attributes.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-category.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/product-fixed-tax.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/product-amount-rows.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/template-rows.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-collections.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/rich-text.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/scope.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/grid-actions.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/product-savebar.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/slim-header.js" defer="defer"/>
     </head>
     <body>
         <referenceBlock name="product_form" remove="true"/>
@@ -68,22 +68,7 @@
                         <arguments>
                             <argument name="hook" xsi:type="string">product</argument>
                         </arguments>
-                        <block name="hyva.admin.product.toolbar.identity" as="identity" template="Hyva_AdminCompatibility::toolbar/identity.phtml">
-                            <block name="hyva.admin.product.toolbar.thumbnail" as="thumbnail" template="Hyva_AdminCompatibility::product/toolbar/thumbnail.phtml">
-                                <arguments>
-                                    <argument name="header" xsi:type="object">Hyva\AdminCompatibility\ViewModel\ProductHeader</argument>
-                                </arguments>
-                            </block>
-                            <block name="hyva.admin.product.toolbar.metadata" as="metadata" template="Hyva_AdminCompatibility::product/toolbar/metadata.phtml"/>
-                            <block name="hyva.admin.product.toolbar.navigation" as="navigation" template="Hyva_AdminCompatibility::product/toolbar/navigation.phtml"/>
-                        </block>
-                        <block name="hyva.admin.product.toolbar.context" as="context" template="Hyva_AdminCompatibility::product/toolbar/context.phtml">
-                            <block name="hyva.admin.product.toolbar.context.store" as="store" template="Hyva_AdminCompatibility::toolbar/store.phtml">
-                                <arguments>
-                                    <argument name="navigation_context" xsi:type="boolean">true</argument>
-                                </arguments>
-                            </block>
-                        </block>
+                        <block name="hyva.admin.product.toolbar.context" as="context" template="Hyva_AdminCompatibility::product/toolbar/context.phtml"/>
                         <block name="hyva.admin.product.toolbar.actions" as="actions" template="Hyva_AdminCompatibility::product/toolbar/actions.phtml">
                             <arguments>
                                 <argument name="header" xsi:type="object">Hyva\AdminCompatibility\ViewModel\ProductHeader</argument>
@@ -92,16 +77,12 @@
                         <block name="hyva.admin.product.toolbar.after" as="after" template="Hyva_AdminCompatibility::product/toolbar/after.phtml"/>
                     </block>
                     <arguments>
+                        <argument name="sections" xsi:type="object">Hyva\AdminCompatibility\ViewModel\ProductSections</argument>
                         <argument name="classes" xsi:type="array">
-                            <item name="wrapper" xsi:type="string">group/editor grid min-w-0 gap-4 sm:gap-5</item>
-                            <item name="toolbar" xsi:type="string">ha-product-savebar sticky top-2 z-4 flex min-h-11 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-panel bg-surface py-1.5 ps-3.5 pe-1.5 shadow-(--shadow-float)</item>
-                            <item name="workspace" xsi:type="string">grid min-w-0 items-start gap-x-5 gap-y-5 page-lg:grid-cols-[minmax(10.5rem,13rem)_minmax(0,1fr)]</item>
-                            <item name="sidebar" xsi:type="string">ha-product-sidebar grid min-w-0 gap-2.5 page-lg:sticky page-lg:top-[calc(var(--ha-product-toolbar-height,3.5rem)+.75rem)] page-lg:grid-rows-[auto_minmax(0,1fr)]</item>
-                            <item name="navigation" xsi:type="string">grid min-w-0 gap-0.5</item>
-                            <item name="form" xsi:type="string">grid min-w-0 gap-5</item>
-                            <item name="section" xsi:type="string">@container min-w-0 rounded-panel bg-subtle</item>
-                            <item name="heading" xsi:type="string">px-4.5 pt-4 pb-1 text-[.9375rem] font-semibold</item>
-                            <item name="fields" xsi:type="string">gap-x-4 px-4.5 pt-3 pb-4.5 @min-[34rem]:grid-cols-2</item>
+                            <item name="wrapper" xsi:type="string">group/editor grid min-w-0 gap-5 sm:gap-6</item>
+                            <item name="workspace" xsi:type="string">@container/workspace grid min-w-0 items-start gap-x-6 gap-y-5 page-lg:grid-cols-[12rem_minmax(0,1fr)]</item>
+                            <item name="sidebar" xsi:type="string">ha-product-sidebar min-w-0 page-lg:sticky page-lg:top-[calc(var(--ha-product-toolbar-height,0px)+1rem)] page-lg:overflow-y-auto page-lg:overscroll-contain</item>
+                            <item name="form" xsi:type="string">grid min-w-0 items-start gap-5 @min-[64rem]/workspace:grid-cols-[minmax(0,1fr)_18rem]</item>
                         </argument>
                     </arguments>
                     <container name="hyva.admin.product.aside" as="asideCards"/>

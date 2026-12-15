@@ -18,15 +18,13 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Interception\InterceptorInterface;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Element\Text;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use ReflectionClass;
 use SimpleXMLElement;
 
 class DiscoveredLegacyGrid
 {
     public function __construct(
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly HyvaHandles $handles,
         private readonly LegacyGrid $translator,
         private readonly ListingCompanions $companions,
@@ -67,10 +65,11 @@ class DiscoveredLegacyGrid
             }
         }
 
-        $full = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_prepare_legacy']);
-        $full->load(['admin-1column', 'default', $action, ...$this->handles->for([$action], $action)]);
-        $layout = $this->layouts->create(['cacheable' => false]);
-        $layout->prepare($full);
+        $layout = $this->probe->build(
+            $theme,
+            'hyva_prepare_legacy',
+            ['admin-1column', 'default', $action, ...$this->handles->for([$action], $action)]
+        );
         $roots = $layout->getChildNames('content');
         if (count($roots) !== 1 || !$this->supportsRegions($xml, $layout, $roots[0])) {
             $this->diagnostics->record('grid.legacy.layout_companions', ['handle' => $action]);

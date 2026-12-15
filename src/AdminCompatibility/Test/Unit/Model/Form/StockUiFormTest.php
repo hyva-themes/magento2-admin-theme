@@ -1,8 +1,15 @@
 <?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
 declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Test\Unit\Model\Form;
 
+use Hyva\AdminCompatibility\Model\Form\FieldBehavior;
 use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
 use Hyva\AdminCompatibility\Model\Form\TextFieldPresentation;
 use Hyva\AdminCompatibility\Model\Form\UiFields;
@@ -21,7 +28,7 @@ use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A form built only from stock Magento_Ui components renders natively without registration (modelled on Mage-OS RMA's
+ * A form built only from stock Magento_Ui components renders natively without registration (modelled on an RMA module's
  * rma_item_condition_form and its store view labels modifier); a custom element still keeps the original form.
  */
 #[AllowMockObjectsWithoutExpectations]
@@ -45,7 +52,10 @@ class StockUiFormTest extends TestCase
             new TextFieldPresentation(new StaticTemplate($files, $this->createStub(File::class))),
             $auth
         );
-        $this->fields = (new ObjectManager($this))->getObject(UiFields::class, ['extensions' => $extensions]);
+        $this->fields = (new ObjectManager($this))->getObject(UiFields::class, [
+            'extensions' => $extensions,
+            'behavior' => new FieldBehavior(),
+        ]);
     }
 
     public function testStockOnlyFormWithNestedStoreLabelsIsNative(): void

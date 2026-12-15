@@ -21,6 +21,7 @@ class PreparedForm extends Form
 {
     private array $dependencies = [];
     private array $fieldPaths = [];
+    private array $groupData = [];
 
     public function getSectionCode()
     {
@@ -35,6 +36,27 @@ class PreparedForm extends Form
     public function getFieldPath(string $elementId): string
     {
         return $this->fieldPaths[$elementId] ?? '';
+    }
+
+    /**
+     * The structure data of each group on the form, by its fieldset id (LockedRows reads the fields Magento leaves
+     * out at this scope from it). Cloned field sets are left out.
+     *
+     * @return array<string, array>
+     */
+    public function getGroupData(): array
+    {
+        return $this->groupData;
+    }
+
+    public function initFields(Fieldset $fieldset, Group $group, Section $section, $fieldPrefix = '', $labelPrefix = '')
+    {
+        // Taken first: subgroups reuse the same structure element while their fields are added.
+        if ($fieldPrefix === '' && !$group->shouldCloneFields()) {
+            $this->groupData[(string) $fieldset->getId()] = $group->getData();
+        }
+
+        return parent::initFields($fieldset, $group, $section, $fieldPrefix, $labelPrefix);
     }
 
     protected function _initGroup(Group $group, Section $section, AbstractForm $form)

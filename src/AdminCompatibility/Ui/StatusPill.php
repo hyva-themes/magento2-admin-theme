@@ -14,7 +14,16 @@ use Magento\Framework\View\Element\Template;
 
 class StatusPill
 {
-    /** @param array<string, Phrase|string|null> $data */
+    /**
+     * Render a status pill with its label and tone.
+     *
+     * @param Template $block
+     * @param Phrase|string|null $label
+     * @param string $tone
+     * @param string $classes
+     * @param array<string,Phrase|string|null> $data
+     * @return string
+     */
     // phpcs:ignore Magento2.Functions.StaticFunction -- Preserve the renderer API used by compatibility templates.
     public static function render(
         Template $block,
@@ -23,11 +32,11 @@ class StatusPill
         string $classes = '',
         array $data = []
     ): string {
-        $block->assign('hyvaAdminStatusPill', ['label' => $label, 'tone' => $tone, 'classes' => $classes, 'data' => $data]);
-        try {
-            return $block->fetchView($block->getTemplateFile('Hyva_AdminCompatibility::ui/status-pill.phtml'));
-        } finally {
-            $block->assign('hyvaAdminStatusPill', null);
-        }
+        return Partial::render(
+            $block,
+            'Hyva_AdminCompatibility::ui/status-pill.phtml',
+            'hyvaAdminStatusPill',
+            ['label' => $label, 'tone' => $tone, 'classes' => $classes, 'data' => $data]
+        );
     }
 }

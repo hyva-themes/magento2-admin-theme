@@ -9,33 +9,27 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
+use Hyva\AdminCompatibility\Model\Draft\SaveGuard;
 use Hyva\AdminCompatibility\Model\Customer\GroupDraft;
 use Magento\Backend\Model\Session;
 use Magento\Customer\Controller\Adminhtml\Group\Save;
 use Magento\Framework\App\Request\Http;
-use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\Redirect;
 use Magento\Framework\Controller\ResultInterface;
-use Magento\Framework\Data\Form\FormKey\Validator;
-use Magento\Framework\Message\ManagerInterface;
-use Magento\Framework\Message\MessageInterface;
 
 class CustomerGroupSaveDraft
 {
     public function __construct(
         private readonly GroupDraft $draft,
         private readonly Session $session,
-        private readonly AuthorizationInterface $authorization,
-        private readonly Validator $formKey,
-        private readonly ManagerInterface $messages
+        private readonly SaveGuard $guard
     ) {
     }
 
     public function aroundExecute(Save $action, callable $proceed): ResultInterface
     {
         $request = $action->getRequest();
-        if (!$request instanceof Http || !$request->isPost() || !$this->authorization->isAllowed(Save::ADMIN_RESOURCE)
-            || !$this->formKey->validate($request) || $request->getPostValue('form_key') !== $request->getParam('form_key')
+        if (!$this->guard->accepts($request, Save::ADMIN_RESOURCE)
             || ($submitted = $this->submitted($request)) === null
         ) {
             return $proceed();
@@ -46,7 +40,7 @@ class CustomerGroupSaveDraft
         }
 
         $previous = $this->session->getCustomerGroupData();
-        $before = $this->messages->getMessages()->getItems();
+        $before = $this->guard->snapshot();
         $this->session->setCustomerGroupData(null);
         try {
             $result = $proceed();
@@ -55,9 +49,9 @@ class CustomerGroupSaveDraft
             $this->session->setCustomerGroupData($previous);
         }
 
-        if ($result instanceof Redirect && $this->hasNewMessage(MessageInterface::TYPE_SUCCESS, $before)) {
+        if ($result instanceof Redirect && $this->guard->succeeded($before)) {
             $this->draft->clear($owner);
-        } elseif ($result instanceof Redirect && is_array($failed) && $this->hasNewMessage(MessageInterface::TYPE_ERROR, $before)
+        } elseif ($result instanceof Redirect && is_array($failed) && $this->guard->failed($before)
             && (isset($failed['id']) ? (int) $failed['id'] : null) === $submitted['id']
             && (string) ($failed['tax_class_id'] ?? '') === $submitted['fields']['tax_class']
         ) {
@@ -104,16 +98,5 @@ class CustomerGroupSaveDraft
                 'customer_group_excluded_websites' => array_values(array_unique($websites)),
             ],
         ];
-    }
-
-    private function hasNewMessage(string $type, array $before): bool
-    {
-        foreach ($this->messages->getMessages()->getItemsByType($type) as $message) {
-            if (!in_array($message, $before, true)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

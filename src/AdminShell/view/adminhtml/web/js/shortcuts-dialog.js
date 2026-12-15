@@ -30,7 +30,7 @@
     const template = name => find(`[data-shortcuts-${name}-template]`)?.content.firstElementChild;
     const coarse = window.matchMedia('(pointer: coarse)');
     const label = name => shortcuts.label(name, '');
-    const format = (text, ...values) => values.reduce((result, value, index) => result.replaceAll(`%${index + 1}`, value), text);
+    const format = window.hyvaAdminUtils.fill;
     const fold = text => text.toLocaleLowerCase().normalize('NFKD').replace(/\p{M}/gu, '');
 
     const rows = new Map();

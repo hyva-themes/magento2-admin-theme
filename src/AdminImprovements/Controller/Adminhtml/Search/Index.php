@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminImprovements\Controller\Adminhtml\Search;
 
 use Hyva\AdminCompatibility\Model\Config\PaymentSection;
+use Hyva\AdminCompatibility\Model\Routing\AdminGwsRole;
 use Hyva\AdminImprovements\Model\Config\SearchAccess;
 use Hyva\AdminImprovements\Model\Config\SettingSearch;
 use Magento\Backend\App\Action;
@@ -28,7 +29,8 @@ class Index extends Action implements HttpPostActionInterface
         private readonly SettingSearch $search,
         private readonly SearchAccess $access,
         private readonly JsonFactory $jsonFactory,
-        private readonly StoreManagerInterface $storeManager
+        private readonly StoreManagerInterface $storeManager,
+        private readonly AdminGwsRole $gwsRole
     ) {
         parent::__construct($context);
     }
@@ -56,7 +58,14 @@ class Index extends Action implements HttpPostActionInterface
             return $result->setHttpResponseCode(400)->setData(['results' => []]);
         }
 
-        return $result->setData(['results' => $this->search->find($query, $scope, $payment)]);
+        // Values only at a scope the admin may open: this route is not one Adobe Commerce's website permissions check, so
+        // it applies their rule for the configuration pages itself. Elsewhere labels and links alone are searched.
+        $values = $this->gwsRole->allowsScope(
+            isset($scope['store']) ? 'stores' : (isset($scope['website']) ? 'websites' : 'default'),
+            (int) ($scope['store'] ?? $scope['website'] ?? 0)
+        );
+
+        return $result->setData(['results' => $this->search->find($query, $scope, $payment, values: $values)]);
     }
 
     private function getScope(): array

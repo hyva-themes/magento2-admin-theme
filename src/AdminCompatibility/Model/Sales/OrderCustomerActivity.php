@@ -9,7 +9,8 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Button;
 use Magento\Backend\Model\Session\Quote as QuoteSession;
 use Magento\Catalog\Model\Product;
@@ -18,8 +19,8 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\DataObject;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Module\Manager;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\Design\ThemeInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Quote\Api\CartRepositoryInterface;
 use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\Quote\Item as CartItem;
@@ -36,7 +37,7 @@ use Magento\Sales\Model\Order\Item as OrderItem;
 use Magento\Sales\ViewModel\Order\Create\SidebarPermissionCheck;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\Wishlist\Model\Item as WishlistItem;
-use Magento\Wishlist\Model\WishlistFactory;
+use Magento\Wishlist\Model\Wishlist as WishlistModel;
 
 class OrderCustomerActivity
 {
@@ -52,8 +53,7 @@ class OrderCustomerActivity
     private const CONFIGURABLE_GROUPS = ['wishlist', 'compared', 'pcompared', 'pviewed'];
 
     public function __construct(
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly OrderQuoteProducts $context,
         private readonly OrderProductConfiguration $configuration,
         private readonly OrderCustomerActivityReturn $returns,
@@ -61,7 +61,7 @@ class OrderCustomerActivity
         private readonly SidebarPermissionCheck $permission,
         private readonly QuoteSession $session,
         private readonly CartRepositoryInterface $carts,
-        private readonly WishlistFactory $wishlists,
+        private readonly ObjectManagerInterface $objects,
         private readonly Manager $modules,
         private readonly StoreManagerInterface $stores
     ) {
@@ -165,12 +165,13 @@ class OrderCustomerActivity
 
     private function layoutGroups(ThemeInterface $theme): ?array
     {
-        $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_order_customer_activity']);
-        $update->load(['admin-1column', 'default', 'sales_order_create_load_block_sidebar']);
-        $layout = $this->layouts->create(['cacheable' => false]);
-        $layout->prepare($update);
+        $layout = $this->probe->build(
+            $theme,
+            'hyva_admin_order_customer_activity',
+            ['admin-1column', 'default', 'sales_order_create_load_block_sidebar']
+        );
         $sidebar = $layout->getBlock('sidebar');
-        if (!$this->matches($sidebar, Sidebar::class)
+        if (!StockClass::is($sidebar, Sidebar::class)
             || $sidebar->getTemplate() !== 'Magento_Sales::order/create/sidebar.phtml'
         ) {
             return null;
@@ -185,13 +186,13 @@ class OrderCustomerActivity
         }
         $groups = [];
         foreach ($children as $name => $block) {
-            if (in_array($name, ['top_button', 'bottom_button'], true) && $this->matches($block, Button::class)
+            if (in_array($name, ['top_button', 'bottom_button'], true) && StockClass::is($block, Button::class)
                 && $block->getOnClick() === 'order.sidebarApplyChanges()'
             ) {
                 continue;
             }
             [$class, $action] = self::GROUPS[$name] ?? [null, null];
-            if (!$class || !$this->matches($block, $class) || $block->getDataId() !== $name
+            if (!$class || !StockClass::is($block, $class) || $block->getDataId() !== $name
                 || $block->getTemplate() !== 'Magento_Sales::order/create/sidebar/items.phtml'
                 || $block->getSidebarStorageAction() !== $action
             ) {
@@ -229,7 +230,8 @@ class OrderCustomerActivity
                 && (int) $cart->getCustomerId() === (int) $quote->getCustomerId()
                 && (int) $cart->getStoreId() === (int) $quote->getStoreId() ? $cart->getAllVisibleItems() : []);
         } elseif ($block instanceof Wishlist) {
-            $wishlist = $this->wishlists->create()->loadByCustomerId((int) $quote->getCustomerId());
+            // Only reached with Magento_Wishlist enabled (see the sidebar groups), which is optional.
+            $wishlist = $this->objects->create(WishlistModel::class)->loadByCustomerId((int) $quote->getCustomerId());
             $items = [];
             if ($wishlist->getId()) {
                 $store = $quote->getStore();
@@ -327,7 +329,7 @@ class OrderCustomerActivity
     private function hasClearButton(AbstractSidebar $block): bool
     {
         $button = $block->getChildBlock('empty_customer_cart_button');
-        return $block instanceof Cart && $block->canRemoveItems() && $this->matches($button, Button::class)
+        return $block instanceof Cart && $block->canRemoveItems() && StockClass::is($button, Button::class)
             && str_starts_with((string) $button->getOnClick(), 'order.clearShoppingCart(');
     }
 
@@ -335,10 +337,5 @@ class OrderCustomerActivity
     {
         $check = $block->getData('sideBarPermissionCheck');
         return $check instanceof SidebarPermissionCheck && $check->isAllowed();
-    }
-
-    private function matches(mixed $block, string $class): bool
-    {
-        return $block instanceof $class && in_array($block::class, [$class, $class . '\\Interceptor'], true);
     }
 }

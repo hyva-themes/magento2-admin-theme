@@ -6,16 +6,17 @@
  */
 
 use Hyva\AdminCompatibility\Model\Sales\OrderQuotePickup;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $page = $block->getData('page');
 $selectable = false;
 ?>
-<section class="min-w-0 rounded-panel border border-line bg-surface" aria-labelledby="hyva-order-methods-title">
+<section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.panel')) ?>" aria-labelledby="hyva-order-methods-title">
     <div class="flex flex-wrap items-start justify-between gap-3 px-4 py-4">
         <div class="min-w-0">
             <h2 id="hyva-order-methods-title" class="m-0 text-base font-semibold"><?= $escaper->escapeHtml(__('Shipping Methods')) ?></h2>
@@ -28,7 +29,7 @@ $selectable = false;
         </div>
         <form method="post" action="<?= $escaper->escapeUrl($page['action']) ?>" data-order-shipping-form>
             <input type="hidden" name="operation" value="collect_shipping">
-            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="submit" disabled>
+            <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" type="submit" disabled>
                 <?= $escaper->escapeHtml($page['groups'] ? __('Refresh Rates') : __('Get Shipping Rates')) ?>
             </button>
         </form>
@@ -54,7 +55,7 @@ $selectable = false;
                             ?>
                             <label class="flex cursor-pointer items-start gap-3 rounded-control px-3 py-2
                                           hover:bg-control-hover has-checked:bg-accent-subtle">
-                                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="radio" name="shipping_method"
+                                <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" type="radio" name="shipping_method"
                                        value="<?= $escaper->escapeHtmlAttr($rate['code']) ?>"
                                        required <?= $rate['selected'] ? 'checked' : '' ?>
                                        <?= $rate['pickup'] ? 'data-order-pickup-method' : '' ?>>
@@ -71,7 +72,7 @@ $selectable = false;
                             <?php if ($rate['pickup']): ?>
                                 <div class="grid max-w-sm gap-1.5 px-3 pb-2 ps-10" data-order-pickup-panel <?= $showPickup ? '' : 'hidden' ?>>
                                     <label class="text-sm font-medium" for="hyva-order-pickup-location"><?= $escaper->escapeHtml(__('Pickup Location')) ?></label>
-                                    <select id="hyva-order-pickup-location" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                                    <select id="hyva-order-pickup-location" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
                                             name="<?= $escaper->escapeHtmlAttr(OrderQuotePickup::PARAM) ?>" data-config-picker
                                             data-order-pickup-location required <?= $showPickup ? '' : 'disabled' ?>>
                                         <option value=""><?= $escaper->escapeHtml(__('Select a pickup location')) ?></option>
@@ -88,7 +89,7 @@ $selectable = false;
                 </fieldset>
             <?php endforeach; ?>
             <?php if ($selectable): ?>
-                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start"
+                <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?> justify-self-start"
                         type="submit" disabled><?= $escaper->escapeHtml(__('Save Shipping Method')) ?></button>
             <?php endif; ?>
         </form>

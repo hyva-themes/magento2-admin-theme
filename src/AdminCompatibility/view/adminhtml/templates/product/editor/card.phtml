@@ -1,0 +1,126 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Block\Adminhtml\Product\Editor;
+use Hyva\AdminCompatibility\Ui\CardSummary;
+use Hyva\AdminCompatibility\Ui\Partial;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
+use Hyva\AdminShell\Ui\Styles;
+use Magento\Framework\Escaper;
+
+/**
+ * One card of a product page section frame (editor.phtml): its head, then its fields (all in one container, the
+ * attribute-set refresh's unit) and the templates of the groups it holds (in form order; fields first when the first
+ * group asks for it). An Advanced card is product/editor/advanced-card.phtml.
+ *
+ * @var Editor $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ * @var array{section: array, card: array, form: array, page: array, joined?: string} $hyvaProductCard
+ */
+$styles = $viewModels->require(Styles::class);
+$icons = $viewModels->require(Icons::class);
+$fieldBlock = $block->getChildBlock('field');
+$content = $block->getChildBlock('section');
+['section' => $section, 'card' => $card, 'form' => $form, 'page' => $page] = $hyvaProductCard;
+['attributeSets' => $attributeSets, 'setLabel' => $setLabel, 'cardSummaries' => $cardSummaries] = $page;
+$templates = [];
+foreach ($card['groups'] as $group) {
+    if ($content) {
+        $templates[] = $content->setTemplate($group['template'])
+            ->addData(['section' => $group, 'form' => $form])->toHtml();
+    }
+}
+if (!empty($card['advanced'])): ?>
+<?= /* @noEscape */ Partial::render(
+    $block,
+    'Hyva_AdminCompatibility::product/editor/advanced-card.phtml',
+    'hyvaProductAdvancedCard',
+    ['section' => $section, 'card' => $card, 'key' => $section['id'] . '/' . $card['id'], 'templates' => $templates]
+) ?>
+<?php
+    return;
+endif;
+$fieldsFirst = !empty($card['groups'][0]['fieldsFirst']) || !$card['groups'];
+$fieldsHtml = '';
+foreach ($card['fields'] as $field) {
+    if (!empty($field['attributeSet'])) {
+        $fieldsHtml .= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
+            ->setTemplate('Hyva_AdminCompatibility::product/attribute-set.phtml')
+            ->setData(['attribute_sets' => $attributeSets, 'form' => $form, 'set_label' => $setLabel,
+                'editor' => $block])
+            ->toHtml();
+        continue;
+    }
+    $fieldBlock->setData('field', $field);
+    $fieldsHtml .= $block->getChildHtml('field', false);
+}
+$key = $section['id'] . '/' . $card['id'];
+// A section's own template may print its cards itself (data-section-card); then the frame holds them directly.
+if ($card['fields'] === [] && empty($card['salable']) && (string) $card['label'] === '' && $templates
+    && str_contains(implode('', $templates), 'data-section-card')) {
+    echo '<div class="contents" data-product-node="' . $escaper->escapeHtmlAttr($key) . '" data-product-card'
+        . ' data-product-template>' . /* @noEscape */ implode('', $templates) . '</div>';
+    return;
+}
+$id = 'product-card-' . $section['id'] . '-' . $card['id'];
+?>
+    <section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>"
+             data-product-card data-product-node="<?= $escaper->escapeHtmlAttr($key) ?>"
+             <?= ($hyvaProductCard['joined'] ?? '') !== '' ? 'data-product-joined="' . $escaper->escapeHtmlAttr($hyvaProductCard['joined']) . '"' : '' ?>
+             <?= (string) $card['label'] !== '' ? 'aria-labelledby="' . $escaper->escapeHtmlAttr($id . '-title') . '"' : '' ?>>
+        <?php if ((string) $card['label'] !== ''): ?>
+            <header class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-head')) ?>">
+                <h3 class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-title')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
+                    data-product-card-title tabindex="-1"><?= $escaper->escapeHtml($card['label']) ?></h3>
+                <?php if (!empty($card['link'])): ?>
+                    <?php [$linkHref, $linkLabel, $linkIcon] = $card['link']; ?>
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-actions')) ?>">
+                        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.icon-button')) ?> -my-1.5 size-7! text-muted"
+                           href="<?= $escaper->escapeHtmlAttr($linkHref) ?>" data-product-jump data-admin-tooltip
+                           aria-label="<?= $escaper->escapeHtmlAttr($linkLabel) ?>">
+                            <?= $icons->renderHtml($linkIcon, 'size-4') ?>
+                        </a>
+                    </span>
+                <?php endif; ?>
+                <?php if (!empty($card['addAttribute'])): ?>
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-actions')) ?>">
+                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?> -my-1"
+                                aria-haspopup="dialog" aria-controls="hyva-admin-product-attributes" data-product-attributes-open>
+                            <?= $icons->renderHtml('plus', 'size-4') ?>
+                            <?= $escaper->escapeHtml(__('Add attribute')) ?>
+                        </button>
+                    </span>
+                <?php endif; ?>
+            </header>
+        <?php endif; ?>
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-body')) ?>">
+            <?php if (!empty($card['salable']) || !empty($card['stock'])): ?>
+                <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
+                    ->setTemplate('Hyva_AdminCompatibility::product/stock-summary.phtml')
+                    ->setData($card['stock'] ?? ['rows' => $card['salable']])->toHtml() ?>
+            <?php endif; ?>
+            <?php if (!$fieldsFirst): ?>
+                <?php foreach ($templates as $template): ?>
+                    <div class="min-w-0" data-product-template><?= /* @noEscape */ $template ?></div>
+                <?php endforeach; ?>
+            <?php endif; ?>
+            <?php ob_start(); ?>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.field-grid') . ' items-start empty:hidden') ?>"
+                 data-product-section-fields data-product-fields="<?= $escaper->escapeHtmlAttr($key) ?>"><?= /* @noEscape */ $fieldsHtml ?></div>
+            <?php $gridHtml = (string) ob_get_clean(); ?>
+            <?= /* @noEscape */ isset($cardSummaries[$key])
+                ? CardSummary::render($block, $cardSummaries[$key] + ['id' => $id . '-fields', 'body' => $gridHtml])
+                : $gridHtml ?>
+            <?php if ($fieldsFirst): ?>
+                <?php foreach ($templates as $template): ?>
+                    <div class="min-w-0" data-product-template><?= /* @noEscape */ $template ?></div>
+                <?php endforeach; ?>
+            <?php endif; ?>
+        </div>
+    </section>

@@ -6,12 +6,12 @@
  */
 
 use Hyva\AdminShell\Block\Appearance\Section;
-use Hyva\AdminShell\Ui\AppearanceClasses;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
 /** @var Section $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $id = $block->getSectionId();
 $colours = [
     'stockLow' => [__('Low'), __('At or below the low level')],
@@ -19,21 +19,24 @@ $colours = [
     'stockHigh' => [__('Plenty'), __('At or above the high level')],
 ];
 ?>
-<section class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::SECTION) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
-    <h3 class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::TITLE) ?> px-3" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+<section class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.section')) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+    <h3 class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.title')) ?> px-3" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
         <?= $escaper->escapeHtml($block->getTitle()) ?>
     </h3>
-    <p class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::HINT) ?>"><?= $escaper->escapeHtml($block->getHint()) ?></p>
+    <p class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.hint')) ?>"><?= $escaper->escapeHtml($block->getHint()) ?></p>
     <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-2">
         <?php foreach ($colours as $value => [$label, $help]): ?>
-            <label class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW) ?>">
-                <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::COLOR_INPUT) ?>" type="color"
-                       name="<?= $escaper->escapeHtmlAttr($value) ?>" data-appearance-colour>
-                <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW_TEXT) ?>">
-                    <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW_LABEL) ?>"><?= $escaper->escapeHtml($label) ?></span>
-                    <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::ROW_HELP) ?>"><?= $escaper->escapeHtml($help) ?></span>
+            <?php $rowId = $id . '-' . $value; ?>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.colour-row')) ?>">
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.row-text')) ?>">
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.row-label')) ?>" id="<?= $escaper->escapeHtmlAttr($rowId . '-label') ?>"><?= $escaper->escapeHtml($label) ?></span>
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.row-help')) ?>" id="<?= $escaper->escapeHtmlAttr($rowId . '-help') ?>"><?= $escaper->escapeHtml($help) ?></span>
                 </span>
-            </label>
+                <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.color-input')) ?>" type="color"
+                       name="<?= $escaper->escapeHtmlAttr($value) ?>" data-appearance-colour
+                       aria-labelledby="<?= $escaper->escapeHtmlAttr($rowId . '-label') ?>"
+                       aria-describedby="<?= $escaper->escapeHtmlAttr($rowId . '-help') ?>">
+            </div>
         <?php endforeach; ?>
     </div>
 </section>

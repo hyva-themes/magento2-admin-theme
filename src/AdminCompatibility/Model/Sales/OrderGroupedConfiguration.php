@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Type;
 use Magento\CatalogInventory\Api\StockRegistryInterface;
@@ -38,7 +39,7 @@ class OrderGroupedConfiguration implements OrderCompositeConfigurationInterface
         $block = $layout->getBlock(self::FIELDSET);
         $savedQuantities = $saved?->getSuperGroup() ?? [];
         if ($product->getTypeId() !== GroupedType::TYPE_CODE || $product->getOptions() || !is_array($savedQuantities)
-            || !$block instanceof Grouped || !in_array($block::class, [Grouped::class, Grouped::class . '\\Interceptor'], true)
+            || !StockClass::is($block, Grouped::class)
             || $block->getTemplate() !== self::TEMPLATE || $layout->getChildNames(self::FIELDSET)
         ) {
             return null;

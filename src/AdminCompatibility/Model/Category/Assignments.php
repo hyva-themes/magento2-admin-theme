@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Category;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Catalog\Block\Adminhtml\Category\AssignProducts;
 use Magento\Catalog\Block\Adminhtml\Category\Tab\Product;
 use Magento\Catalog\Model\Category;
@@ -236,13 +237,13 @@ class Assignments
     private function grid(): ?Product
     {
         $block = $this->layouts->create()->createBlock(AssignProducts::class);
-        if (!$block instanceof AssignProducts || !$this->isStockBlock($block, AssignProducts::class)
+        if (!StockClass::is($block, AssignProducts::class)
             || !in_array($block->getTemplate(), [...self::TEMPLATES, ...$this->additionalTemplates], true)
         ) {
             return null;
         }
         $grid = $block->getBlockGrid();
-        return $grid instanceof Product && $this->isStockBlock($grid, Product::class)
+        return StockClass::is($grid, Product::class)
             && $grid->getTemplate() === 'Magento_Backend::widget/grid/extended.phtml' ? $grid : null;
     }
 
@@ -260,10 +261,5 @@ class Assignments
             }
         }
         return (bool) $columns['position']->getEditable();
-    }
-
-    private function isStockBlock(object $block, string $class): bool
-    {
-        return in_array($block::class, [$class, $class . '\\Interceptor'], true);
     }
 }

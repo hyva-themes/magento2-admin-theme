@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Framework\View\Element\Template;
 
 class PermissionScope
@@ -60,7 +61,7 @@ class PermissionScope
         if (!$block instanceof Template) {
             return null;
         }
-        $class = str_ends_with($block::class, '\\Interceptor') ? get_parent_class($block) : $block::class;
+        $class = StockClass::of($block);
         if (!isset($this->templates[$class]) || $block->getTemplate() !== $this->templates[$class]
             || $block->getLayout()->getChildNames($block->getNameInLayout())
         ) {

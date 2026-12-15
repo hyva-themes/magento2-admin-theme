@@ -9,9 +9,10 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Routing;
 
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Grid\SourceInterface;
 use Hyva\AdminCompatibility\Model\UrlRewrite\Editor;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
@@ -24,12 +25,11 @@ use Magento\Framework\App\ResponseInterface;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\Result\Page;
 use Magento\UrlRewrite\Controller\Adminhtml\Url\Rewrite;
 use Psr\Log\LoggerInterface;
 
-class UrlRewritePage implements SourceInterface, ThemeRouteCapabilityInterface
+class UrlRewritePage implements SourceInterface, ThemeRouteCapabilityInterface, PageHooksInterface
 {
     private const ACTION = 'adminhtml_url_rewrite_edit';
     private const SELECTOR = 'hyva.admin.url.rewrite.selection';
@@ -43,8 +43,7 @@ class UrlRewritePage implements SourceInterface, ThemeRouteCapabilityInterface
         private readonly DesignInterface $design,
         private readonly AuthorizationInterface $authorization,
         private readonly Session $session,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly Editor $editor,
         private readonly OriginalPage $original,
         private readonly LoggerInterface $logger
@@ -69,10 +68,11 @@ class UrlRewritePage implements SourceInterface, ThemeRouteCapabilityInterface
 
         $this->draft = $this->session->getUrlRewriteData();
         try {
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_url_rewrite_edit']);
-            $update->load(['admin-1column', 'default', self::ACTION]);
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->build(
+                $theme,
+                'hyva_admin_url_rewrite_edit',
+                ['admin-1column', 'default', self::ACTION]
+            );
             if (!$layout->getChildNames('content')) {
                 $this->prepared = $this->editor->prepare($layout, $request);
             }

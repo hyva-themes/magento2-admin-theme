@@ -9,16 +9,14 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Review;
 
+use Hyva\AdminCompatibility\Model\Draft\DraftSlot;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
+use Hyva\AdminCompatibility\Model\Draft\SaveGuard;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Backend\Model\UrlInterface;
-use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Controller\Result\Redirect;
-use Magento\Framework\Data\Form\FormKey;
 use Magento\Framework\Data\Form\FormKey\Validator;
-use Magento\Framework\Encryption\EncryptorInterface;
-use Magento\Framework\Message\ManagerInterface;
-use Magento\Framework\Message\MessageInterface;
 use Magento\Framework\Model\AbstractModel;
 use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\Review\Controller\Adminhtml\Product\Post;
@@ -39,14 +37,12 @@ class EditDraft
     private bool $saved = false;
 
     public function __construct(
-        private readonly DataPersistorInterface $data,
+        private readonly DraftStore $drafts,
+        private readonly SaveGuard $guard,
         private readonly ReviewAccess $access,
         private readonly ReviewFactory $reviews,
         private readonly UrlInterface $urls,
-        private readonly FormKey $formKey,
         private readonly Validator $validator,
-        private readonly EncryptorInterface $encryptor,
-        private readonly ManagerInterface $messages,
         private readonly Serialize $serializer,
         private readonly ReviewContext $reviewContext
     ) {
@@ -56,24 +52,18 @@ class EditDraft
     {
         $creating = isset($context['product_id']);
         $editor = $creating ? 'new' : 'edit';
-        $flow = $this->flow($request, $context, $editor) ?? bin2hex(random_bytes(16));
-        $key = $this->key($context, $flow);
+        $flow = $this->flow($request, $context, $editor) ?? $this->drafts->newFlow();
+        $slot = $this->slot($context, $flow);
         $result = ['action' => $this->url($context, $flow, $creating ? 'post' : 'save'), 'values' => []];
-        $draft = $this->data->get($key);
-        if (!is_array($draft)) {
-            return $result;
-        }
-        $proof = $this->sign($context, $flow, self::DISCARD . ':' . $draft['revision']);
-        $discard = $request->getQueryValue(self::DISCARD);
-        if (is_string($discard) && hash_equals($proof, $discard)) {
-            $this->data->clear($key);
+        $values = $slot->discardIfRequested($request, self::DISCARD) ? [] : $slot->values();
+        if (!$values) {
             return $result;
         }
 
         return [
             'action' => $result['action'],
-            'values' => $draft['values'],
-            'reset' => $this->url($context, $flow, $editor, [self::DISCARD => $proof]),
+            'values' => $values,
+            'reset' => $this->url($context, $flow, $editor, [self::DISCARD => $slot->discardProof(self::DISCARD)]),
         ];
     }
 
@@ -82,6 +72,7 @@ class EditDraft
         $request = $action->getRequest();
         $creating = $action instanceof Post;
         if (!$request instanceof Http || !$request->isPost() || $request->isAjax() || !$this->validator->validate($request)
+            || $request->getPostValue('form_key') !== $request->getParam('form_key')
             || in_array($request->getParam(SelectTheme::LEGACY_PARAM), ['1', 1], true)
             || ($context = $this->saveContext($request, $creating)) === null
             || ($flow = $this->flow($request, $context, $creating ? 'post' : 'save')) === null
@@ -94,7 +85,7 @@ class EditDraft
             return $proceed();
         }
 
-        $errors = $this->messages->getMessages()->getCountByType(MessageInterface::TYPE_ERROR);
+        $before = $this->guard->snapshot();
         $this->saving = $context;
         try {
             $result = $proceed();
@@ -104,13 +95,11 @@ class EditDraft
             $this->saved = false;
         }
 
-        $key = $this->key($context, $flow);
+        $slot = $this->slot($context, $flow);
         if ($saved) {
-            $this->data->clear($key);
-        } elseif ($result instanceof Redirect
-            && $this->messages->getMessages()->getCountByType(MessageInterface::TYPE_ERROR) > $errors
-        ) {
-            $this->data->set($key, ['revision' => bin2hex(random_bytes(16)), 'values' => $values]);
+            $slot->clear();
+        } elseif ($result instanceof Redirect && $this->guard->failed($before)) {
+            $slot->save($values);
             $result->setUrl($this->url($context, $flow, $creating ? 'new' : 'edit'));
         }
 
@@ -201,11 +190,7 @@ class EditDraft
 
     private function flow(Http $request, array $context, string $action): ?string
     {
-        $flow = $request->getQueryValue(self::FLOW);
-        $proof = $request->getQueryValue(self::PROOF);
-
-        return is_string($flow) && preg_match('/\A[a-f0-9]{32}\z/', $flow)
-            && is_string($proof) && hash_equals($this->sign($context, $flow, $action), $proof) ? $flow : null;
+        return $this->drafts->signedFlow($request, self::FLOW, self::PROOF, $action, self::PROOF, $this->contextHash($context));
     }
 
     private function url(array $context, string $flow, string $action, array $query = []): string
@@ -219,17 +204,17 @@ class EditDraft
         }
 
         return $this->urls->getUrl('review/product/' . $action, $params + [
-            '_query' => [self::FLOW => $flow, self::PROOF => $this->sign($context, $flow, $action)] + $query,
+            '_query' => [self::FLOW => $flow, self::PROOF => $this->slot($context, $flow)->sign($action)] + $query,
         ]);
     }
 
-    private function key(array $context, string $flow): string
+    private function slot(array $context, string $flow): DraftSlot
     {
-        return self::PROOF . '_' . hash('sha256', $this->serializer->serialize($context)) . '_' . $flow;
+        return $this->drafts->slot(self::PROOF, $this->contextHash($context), $flow);
     }
 
-    private function sign(array $context, string $flow, string $action): string
+    private function contextHash(array $context): string
     {
-        return $this->encryptor->hash($this->key($context, $flow) . ':' . $action . ':' . $this->formKey->getFormKey());
+        return hash('sha256', $this->serializer->serialize($context));
     }
 }

@@ -55,4 +55,72 @@
             <argument name="session" xsi:type="object">Magento\Backend\Model\Auth\Session\Proxy</argument>
         </arguments>
     </type>
+
+    <!-- Theme styles (docs/theme-styles.md): every string constant of these classes is a named style an admin theme
+         or a module overrides in the hyva_admin_styles layout handle. A module adds its own class here, under a
+         prefix of lowercase words joined by hyphens; its constants are then named "<prefix>.<constant-in-kebab-case>". -->
+    <type name="Hyva\AdminShell\Model\Styles\Catalog">
+        <arguments>
+            <argument name="holders" xsi:type="array">
+                <item name="control" xsi:type="string">Hyva\AdminShell\Ui\ControlClasses</item>
+                <item name="appearance" xsi:type="string">Hyva\AdminShell\Ui\AppearanceClasses</item>
+            </argument>
+            <!-- Friendly names for the styles a theme reaches for first. -->
+            <argument name="aliases" xsi:type="array">
+                <item name="button" xsi:type="string">control.button-frame</item>
+                <item name="button.size" xsi:type="string">control.button-size</item>
+                <item name="button.size.small" xsi:type="string">control.button-size-small</item>
+                <item name="button.size.large" xsi:type="string">control.button-size-large</item>
+                <item name="button.size.xl" xsi:type="string">control.button-size-xl</item>
+                <item name="button.primary" xsi:type="string">control.primary</item>
+                <item name="button.secondary" xsi:type="string">control.secondary</item>
+                <item name="button.quiet" xsi:type="string">control.quiet</item>
+                <item name="button.link" xsi:type="string">control.link</item>
+                <item name="button.tinted" xsi:type="string">control.tinted</item>
+                <item name="button.destructive" xsi:type="string">control.destructive</item>
+                <item name="input" xsi:type="string">control.input-base</item>
+                <item name="textarea" xsi:type="string">control.textarea</item>
+                <item name="label" xsi:type="string">control.label</item>
+                <item name="field-label" xsi:type="string">control.field-label</item>
+                <item name="help" xsi:type="string">control.help</item>
+                <item name="help.error" xsi:type="string">control.help-error</item>
+                <item name="checkbox" xsi:type="string">control.check</item>
+                <item name="switch" xsi:type="string">control.switch</item>
+                <item name="panel" xsi:type="string">control.panel</item>
+                <item name="dialog" xsi:type="string">control.dialog</item>
+                <item name="dialog.head" xsi:type="string">control.dialog-head</item>
+                <item name="dialog.title" xsi:type="string">control.dialog-title</item>
+                <item name="dialog.description" xsi:type="string">control.dialog-desc</item>
+                <item name="dialog.body" xsi:type="string">control.dialog-body</item>
+                <item name="dialog.foot" xsi:type="string">control.dialog-foot</item>
+                <item name="dialog.close" xsi:type="string">control.dialog-close</item>
+                <item name="menu" xsi:type="string">control.view-menu</item>
+                <item name="menu.item" xsi:type="string">control.view-menu-item</item>
+                <item name="menu.item.destructive" xsi:type="string">control.view-menu-item-destructive</item>
+                <item name="menu.label" xsi:type="string">control.view-menu-label</item>
+                <item name="menu.separator" xsi:type="string">control.view-menu-separator</item>
+                <item name="heading" xsi:type="string">control.heading</item>
+                <item name="tabs" xsi:type="string">control.tabs</item>
+                <item name="tab" xsi:type="string">control.tab</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminShell\Model\Styles\LayoutStyles">
+        <arguments>
+            <argument name="layoutFiles" xsi:type="object">HyvaAdminLayoutCollector</argument>
+            <argument name="pageLayoutFiles" xsi:type="object">HyvaAdminPageLayoutCollector</argument>
+        </arguments>
+    </type>
+    <type name="Hyva\AdminShell\Console\Command\ListStyles">
+        <arguments>
+            <argument name="styles" xsi:type="object">Hyva\AdminShell\Ui\Styles\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="Magento\Framework\Console\CommandList">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="hyvaAdminListStyles" xsi:type="object">Hyva\AdminShell\Console\Command\ListStyles</item>
+            </argument>
+        </arguments>
+    </type>
 </config>

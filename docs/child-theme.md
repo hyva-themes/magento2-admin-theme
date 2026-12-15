@@ -1,6 +1,6 @@
 # Create an admin child theme
 
-Use a child theme for branding, template overrides and layout changes specific to one installation. The parent for native admin pages is `Hyva/admin`. Magento resolves missing files through `Hyva/admin`, `Hyva/admin-reset` and finally `Magento/backend`. Use a [compatibility module](../src/AdminShell/docs/compatibility-modules.md) when an extension needs PHP behavior or an addition that should also appear on the compatibility shell.
+Use a child theme for branding, template overrides and layout changes specific to one installation. The parent for native admin pages is `Hyva/admin`. Magento resolves missing files through `Hyva/admin`, `Hyva/admin-reset` and finally `Magento/backend`. Use a [compatibility module](compatibility-playbook.md#ship-it-as-a-compatibility-module) when an extension needs PHP behavior or an addition that should also appear on the compatibility shell.
 
 ## Register the theme
 
@@ -75,12 +75,13 @@ bin/magento setup:static-content:deploy -f --area adminhtml --theme Acme/operati
 bin/magento cache:clean config layout block_html
 ```
 
-Open a native page such as a supported Products listing. Confirm the footer label and the child theme path in its static asset URLs. Use **Original Magento page** to check the legacy view. The compatibility shell renders on the active legacy theme, so put shared layout contributions in an enabled module. When Magento's **Admin Design** already selects a child of `Hyva/admin`, that selection takes precedence over `admin/hyva_admin/theme`. To switch back, restore the previous theme selection and clean the same caches.
+Open a native page such as a supported Products listing. Confirm the footer label and the child theme path in its static asset URLs. Use **Original Magento page** to check the legacy view. The compatibility shell renders on the active legacy theme, so put shared layout contributions in an enabled module. Select the child with `admin/hyva_admin/theme` only: Mage-OS's **Admin Design** select does not list Hyvä Admin themes, and its theme applies to the pages Hyvä Admin opens in the original admin. To switch back, restore the previous `admin/hyva_admin/theme` value and clean the same caches.
 
 ## What a child theme can change
 
 - **Templates**: any template by its Magento identifier, such as `Hyva_AdminShell/templates/...`, `Hyva_AdminCompatibility/templates/...` or `Magento_Backend/templates/...`.
 - **Layout**: `hyva_<handle>.xml` files under a module folder, which load after the regular page layout on native pages.
+- **Named styles**: the classes of buttons, inputs, panels, dialogs, menus, section frames and the other shared parts, in `Hyva_AdminShell/layout/hyva_admin_styles.xml`. [Change the admin's look with layout XML](theme-styles.md)
 - **Icons**: the shared SVGs under `Hyva_AdminFoundation/web/svg/`, which follow Magento's theme fallback.
 - **Translations**: `i18n/<locale>.csv`, with the limits described above.
 - **Static CSS**: for a few theme-specific rules, add a file under the child's `web/css` and reference it with a layout `<head><css src="css/operations.css"/></head>`.

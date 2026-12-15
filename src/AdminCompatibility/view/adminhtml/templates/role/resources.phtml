@@ -5,25 +5,26 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminCompatibility\Ui\FormCard;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminCompatibility\Ui\PickerConfig;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 ?>
 <?php if (!empty($data['gws']) && ($gws = $block->getChildBlock('gws'))): ?>
     <?= $gws->setData('scope', $data['gws'])->toHtml() ?>
 <?php endif; ?>
-<fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?> grid gap-4">
-    <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml(__('Role Resources')) ?></legend>
+<fieldset class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.card')) ?> grid gap-4">
+    <legend class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.legend')) ?>"><?= $escaper->escapeHtml(__('Role Resources')) ?></legend>
     <?php if ($data['restrictive']): ?>
         <div class="grid gap-1">
             <label class="flex items-start gap-2">
                 <input type="checkbox" name="is_restrictive" value="1"
-                       class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>"
+                       class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>"
                        aria-describedby="hyva-role-deny-help" <?= $data['restrictive']['checked'] ? 'checked' : '' ?>>
                 <span class="font-medium"><?= $escaper->escapeHtml(__('Deny selected resources')) ?></span>
             </label>
@@ -33,17 +34,25 @@ $data = $block->getParentBlock()->getData('view_model')->getPrepared();
         </div>
     <?php endif; ?>
     <div class="grid max-w-xs gap-1.5">
-        <label class="font-semibold" for="hyva-role-resource-access"><?= $escaper->escapeHtml(__('Resource Access')) ?></label>
-        <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" name="all" id="hyva-role-resource-access"
+        <?php $chips = PickerConfig::choices([
+            ['value' => '0', 'label' => __('Custom')], ['value' => '1', 'label' => __('All')],
+        ], [$data['all'] ? '1' : '0']); ?>
+        <label class="font-semibold" for="hyva-role-resource-access" id="hyva-role-resource-access-picker-label-0"><?= $escaper->escapeHtml(__('Resource Access')) ?></label>
+        <?php if ($chips): ?><div class="<?= $escaper->escapeHtmlAttr($styles->get('picker.field')) ?>" data-picker-field><?php endif; ?>
+        <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.input') . ($chips ? ' ha-picker-source' : '')) ?>" name="all" id="hyva-role-resource-access"
+                <?= /* @noEscape */ $chips ? PickerConfig::sourceAttributes() : '' ?>
                 data-role-access-mode data-config-picker data-config-choices>
             <option value="0" <?= !$data['all'] ? 'selected' : '' ?>><?= $escaper->escapeHtml(__('Custom')) ?></option>
             <option value="1" <?= $data['all'] ? 'selected' : '' ?>><?= $escaper->escapeHtml(__('All')) ?></option>
         </select>
+        <?php if ($chips): ?><?= /* @noEscape */ PickerConfig::renderChoices($block, [
+            'id' => 'hyva-role-resource-access', 'chips' => $chips, 'labelledby' => 'hyva-role-resource-access-picker-label-0',
+        ]) ?></div><?php endif; ?>
     </div>
     <div class="grid min-w-0 gap-3" data-role-tree <?= $data['all'] ? 'hidden' : '' ?>>
         <div class="flex flex-wrap gap-1.5">
             <?php foreach (['expand' => __('Expand all'), 'collapse' => __('Collapse all'), 'selected' => __('Expand selected')] as $key => $label): ?>
-                <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small')) ?>"
+                <button class="<?= $escaper->escapeHtmlAttr($styles->button('small')) ?>"
                         type="button" data-role-tree-action="<?= $escaper->escapeHtmlAttr($key) ?>">
                     <?= $escaper->escapeHtml($label) ?>
                 </button>

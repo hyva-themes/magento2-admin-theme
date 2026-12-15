@@ -9,49 +9,18 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\RuleForm;
 
-use Magento\Backend\Model\Auth\Session;
-use Magento\Backend\Model\UrlInterface;
-use Magento\Framework\App\Request\DataPersistorInterface;
+use Hyva\AdminCompatibility\Model\Draft\EditorDraft;
 use Magento\Framework\App\Request\Http;
-use Magento\Framework\Data\Form\FormKey;
-use Magento\Framework\Encryption\EncryptorInterface;
 
-abstract class FormDraft
+abstract class FormDraft extends EditorDraft
 {
     protected const ROUTE = '';
-    protected const FLOW = '';
-    protected const PROOF = '';
-    protected const DISCARD = '';
     protected const RECORD_PARAM = 'id';
     protected const CONTINUE_VALUE = 'edit';
 
-    public function __construct(
-        private readonly DataPersistorInterface $data,
-        private readonly Session $session,
-        private readonly FormKey $formKey,
-        private readonly EncryptorInterface $encryptor,
-        private readonly UrlInterface $urls
-    ) {
-    }
-
     public function enter(Http $request, int $id): array
     {
-        $flow = $this->flow($request, $id, 'edit');
-        $owned = $flow !== null;
-        $flow ??= bin2hex(random_bytes(16));
-        $entry = $owned ? $this->data->get($this->key($id, $flow)) : null;
-        $revision = $entry['revision'] ?? null;
-        $proof = $revision === null ? null : $this->sign($id, $flow, static::DISCARD . ':' . $revision);
-        $discard = $request->getQueryValue(static::DISCARD);
-        $discarding = $proof !== null && is_string($discard) && hash_equals($proof, $discard);
-
-        return [
-            'owned' => $owned,
-            'flow' => $flow,
-            'discarding' => $discarding,
-            'discardProof' => $proof,
-            'values' => $discarding ? [] : ($entry['values'] ?? []),
-        ];
+        return $this->open($request, [$id]);
     }
 
     public function decorate(int $id, array $editor, array $context): array
@@ -60,12 +29,9 @@ abstract class FormDraft
         if ($context['discarding']) {
             $this->clear($id, $flow);
         }
-        $editor['action'] = $this->urls->getUrl(static::ROUTE . 'save', $this->parameters($id, $flow, 'save'));
+        $editor['action'] = $this->signedUrl([$id], $flow, 'save', 'save');
         if ($editor['continueUrl']) {
-            $editor['continueUrl'] = $this->urls->getUrl(
-                static::ROUTE . 'save',
-                ['back' => static::CONTINUE_VALUE] + $this->parameters($id, $flow, 'continue')
-            );
+            $editor['continueUrl'] = $this->signedUrl([$id], $flow, 'save', 'continue', ['back' => static::CONTINUE_VALUE]);
         }
         if ($editor['reset'] && !$context['discarding'] && $context['discardProof'] !== null) {
             $editor['reset'] = $this->editUrl($id, $flow, $context['discardProof']);
@@ -76,11 +42,7 @@ abstract class FormDraft
 
     public function flow(Http $request, int $id, string $intent): ?string
     {
-        $flow = $request->getQueryValue(static::FLOW);
-        $proof = $request->getQueryValue(static::PROOF);
-
-        return is_string($flow) && preg_match('/\A[a-f0-9]{32}\z/', $flow) && is_string($proof)
-            && hash_equals($this->sign($id, $flow, $intent), $proof) ? $flow : null;
+        return $this->signedFlowFor($request, [$id], $intent);
     }
 
     public function remember(int $id, string $flow, array $values): void
@@ -91,42 +53,26 @@ abstract class FormDraft
                 $values[$field] = $values[$field]->format('Y-m-d');
             }
         }
-        $this->data->set($this->key($id, $flow), [
-            'revision' => bin2hex(random_bytes(16)),
-            'values' => $values,
-        ]);
+        $this->slot([$id], $flow)->save($values);
     }
 
     public function clear(int $id, string $flow): void
     {
-        $this->data->clear($this->key($id, $flow));
+        $this->slot([$id], $flow)->clear();
     }
 
     public function editUrl(int $id, string $flow, ?string $discard = null): string
     {
-        $params = $this->parameters($id, $flow, 'edit');
-        if ($id) {
-            $params[static::RECORD_PARAM] = $id;
-        }
-        if ($discard !== null) {
-            $params['_query'][static::DISCARD] = $discard;
-        }
-
-        return $this->urls->getUrl(static::ROUTE . 'edit', $params);
+        return $this->editUrlFor([$id], $flow, $discard);
     }
 
-    private function parameters(int $id, string $flow, string $intent): array
+    protected function route(array $owner, string $action): string
     {
-        return ['_query' => [static::FLOW => $flow, static::PROOF => $this->sign($id, $flow, $intent)]];
+        return static::ROUTE . $action;
     }
 
-    private function key(int $id, string $flow): string
+    protected function recordParams(array $owner): array
     {
-        return static::PROOF . '_' . (int) $this->session->getUser()?->getId() . '_' . $id . '_' . $flow;
-    }
-
-    private function sign(int $id, string $flow, string $intent): string
-    {
-        return $this->encryptor->hash($this->key($id, $flow) . ':' . $intent . ':' . $this->formKey->getFormKey());
+        return $owner[0] ? [static::RECORD_PARAM => $owner[0]] : [];
     }
 }

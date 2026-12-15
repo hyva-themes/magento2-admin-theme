@@ -154,12 +154,8 @@
     }
 
     function request(params, keepalive = false) {
-        return fetch(config.url, {
-            method: 'POST',
-            body: params,
-            credentials: 'same-origin',
-            headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
-            keepalive,
+        return window.hyvaAdminUtils.post(config.url, params, {
+            headers: { Accept: 'application/json' }, as: 'response', timeout: 0, keepalive,
         }).then(async response => {
             const data = await response.json().catch(() => null);
             if (!data?.ok) {

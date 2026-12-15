@@ -5,7 +5,7 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
@@ -15,6 +15,7 @@ use Magento\Framework\Escaper;
  * @var Template $block
  * @var Escaper $escaper
  */
+$styles = $viewModels->require(Styles::class);
 $control = $block->getData('control');
 $restored = $block->getData('restored');
 $creditmemo = $control->getCreditmemo();
@@ -24,15 +25,15 @@ $checked = isset($restored['flags']['refund_reward_points_enable'])
 $points = $restored['adjustments']['refund_reward_points'] ?? (string) $creditmemo->getRewardPointsBalance();
 ?>
 <div class="grid gap-2">
-    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHOICE) ?>">
-        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::CHECK) ?>" type="checkbox" value="1"
+    <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>">
+        <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" type="checkbox" value="1"
                name="creditmemo[refund_reward_points_enable]"
                data-draft-enables="hyva-refund-reward-points" <?= $checked ? 'checked' : '' ?>>
         <?= $escaper->escapeHtml(__('Refund Reward Points')) ?>
     </label>
-    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+    <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
         <span class="sr-only"><?= $escaper->escapeHtml(__('Reward points')) ?></span>
-        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="number" inputmode="numeric" min="0" step="1"
+        <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" type="number" inputmode="numeric" min="0" step="1"
                id="hyva-refund-reward-points" name="creditmemo[refund_reward_points]"
                value="<?= $escaper->escapeHtmlAttr($points) ?>" <?= $checked ? '' : 'disabled' ?>>
     </label>

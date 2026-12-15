@@ -9,10 +9,10 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Template;
 use Magento\Framework\View\Design\ThemeInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\InventoryInStorePickupSalesAdminUi\ViewModel\CreateOrder\SourcesForm;
 use Magento\Sales\Block\Adminhtml\Order\Create\Shipping\Method;
 use Magento\Sales\Block\Adminhtml\Order\Create\Shipping\Method\Form;
@@ -29,8 +29,7 @@ class OrderShippingPage
     public function __construct(
         private readonly OrderQuoteProducts $context,
         private readonly OrderQuoteShipping $shipping,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly StoreManagerInterface $stores,
         private readonly OrderQuoteTotals $totals,
         private readonly LoggerInterface $logger
@@ -46,10 +45,11 @@ class OrderShippingPage
                 return null;
             }
             $this->stores->setCurrentStore($quote->getStoreId());
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => self::HANDLE]);
-            $update->load(['admin-1column', 'default', 'sales_order_create_load_block_shipping_method']);
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->build(
+                $theme,
+                self::HANDLE,
+                ['admin-1column', 'default', 'sales_order_create_load_block_shipping_method']
+            );
             $wrapper = $layout->getBlock('shipping_method');
             $form = $layout->getBlock(self::FORM_BLOCK);
             if (!$this->matches($wrapper, Method::class, 'Magento_Sales::order/create/abstract.phtml')
@@ -146,13 +146,13 @@ class OrderShippingPage
 
     private function matches(mixed $block, string $class, string $template): bool
     {
-        return $block instanceof $class && in_array($block::class, [$class, $class . '\\Interceptor'], true)
+        return StockClass::is($block, $class)
             && $block->getTemplate() === $template;
     }
 
     private function matchesSourcesForm(mixed $viewModel): bool
     {
         return $viewModel instanceof SourcesForm
-            && in_array($viewModel::class, [SourcesForm::class, SourcesForm::class . '\\Interceptor'], true);
+            && StockClass::is($viewModel, SourcesForm::class);
     }
 }

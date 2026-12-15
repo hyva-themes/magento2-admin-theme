@@ -8,12 +8,13 @@
 use Hyva\AdminCompatibility\Model\Customer\Addresses;
 use Hyva\AdminCompatibility\Model\Customer\AddressAttachments;
 use Hyva\AdminCompatibility\Model\Customer\AttachmentField;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $address = $block->getData('address');
 $fieldBlock = $block->getChildBlock('field');
 $attachmentBlock = $block->getChildBlock('attachment');
@@ -38,15 +39,15 @@ $attachmentBlock = $block->getChildBlock('attachment');
             <?= $escaper->escapeHtml($address['id'] ? __('Edit Address') : __('Add Address')) ?>
         </h2>
         <div class="flex flex-wrap items-center gap-2">
-            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+            <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>"
                href="<?= $escaper->escapeUrl($address['backUrl']) ?>"><?= $escaper->escapeHtml(__('Cancel')) ?></a>
             <?php if ($address['reset']): ?>
-                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+                <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>"
                    href="<?= $escaper->escapeUrl($address['reset']) ?>" data-customer-address-reset>
                     <?= $escaper->escapeHtml(__('Reset')) ?>
                 </a>
             <?php endif; ?>
-            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit" disabled>
+            <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" type="submit" disabled>
                 <?= $escaper->escapeHtml(__('Save Address')) ?>
             </button>
         </div>
@@ -56,7 +57,7 @@ $attachmentBlock = $block->getChildBlock('attachment');
          role="alert" tabindex="-1" data-customer-address-errors <?= $address['error'] === '' ? 'hidden' : '' ?>>
         <?= $escaper->escapeHtml($address['error']) ?>
     </div>
-    <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?>">
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-group')) ?>">
         <?php foreach ($address['fields'] as $field): ?>
             <?= ($field['type'] === AttachmentField::TYPE ? $attachmentBlock : $fieldBlock)->setData('field', $field)->toHtml() ?>
         <?php endforeach; ?>

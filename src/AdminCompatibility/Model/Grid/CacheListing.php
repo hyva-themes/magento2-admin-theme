@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Cache;
 use Magento\Backend\Block\Cache\Additional;
 use Magento\Backend\Block\Cache\Permissions;
@@ -24,9 +25,9 @@ class CacheListing extends LegacyListing
 
         return parent::supportsLayout($layout, $grid)
             && $container instanceof Cache
-            && in_array($container::class, [Cache::class, Cache::class . '\\Interceptor'], true)
+            && StockClass::is($container, Cache::class)
             && $additional instanceof Additional
-            && in_array($additional::class, [Additional::class, Additional::class . '\\Interceptor'], true)
+            && StockClass::is($additional, Additional::class)
             && $additional->getTemplate() === 'Magento_Backend::system/cache/additional.phtml'
             && $additional->getData('permissions') instanceof Permissions
             && !$layout->getChildNames('cache.additional')

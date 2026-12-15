@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Sales;
 
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\PostPageCapabilityInterface;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
@@ -36,9 +37,11 @@ use Magento\Sales\Model\Order\Shipment;
 use Magento\Shipping\Controller\Adminhtml\Order\Shipment\NewAction as NewShipment;
 use Psr\Log\LoggerInterface;
 
-class DocumentCreatePage implements PostPageCapabilityInterface, ArgumentInterface
+class DocumentCreatePage implements PostPageCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     public const SHIPMENT = 'adminhtml_order_shipment_new';
+    /** Sent by the order page's dialogs (order-actions.js): the form is printed in a dialog's shape. */
+    public const DIALOG_HEADER = 'X-Hyva-Admin-Dialog';
     private const ROUTES = [
         'sales_order_invoice_new' => ['current_invoice', Invoice::class, NewInvoice::ADMIN_RESOURCE],
         'sales_order_creditmemo_new' => ['current_creditmemo', Creditmemo::class, NewCreditmemo::ADMIN_RESOURCE],
@@ -217,5 +220,14 @@ class DocumentCreatePage implements PostPageCapabilityInterface, ArgumentInterfa
     public function getPrepared(): ?array
     {
         return $this->prepared;
+    }
+
+    /**
+     * Whether the order page asked for the form to show in its dialog. The request header survives Magento's
+     * redirects (Invoice opens order_invoice/start, which redirects to order_invoice/new).
+     */
+    public function isDialog(): bool
+    {
+        return $this->request->getHeader(self::DIALOG_HEADER) === '1';
     }
 }

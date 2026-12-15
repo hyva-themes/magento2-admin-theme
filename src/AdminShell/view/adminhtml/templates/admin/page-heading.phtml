@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 // With no top bar on wide screens, the page title heads the content instead, unless the page renders its own
 // heading. The top bar keeps its copy for narrow screens; CSS shows one or the other (see host.css).
 $title = $block->getLayout()->getBlock('page.title');
@@ -20,5 +21,5 @@ if ($heading === '') {
 }
 ?>
 <div class="ha-page-heading-row mb-5 max-md:hidden">
-    <h1 class="<?= $escaper->escapeHtmlAttr(ControlClasses::HEADING) ?> ha-page-heading"><?= $escaper->escapeHtml($heading) ?></h1>
+    <h1 class="<?= $escaper->escapeHtmlAttr($styles->get('control.heading')) ?> ha-page-heading"><?= $escaper->escapeHtml($heading) ?></h1>
 </div>

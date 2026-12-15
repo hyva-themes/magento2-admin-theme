@@ -11,7 +11,7 @@ namespace Hyva\AdminShell\ViewModel;
 
 use Hyva\AdminShell\Model\Avatar\AvatarStorage;
 use Hyva\AdminShell\Model\Avatar\Initials;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Model\Auth\Session;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
@@ -35,7 +35,8 @@ class AdminAvatar implements ArgumentInterface
         private readonly Session $session,
         private readonly UserFactory $users,
         private readonly AvatarStorage $storage,
-        private readonly Escaper $escaper
+        private readonly Escaper $escaper,
+        private readonly Styles $styles
     ) {
     }
 
@@ -82,14 +83,14 @@ class AdminAvatar implements ArgumentInterface
 
         $image = $avatar['url'] === null ? '' : sprintf(
             '<img class="%s" src="%s" alt="" loading="%s" decoding="async">',
-            $this->escaper->escapeHtmlAttr(ControlClasses::AVATAR_IMAGE),
+            $this->escaper->escapeHtmlAttr($this->styles->get('control.avatar-image')),
             $this->escaper->escapeUrl($avatar['url']),
             $eager ? 'eager' : 'lazy'
         );
 
         return sprintf(
             '<span class="%s" data-admin-avatar="%d" aria-hidden="true">%s%s</span>',
-            $this->escaper->escapeHtmlAttr(trim(ControlClasses::AVATAR . ' ' . $classes)),
+            $this->escaper->escapeHtmlAttr(trim($this->styles->get('control.avatar') . ' ' . $classes)),
             $avatar['userId'],
             $this->escaper->escapeHtml($avatar['initials']),
             $image

@@ -6,12 +6,13 @@
  */
 
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $page = $block->getParentBlock()->getData('view_model')->getPrepared();
 $currency = $page['currency'];
 if (!$currency['options']) {
@@ -21,13 +22,13 @@ if (!$currency['options']) {
 <form class="flex min-w-0 flex-wrap items-end gap-2" method="post" action="<?= $escaper->escapeUrl($page['action']) ?>"
       data-order-currency="<?= $escaper->escapeHtmlAttr($currency['current']) ?>" data-order-product-operation
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
     <input type="hidden" name="operation" value="set_currency">
     <div class="grid min-w-0 gap-1">
         <label class="text-xs font-medium text-muted" for="hyva-order-currency">
             <?= $escaper->escapeHtml(__('Order Currency')) ?>
         </label>
-        <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?>" id="hyva-order-currency"
+        <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.inline-input')) ?>" id="hyva-order-currency"
                 name="currency_id" data-config-picker required aria-describedby="hyva-order-products-status">
             <?php foreach ($currency['options'] as $code => $label): ?>
                 <option value="<?= $escaper->escapeHtmlAttr($code) ?>" <?= $code === $currency['current'] ? 'selected' : '' ?>>
@@ -36,7 +37,7 @@ if (!$currency['options']) {
             <?php endforeach; ?>
         </select>
     </div>
-    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="submit" disabled>
+    <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" type="submit" disabled>
         <?= $escaper->escapeHtml(__('Apply Currency')) ?>
     </button>
 </form>

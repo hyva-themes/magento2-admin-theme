@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 // Magento's time element: hours, minutes and seconds, each a list posted under the element's one name.
 $field = $block->getData('field');
 $disabled = $field['disabled'] ? ' disabled' : '';
@@ -21,7 +22,7 @@ $labels = [__('Hours'), __('Minutes'), __('Seconds')];
     <?php foreach ([24, 60, 60] as $index => $count): ?>
         <?php if ($index > 0): ?><span class="text-muted" aria-hidden="true">:</span><?php endif; ?>
         <select name="<?= $escaper->escapeHtmlAttr($field['name']) ?>" aria-label="<?= $escaper->escapeHtmlAttr($labels[$index]) ?>"
-                class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?> tabular-nums"<?= /* @noEscape */ $disabled ?>>
+                class="<?= $escaper->escapeHtmlAttr($styles->get('control.inline-input')) ?> tabular-nums"<?= /* @noEscape */ $disabled ?>>
             <?php for ($value = 0; $value < $count; $value++): ?>
                 <?php $text = str_pad((string) $value, 2, '0', STR_PAD_LEFT); ?>
                 <option value="<?= /* @noEscape */ $text ?>"<?= $field['parameters']['parts'][$index] === $value ? ' selected' : '' ?>><?= /* @noEscape */ $text ?></option>

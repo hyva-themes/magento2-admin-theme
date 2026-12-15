@@ -7,6 +7,7 @@
 (() => {
     'use strict';
 
+    const { get, post, importModule } = window.hyvaAdminUtils;
     const scriptUrl = document.currentScript.src;
     const selectionModule = new URL('media-gallery-selection.js', scriptUrl);
     const folderBrowserModule = new URL('media-folder-browser.js', scriptUrl);
@@ -15,12 +16,6 @@
     const selectionSelector = '[data-gallery-select]';
     const moveActions = new Set(['move-assets', 'move-folder']);
 
-    function importOwnOrigin(value) {
-        const url = new URL(value, scriptUrl);
-        return url.origin === new URL(scriptUrl).origin
-            ? import(url.href)
-            : Promise.reject(new Error('Refusing a module from another origin.'));
-    }
     const notices = new WeakMap();
     const selections = new WeakMap();
 
@@ -33,15 +28,8 @@
     async function request(url, fallback, { body, signal } = {}) {
         const endpoint = new URL(url, location.href);
         endpoint.searchParams.set('isAjax', '1');
-        const response = await fetch(endpoint, {
-            method: body ? 'POST' : 'GET',
-            body,
-            signal,
-            headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-            cache: 'no-store',
-            mode: 'same-origin',
-            redirect: 'error',
-        });
+        const options = { signal, as: 'response', headers: { Accept: 'application/json' } };
+        const response = await (body ? post(endpoint, body, { ...options, timeout: 0 }) : get(endpoint, null, options));
         const data = await response.json().catch(() => null);
         if (!response.ok || data?.success !== true) {
             const message = data?.message ?? data?.error;
@@ -76,7 +64,6 @@
         const uploadButton = toolbar.querySelector('[data-gallery-open="upload"]');
         const uploadDialog = dialogs.get('upload');
         const uploadInput = uploadDialog?.querySelector('input[type="file"][name="image"]');
-        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
         let uploadPanel;
         const deleteButton = toolbar.querySelector('[data-gallery-open="delete-assets"]');
         const selectionButtons = [...toolbar.querySelectorAll('[data-gallery-selection-action]')];
@@ -181,7 +168,7 @@
             const root = state.dialog.querySelector('[data-media-folder-browser]');
             try {
                 const [{ createMediaFolderBrowser }, { getMediaFolderChildren }] = await Promise.all([
-                    import(folderBrowserModule.href), importOwnOrigin(gallery.dataset.galleryLibraryModule),
+                    import(folderBrowserModule.href), importModule(gallery.dataset.galleryLibraryModule, scriptUrl),
                 ]);
                 if (current !== state || !gallery.isConnected) return;
                 // The sidebar's top-level folders, and whether it knows they have none below them.
@@ -301,7 +288,7 @@
 
         if (uploadButton && uploadInput) {
             Promise.all([
-                importOwnOrigin(labels.uploadModule), importOwnOrigin(labels.uploadPanelModule),
+                importModule(labels.uploadModule, scriptUrl), importModule(labels.uploadPanelModule, scriptUrl),
             ]).then(([{ bindMediaDropTarget }, { createUploadPanel }]) => {
                 if (!gallery.isConnected) return;
                 uploadPanel = createUploadPanel(uploadDialog, {
@@ -389,7 +376,7 @@
             if (result.uploaded && !result.failed && !result.canceled) {
                 // Let the ring resolve into its check and the count be read before the dialog goes and the new
                 // images arrive; without motion there is only the reading to wait for.
-                const reduced = window.hyvaAdminMotion ? window.hyvaAdminMotion.reduced() : reducedMotion.matches;
+                const reduced = window.hyvaAdminUtils.reducedMotion();
                 await new Promise(resolve => setTimeout(resolve, reduced ? 900 : 1100));
                 if (current !== state) return;
                 const message = labels.uploadComplete.replace('%1', result.uploaded);
@@ -553,7 +540,7 @@
 
         // Moved images step out of the view before it refreshes; the ones left glide into place (media-gallery.js).
         function leave(ids) {
-            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
+            if (window.hyvaAdminUtils.reducedMotion()) return Promise.resolve();
             const style = getComputedStyle(gallery);
             const options = {
                 duration: parseFloat(style.getPropertyValue('--duration-base')) || 180,

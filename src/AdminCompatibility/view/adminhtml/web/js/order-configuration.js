@@ -8,7 +8,7 @@
     const initialized = new WeakSet();
 
     function bindVariantChoices(group, restoredByHistory) {
-        const variants = Object.entries(JSON.parse(group.dataset.orderVariantChoices));
+        const variants = Object.entries(window.hyvaAdminUtils.json(group, 'orderVariantChoices', {}));
         const input = group.querySelector('[name="variation_id"]');
         const sku = group.querySelector('[data-order-variant-sku]');
         const fields = [...group.querySelectorAll('[data-order-variant-attribute]')].map(select => ({
@@ -61,10 +61,7 @@
     }
 
     function announce(form, message, error = false) {
-        const status = form.querySelector('[data-order-configuration-status]');
-        status.textContent = message;
-        status.classList.toggle('text-danger', error);
-        status.classList.toggle('text-muted', !error);
+        window.hyvaAdminUtils.setStatus(form.querySelector('[data-order-configuration-status]'), message, error);
     }
 
     async function submit(event) {
@@ -82,10 +79,15 @@
         announce(form, form.dataset.working);
         let leaving = false;
         try {
-            const response = await fetch(form.action, {method: 'POST', body, mode: 'same-origin', cache: 'no-store', redirect: 'error'});
-            const result = await response.json();
-            if (!response.ok || typeof result.message !== 'string') {
-                announce(form, typeof result.error === 'string' ? result.error : form.dataset.error, true);
+            let refused = false;
+            const result = await window.hyvaAdminUtils.post(form.action, body, {ajax: false, timeout: 0, cache: 'no-store'})
+                .catch(failure => {
+                    if (!failure.response) throw failure;
+                    refused = !failure.response.ok;
+                    return failure.body;
+                });
+            if (refused || typeof result?.message !== 'string') {
+                announce(form, typeof result?.error === 'string' ? result.error : form.dataset.error, true);
                 return;
             }
             const message = new DOMParser().parseFromString(result.message, 'text/html').querySelector('.message-error, .message-warning, .error');

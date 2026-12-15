@@ -35,7 +35,8 @@ class Configurations implements SectionTranslatorInterface
         private readonly ConfigurableVariantValues $variantValues,
         private readonly ConfigurableSourceQuantities $sourceQuantities,
         private readonly ConfigurableLinks $links,
-        private readonly ConfigurableExtensions $extensions
+        private readonly ConfigurableExtensions $extensions,
+        private readonly ConfigurableSwatches $swatches
     ) {
     }
 
@@ -93,6 +94,7 @@ class Configurations implements SectionTranslatorInterface
                 'generationUploadUrl' => $generation
                     ? $this->getGenerationUploadUrl($section) : null,
                 'configurable' => $isConfigurable,
+                'productName' => (string) $product->getName(),
                 'extended' => $extended,
                 'url' => $this->url->getUrl($route, $params + [
                     '_query' => [
@@ -293,9 +295,13 @@ class Configurations implements SectionTranslatorInterface
         $sourceLabel = $usesSourceMatrix && ($sourceQuantity->getData('config/visible') ?? true)
             && !$sourceQuantity->getData('config/componentDisabled')
             ? (string) ($sourceQuantity->getData('config/label') ?: __('Quantity per source')) : '';
+        // Every value of the options, so variants added later (generator, picker) show their swatch too.
+        $optionValues = array_slice(array_merge(...array_map('array_keys', array_values($variantLabels ?: [[]]))), 0, 2000);
         return [
             'rows' => $rows,
             'variantLabels' => $variantLabels,
+            'optionColumns' => $this->optionColumns($storedOptions),
+            'swatches' => $this->swatches->forOptions(array_map('intval', $optionValues), (int) $product->getStoreId()),
             'inputs' => $inputs,
             'sourceMatrix' => $usesSourceMatrix,
             'sourceLabel' => $sourceLabel,
@@ -326,6 +332,22 @@ class Configurations implements SectionTranslatorInterface
             }
         }
         return $labels;
+    }
+
+    /**
+     * @return array<string, string> the option (attribute) labels by attribute code, in Magento's attribute order
+     */
+    public function optionColumns(array $storedOptions): array
+    {
+        $columns = [];
+        foreach ($storedOptions as $option) {
+            $code = $option['attribute_code'] ?? null;
+            $label = $option['store_label'] ?? $option['label'] ?? $option['frontend_label'] ?? null;
+            if (is_string($code) && $code !== '') {
+                $columns[$code] = is_scalar($label) && (string) $label !== '' ? (string) $label : $code;
+            }
+        }
+        return $columns;
     }
 
     /**

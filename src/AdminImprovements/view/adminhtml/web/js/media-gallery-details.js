@@ -10,14 +10,9 @@
     const rootSelector = '[data-media-gallery]';
     const dialogSelector = '[data-gallery-details-dialog]';
     const scriptUrl = document.currentScript.src;
+    const { importModule } = window.hyvaAdminUtils;
     let opening = false;
 
-    function importOwnOrigin(value) {
-        const url = new URL(value, scriptUrl);
-        return url.origin === new URL(scriptUrl).origin
-            ? import(url.href)
-            : Promise.reject(new Error('Refusing a module from another origin.'));
-    }
 
     document.addEventListener('click', async event => {
         const trigger = event.target.closest('[data-gallery-details]');
@@ -28,7 +23,7 @@
         event.preventDefault();
         opening = true;
         try {
-            const { openMediaAssetDetails } = await importOwnOrigin(gallery.dataset.galleryDetailsModule);
+            const { openMediaAssetDetails } = await importModule(gallery.dataset.galleryDetailsModule, scriptUrl);
             if (trigger.isConnected && !dialog.open && gallery.getAttribute('aria-busy') !== 'true') {
                 openMediaAssetDetails(dialog, gallery, trigger, id);
             }

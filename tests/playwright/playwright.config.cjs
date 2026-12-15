@@ -8,6 +8,8 @@ const artifacts = path.join(__dirname, 'test-artifacts');
 
 module.exports = defineConfig({
     testDir: './specs',
+    // One sign-in for the run, shared by every worker.
+    globalSetup: require.resolve('./global-setup.cjs'),
     outputDir: path.join(artifacts, 'results'),
     forbidOnly: !!process.env.CI,
     // The specs change shared records and per-user grid state, so they run one at a time.

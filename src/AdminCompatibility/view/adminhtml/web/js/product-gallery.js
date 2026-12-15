@@ -4,6 +4,11 @@
  * See COPYING.txt for license details.
  */
 
+// The product's images and videos (product/widgets/gallery.phtml, Hyva\AdminCompatibility\Ui\ImageGallery): tiles in
+// order, each with a "⋯" menu (Make main, Edit label or video, Hide, Roles, Remove), reordered by dragging a tile or
+// from the keyboard (Space picks it up, the arrow keys move it, Space drops it, Escape puts it back). The script
+// keeps every image's fields and posts them as Magento's gallery does (product[media_gallery][images][n][…] and the
+// role values product[<role>]), so the save is the same as before.
 (() => {
     const gridReorder = window.hyvaAdminProductGridReorder;
     const mediaBundle = new URL('media-picker.js', document.currentScript.src);
@@ -12,34 +17,8 @@
         ['gif', ['image/gif']], ['png', ['image/png']], ['webp', ['image/webp']], ['avif', ['image/avif']],
     ]);
     const imageExtension = path => /\.([a-z0-9]+)$/i.exec(path)?.[1].toLowerCase();
+    const { fill } = window.hyvaAdminUtils;
 
-    // max caps the download; it is not an expected size, because Magento re-encodes uploaded images after the
-    // gallery has recorded the original's size.
-    async function downloadImage(url, name, max, types) {
-        const response = await fetch(url, {
-            mode: 'same-origin', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(30000),
-        });
-        const type = response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase();
-        const length = Number(response.headers.get('Content-Length'));
-        if (!response.ok || !response.body || !types.includes(type) || length > max) {
-            await response.body?.cancel();
-            return null;
-        }
-        const reader = response.body.getReader();
-        const chunks = [];
-        let bytes = 0;
-        while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            bytes += value.byteLength;
-            if (bytes > max) {
-                await reader.cancel();
-                return null;
-            }
-            chunks.push(value);
-        }
-        return bytes ? new File(chunks, name, { type }) : null;
-    }
 
     function findProvider(value) {
         let url;
@@ -62,12 +41,29 @@
         return '';
     }
 
-    let filenameId = 0;
+    // A dialog closes on its close buttons and on a click on its backdrop; focus goes back to where it came from.
+    function bindDialog(dialog, returnFocus) {
+        dialog.addEventListener('click', event => {
+            if (event.target.closest('[data-gallery-dialog-close]')) {
+                dialog.close();
+                return;
+            }
+            if (event.target !== dialog) return;
+            const rect = dialog.getBoundingClientRect();
+            if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top
+                || event.clientY > rect.bottom) dialog.close();
+        });
+        dialog.addEventListener('close', () => returnFocus()?.focus({ preventScroll: true }));
+    }
+
+    let tileId = 0;
     for (const gallery of document.querySelectorAll('[data-product-gallery]')) {
         const config = JSON.parse(gallery.dataset.gallerySource);
+        const texts = gallery.dataset;
         const form = gallery.closest('form');
         const list = gallery.querySelector('[data-gallery-items]');
         const template = gallery.querySelector('[data-gallery-card]');
+        const uploadingTemplate = gallery.querySelector('[data-gallery-uploading]');
         const empty = gallery.querySelector('[data-gallery-empty]');
         const status = gallery.querySelector('[data-gallery-status]');
         const orderStatus = gallery.querySelector('[data-gallery-order-status]');
@@ -75,7 +71,9 @@
         const toolbar = gallery.closest('[data-product-editor]')?.querySelector('[data-product-toolbar]');
         const defaultOrder = gallery.querySelector('[data-gallery-default-order]');
         const roles = [...gallery.querySelectorAll('[data-gallery-role]')];
+        const addItem = list.querySelector('[data-gallery-add-item]');
         const addTile = list.querySelector('[data-gallery-add]');
+        const addMenu = addTile?.nextElementSibling;
         // Until the role selects are filled, a tile shows the roles the product was loaded with.
         let rolesReady = false;
         const rows = [];
@@ -85,14 +83,20 @@
         let dirty = config.images.some(image => Boolean(image.draft));
         let reordered = false;
         let drag;
+        // A tile picked up from the keyboard: { row, index } (where it started, for Escape).
+        let lifted;
 
         function markChanged() {
             dirty = true;
             gallery.dispatchEvent(new Event('change', { bubbles: true }));
         }
 
+        function fileName(row) {
+            return row.fields.file.split('/').at(-1);
+        }
+
         function title(row) {
-            return shownValue(row, 'label') || shownValue(row, 'video_title') || row.fields.file.split('/').at(-1);
+            return shownValue(row, 'label') || shownValue(row, 'video_title') || fileName(row);
         }
 
         function shownValue(row, key) {
@@ -110,20 +114,26 @@
             return rows.filter(row => row.fields.removed !== '1');
         }
 
+        function movable() {
+            return config.canEdit && !defaultOrder?.checked && presentRows().length > 1;
+        }
+
+        // The thumbnail's name says where the image is; a tile that can't move loses the grab cursor.
         function updateOrderControls() {
             const current = presentRows();
-            current.forEach(({ handle, earlier, later, preview }, index) => {
-                handle.disabled = defaultOrder?.checked || current.length < 2;
-                earlier.disabled = handle.disabled || index === 0;
-                later.disabled = handle.disabled || index === current.length - 1;
-                preview.classList.toggle('cursor-grab!', !handle.disabled);
+            const canMove = movable();
+            current.forEach((row, index) => {
+                row.handle.setAttribute('aria-label', fill(texts.moveLabel, title(row), index + 1, current.length));
+                row.handle.toggleAttribute('data-gallery-fixed', !canMove);
+                row.handle.classList.toggle('cursor-default!', !canMove);
+                if (canMove) row.handle.setAttribute('aria-describedby', 'hyva-gallery-order-help');
+                else row.handle.removeAttribute('aria-describedby');
             });
         }
 
         function syncPositions() {
             presentRows().forEach((row, index) => {
                 row.fields.position = index + 1;
-                row.element.querySelector('[data-gallery-field="position"]').value = row.fields.position;
             });
         }
 
@@ -141,37 +151,36 @@
             });
         }
 
-        function announcePosition(row) {
+        function announce(text, row) {
             const current = presentRows();
-            orderStatus.textContent = gallery.dataset.moveAnnouncement
-                .replace(/%([123])/g, (_, part) => [title(row), current.indexOf(row) + 1, current.length][part - 1]);
+            orderStatus.textContent = fill(text, title(row), current.indexOf(row) + 1, current.length);
         }
 
         function moveRow(row, target, focus, preventScroll = false) {
-            if (!target || row === target) return;
+            if (!target || row === target) return false;
             const from = rows.indexOf(row);
             const to = rows.indexOf(target);
             const affected = rows.slice(Math.min(from, to), Math.max(from, to) + 1).map(item => item.element);
             rows.splice(from, 1);
             rows.splice(to, 0, row);
-            gridReorder.animateMove(affected, () => list.insertBefore(row.element, rows[to + 1]?.element ?? addTile));
+            gridReorder.animateMove(affected, () => list.insertBefore(row.element, rows[to + 1]?.element ?? addItem));
             reordered = true;
             syncPositions();
             updateOrderControls();
             updateRoles();
             markChanged();
-
-            announcePosition(row);
-            (focus.disabled ? row.handle : focus).focus({ preventScroll });
+            focus?.focus({ preventScroll });
+            return true;
         }
 
-        function moveAdjacent(row, offset, focus) {
+        function moveTo(row, index) {
             const current = presentRows();
-            moveRow(row, current[current.indexOf(row) + offset], focus);
+            return moveRow(row, current[Math.max(0, Math.min(current.length - 1, index))], row.handle);
         }
 
         function resetDrag() {
             cancelAnimationFrame(drag.frame);
+            clearTimeout(drag.timer);
             document.removeEventListener('keydown', cancelDrag);
             drag.row.element.removeAttribute('data-gallery-dragging');
             drag.target?.element.removeAttribute('data-gallery-drop');
@@ -228,7 +237,7 @@
                 }
                 select.value = [...select.options].some(option => option.value === value) ? value : 'no_selection';
             }
-            updateRoleBadges();
+            updateRoleMarks();
         }
 
         function roleValue(code) {
@@ -236,22 +245,38 @@
             return rolesReady && select ? select.value : config.roles?.[code]?.value;
         }
 
-        // Each tile shows its roles as quiet badges and as the checkboxes in its details.
-        function updateRoleBadges() {
+        // The main image (Magento's base image, the "image" role) carries the Main badge; each tile's menu ticks the
+        // roles it holds.
+        function updateRoleMarks() {
             const codes = Object.keys(config.roles ?? {});
             for (const row of rows) {
-                const badges = row.element.querySelector('[data-gallery-role-badges]');
-                const own = row.fields.removed !== '1' ? codes.filter(code => roleValue(code) === row.fields.file) : [];
-                badges.replaceChildren(...own.map(code => {
-                    const badge = document.createElement('span');
-                    badge.className = 'inline-flex h-5 max-w-full items-center truncate rounded-pill bg-surface/90 px-1.5 text-micro font-medium text-secondary';
-                    badge.textContent = config.roles[code].label;
-                    return badge;
-                }));
+                const present = row.fields.removed !== '1';
+                const own = present ? codes.filter(code => roleValue(code) === row.fields.file) : [];
+                const main = own.includes('image');
+                row.element.querySelector('[data-gallery-main]').hidden = !main;
+                const makeMain = row.element.querySelector('[data-gallery-make-main]');
+                if (makeMain) makeMain.hidden = main && presentRows()[0] === row;
                 for (const toggle of row.element.querySelectorAll('[data-gallery-role-toggle]')) {
-                    toggle.checked = own.includes(toggle.dataset.galleryRoleToggle);
+                    toggle.setAttribute('aria-checked', String(own.includes(toggle.dataset.galleryRoleToggle)));
                 }
             }
+        }
+
+        function setRole(code, file) {
+            const select = roles.find(item => item.dataset.galleryRole === code);
+            if (!select) return;
+            if (![...select.options].some(option => option.value === file)) select.add(new Option(file, file));
+            select.value = file;
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        function updateLabel(row) {
+            const label = row.element.querySelector('[data-gallery-label]');
+            const text = shownValue(row, 'label') || (row.fields.media_type === 'external-video' ? shownValue(row, 'video_title') : '');
+            label.textContent = text || texts.noLabel;
+            label.toggleAttribute('data-empty', !text);
+            label.title = text || fileName(row);
+            row.image.alt = shownValue(row, 'label') || '';
         }
 
         function updateHidden(row) {
@@ -269,22 +294,28 @@
 
         function updateVisibility(row) {
             const hidden = Boolean(Number(shownValue(row, 'disabled')));
-            row.visibilityBadge?.toggleAttribute('hidden', !hidden);
+            row.element.querySelector('[data-gallery-visibility-badge]').hidden = !hidden;
             row.element.toggleAttribute('data-gallery-hidden', hidden);
             const toggle = row.controls.find(control => control.dataset.galleryField === 'disabled');
             if (row.hide && toggle) {
                 row.hide.disabled = toggle.disabled;
-                row.hide.setAttribute('aria-pressed', String(hidden));
-                row.hide.setAttribute('aria-label', gallery.dataset[hidden ? 'showLabel' : 'hideLabel']
-                    .replace('%1', () => row.element.getAttribute('aria-label')));
+                row.hide.querySelector('[data-gallery-hide-on]').classList.toggle('hidden', hidden);
+                row.hide.querySelector('[data-gallery-hide-off]').classList.toggle('hidden', !hidden);
+                row.hide.querySelector('[data-gallery-hide-off]').classList.toggle('contents', hidden);
+                row.hide.querySelector('[data-gallery-hide-on]').classList.toggle('contents', !hidden);
             }
+        }
+
+        function closeMenu(row) {
+            if (row.menu?.matches(':popover-open')) row.menu.hidePopover();
         }
 
         // The tile shows the resized copy when the server made one and falls back to the original (url, which stays
         // the image's address everywhere else) when there is none or it fails to load.
         function addRow(fields, url, defaults = {}, draft = {}, scopedFields = config.scopedFields, undoRoles = [],
-            thumbnailUrl = url) {
+            thumbnailUrl = url, before = addItem) {
             const element = template.content.firstElementChild.cloneNode(true);
+            const id = 'hyva-gallery-tile-' + ++tileId;
             const row = {
                 fields: { ...fields, ...draft, removed: Number(draft.removed ?? fields.removed) ? '1' : '0' },
                 initial: fields,
@@ -292,66 +323,95 @@
                 scopedFields,
                 undoRoles,
                 element,
-                preview: element.querySelector('[data-gallery-preview]'),
-                visibilityBadge: element.querySelector('[data-gallery-visibility-badge]'),
+                image: element.querySelector('[data-gallery-preview] img'),
                 handle: element.querySelector('[data-gallery-move]'),
-                earlier: element.querySelector('[data-gallery-earlier]'),
-                later: element.querySelector('[data-gallery-later]'),
+                more: element.querySelector('[data-gallery-more]'),
+                menu: element.querySelector('[data-gallery-menu]'),
                 hide: element.querySelector('[data-gallery-hide]'),
+                details: element.querySelector('[data-gallery-details]'),
                 controls: [...element.querySelectorAll('[data-gallery-field]')],
             };
             rows.push(row);
-            const image = element.querySelector('img');
+            const { image, details } = row;
             if (thumbnailUrl && thumbnailUrl !== url) {
                 image.addEventListener('error', () => { image.src = url; }, { once: true });
             }
             image.src = thumbnailUrl || url;
-            image.alt = shownValue(row, 'label') || '';
-            const name = element.querySelector('[data-gallery-filename]');
-            name.textContent = fields.file.split('/').at(-1);
-            name.title = name.textContent;
-            name.id = 'hyva-gallery-filename-' + ++filenameId;
-            element.querySelector('[data-gallery-field="disabled"]')?.setAttribute('aria-describedby', name.id);
-            element.setAttribute('aria-label', name.textContent);
-            element.querySelector('[data-gallery-removed-label]').textContent = name.textContent;
+            image.addEventListener('load', () => image.previousElementSibling?.remove(), { once: true });
+            const name = fileName(row);
+            element.querySelector('[data-gallery-filename]').textContent = name;
+            element.querySelector('[data-gallery-details-image]').src = thumbnailUrl || url;
+            element.querySelector('[data-gallery-removed-label]').textContent = name;
+            element.setAttribute('aria-label', name);
             const isVideo = fields.media_type === 'external-video';
-            const video = element.querySelector('[data-gallery-video]');
-            video.hidden = !isVideo;
-            const details = element.querySelector('[data-gallery-details]') ?? video;
-            details.addEventListener('invalid', () => { details.open = true; }, true);
+            element.querySelector('[data-gallery-video]').hidden = !isVideo;
             element.querySelector('[data-gallery-video-badge]').hidden = !isVideo;
-            element.querySelector('[data-gallery-order]').hidden = !config.canEdit;
-            row.handle.setAttribute('aria-label', gallery.dataset.moveLabel.replace('%1', () => name.textContent));
-            row.earlier.setAttribute('aria-label', gallery.dataset.moveEarlierLabel.replace('%1', () => name.textContent));
-            row.later.setAttribute('aria-label', gallery.dataset.moveLaterLabel.replace('%1', () => name.textContent));
-            row.earlier.addEventListener('click', () => moveAdjacent(row, -1, row.earlier));
-            row.later.addEventListener('click', () => moveAdjacent(row, 1, row.later));
+            element.querySelectorAll('[data-gallery-edit-image]').forEach(part => { part.hidden = isVideo; });
+            element.querySelectorAll('[data-gallery-edit-video]').forEach(part => { part.hidden = !isVideo; });
+            details.id = id + '-details';
+            details.setAttribute('aria-labelledby', id + '-details-title');
+            details.querySelector('[data-gallery-details-title]').id = id + '-details-title';
+            const hideLabel = details.querySelector('[data-gallery-hide-label]');
+            hideLabel.id = id + '-hide';
+            details.querySelector('[data-gallery-field="disabled"]').setAttribute('aria-labelledby', hideLabel.id);
+            details.addEventListener('invalid', () => { if (!details.open) details.showModal(); }, true);
+            bindDialog(details, () => (row.more?.isConnected && !row.more.closest('[hidden]') ? row.more : row.handle));
 
-            // The tile's action row: open the details at the alt text or the roles, and hide or show the item.
-            const openDetails = selector => {
-                details.open = true;
-                const target = [...details.querySelectorAll(selector)].find(control => !control.disabled);
-                (target ?? details.querySelector('summary')).focus();
-            };
-            const edit = element.querySelector('[data-gallery-edit]');
-            edit.setAttribute('aria-label', gallery.dataset.editLabel.replace('%1', () => name.textContent));
-            edit.addEventListener('click', () => openDetails('[data-gallery-field="label"], [data-gallery-field="video_title"]'));
-            const setRoles = element.querySelector('[data-gallery-set-roles]');
-            setRoles?.setAttribute('aria-label', gallery.dataset.rolesLabel.replace('%1', () => name.textContent));
-            setRoles?.addEventListener('click', () => openDetails('[data-gallery-role-toggle]'));
-            row.hide?.addEventListener('click', () => {
-                const toggle = row.controls.find(control => control.dataset.galleryField === 'disabled');
-                if (!toggle || toggle.disabled) return;
-                toggle.checked = !toggle.checked;
-                toggle.dispatchEvent(new Event('input', { bubbles: true }));
-                toggle.dispatchEvent(new Event('change', { bubbles: true }));
-            });
-            for (const toggle of element.querySelectorAll('[data-gallery-role-toggle]')) {
-                toggle.addEventListener('change', () => {
-                    const select = roles.find(item => item.dataset.galleryRole === toggle.dataset.galleryRoleToggle);
-                    if (!select) return;
-                    select.value = toggle.checked ? row.fields.file : 'no_selection';
-                    select.dispatchEvent(new Event('change', { bubbles: true }));
+            if (row.menu) {
+                row.menu.id = id + '-menu';
+                row.more.setAttribute('popovertarget', row.menu.id);
+                const label = fill(texts.moreLabel, name);
+                row.more.setAttribute('aria-label', label);
+                row.menu.setAttribute('aria-label', label);
+                const remove = element.querySelector('[data-gallery-remove]');
+                if (remove) remove.hidden = !config.canEdit || config.scoped;
+
+                // The dialog opens at the first of these fields that can be edited.
+                const openDetails = selectors => {
+                    closeMenu(row);
+                    details.showModal();
+                    const usable = control => control && !control.disabled && !control.readOnly && !control.closest('[hidden]');
+                    selectors.map(selector => details.querySelector(selector)).find(usable)?.focus();
+                };
+                element.querySelector('[data-gallery-edit]').addEventListener('click', () => openDetails(
+                    isVideo ? ['[data-gallery-field="video_title"]', '[data-gallery-field="label"]']
+                        : ['[data-gallery-field="label"]']
+                ));
+                element.querySelector('[data-gallery-make-main]')?.addEventListener('click', () => {
+                    closeMenu(row);
+                    const first = presentRows()[0];
+                    if (first !== row && movable()) moveRow(row, first, null);
+                    setRole('image', row.fields.file);
+                    announce(texts.mainAnnouncement, row);
+                    row.more.focus({ preventScroll: true });
+                });
+                row.hide?.addEventListener('click', () => {
+                    const toggle = row.controls.find(control => control.dataset.galleryField === 'disabled');
+                    closeMenu(row);
+                    row.more.focus({ preventScroll: true });
+                    if (!toggle || toggle.disabled) return;
+                    toggle.checked = !toggle.checked;
+                    toggle.dispatchEvent(new Event('input', { bubbles: true }));
+                    toggle.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+                // A role stays ticked on one image only: ticking it here takes it from the image that had it.
+                for (const toggle of element.querySelectorAll('[data-gallery-role-toggle]')) {
+                    toggle.addEventListener('click', () => {
+                        const on = toggle.getAttribute('aria-checked') !== 'true';
+                        setRole(toggle.dataset.galleryRoleToggle, on ? row.fields.file : 'no_selection');
+                    });
+                }
+                remove?.addEventListener('click', () => {
+                    closeMenu(row);
+                    if (lifted) drop();
+                    row.undoRoles = roles.filter(select => select.value === row.fields.file).map(select => select.dataset.galleryRole);
+                    row.fields.removed = '1';
+                    updateHidden(row);
+                    updateOrderControls();
+                    updateRoles();
+                    markChanged();
+                    orderStatus.textContent = fill(texts.removedAnnouncement, title(row));
+                    element.querySelector('[data-gallery-undo]').focus();
                 });
             }
 
@@ -365,28 +425,19 @@
                 control.addEventListener('input', () => {
                     if (key === 'video_url') {
                         const provider = findProvider(control.value.trim());
-                        control.setCustomValidity(provider ? '' : gallery.dataset.videoError);
+                        control.setCustomValidity(provider ? '' : texts.videoError);
                         if (provider) row.fields.video_provider = provider;
                     }
                     if (key === 'video_title') control.required = true;
                     row.fields[key] = control.type === 'checkbox' ? String(Number(control.checked)) : control.value;
-                    if (key === 'label') image.alt = control.value;
                     if (key === 'disabled') updateVisibility(row);
-                    if (key === 'label' || key === 'video_title') updateRoles();
+                    if (key === 'label' || key === 'video_title') {
+                        updateLabel(row);
+                        updateRoles();
+                        updateOrderControls();
+                    }
                     dirty = true;
                 });
-                if (key === 'position') {
-                    control.addEventListener('change', () => {
-                        if (!control.validity.valid) return;
-                        const active = document.activeElement === control;
-                        reordered = false;
-                        sortByPosition();
-                        updateOrderControls();
-                        updateRoles();
-                        announcePosition(row);
-                        if (active) control.focus();
-                    });
-                }
             }
             for (const checkbox of element.querySelectorAll('[data-gallery-default]')) {
                 const key = checkbox.dataset.galleryDefault;
@@ -399,23 +450,11 @@
                     row.fields[flag] = Number(checkbox.checked);
                     syncControl(row, control);
                     updateHidden(row);
-                    if (key === 'label') image.alt = control.value;
+                    updateLabel(row);
                     markChanged();
                 });
             }
 
-            const remove = element.querySelector('[data-gallery-remove]');
-            remove.hidden = !config.canEdit || config.scoped;
-            remove.setAttribute('aria-label', gallery.dataset.removeLabel.replace('%1', () => name.textContent));
-            remove.addEventListener('click', () => {
-                row.undoRoles = roles.filter(select => select.value === row.fields.file).map(select => select.dataset.galleryRole);
-                row.fields.removed = '1';
-                updateHidden(row);
-                updateOrderControls();
-                updateRoles();
-                markChanged();
-                element.querySelector('[data-gallery-undo]').focus();
-            });
             element.querySelector('[data-gallery-undo]').addEventListener('click', () => {
                 row.fields.removed = '0';
                 updateHidden(row);
@@ -428,25 +467,28 @@
                         select.value = row.fields.file;
                     }
                 }
+                updateRoleMarks();
                 markChanged();
-                remove.focus();
+                (row.more ?? row.handle).focus();
             });
-            list.insertBefore(element, addTile);
+            list.insertBefore(element, before);
+            updateLabel(row);
             updateHidden(row);
+            return row;
         }
 
         config.images.forEach(image => addRow(image.fields, image.url, image.defaults, image.draft, image.scopedFields, image.undoRoles,
             image.thumbnailUrl));
         if (dirty) sortByPosition();
         empty.hidden = presentRows().length > 0;
-        updateRoleBadges();
+        updateRoleMarks();
+        updateOrderControls();
         if (!config.canEdit) continue;
         if (defaultOrder) {
             defaultOrder.checked = rows.every(row => Boolean(Number(row.fields.position_use_default)));
             defaultOrder.addEventListener('change', () => {
                 for (const row of rows) {
                     row.fields.position_use_default = Number(defaultOrder.checked);
-                    syncControl(row, row.controls.find(input => input.dataset.galleryField === 'position'));
                     updateHidden(row);
                 }
                 sortByPosition();
@@ -454,52 +496,131 @@
                 markChanged();
             });
         }
-        updateOrderControls();
+
+        // Keyboard: Space or Enter on a thumbnail picks it up; the arrow keys (Home, End) move it; Space or Enter drops
+        // it; Escape puts it back where it was; leaving it drops it.
+        function lift(row) {
+            lifted = { row, index: presentRows().indexOf(row) };
+            row.element.setAttribute('data-gallery-lifted', '');
+            row.handle.setAttribute('aria-pressed', 'true');
+            announce(texts.liftedLabel, row);
+        }
+
+        function drop(cancel = false) {
+            if (!lifted) return;
+            const { row, index } = lifted;
+            lifted = undefined;
+            if (cancel) moveTo(row, index);
+            row.element.removeAttribute('data-gallery-lifted');
+            row.handle.removeAttribute('aria-pressed');
+            announce(cancel ? texts.cancelledLabel : texts.droppedLabel, row);
+        }
+
+        list.addEventListener('keydown', event => {
+            const handle = event.target.closest('[data-gallery-move]');
+            const row = handle && rowAt(handle);
+            if (!row || event.altKey || event.ctrlKey || event.metaKey) return;
+            if (!lifted && [' ', 'Enter'].includes(event.key) && movable()) {
+                event.preventDefault();
+                lift(row);
+                return;
+            }
+            if (lifted?.row !== row) return;
+            const rtl = getComputedStyle(list).direction === 'rtl';
+            const current = presentRows();
+            const index = current.indexOf(row);
+            const step = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: rtl ? 1 : -1, ArrowRight: rtl ? -1 : 1 }[event.key];
+            if (step) {
+                event.preventDefault();
+                if (moveTo(row, index + step)) announce(texts.moveAnnouncement, row);
+            } else if (event.key === 'Home' || event.key === 'End') {
+                event.preventDefault();
+                if (moveTo(row, event.key === 'Home' ? 0 : current.length - 1)) announce(texts.moveAnnouncement, row);
+            } else if ([' ', 'Enter'].includes(event.key)) {
+                event.preventDefault();
+                drop();
+            } else if (event.key === 'Escape') {
+                event.preventDefault();
+                drop(true);
+            }
+        });
+        // Space on a button clicks it on key up: the pick-up has already happened.
+        list.addEventListener('keyup', event => {
+            if (event.key === ' ' && event.target.closest('[data-gallery-move]')) event.preventDefault();
+        });
+        list.addEventListener('focusout', event => {
+            if (lifted && event.target === lifted.row.handle && !lifted.row.handle.contains(event.relatedTarget)) {
+                // Moving the tile in the page keeps its focus; only a real blur drops it.
+                requestAnimationFrame(() => {
+                    if (lifted && document.activeElement !== lifted.row.handle) drop();
+                });
+            }
+        });
+
+        // Pointer: drag a thumbnail. A mouse or pen drags at once; a finger first holds still for a moment, so a
+        // swipe over the gallery still scrolls the page.
+        function beginDrag() {
+            drag.row.element.setAttribute('data-gallery-dragging', '');
+            document.addEventListener('keydown', cancelDrag);
+        }
 
         list.addEventListener('pointerdown', event => {
-            if (!event.isPrimary || event.button !== 0) return;
-            const target = event.target;
-            const handle = target.closest('[data-gallery-move]');
-            const preview = event.pointerType !== 'touch' && !target.closest('button')
-                ? target.closest('[data-gallery-preview]') : null;
-            const source = handle ?? preview;
+            if (!event.isPrimary || event.button !== 0 || drag) return;
+            const source = event.target.closest('[data-gallery-move]');
             const row = rowAt(source);
-            if (!row || row.handle.disabled) return;
+            if (!row || !movable()) return;
+            if (lifted) drop();
             drag = {
-                row, source, target: null, pointerId: event.pointerId, frame: 0,
-                startX: event.clientX, startY: event.clientY,
+                row, source, target: null, pointerId: event.pointerId, frame: 0, touch: event.pointerType === 'touch',
+                startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY,
             };
-            source.setPointerCapture(event.pointerId);
+            if (drag.touch) {
+                drag.timer = setTimeout(() => {
+                    if (!drag) return;
+                    source.setPointerCapture(drag.pointerId);
+                    beginDrag();
+                    navigator.vibrate?.(10);
+                }, 350);
+            } else {
+                source.setPointerCapture(event.pointerId);
+            }
         });
         list.addEventListener('pointermove', event => {
             if (!drag || event.pointerId !== drag.pointerId) return;
+            const distance = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
             if (!drag.row.element.hasAttribute('data-gallery-dragging')) {
-                if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 6) return;
-                drag.row.element.setAttribute('data-gallery-dragging', '');
-                document.addEventListener('keydown', cancelDrag);
+                if (drag.touch) {
+                    if (distance > 8) resetDrag();
+                    return;
+                }
+                if (distance < 6) return;
+                beginDrag();
             }
             drag.x = event.clientX;
             drag.y = event.clientY;
             updateDropTarget();
             if (scroller && !drag.frame) drag.frame = requestAnimationFrame(scrollDuringDrag);
         });
+        // While a finger drags a tile, the page does not scroll under it.
+        list.addEventListener('touchmove', event => {
+            if (drag?.row.element.hasAttribute('data-gallery-dragging')) event.preventDefault();
+        }, { passive: false });
+        list.addEventListener('contextmenu', event => {
+            if (drag?.touch) event.preventDefault();
+        });
         list.addEventListener('pointerup', event => {
             if (!drag || event.pointerId !== drag.pointerId) return;
             const { row } = drag;
-            const target = row.element.hasAttribute('data-gallery-dragging') ? targetAt(event.clientX, event.clientY) : null;
+            const dragged = row.element.hasAttribute('data-gallery-dragging');
+            const target = dragged ? targetAt(event.clientX, event.clientY) : null;
             resetDrag();
-            moveRow(row, target, row.handle, true);
+            if (target && moveRow(row, target, row.handle, true)) announce(texts.moveAnnouncement, row);
         });
-        list.addEventListener('lostpointercapture', event => {
+        list.addEventListener('pointercancel', event => {
             if (drag?.pointerId === event.pointerId) resetDrag();
         });
-        list.addEventListener('keydown', event => {
-            const handle = event.target.closest('[data-gallery-move]');
-            if (!handle || handle.disabled || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
-            event.preventDefault();
-            const rtl = getComputedStyle(list).direction === 'rtl';
-            const earlier = event.key === 'ArrowUp' || event.key === (rtl ? 'ArrowRight' : 'ArrowLeft');
-            moveAdjacent(rowAt(handle), earlier ? -1 : 1, handle);
+        list.addEventListener('lostpointercapture', event => {
+            if (drag?.pointerId === event.pointerId && drag.row.element.hasAttribute('data-gallery-dragging')) resetDrag();
         });
 
         updateRoles();
@@ -509,28 +630,61 @@
             select.value = value;
             select.addEventListener('change', () => {
                 markChanged();
-                updateRoleBadges();
+                updateRoleMarks();
             });
         }
         rolesReady = true;
-        updateRoleBadges();
+        updateRoleMarks();
 
-        const formKey = form.elements.namedItem('form_key').value;
-        async function upload(file, extra = {}) {
-            const body = new FormData();
-            body.set('form_key', formKey);
-            body.set('image', file);
-            const response = await fetch(config.uploadUrl, {
-                method: 'POST',
-                credentials: 'same-origin',
-                redirect: 'error',
-                body,
+        // Uploads: one at a time, each shown as a tile with its progress and Cancel until it becomes an image.
+        const formKey = window.hyvaAdminUtils.formKey(form);
+        let currentUpload = null;
+        function send(file, progress) {
+            return new Promise((resolve, reject) => {
+                const request = new XMLHttpRequest();
+                currentUpload = request;
+                const body = new FormData();
+                body.set('form_key', formKey);
+                body.set('image', file);
+                request.open('POST', config.uploadUrl);
+                request.responseType = 'json';
+                request.withCredentials = true;
+                request.upload.addEventListener('progress', event => {
+                    if (event.lengthComputable) progress(event.loaded / event.total);
+                });
+                request.addEventListener('load', () => {
+                    if (request.status < 200 || request.status >= 300 || request.responseURL && new URL(request.responseURL).origin !== location.origin) {
+                        reject(new Error(texts.uploadError));
+                    } else resolve(request.response);
+                });
+                request.addEventListener('error', () => reject(new Error(texts.uploadError)));
+                request.addEventListener('abort', () => reject(new DOMException('', 'AbortError')));
+                request.send(body);
             });
-            if (!response.ok) throw new Error(gallery.dataset.uploadError);
-            const result = await response.json();
-            if (result.error || typeof result.file !== 'string' || !result.file.endsWith('.tmp')
+        }
+
+        async function upload(file, extra = {}) {
+            const tile = uploadingTemplate.content.firstElementChild.cloneNode(true);
+            tile.querySelector('[data-gallery-upload-name]').textContent = file.name;
+            const bar = tile.querySelector('[data-gallery-upload-bar]');
+            const percent = tile.querySelector('[data-gallery-upload-percent]');
+            const percentFormat = new Intl.NumberFormat(document.documentElement.lang || undefined, { style: 'percent' });
+            tile.querySelector('[data-gallery-upload-cancel]').addEventListener('click', () => currentUpload?.abort());
+            list.insertBefore(tile, addItem);
+            status.textContent = fill(texts.uploadLabel, file.name);
+            let result;
+            try {
+                result = await send(file, share => {
+                    bar.style.width = Math.round(share * 100) + '%';
+                    percent.textContent = percentFormat.format(share);
+                });
+            } finally {
+                currentUpload = null;
+                tile.remove();
+            }
+            if (!result || result.error || typeof result.file !== 'string' || !result.file.endsWith('.tmp')
                 || typeof result.url !== 'string' || !/^https?:/.test(new URL(result.url, window.location.href).protocol)) {
-                throw new Error(result.error || gallery.dataset.uploadError);
+                throw new Error(result?.error || texts.uploadError);
             }
             const first = !rows.some(row => row.fields.removed !== '1');
             const lastPosition = rows.reduce((position, row) => Math.max(position, Number(row.fields.position) || 0), 0);
@@ -549,6 +703,7 @@
                 for (const select of roles) {
                     if (select.value === 'no_selection') select.value = result.file;
                 }
+                updateRoleMarks();
             }
             markChanged();
         }
@@ -556,16 +711,19 @@
         async function uploadBatch(files, extra) {
             if (pending || importing || !files.length) return false;
             if (rows.length - config.images.length + files.length > maxNewRows) {
-                status.textContent = gallery.dataset.limitError;
+                status.textContent = texts.limitError;
                 return false;
             }
             pending = 1;
-            status.textContent = gallery.dataset.uploadLabel;
             let error = '';
             for (const file of files) {
                 try {
                     await upload(file, extra);
                 } catch (exception) {
+                    if (exception.name === 'AbortError') {
+                        error ||= texts.uploadCancelled;
+                        continue;
+                    }
                     error ||= exception.message;
                 }
             }
@@ -575,10 +733,18 @@
         }
 
         const files = gallery.querySelector('[data-gallery-files]');
-        // The file input lists the extensions Magento's upload accepts on this edition (WebP and AVIF on Mage-OS).
+        // The file input lists the extensions Magento's upload accepts on this installation (WebP and AVIF only where
+        // the image adapter supports them).
         const accepted = new Set((files?.accept || '').split(',').map(type => type.trim().replace(/^\./, '').toLowerCase()));
         const uploadTypes = new Map([...imageTypes].filter(([extension]) => accepted.has(extension)));
-        gallery.querySelector('[data-gallery-choose]')?.addEventListener('click', () => files.click());
+        const closeAddMenu = () => {
+            if (addMenu?.matches(':popover-open')) addMenu.hidePopover();
+            addTile?.focus({ preventScroll: true });
+        };
+        gallery.querySelector('[data-gallery-choose]')?.addEventListener('click', () => {
+            closeAddMenu();
+            files.click();
+        });
         files?.addEventListener('change', () => {
             const batch = [...files.files];
             files.value = '';
@@ -600,7 +766,7 @@
                 addTile.removeAttribute('data-gallery-dropping');
                 const batch = [...event.dataTransfer.files].filter(file => uploadTypes.has(imageExtension(file.name)));
                 if (batch.length) uploadBatch(batch);
-                else status.textContent = gallery.dataset.uploadError;
+                else status.textContent = texts.uploadError;
             });
         }
 
@@ -641,7 +807,9 @@
                     importing = true;
                     let file;
                     try {
-                        file = await downloadImage(url, name, limit > 0 ? limit : Number.MAX_SAFE_INTEGER, types);
+                        // The limit caps the download; it is not an expected size, because Magento re-encodes
+                        // uploaded images after the gallery has recorded the original's size.
+                        file = await downloadImage(url, name, limit > 0 ? limit : Number.MAX_SAFE_INTEGER, type => types.includes(type));
                     } finally {
                         importing = false;
                     }
@@ -649,10 +817,11 @@
                 }
 
                 browse.addEventListener('click', async () => {
-                    if (pending || importing || picker.open) return;
-                    browse.disabled = true;
+                    closeAddMenu();
+                    if (pending || importing || picker.open || browse.hasAttribute('aria-busy')) return;
+                    browse.setAttribute('aria-busy', 'true');
                     try {
-                        const { createMediaPicker } = await import(mediaBundle.href);
+                        const { createMediaPicker, downloadImage } = await import(mediaBundle.href);
                         openPicker ??= createMediaPicker(picker, {
                             formKey,
                             pathStore: filesystem ? undefined : 0,
@@ -663,42 +832,45 @@
                     } catch {
                         status.textContent = picker.dataset.loadError;
                     } finally {
-                        browse.disabled = false;
+                        browse.removeAttribute('aria-busy');
                     }
-                    if (openPicker && browse.isConnected && !pending) {
-                        browse.focus({ preventScroll: true });
+                    if (openPicker && addTile.isConnected && !pending) {
+                        addTile.focus({ preventScroll: true });
                         openPicker(undefined, filesystem ? { forceStaticPath: true } : undefined);
                     }
                 });
             }
         }
+
         const addVideo = gallery.querySelector('[data-gallery-add-video]');
         if (addVideo) {
             const controls = [...addVideo.querySelectorAll('[data-video-new]')];
             const poster = addVideo.querySelector('[data-video-preview]');
-            const toggleInputs = () => {
-                controls.forEach(control => { control.disabled = !addVideo.open; });
-                poster.disabled = !addVideo.open;
-            };
-            toggleInputs();
-            addVideo.addEventListener('toggle', toggleInputs);
+            const videoStatus = addVideo.querySelector('[data-gallery-video-status]');
+            bindDialog(addVideo, () => addTile);
+            gallery.querySelector('[data-gallery-add-video-open]')?.addEventListener('click', () => {
+                if (addMenu?.matches(':popover-open')) addMenu.hidePopover();
+                videoStatus.textContent = '';
+                addVideo.showModal();
+            });
             addVideo.querySelector('[data-gallery-video-submit]').addEventListener('click', async () => {
                 const values = Object.fromEntries(controls.map(control => [control.dataset.videoNew, control.value.trim()]));
                 const provider = findProvider(values.video_url);
                 if (!values.video_url || !values.video_title || !poster.files.length) {
-                    status.textContent = gallery.dataset.requiredError;
+                    videoStatus.textContent = texts.requiredError;
                     return;
                 }
                 if (!provider) {
-                    status.textContent = gallery.dataset.videoError;
+                    videoStatus.textContent = texts.videoError;
                     return;
                 }
+                videoStatus.textContent = '';
+                addVideo.close();
                 if (await uploadBatch([...poster.files], {
                     ...values, video_provider: provider, video_metadata: '', media_type: 'external-video',
                 })) {
                     controls.forEach(control => { control.value = ''; });
                     poster.value = '';
-                    addVideo.open = false;
                 }
             });
         }
@@ -707,7 +879,7 @@
             if (!pending && !importing) return;
             event.preventDefault();
             event.stopImmediatePropagation();
-            status.textContent = gallery.dataset.saveUploadError;
+            status.textContent = texts.saveUploadError;
         }, true);
 
         form.addEventListener('formdata', event => {

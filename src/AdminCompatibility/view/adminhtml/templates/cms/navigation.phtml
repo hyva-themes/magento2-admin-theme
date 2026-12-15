@@ -7,23 +7,25 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $groups = (array) $block->getData('groups');
 $label = $block->getData('label') ?: __('Sections');
-$link = 'block rounded-control px-2.5 py-1.5 text-[.8125rem] font-medium wrap-anywhere text-muted'
-    . ' hover:bg-control-hover hover:text-ink'
+$link = 'group/index-item flex items-center gap-1.5 rounded-control px-2.5 py-1.5 text-[.8125rem] font-medium'
+    . ' wrap-anywhere text-muted hover:bg-control-hover hover:text-ink'
     . ' aria-[current=location]:bg-accent-subtle aria-[current=location]:font-semibold'
-    . ' aria-[current=location]:text-ink aria-[current=location]:shadow-navigation-selected';
+    . ' aria-[current=location]:text-ink aria-[current=location]:shadow-navigation-selected data-error:text-danger';
 $search = __('Find a field or value');
 ?>
-<aside class="min-w-0 page-lg:sticky page-lg:top-[calc(var(--ha-cms-toolbar-height,4rem)+1rem)]
+<?php // On narrow pages section-index.js moves the list into the header picker and hides this; max-page-lg:hidden does it from the first paint. ?>
+<aside class="min-w-0 max-page-lg:hidden page-lg:sticky page-lg:top-[calc(var(--ha-cms-toolbar-height,4rem)+1rem)]
               page-lg:max-h-[calc(100dvh-var(--size-topbar)-var(--ha-cms-toolbar-height,4rem)-2rem)] page-lg:overflow-y-auto page-lg:overscroll-contain"
        data-cms-sidebar>
     <div class="grid min-w-0 gap-2" data-cms-navigation>
@@ -33,7 +35,7 @@ $search = __('Find a field or value');
                 'compatibility/search',
                 'pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted'
             ) ?>
-            <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> ps-9!" type="search"
+            <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> ps-9!" type="search"
                    placeholder="<?= $escaper->escapeHtmlAttr($search) ?>" data-cms-search autocomplete="off">
         </label>
         <p class="sr-only" role="status" data-cms-search-status
@@ -42,7 +44,9 @@ $search = __('Find a field or value');
             <?php foreach ($groups as $group): ?>
                 <a class="<?= $escaper->escapeHtmlAttr($link) ?> pointer-coarse:min-h-11"
                    href="#<?= $escaper->escapeHtmlAttr($group['id']) ?>" data-cms-section-link>
-                    <?= $escaper->escapeHtml($group['label']) ?>
+                    <span class="min-w-0 flex-1"><?= $escaper->escapeHtml($group['label']) ?></span>
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.dot')) ?>"></span>
+                    <span class="sr-only hidden [[data-dirty]>&]:inline"><?= $escaper->escapeHtml(__('(unsaved changes)')) ?></span>
                 </a>
             <?php endforeach; ?>
         </nav>

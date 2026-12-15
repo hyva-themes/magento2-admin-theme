@@ -10,16 +10,13 @@
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="admin-1column"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <update handle="hyva_admin_original_page"/>
-    <update handle="hyva_admin_full_width"/>
+    <update handle="hyva_admin_record_editor"/>
     <head>
         <remove src="jquery/uppy/dist/uppy.fileupload-ui.css"/>
         <remove src="Magento_Theme::css/theme.css"/>
         <remove src="prototype/windows/themes/default.css"/>
         <remove src="Magento_Theme::js/bootstrap.js"/>
         <script src="Hyva_AdminCompatibility::js/legacy-form.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/editor-savebar.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/editor-sections.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/editor-find.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/theme-edit.js" defer="defer"/>
         <script src="Hyva_AdminCompatibility::js/theme-assets.js" defer="defer"/>
     </head>

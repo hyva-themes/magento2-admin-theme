@@ -7,12 +7,13 @@
 
 use Hyva\AdminCompatibility\Model\Sales\OrderFileOptions;
 use Hyva\AdminCompatibility\Ui\FileField;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $option = $block->getData('option');
 $id = (int) $block->getData('option_id');
 $file = $option['file'];
@@ -25,16 +26,16 @@ $input = OrderFileOptions::inputName($id, $block->getData('item_id'));
         <span class="font-normal text-muted"><?= $escaper->escapeHtml($option['fee']) ?></span>
     </legend>
     <?php // The drop zone lists the accepted extensions from the input's accept attribute. ?>
-    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="file"
+    <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" type="file"
            name="<?= $escaper->escapeHtmlAttr($input) ?>" <?= $option['required'] && !$saved ? 'required' : '' ?>
            aria-label="<?= $escaper->escapeHtmlAttr($saved ? __('Replace %1', $option['label']) : $option['label']) ?>"
            <?php if ($file['extensions']): ?> accept="<?= $escaper->escapeHtmlAttr('.' . implode(',.', $file['extensions'])) ?>"<?php endif; ?>
-        <?= /* @noEscape */ FileField::attribute($escaper) ?>>
+        <?= /* @noEscape */ FileField::attribute($escaper, [], $styles) ?>>
     <?php if ($saved): ?>
-        <?php $remove = $option['required'] ? '' : '<label class="' . $escaper->escapeHtmlAttr(ControlClasses::CHOICE . ' items-center text-small text-secondary') . '">'
-            . '<input class="' . $escaper->escapeHtmlAttr(ControlClasses::CHECK) . '" type="checkbox" name="remove_files[' . (int) $id
+        <?php $remove = $option['required'] ? '' : '<label class="' . $escaper->escapeHtmlAttr($styles->get('control.choice') . ' items-center text-small text-secondary') . '">'
+            . '<input class="' . $escaper->escapeHtmlAttr($styles->get('control.check')) . '" type="checkbox" name="remove_files[' . (int) $id
             . ']" value="1" data-order-file-remove> ' . $escaper->escapeHtml(__('Remove current file')) . '</label>'; ?>
-        <?= /* @noEscape */ FileField::current($escaper, (string) $file['name'], '', (string) __('Current file'), $remove) ?>
+        <?= /* @noEscape */ FileField::current($escaper, (string) $file['name'], '', (string) __('Current file'), $remove, $styles) ?>
     <?php endif; ?>
     <?php if ($file['width']): ?>
         <p class="m-0 text-xs text-muted"><?= $escaper->escapeHtml(__('Maximum width %1 px', $file['width'])) ?></p>

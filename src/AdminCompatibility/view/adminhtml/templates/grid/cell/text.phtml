@@ -9,6 +9,7 @@ use Hyva\AdminCompatibility\Model\Grid\CustomerLinks;
 use Hyva\AdminCompatibility\Ui\StatusPill;
 use Hyva\AdminCompatibility\ViewModel\GridDate;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Magento\Framework\Escaper;
 use Magento\Framework\Phrase;
 use Magento\Framework\View\Element\Template;
@@ -19,6 +20,7 @@ use Magento\Framework\View\Element\Template;
 $column = $block->getData('column');
 $row = $block->getData('row');
 $value = $row[$column['key']] ?? '';
+$raw = $value;
 $statusTones = (array) $block->getData('status_tones');
 $tone = $statusTones !== [] && is_scalar($value) && $value !== ''
     ? ($statusTones[(string) $value] ?? 'neutral')
@@ -58,11 +60,20 @@ if (!empty($column['date']) && $tone === null && $text !== '') {
         $text = $formatted;
     }
 }
-$href = $tone === null && $text !== '' ? $block->getData('row_href') : null;
+// An option the listing maps to an icon (icon_columns) shows as that icon, named by its label in a tooltip.
+$valueIcon = null;
+$valueIcons = (array) $block->getData('value_icons');
+if ($valueIcons !== [] && $tone === null && is_scalar($raw) && isset($valueIcons[(string) $raw]) && trim($text) !== '') {
+    $mapping = $valueIcons[(string) $raw];
+    $name = is_array($mapping) ? (string) ($mapping['icon'] ?? '') : (string) $mapping;
+    $svg = Icons::isValidName($name) ? $viewModels->require(Icons::class)->renderHtml($name, 'size-4') : '';
+    $valueIcon = $svg === '' ? null : ['svg' => $svg, 'muted' => is_array($mapping) && !empty($mapping['muted'])];
+}
+$href = $tone === null && $valueIcon === null && $text !== '' ? $block->getData('row_href') : null;
 // A cell showing the customer links to them (CustomerLinks), unless it already opens the row.
 $customerHref = !$href && $tone === null && trim($text) !== '' ? ($row[CustomerLinks::ROW_KEY][$column['key']] ?? null) : null;
 ?>
-<div class="flex min-w-0 max-w-full items-center gap-1<?php if (!empty($column['textClasses'])): ?> <?= $escaper->escapeHtmlAttr($column['textClasses']) ?><?php endif; ?>">
+<div class="flex min-w-0 max-w-full items-center gap-1<?= empty($column['numeric']) ? '' : ' tabular-nums lg:justify-end' ?><?php if (!empty($column['textClasses'])): ?> <?= $escaper->escapeHtmlAttr($column['textClasses']) ?><?php endif; ?>">
     <?php if ($href): ?>
         <a class="min-w-0 wrap-anywhere rounded-control underline-offset-3 hover:text-accent hover:underline
                   focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
@@ -71,6 +82,10 @@ $customerHref = !$href && $tone === null && trim($text) !== '' ? ($row[CustomerL
         <a class="min-w-0 wrap-anywhere rounded-control underline-offset-3 hover:text-accent hover:underline
                   focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
            href="<?= $escaper->escapeUrl($customerHref) ?>" data-grid-clip data-admin-tooltip-text data-grid-customer><?= $escaper->escapeHtml($text) ?></a>
+    <?php elseif ($valueIcon !== null): ?>
+        <span class="<?= $valueIcon['muted'] ? 'text-hint' : 'text-secondary' ?> inline-grid size-(--size-control-sm) flex-none place-items-center rounded-control-sm hover:bg-control-hover hover:text-ink"
+              role="img" aria-label="<?= $escaper->escapeHtmlAttr($text) ?>" data-admin-tooltip><?= /* @noEscape */ $valueIcon['svg'] ?></span>
+        <span class="min-w-0 wrap-anywhere lg:hidden" aria-hidden="true"><?= $escaper->escapeHtml($text) ?></span>
     <?php elseif ($tone): ?>
         <?= /* @noEscape */ StatusPill::render($block, $text, $tone, 'min-w-0 wrap-anywhere', [
             'grid-clip' => null, 'admin-tooltip-text' => null,

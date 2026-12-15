@@ -8,72 +8,153 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Category\Tree;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
-/** @var Template $block */
-/** @var Escaper $escaper */
-/** @var Tree $tree */
-/** @var ViewModelRegistry $viewModels */
+/**
+ * One category in the tree (Tree, navigate mode): the row's link is the treeitem; the chevron, grip and "⋯" are
+ * pointer shortcuts for what the keyboard does with the arrows, Shift+F10 and Move to…. A root is a catalogue: a
+ * heading-like row with the stores that use it, and its categories under it without a guide.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ * @var Tree $tree
+ * @var ViewModelRegistry $viewModels
+ */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $tree = $block->getParentBlock();
 $node = $block->getData('node');
 $id = (int) $node['id'];
-$name = $node['text'];
+$name = (string) $node['text'];
 $children = $node['children'] ?? [];
 $childrenUrl = $node['childrenUrl'] ?? '';
-$hasBranch = $children || $childrenUrl;
-$open = $children && !empty($node['expanded']);
+// The category being added goes last inside its parent: the parent opens and shows it as a dashed "New" row.
+$pending = $tree->getPendingParent();
+$pendingHere = $pending !== null && (int) $pending->getId() === $id;
+$hasBranch = $children || $childrenUrl || $pendingHere;
+$open = ($children && !empty($node['expanded'])) || $pendingHere;
 $current = $id === (int) $tree->getCategoryId();
 $active = ($node['a_attr']['class'] ?? '') === 'active-category';
+$level = (int) ($node['level'] ?? substr_count((string) ($node['path'] ?? ''), '/'));
+$catalogue = $level === 1;
+$count = (int) ($node['count'] ?? 0);
 $branchId = 'hyva-category-branch-' . $id;
-$arrowTitle = __('Show or hide subcategories of %1', $name);
 $canMove = $tree->canMoveNodes() && !empty($node['allowDrag']);
+$usedBy = $node['usedBy'] ?? [];
+$description = $catalogue ? ($usedBy
+    ? __('Catalogue · used by %1', implode(', ', $usedBy))
+    : __('Catalogue · not used by a store')) : '';
+$rowClass = $styles->get('tree.row')
+    . ' data-[category-drop-active=before]:inset-shadow-[0_2px_var(--color-accent)]'
+    . ' data-[category-drop-active=after]:inset-shadow-[0_-2px_var(--color-accent)]'
+    . ' data-[category-drop-active=inside]:bg-accent-subtle';
 ?>
-<li class="grid min-w-0 grid-cols-[1.75rem_minmax(0,1fr)_auto] items-start pointer-coarse:grid-cols-[2.75rem_minmax(0,1fr)_auto]
-           data-[category-dragging]:opacity-55"
+<li role="none" class="group/branch min-w-0 data-[category-dragging]:opacity-55<?= $catalogue ? ' [&+li]:mt-3 [&+li]:border-t [&+li]:border-line [&+li]:pt-3' : '' ?>"
     data-category-node="<?= $escaper->escapeHtmlAttr($id) ?>"
     data-category-node-name="<?= $escaper->escapeHtmlAttr($name) ?>"
     data-category-path="<?= $escaper->escapeHtmlAttr($node['path'] ?? '') ?>"
+    data-category-level="<?= $escaper->escapeHtmlAttr($level) ?>"
+    data-category-count="<?= $escaper->escapeHtmlAttr($count) ?>"
+    <?= $active ? '' : 'data-category-disabled' ?>
     <?= !empty($node['allowDrop']) ? 'data-category-drop' : '' ?>>
-    <?php if ($hasBranch): ?>
-        <button type="button" class="group grid min-h-8 place-items-center rounded-control text-muted hover:bg-control-hover hover:text-ink pointer-coarse:min-h-11"
-                aria-label="<?= $escaper->escapeHtmlAttr($arrowTitle) ?>"
-                aria-expanded="<?= $open ? 'true' : 'false' ?>" aria-controls="<?= $escaper->escapeHtmlAttr($branchId) ?>"
-                <?php if ($childrenUrl): ?>data-category-branch-url="<?= $escaper->escapeUrl($childrenUrl) ?>"<?php endif; ?>
-                data-category-branch data-admin-tooltip>
-            <?= $icons->renderHtml(
-                'compatibility/chevron-right',
-                'size-3 shrink-0 transition-transform group-aria-expanded:rotate-90 motion-reduce:transition-none rtl:rotate-180 rtl:group-aria-expanded:rotate-90'
-            ) ?>
-        </button>
-    <?php endif; ?>
-    <a href="<?= $escaper->escapeUrl($tree->getNodeUrl($id)) ?>" title="<?= $escaper->escapeHtmlAttr($name) ?>"
-       class="ha-nav-item col-start-2 min-h-8 min-w-0 gap-1.5 px-2 after:content-none pointer-coarse:min-h-11
-              data-[category-drop-active=before]:inset-shadow-[0_2px_var(--color-accent)] data-[category-drop-active=after]:inset-shadow-[0_-2px_var(--color-accent)]
-              data-[category-drop-active=inside]:bg-accent-subtle"
-       <?= $current ? 'aria-current="page"' : '' ?>>
-        <span class="min-w-0 truncate"><?= $escaper->escapeHtml($name) ?></span>
-        <?php if (!$active): ?>
-            <span class="size-1.5 shrink-0 rounded-full bg-muted" aria-hidden="true"></span>
-            <span class="sr-only"><?= $escaper->escapeHtml(__('Disabled')) ?></span>
+    <div class="<?= $escaper->escapeHtmlAttr($rowClass . ($catalogue ? ' items-start py-1 ps-1' : '')) ?>" data-category-row
+         <?= $current ? 'data-current' : '' ?>>
+        <?php if ($canMove): ?>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('tree.grip')) ?>" tabindex="-1"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Move %1', $name)) ?>"
+                    aria-haspopup="dialog" data-category-move-handle data-admin-tooltip>
+                <?= $icons->renderHtml('compatibility/grip-vertical', 'size-3.5') ?>
+            </button>
         <?php endif; ?>
-    </a>
-    <?php if ($canMove): ?>
-        <button type="button"
-                class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> touch-none cursor-grab! active:cursor-grabbing!"
-                aria-label="<?= $escaper->escapeHtmlAttr(__('Move %1', $name)) ?>"
-                aria-haspopup="dialog" data-category-move-handle data-admin-tooltip>
-            <?= $icons->renderHtml('compatibility/grip-vertical', 'size-4') ?>
+        <?php if ($catalogue): ?>
+            <?= $icons->renderHtml('store', 'relative mt-0.5 size-3.5 shrink-0 text-muted') ?>
+        <?php elseif ($hasBranch): ?>
+            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('tree.twisty')) ?> group/twisty" tabindex="-1"
+                    aria-label="<?= $escaper->escapeHtmlAttr(__('Show or hide subcategories of %1', $name)) ?>"
+                    aria-expanded="<?= $open ? 'true' : 'false' ?>" aria-controls="<?= $escaper->escapeHtmlAttr($branchId) ?>"
+                    <?php if ($childrenUrl): ?>data-category-branch-url="<?= $escaper->escapeUrl($childrenUrl) ?>"<?php endif; ?>
+                    data-category-branch>
+                <?= $icons->renderHtml(
+                    'compatibility/chevron-right',
+                    'size-3 shrink-0 group-aria-expanded/twisty:rotate-90 motion-safe:transition-transform rtl:rotate-180 rtl:group-aria-expanded/twisty:rotate-90'
+                ) ?>
+            </button>
+        <?php else: ?>
+            <span class="<?= $escaper->escapeHtmlAttr($styles->get('tree.spacer')) ?>" aria-hidden="true"></span>
+        <?php endif; ?>
+        <?php if ($catalogue): ?>
+            <a href="<?= $escaper->escapeUrl($tree->getNodeUrl($id)) ?>" role="treeitem" tabindex="-1"
+               class="<?= $escaper->escapeHtmlAttr($styles->get('tree.name')) ?> grid gap-px py-0! ps-1.5"
+               aria-level="<?= $escaper->escapeHtmlAttr($level) ?>"
+               <?= $hasBranch ? 'aria-expanded="' . ($open ? 'true' : 'false') . '"' : '' ?>
+               <?= $current ? 'aria-current="page" aria-selected="true"' : '' ?> data-category-link>
+                <span class="truncate text-small font-semibold text-ink"><?= $escaper->escapeHtml($name) ?></span>
+                <span class="truncate text-caption text-muted"><?= $escaper->escapeHtml($description) ?></span>
+            </a>
+            <?php if ($hasBranch): ?>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('tree.twisty')) ?> group/twisty mt-0.5 opacity-0 group-hover/row:opacity-100
+                                             group-focus-within/row:opacity-100 aria-[expanded=false]:opacity-100 pointer-coarse:opacity-100"
+                        tabindex="-1"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Show or hide the categories of %1', $name)) ?>"
+                        aria-expanded="<?= $open ? 'true' : 'false' ?>" aria-controls="<?= $escaper->escapeHtmlAttr($branchId) ?>"
+                        <?php if ($childrenUrl): ?>data-category-branch-url="<?= $escaper->escapeUrl($childrenUrl) ?>"<?php endif; ?>
+                        data-category-branch>
+                    <?= $icons->renderHtml(
+                        'compatibility/chevron-down',
+                        'size-3.5 shrink-0 -rotate-90 group-aria-expanded/twisty:rotate-0 motion-safe:transition-transform'
+                    ) ?>
+                </button>
+            <?php endif; ?>
+        <?php else: ?>
+            <a href="<?= $escaper->escapeUrl($tree->getNodeUrl($id)) ?>" role="treeitem" tabindex="-1"
+               class="<?= $escaper->escapeHtmlAttr($styles->get('tree.name') . ($active ? '' : ' ' . $styles->get('tree.name-disabled'))) ?>"
+               aria-level="<?= $escaper->escapeHtmlAttr($level) ?>"
+               <?= $hasBranch ? 'aria-expanded="' . ($open ? 'true' : 'false') . '"' : '' ?>
+               <?= $current ? 'aria-current="page" aria-selected="true"' : '' ?>
+               aria-describedby="<?= $escaper->escapeHtmlAttr('hyva-category-row-' . $id . '-facts') ?>" data-category-link>
+                <?= $escaper->escapeHtml($name) ?>
+            </a>
+            <span id="<?= $escaper->escapeHtmlAttr('hyva-category-row-' . $id . '-facts') ?>" class="contents">
+                <?php if (!$active): ?>
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('tree.status')) ?>" data-admin-tooltip
+                          aria-label="<?= $escaper->escapeHtmlAttr(__('Disabled')) ?>" role="img">
+                        <?= $icons->renderHtml('tree/eye-off', 'size-3.5') ?>
+                    </span>
+                <?php endif; ?>
+                <?php if ($count > 0): ?>
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('tree.count')) ?>">
+                        <span class="sr-only"><?= $escaper->escapeHtml(__('Products:')) ?></span> <?= (int) $count ?>
+                    </span>
+                <?php endif; ?>
+            </span>
+        <?php endif; ?>
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('tree.more') . ($catalogue ? ' mt-0.5' : '')) ?>" tabindex="-1"
+                aria-label="<?= $escaper->escapeHtmlAttr(__('More for %1', $name)) ?>"
+                aria-haspopup="menu" aria-expanded="false" data-ui-tree-more data-category-row-menu>
+            <?= $icons->ellipsisHtml('size-4') ?>
         </button>
-    <?php endif; ?>
+    </div>
     <?php if ($hasBranch): ?>
-        <ul class="col-span-full ms-3.5 min-w-0 border-s border-line" id="<?= $escaper->escapeHtmlAttr($branchId) ?>"
+        <ul role="group" id="<?= $escaper->escapeHtmlAttr($branchId) ?>"
+            class="<?= $escaper->escapeHtmlAttr($catalogue ? $styles->get('tree.tree') . ' mt-1' : $styles->get('tree.group')) ?>"
             <?= $open ? '' : 'hidden' ?>>
             <?php foreach ($children as $child): ?>
                 <?= $block->setData('node', $child)->toHtml() ?>
             <?php endforeach; ?>
+            <?php if ($pendingHere): ?>
+                <?php $untitled = __('Untitled category'); ?>
+                <li role="none" class="min-w-0" data-category-new>
+                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('tree.new-row')) ?>" role="treeitem" tabindex="-1"
+                         aria-level="<?= $escaper->escapeHtmlAttr($level + 1) ?>" aria-selected="true" aria-current="page">
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('tree.spacer')) ?>" aria-hidden="true"></span>
+                        <span class="min-w-0 flex-1 truncate py-1.5 ps-1" data-category-title
+                              data-untitled="<?= $escaper->escapeHtmlAttr($untitled) ?>"><?= $escaper->escapeHtml($untitled) ?></span>
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('tree.new-badge')) ?>"><?= $escaper->escapeHtml(__('New')) ?></span>
+                    </div>
+                </li>
+            <?php endif; ?>
         </ul>
     <?php endif; ?>
 </li>

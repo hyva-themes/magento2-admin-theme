@@ -4,7 +4,11 @@
  * See COPYING.txt for license details.
  */
 
-@import url("../../Hyva_AdminShell/css/fonts.css");
+/* An admin theme may turn on page transitions between admin pages. In this frame the shell resizes the frame to fit
+   each new page, which aborts the transition with a page error after every save, so the frame never animates. */
+@view-transition {
+    navigation: none;
+}
 
 html:has(body.ha-config-frame-document),
 body.ha-config-frame-document {

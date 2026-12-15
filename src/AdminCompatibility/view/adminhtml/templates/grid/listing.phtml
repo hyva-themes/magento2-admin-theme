@@ -15,20 +15,25 @@ use Hyva\AdminCompatibility\Model\Grid\View\ViewsRow;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminCompatibility\ViewModel\AssetGridOriginalPage;
 use Hyva\AdminCompatibility\ViewModel\GridNumber;
+use Hyva\AdminCompatibility\ViewModel\GridPresentation;
+use Hyva\AdminCompatibility\ViewModel\GridRecordNoun;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $source = $block->getData('view_model') ?? $block->getChildBlock('source');
 $grid = $source instanceof SourceInterface ? $source->getGrid() : [];
 if (!$grid) {
     return;
 }
+// The grid's presentation options: this block's arguments, then the listing's di.xml presentation (GridPresentation).
+$presentation = $viewModels->require(GridPresentation::class)->options($block, $grid);
 
 $classes = (array) $block->getData('classes');
 $label = $grid['listingLabel'] ?? __($block->getData('listing_label'));
@@ -46,7 +51,7 @@ $state = ($grid['state'] ?? []) + $scopeQuery;
 $bookmark = $grid['bookmark'] ?? [];
 // A grid can name the columns it starts with (column_order); the rest follow in their own order. An admin's saved
 // view keeps its own order, and saving a view from here stores the order shown.
-$columnOrder = array_values((array) ($block->getData('column_order') ?? $grid['presentation']['column_order'] ?? []));
+$columnOrder = array_values((array) ($presentation['column_order'] ?? []));
 if ($columnOrder && empty($bookmark['data']['positions'])) {
     $grid['columns'] = array_replace(array_intersect_key(array_flip($columnOrder), $grid['columns']), $grid['columns']);
 }
@@ -58,7 +63,7 @@ if (is_string($chosenColumns) && $chosenColumns !== '-') {
         $grid['columns']
     );
 }
-$primary = (string) ($block->getData('primary_column') ?? $grid['presentation']['primary_column'] ?? $grid['primaryColumn'] ?? '');
+$primary = (string) ($presentation['primary_column'] ?? $grid['primaryColumn'] ?? '');
 if (!isset($grid['columns'][$primary]) || $grid['columns'][$primary]['cell'] === 'unavailable') {
     $primary = array_key_first(array_filter($grid['columns'], static fn (array $column): bool => $column['visible'] ?? true))
         ?? array_key_first(array_filter($grid['columns'], static fn (array $column): bool => $column['cell'] !== 'unavailable'));
@@ -115,7 +120,7 @@ $sortUrl = static function (string $field) use ($query, $stateUrl): string {
     return $stateUrl($params);
 };
 $filters = $grid['filters'];
-$priorities = array_fill_keys((array) ($block->getData('filter_priority') ?? $grid['presentation']['filter_priority'] ?? []), true);
+$priorities = array_fill_keys((array) ($presentation['filter_priority'] ?? []), true);
 $filters = array_replace(array_intersect_key($priorities, $filters), $filters);
 $quickFilter = $grid['searchable'] || count($filters) !== 1 ? null : reset($filters);
 $quickFilter = ($quickFilter['type'] ?? null) === 'text' ? $quickFilter : null;
@@ -136,9 +141,17 @@ $rows = count($grid['items']);
 $first = $rows ? ($current - 1) * $size + 1 : 0;
 $last = $rows ? $first + $rows - 1 : 0;
 $number = $viewModels->require(GridNumber::class);
-$summary = $rows
-    ? __('%1–%2 of %3 results', $number->format($first), $number->format($last), $number->format($total))
-    : __('%1 results', $number->format($total));
+// The listing's own noun ("1–20 of 207 products") when it has one (GridRecordNoun), otherwise "results".
+$noun = $viewModels->require(GridRecordNoun::class)->noun(
+    (string) $label,
+    $presentation['record_noun'] ?? null
+);
+$summary = match (true) {
+    $noun !== null && $rows > 0 => __('%1–%2 of %3 %4', $number->format($first), $number->format($last), $number->format($total), $noun),
+    $noun !== null => __('%1 %2', $number->format($total), $noun),
+    $rows > 0 => __('%1–%2 of %3 results', $number->format($first), $number->format($last), $number->format($total)),
+    default => __('%1 results', $number->format($total)),
+};
 $pagination = $block->getChildBlock('pagination');
 $pagination->setData('grid_pagination', [
     'url' => $getPageUrl,
@@ -154,9 +167,9 @@ $pagination->setData('grid_pagination', [
 $sortField = $query['sorting']['field'] ?? '';
 $sortAscending = ($query['sorting']['direction'] ?? null) === 'asc';
 $sortable = array_filter($visible, static fn (array $column): bool => $column['sortable']);
-$inputClass = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
-$secondary = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
-$quiet = $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON);
+$inputClass = $escaper->escapeHtmlAttr($styles->get('control.input'));
+$secondary = $escaper->escapeHtmlAttr($styles->get('control.button'));
+$quiet = $escaper->escapeHtmlAttr($styles->get('control.quiet-button'));
 $exports = $grid['exports'] ?? [];
 $export = $exports ? $block->getChildBlock('export') : null;
 $exportPrefix = $id . '-export-';
@@ -227,7 +240,7 @@ if ($export) {
          data-grid-summary="<?= $escaper->escapeHtmlAttr($summary) ?>"
          data-grid-original-url="<?= $escaper->escapeUrl($originalPage->getUrl()) ?>"
          data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-         data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+         data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
     <?php foreach ($grid['beforeListing'] ?? [] as $content): ?>
         <?= isset($content['blockAlias']) ? $block->getChildHtml($content['blockAlias'])
             : $presentation->setData('content', $content)->toHtml() ?>
@@ -237,7 +250,7 @@ if ($export) {
         <header class="flex min-w-0 flex-wrap items-end justify-between gap-x-4 gap-y-3">
             <div class="min-w-0">
                 <?php // A grid below other content (heading_class) is a section of the page, not its heading. ?>
-                <h2 class="<?= $escaper->escapeHtmlAttr($block->getData('heading_class') ?: ControlClasses::HEADING) ?>"><?= $escaper->escapeHtml($label) ?></h2>
+                <h2 class="<?= $escaper->escapeHtmlAttr($block->getData('heading_class') ?: $styles->get('control.heading')) ?>"><?= $escaper->escapeHtml($label) ?></h2>
                 <p class="mt-1 flex flex-wrap items-center gap-x-1.5 text-small text-muted tabular-nums">
                     <span><?= $escaper->escapeHtml($total === 1 ? __('1 record') : __('%1 records', $number->format($total))) ?></span>
                     <?php if ($scopeSwitcher !== ''): ?>
@@ -317,13 +330,13 @@ if ($export) {
                 </div>
             <?php endif; ?>
             <?php if ($filters): ?>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'menu')) ?> gap-1.5 text-secondary"
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'menu')) ?> gap-1.5 text-secondary"
                         id="<?= $escaper->escapeHtmlAttr($id . '-filters-toggle') ?>" aria-haspopup="dialog"
                         aria-controls="<?= $escaper->escapeHtmlAttr($id . '-filters') ?>" data-grid-open-filters>
                     <?= $icons->renderHtml('compatibility/list-filter', 'size-4') ?>
                     <span><?= $escaper->escapeHtml(__('Filters')) ?></span>
                     <?php if ($activeFilterCount): ?>
-                        <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::TAB_COUNT) ?> tabular-nums">
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.tab-count')) ?> tabular-nums">
                             <span class="sr-only"><?= $escaper->escapeHtml(__('Active:')) ?></span>
                             <?= (int) $activeFilterCount ?>
                         </span>
@@ -340,11 +353,11 @@ if ($export) {
                     <?= $block->getChildHtml('header_actions', false) ?>
                 <?php endif; ?>
                 <?php if ($columnChoices): ?>
-                    <?php /* Saved views moved to the views row; this opens the Columns dialog (grid-settings.js shows it). */ ?>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?> text-secondary"
+                    <?php /* Saved views moved to the views row; this opens the Columns dialog (grid-settings.js attaches to it). */ ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?> text-secondary"
                             data-grid-open-settings="columns" aria-haspopup="dialog" data-grid-actions-trigger data-admin-tooltip
                             id="<?= $escaper->escapeHtmlAttr($id . '-columns-toggle') ?>"
-                            aria-label="<?= $escaper->escapeHtmlAttr(__('Columns')) ?>" hidden>
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('Columns')) ?>">
                         <?= $icons->renderHtml('compatibility/columns', 'size-4') ?>
                     </button>
                 <?php endif; ?>

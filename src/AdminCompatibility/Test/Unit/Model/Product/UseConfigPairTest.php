@@ -1,4 +1,9 @@
 <?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
 
 declare(strict_types=1);
 
@@ -185,6 +190,53 @@ class UseConfigPairTest extends TestCase
         }
     }
 
+    public function testSelectWithoutCaptionPostsItsFirstOptionForAMissingValueOnAnExistingProduct(): void
+    {
+        // Magento's select without a caption shows its first option and the form posts it, new product or not.
+        $extensions = $this->createStub(FieldExtensions::class);
+        $extensions->method('prepareField')->willReturnArgument(0);
+        $extensions->method('validation')->willReturn([]);
+        $fields = $this->fields($extensions);
+        $field = $this->createStub(Field::class);
+        $field->method('getName')->willReturn('vendor_flag');
+        $config = ['formElement' => 'select', 'dataScope' => 'vendor_flag',
+            'options' => [['value' => 1, 'label' => 'Yes'], ['value' => 0, 'label' => 'No']]];
+
+        $missing = $this->invoke($fields, 'field', $field, $config, ['entity_id' => '7'], false, '', false);
+        self::assertSame('1', (string) $missing['value']);
+        self::assertFalse($missing['omitUntouched']);
+        self::assertSame(['1', '0'], array_map('strval', array_column($missing['options'], 'value')));
+
+        $stored = $this->invoke($fields, 'field', $field, $config, ['vendor_flag' => '0'], false, '', false);
+        self::assertSame('0', (string) $stored['value']);
+
+        $captioned = $this->invoke($fields, 'field', $field, $config + ['caption' => 'Choose'], [], false, '', false);
+        self::assertSame('', (string) $captioned['value']);
+        self::assertTrue($captioned['omitUntouched']);
+    }
+
+    public function testCheckboxWithoutAValuePostsItsUncheckedValueAsMagentosCheckboxDoes(): void
+    {
+        // Adobe Commerce's "Set Product as New" (is_new) has no stored value on a product that is not new; Magento's
+        // single checkbox still posts its unchecked value, and Commerce's staging observer reads it.
+        $extensions = $this->createStub(FieldExtensions::class);
+        $extensions->method('prepareField')->willReturnArgument(0);
+        $extensions->method('validation')->willReturn([]);
+        $fields = $this->fields($extensions);
+        $field = $this->createStub(Field::class);
+        $field->method('getName')->willReturn('is_new');
+        $config = ['formElement' => 'checkbox', 'dataScope' => 'is_new', 'prefer' => 'toggle',
+            'component' => 'Magento_Ui/js/form/element/single-checkbox',
+            'valueMap' => ['true' => '1', 'false' => '0']];
+
+        $missing = $this->invoke($fields, 'field', $field, $config, ['entity_id' => '7'], false, '', false);
+        self::assertFalse($missing['omitUntouched']);
+
+        $stored = $this->invoke($fields, 'field', $field, $config, ['is_new' => '1'], false, '', false);
+        self::assertSame('1', (string) $stored['value']);
+        self::assertFalse($stored['omitUntouched']);
+    }
+
     private function pair(string $code, array $value, array $flag): array
     {
         $configs = [
@@ -208,7 +260,8 @@ class UseConfigPairTest extends TestCase
         $group->method('getChildComponents')->willReturn($children);
         $extensions = $this->createStub(FieldExtensions::class);
         $extensions->method('configuration')->willReturnCallback(
-            static fn (UiComponentInterface $field): array => $configs[$field->getName()] ?? []
+            // The group itself is a stub with no name; no field is keyed ''.
+            static fn (UiComponentInterface $field): array => $configs[(string) $field->getName()] ?? []
         );
 
         return [$group, $extensions];

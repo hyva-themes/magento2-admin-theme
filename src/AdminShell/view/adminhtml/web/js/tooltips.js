@@ -9,9 +9,8 @@
     const selector = '[data-admin-tooltip], ' + overflowSelector;
     const tooltip = document.createElement('div');
     tooltip.id = 'hyva-admin-tooltip';
-    // Tooltips are light: the white Float surface shared by menus and popovers, a few words, never links.
-    tooltip.className = 'ha-tooltip pointer-events-none fixed inset-auto z-100 m-0 w-max rounded-control border-0 bg-surface px-2.5 py-1.5'
-        + ' text-xs/[inherit] font-medium wrap-anywhere text-ink shadow-(--shadow-float)';
+    // Tooltips are light: the white Float surface shared by menus and popovers (named style control.tooltip).
+    tooltip.className = window.hyvaAdminStyles?.get('control.tooltip') ?? '';
     tooltip.setAttribute('role', 'tooltip');
     const popoverSupported = typeof tooltip.showPopover === 'function';
     if (popoverSupported) tooltip.setAttribute('popover', 'manual');
@@ -68,9 +67,10 @@
         const { width: tooltipWidth, height: tooltipHeight } = tooltip.getBoundingClientRect();
         const right = left + width;
         const bottom = top + height;
-        const below = rect.bottom + gap;
-        const fitsBelow = below + tooltipHeight + margin <= bottom;
-        const preferredY = fitsBelow ? below : rect.top - tooltipHeight - gap;
+        // Above the trigger, 6px away (Hum Backstage Tooltip); below it when there is no room above.
+        const above = rect.top - tooltipHeight - gap;
+        const placedBelow = above < top + margin;
+        const preferredY = placedBelow ? rect.bottom + gap : above;
         const x = Math.max(left + margin, Math.min(
             rect.left + (rect.width - tooltipWidth) / 2,
             right - tooltipWidth - margin
@@ -87,10 +87,13 @@
         hoverArea = visible ? {
             left: x,
             right: x + tooltipWidth,
-            top: y - (fitsBelow ? gap : 0),
-            bottom: y + tooltipHeight + (fitsBelow ? 0 : gap),
+            top: y - (placedBelow ? gap : 0),
+            bottom: y + tooltipHeight + (placedBelow ? 0 : gap),
         } : null;
     }
+
+    // Placed before it first paints, and again when its text changes its size (utils.js).
+    window.hyvaAdminUtils?.placeOnOpen(tooltip, position);
 
     function schedulePosition() {
         cancelAnimationFrame(frame);
@@ -139,7 +142,20 @@
         tooltip.toggleAttribute('data-focus', trigger === focused && trigger !== hovered);
         tooltip.textContent = text;
         tooltip.hidden = false;
-        if (popoverSupported && !tooltip.matches(':popover-open')) tooltip.showPopover();
+        if (popoverSupported && !tooltip.matches(':popover-open')) {
+            try {
+                tooltip.showPopover();
+            } catch (error) {
+                // A closing menu gives the focus back to its trigger while the browser is still hiding it, and no
+                // popover may open until that ends: show the tooltip on the next frame instead.
+                if (error?.name !== 'InvalidStateError') throw error;
+                active = null;
+                tooltip.hidden = true;
+                cancelAnimationFrame(frame);
+                frame = requestAnimationFrame(refresh);
+                return;
+            }
+        }
         updateDescription(trigger, !overflow && text !== label);
         position();
         observer.observe(trigger, { attributes: true, attributeFilter: ['aria-label', 'data-admin-tooltip', 'title'] });
@@ -216,10 +232,9 @@
     window.visualViewport?.addEventListener('resize', () => active && schedulePosition());
     window.visualViewport?.addEventListener('scroll', () => active && schedulePosition());
 
-    // Toggletips: place an open .ha-toggletip popover under its button, or above it when there's no room.
-    document.addEventListener('toggle', event => {
-        const tip = event.target;
-        if (!(tip instanceof HTMLElement) || !tip.classList.contains('ha-toggletip') || event.newState !== 'open') return;
+    // Toggletips: place an open .ha-toggletip popover under its button, or above it when there's no room, before it
+    // first paints (utils.js).
+    window.hyvaAdminUtils?.placeOnOpen('.ha-toggletip', tip => {
         const button = document.querySelector('[popovertarget="' + CSS.escape(tip.id) + '"]');
         if (!button) return;
         const anchor = button.getBoundingClientRect();
@@ -230,5 +245,5 @@
         const left = Math.min(Math.max(margin, anchor.left + anchor.width / 2 - box.width / 2), window.innerWidth - box.width - margin);
         tip.style.setProperty('top', Math.max(margin, top) + 'px');
         tip.style.setProperty('left', left + 'px');
-    }, true);
+    });
 })();

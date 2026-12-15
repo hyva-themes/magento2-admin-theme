@@ -8,13 +8,14 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $data = $block->getData('view_model')->getPrepared();
 if ($data === null) {
@@ -26,22 +27,22 @@ $canBrowse = false;
 <form action="<?= $escaper->escapeUrl($data['action']) ?>" method="post" enctype="multipart/form-data"
       class="grid w-full min-w-0 gap-5" data-design-configuration
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>"
       data-no-html="<?= $escaper->escapeHtmlAttr(__('HTML tags are not allowed.')) ?>"
       data-image-size="<?= $escaper->escapeHtmlAttr(__('Enter the width and height using the format 200x300.')) ?>">
     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
     <input type="hidden" name="scope" value="<?= $escaper->escapeHtmlAttr($data['scope']) ?>">
     <input type="hidden" name="scope_id" value="<?= $escaper->escapeHtmlAttr($data['scopeId']) ?>">
-    <header class="ha-editor-header grid min-w-0 gap-2" data-editor-header>
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BACK_LINK) ?>" href="<?= $escaper->escapeUrl($data['backUrl']) ?>" data-admin-back>
+    <header class="<?= $escaper->escapeHtmlAttr($styles->get('editor-toolbar.header')) ?>" data-editor-header>
+        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.back-link')) ?>" href="<?= $escaper->escapeUrl($data['backUrl']) ?>" data-admin-back>
             <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
             <?= $escaper->escapeHtml(__('Design Configuration')) ?>
         </a>
         <div class="grid min-w-0 gap-1.5">
             <?php $pageTitle = $block->getLayout()->getBlock('page.title'); ?>
             <?php $name = $pageTitle instanceof \Magento\Theme\Block\Html\Title ? (string) $pageTitle->getPageHeading() : ''; ?>
-            <h1 class="<?= $escaper->escapeHtmlAttr(ControlClasses::HEADING) ?> truncate" data-admin-tooltip-overflow><?= $escaper->escapeHtml($name !== '' ? $name : $data['scopeTitle']) ?></h1>
-            <p class="ha-editor-meta flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted">
+            <h1 class="<?= $escaper->escapeHtmlAttr($styles->get('control.heading')) ?> truncate" data-admin-tooltip-overflow><?= $escaper->escapeHtml($name !== '' ? $name : $data['scopeTitle']) ?></h1>
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('editor-toolbar.header-meta')) ?>">
                 <?= $escaper->escapeHtml($data['scopeTitle']) ?> · <?= $escaper->escapeHtml(__('Theme and page defaults')) ?></p>
         </div>
     </header>
@@ -56,13 +57,13 @@ $canBrowse = false;
         </p>
         <div class="ms-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5">
             <?php if (!empty($data['discard'])): ?>
-                <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>"
+                <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>"
                    href="<?= $escaper->escapeUrl($data['discard']) ?>" data-discard-changes><?= $escaper->escapeHtml(__('Discard draft')) ?></a>
             <?php endif; ?>
-            <button type="submit" name="back" value="1" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>">
+            <button type="submit" name="back" value="1" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>">
                 <?= $escaper->escapeHtml(__('Save and Continue')) ?>
             </button>
-            <button type="submit" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+            <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>"
                     data-admin-save aria-keyshortcuts="Meta+S Control+S">
                 <?= $escaper->escapeHtml(__('Save Configuration')) ?>
             </button>
@@ -86,7 +87,7 @@ $canBrowse = false;
                 <?= $escaper->escapeHtml($group['label']) ?>
                 <?= $icons->renderHtml('compatibility/chevron-down', 'size-4 shrink-0 group-open:rotate-180') ?>
             </summary>
-            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> ha-field-pairs gap-x-4 px-4.5 pt-0 pb-4.5
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-group')) ?> ha-field-pairs gap-x-4 px-4.5 pt-0 pb-4.5
                         [&>:not([data-design-pair])]:col-span-full" data-editor-find-fields>
                 <?php foreach ($group['fields'] as $field): ?>
                     <?php if ($field['type'] === 'image'): ?>
@@ -111,7 +112,7 @@ $canBrowse = false;
                                        value="<?= $escaper->escapeHtmlAttr($field['value']) ?>">
                             <?php endif; ?>
                             <?php if ($field['default'] !== null): ?>
-                                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?> justify-self-start"
+                                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet')) ?> justify-self-start"
                                         data-design-reset-value="<?= $escaper->escapeHtmlAttr($field['default']) ?>"
                                         data-design-reset-target="<?= $escaper->escapeHtmlAttr($field['id']) ?>"
                                         aria-describedby="<?= $escaper->escapeHtmlAttr($field['id'] . '-label') ?>"
@@ -125,7 +126,7 @@ $canBrowse = false;
             </div>
         </details>
     <?php endforeach; ?>
-    <p class="rounded-panel bg-subtle px-4.5 py-5 text-sm text-muted" data-editor-find-empty hidden>
+    <p class="<?= $escaper->escapeHtmlAttr($styles->get('card-empty.inline')) ?>" data-editor-find-empty hidden>
         <?= $escaper->escapeHtml(__('No fields match your search.')) ?>
     </p>
     </div>

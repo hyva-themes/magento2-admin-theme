@@ -23,16 +23,9 @@
         return data.toString();
     };
 
-    async function post(url, body) {
-        const response = await fetch(url, {
-            method: 'POST',
-            mode: 'same-origin',
-            redirect: 'error',
-            headers: { 'X-Requested-With': 'XMLHttpRequest' },
-            body: new URLSearchParams(body)
-        });
-        return response.json();
-    }
+    // Validation and save answer a refusal with error: true and its messages: read them as a result.
+    const post = (url, body) => window.hyvaAdminUtils.post(url, new URLSearchParams(body), { timeout: 0 })
+        .catch(failure => { if (!failure.response) throw failure; return failure.body; });
 
     form.addEventListener('submit', async event => {
         event.preventDefault();

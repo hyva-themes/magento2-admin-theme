@@ -1,4 +1,4 @@
-const { test, expect, openFromMenu, expectNative } = require('../fixtures.cjs');
+const { test, expect, openFromMenu, expectNative, blockRequests } = require('../fixtures.cjs');
 
 const param = (name) => (url) => url.searchParams.get(name);
 
@@ -34,10 +34,22 @@ test('Catalog > Products is native and searches, sorts, pages and opens a produc
         await expect(page).toHaveURL((url) => param('search')(url) === term);
         await expect(names.filter({ hasText: target }).first()).toBeVisible();
         await expect.poll(() => recordCount(region)).toBeLessThan(total);
-        await search.fill('');
-        await search.press('Enter');
+
+        // Clear all empties the box and reloads once, unfiltered, also with more text typed but not sent yet.
+        const gridRequests = [];
+        const countRequest = (request) => request.headers()['x-hyva-admin-grid'] && gridRequests.push(request.url());
+        page.on('request', countRequest);
+        await search.press('End');
+        await search.pressSequentially('x');
+        await region.getByRole('link', { name: 'Clear all', exact: true }).click();
         await expect(page).toHaveURL((url) => !param('search')(url));
         await expect.poll(() => recordCount(region)).toBe(total);
+        // Past the search box's 500 ms debounce, so a typed search that was still pending would have been sent.
+        await page.waitForTimeout(1000);
+        page.off('request', countRequest);
+        await expect(region.getByRole('searchbox', { name: 'Search Products' })).toHaveValue('');
+        expect(gridRequests, 'Clear all sends one unfiltered request').toHaveLength(1);
+        expect(new URL(gridRequests[0]).searchParams.get('search') ?? '').toBe('');
 
         // Sorting by ID twice reverses the order.
         const idHeader = region.getByRole('columnheader', { name: /^ID\b/ }).getByRole('link', { name: 'ID', exact: true });
@@ -69,4 +81,46 @@ test('Catalog > Products is native and searches, sorts, pages and opens a produc
         });
         await page.goto(gridUrl + '?' + query, { waitUntil: 'domcontentloaded' });
     }
+});
+
+// Nothing is sent: the test cancels each confirmation, and any request to an order action fails the test.
+test('Sales > Orders rows offer the order actions in their menu, Cancel order last and asking first', async ({ adminPage: page }) => {
+    const sent = await blockRequests(page, /\/sales\/order\/(massCancel|email|pdfshipments)\//);
+    await openFromMenu(page, 'sales/order/');
+    await expectNative(page);
+    const region = page.getByRole('region', { name: 'Orders', exact: true });
+    // The footer's summary: with HTML minification on, the range text matches a second element as well.
+    await expect(region.locator('[data-grid-footer-summary]').getByText(/^1–\d+ of [\d,]+ orders$/)).toBeVisible();
+
+    // The first order that can still be cancelled.
+    const row = region.locator('tbody tr').filter({ has: page.locator('[role="menuitem"]', { hasText: 'Cancel order…' }) }).first();
+    test.skip(!(await row.count()), 'No order on the first page can still be cancelled');
+    const order = (await row.getByRole('rowheader').innerText()).trim();
+    await row.hover();
+    const trigger = row.getByRole('button', { name: `Actions for ${order}` });
+    await trigger.click();
+    const menu = page.getByRole('menu', { name: `Actions for ${order}` });
+    await expect(menu).toContainText(`Order #${order}`);
+    const items = menu.getByRole('menuitem');
+    await expect(items.first()).toHaveText('View order');
+    await expect(menu.getByRole('menuitem', { name: 'Resend confirmation' })).toBeVisible();
+    await expect(items.last()).toHaveText('Cancel order…');
+
+    // Resend confirmation asks first, then goes to Magento's own order email action.
+    await menu.getByRole('menuitem', { name: 'Resend confirmation' }).click();
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText(`Resend the confirmation of order #${order}?`);
+    await dialog.locator('[data-grid-confirm-dismiss]').click(); // "Cancel" or "Go back"
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+
+    // Cancel order… asks with the order's number; cancelling the dialog leaves the order alone.
+    await trigger.click();
+    await items.last().click();
+    await expect(dialog).toContainText(`Cancel order #${order}?`);
+    await expect(dialog.locator('[data-grid-confirm-submit]')).toHaveText(/Cancel order/);
+    await dialog.locator('[data-grid-confirm-dismiss]').click(); // "Cancel" or "Go back"
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    expect(sent).toEqual([]);
 });

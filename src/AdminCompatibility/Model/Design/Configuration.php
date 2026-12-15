@@ -21,7 +21,7 @@ use Magento\Ui\Config\DataFactory;
 
 class Configuration
 {
-    public const NAMESPACE = 'design_config_form';
+    public const FORM_NAMESPACE = 'design_config_form';
 
     public function __construct(
         private readonly LayoutFactory $layouts,
@@ -36,7 +36,7 @@ class Configuration
 
     public function prepare(string $scope, int $scopeId, string $scopeTitle): ?array
     {
-        $namespace = self::NAMESPACE;
+        $namespace = self::FORM_NAMESPACE;
         $declaration = $this->uiConfig->create(['componentName' => $namespace])->get($namespace)['arguments']['data'] ?? [];
         if (($declaration['buttons'] ?? []) != [
             'back' => Buttons\BackButton::class,

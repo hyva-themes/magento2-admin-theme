@@ -10,8 +10,6 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Product;
 
 use Magento\Bundle\Model\Product\Type as BundleType;
-use Magento\Catalog\Api\Data\ProductInterface;
-use Magento\Catalog\Model\Attribute\ScopeOverriddenValue;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\CustomOptions;
 use Magento\CatalogInventory\Model\Stock\Item as StockItem;
@@ -28,20 +26,11 @@ class PreservedData
         'quantity_and_stock_status', 'tier_price',
     ];
 
-    private const EMPTY_DATES = [
-        'last_translation_date', 'news_from_date', 'news_to_date', 'custom_design_from', 'custom_design_to',
-    ];
-
-    public function __construct(private readonly ScopeOverriddenValue $overridden)
-    {
-    }
-
     public function get(
         Product $product,
         array $source,
         bool $omitInventory = false,
-        bool $scopedOptionTitles = false,
-        array $rendered = []
+        bool $scopedOptionTitles = false
     ): ?array {
         $record = $source['product'];
         $scoped = (int) $product->getStoreId() !== Store::DEFAULT_STORE_ID;
@@ -54,14 +43,10 @@ class PreservedData
         $stockItem = $product->getExtensionAttributes()?->getStockItem();
         $hasStock = $stockItem instanceof StockItem && $stockItem->getItemId()
             && (int) $stockItem->getProductId() === (int) $product->getId();
-        if ($scoped && !$omitInventory) {
-            if (!$hasStock) {
-                return null;
-            }
-            $stock = $stockItem->getData();
-            $quantityAndStockStatus = array_intersect_key($stock, ['qty' => true, 'is_in_stock' => true]);
-        } elseif ($hasStock) {
-            $stock = array_replace($stock, array_intersect_key($stockItem->getData(), $stock));
+        // The stock data goes as Magento's form posts it: the provider's values (formatted quantities, the per-group
+        // minimum rows), on a store view too.
+        if ($scoped && !$omitInventory && !$hasStock) {
+            return null;
         }
         $websiteIds = [];
         foreach ($product->getWebsiteIds() as $websiteId) {
@@ -85,14 +70,6 @@ class PreservedData
         if ($scoped) {
             unset($data['product']['tier_price']);
         }
-        $attributes = $product->getAttributes();
-        if (!$scoped) {
-            foreach (self::EMPTY_DATES as $date) {
-                if (isset($attributes[$date]) && !isset($record[$date])) {
-                    $data['product'][$date] = '';
-                }
-            }
-        }
         $inputs = [];
         foreach ($data as $name => $value) {
             $this->addInputs($inputs, $name, $value);
@@ -105,14 +82,8 @@ class PreservedData
             $this->addInputs($inputs, 'product[' . CustomOptions::GRID_OPTIONS_NAME . ']', $options, true);
         }
 
-        if ($scoped) {
-            $inherited = $this->inheritedAttributes($product, array_diff_key($attributes, array_flip($rendered)));
-            if ($inherited === null) {
-                return null;
-            }
-            $inputs += $inherited;
-        }
-
+        // Every other attribute, with its starting value and on a store view its "Use Default Value" flag, goes with
+        // the rest of the form data (Form::providerValues, UiFormSubmission).
         return $inputs;
     }
 
@@ -120,30 +91,6 @@ class PreservedData
     {
         return !(bool) $attribute->getIsUserDefined() && (bool) $attribute->getDefaultValue()
             && in_array($attribute->getBackendType(), ['varchar', 'text', 'datetime'], true);
-    }
-
-    private function inheritedAttributes(Product $product, array $attributes): ?array
-    {
-        $store = (int) $product->getStoreId();
-        $inputs = [];
-        foreach ($attributes as $name => $attribute) {
-            $value = $product->getData($name);
-            if ($attribute->isScopeGlobal() || $attribute->isStatic() || !is_scalar($value)
-                || $this->overridden->containsValue(ProductInterface::class, $product, $name, $store)
-            ) {
-                continue;
-            }
-
-            $hasDefinitionDefault = $this->usesDefinitionDefault($attribute);
-            if ($hasDefinitionDefault && (string) $value !== (string) $attribute->getDefaultValue()) {
-                return null;
-            }
-            // The stock save helper requires the field along with its inheritance flag.
-            $inputs['use_default[' . $name . ']'] = '1';
-            $inputs['product[' . $name . ']'] = $hasDefinitionDefault ? (string) $value : '';
-        }
-
-        return $inputs;
     }
 
     private function getCustomOptions(Product $product, array $record): ?array

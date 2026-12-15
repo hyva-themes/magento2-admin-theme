@@ -8,14 +8,14 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Block\Appearance\Section;
-use Hyva\AdminShell\Ui\AppearanceClasses;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Hyva\AdminShell\ViewModel\AppearancePreview;
 use Magento\Framework\Escaper;
 
 /** @var Section $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $previews = $viewModels->require(AppearancePreview::class);
 $id = $block->getSectionId();
@@ -26,27 +26,27 @@ $options = [
     'reduced' => [__('Reduced motion'), 'motion-reduced'],
 ];
 ?>
-<section class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::SECTION) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
-    <div class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::SECTION_HEAD) ?>">
-        <h3 class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::TITLE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+<section class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.section')) ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.section-head')) ?>">
+        <h3 class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.title')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
             <?= $escaper->escapeHtml($block->getTitle()) ?>
         </h3>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'menu')) ?> -me-3 gap-1.5"
+        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'menu')) ?> -me-3 gap-1.5"
                 data-motion-play>
             <?= $icons->renderHtml('appearance/play', 'size-4 flex-none') ?>
             <?= $escaper->escapeHtml(__('Play previews')) ?>
         </button>
     </div>
-    <div class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::OPTIONS_3) ?>" role="radiogroup"
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.options-3')) ?>" role="radiogroup"
          aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
         <?php foreach ($options as $value => [$label, $preview]): ?>
-            <label class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::OPTION) ?>">
+            <label class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.option')) ?>">
                 <input class="sr-only" type="radio" name="motion" value="<?= $escaper->escapeHtmlAttr($value) ?>" data-appearance-setting>
                 <?= /* @noEscape */ $previews->html($preview) ?>
-                <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::OPTION_LABEL) ?>">
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.option-label')) ?>">
                     <?= $escaper->escapeHtml($label) ?>
                     <?php if ($value === 'system'): ?>
-                        <span class="<?= $escaper->escapeHtmlAttr(AppearanceClasses::OPTION_BADGE) ?>" data-motion-system-label
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.option-badge')) ?>" data-motion-system-label
                               data-full="<?= $escaper->escapeHtmlAttr(__('Full')) ?>"
                               data-reduced="<?= $escaper->escapeHtmlAttr(__('Reduced')) ?>"></span>
                     <?php endif; ?>

@@ -5,13 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminCompatibility\Ui\FormCard;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 
 $icons = $viewModels->require(Icons::class);
 $data = $block->getData('widget');
@@ -21,27 +21,27 @@ $field = $block->getChildBlock('field');
 <form method="get" action="<?= $escaper->escapeUrl($data['setupUrl']) ?>" data-widget-setup
       class="grid w-full min-w-0 gap-5"
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
-    <header class="ha-editor-header grid min-w-0 gap-2" data-editor-header>
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::BACK_LINK) ?>" href="<?= $escaper->escapeUrl($data['backUrl']) ?>" data-admin-back>
+      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
+    <header class="<?= $escaper->escapeHtmlAttr($styles->get('editor-toolbar.header')) ?>" data-editor-header>
+        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.back-link')) ?>" href="<?= $escaper->escapeUrl($data['backUrl']) ?>" data-admin-back>
             <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
             <?= $escaper->escapeHtml(__('Widgets')) ?>
         </a>
         <div class="grid min-w-0 gap-1.5">
-            <h1 class="<?= $escaper->escapeHtmlAttr(ControlClasses::HEADING) ?>"><?= $escaper->escapeHtml(__('New Widget')) ?></h1>
-            <p class="ha-editor-meta flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-small text-muted">
+            <h1 class="<?= $escaper->escapeHtmlAttr($styles->get('control.heading')) ?>"><?= $escaper->escapeHtml(__('New Widget')) ?></h1>
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('editor-toolbar.header-meta')) ?>">
                 <?= $escaper->escapeHtml(__('Choose the widget type and the theme it belongs to.')) ?></p>
         </div>
     </header>
-    <fieldset class="<?= $escaper->escapeHtmlAttr(FormCard::CARD) ?>">
-        <legend class="<?= $escaper->escapeHtmlAttr(FormCard::LEGEND) ?>"><?= $escaper->escapeHtml(__('Widget Settings')) ?></legend>
-        <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD_GROUP) ?> gap-x-4 pt-3 ha-field-pairs">
+    <fieldset class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.card')) ?>">
+        <legend class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.legend')) ?>"><?= $escaper->escapeHtml(__('Widget Settings')) ?></legend>
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-group')) ?> gap-x-4 pt-3 ha-field-pairs">
             <?php foreach ($data['setup'] as $setting): ?>
                 <?= $field->setData('field', $setting)->toHtml() ?>
             <?php endforeach; ?>
         </div>
         <div class="mt-4 flex justify-end">
-            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit">
+            <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" type="submit">
                 <?= $escaper->escapeHtml(__('Continue')) ?>
             </button>
         </div>

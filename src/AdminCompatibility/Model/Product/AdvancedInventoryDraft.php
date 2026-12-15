@@ -9,13 +9,13 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Product;
 
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Type;
 use Magento\CatalogInventory\Api\StockRegistryInterface;
 use Magento\CatalogInventory\Model\Stock\Item;
 use Magento\Framework\Serialize\Serializer\Serialize;
-use Magento\InventoryCatalogApi\Model\IsSingleSourceModeInterface;
 
 class AdvancedInventoryDraft
 {
@@ -26,7 +26,7 @@ class AdvancedInventoryDraft
     public function __construct(
         private readonly ScopedSaveToken $tokens,
         private readonly StockRegistryInterface $stock,
-        private readonly IsSingleSourceModeInterface $inventoryMode,
+        private readonly InventorySources $inventoryMode,
         private readonly Serialize $serializer
     ) {
     }
@@ -138,7 +138,7 @@ class AdvancedInventoryDraft
             || !in_array($product->getTypeId(), [Type::TYPE_SIMPLE, Type::TYPE_VIRTUAL], true)
             || $product->getTypeId() !== $product->getOrigData('type_id')
             || (int) $product->getAttributeSetId() !== (int) $product->getOrigData('attribute_set_id')
-            || !$this->inventoryMode->execute()
+            || !$this->inventoryMode->isSingleSourceMode()
         ) {
             return null;
         }

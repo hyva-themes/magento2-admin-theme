@@ -10,7 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Design;
 
 use Hyva\AdminCompatibility\Model\Form\LegacyFields;
-use Magento\Framework\Phrase;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Theme\Ui\Component\Design\Config\SearchRobots\ResetButton;
 use Magento\Ui\Component\DataSource;
@@ -56,7 +56,7 @@ class ConfigurationFields
             }
             if ($component instanceof Fieldset) {
                 if (array_diff(array_keys($config), ['label', 'sortOrder', 'level', 'collapsible', 'opened'])
-                    || !$this->isText($config['label'] ?? null)
+                    || !Value::isText($config['label'] ?? null)
                 ) {
                     return null;
                 }
@@ -110,8 +110,8 @@ class ConfigurationFields
             || array_diff(array_keys($config), self::FIELD_CONFIG)
             || ($config['template'] ?? '') !== 'ui/form/field' || !empty($config['elementTmpl'])
             || !is_array($validation) || array_diff(array_keys(array_filter($validation)), self::VALIDATION)
-            || !$this->isText($config['label'] ?? null) || !$this->isText($config['notice'] ?? '')
-            || !$this->isText($config['addafter'] ?? '')
+            || !Value::isText($config['label'] ?? null) || !Value::isText($config['notice'] ?? '')
+            || !Value::isText($config['addafter'] ?? '')
             || (!is_scalar($config['default'] ?? '') && !empty($config['showFallbackReset']))
         ) {
             return null;
@@ -165,7 +165,7 @@ class ConfigurationFields
             || ($actions[0]['actionName'] ?? null) !== 'reset' || ($actions[0]['targetName'] ?? null) !== '${ $.name }'
             || ($config['component'] ?? null) !== 'Magento_Theme/js/form/component/robots-reset-button'
             || ($config['template'] ?? null) !== 'Magento_Theme/form/button-field'
-            || !$this->isText($config['title'] ?? null) || !is_string($params[0])
+            || !Value::isText($config['title'] ?? null) || !is_string($params[0])
             || !is_string($value = json_decode($params[0], true))
         ) {
             return null;
@@ -188,10 +188,5 @@ class ConfigurationFields
             (int) $a->getData('config/sortOrder') <=> (int) $b->getData('config/sortOrder'));
 
         return $children;
-    }
-
-    private function isText(mixed $value): bool
-    {
-        return is_string($value) || $value instanceof Phrase;
     }
 }

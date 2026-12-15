@@ -7,20 +7,21 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $actions = $block->getData('actions');
 $item = 'block w-full rounded-control px-2.5 py-2 text-start text-sm wrap-anywhere hover:bg-control-hover';
 $assistance = null;
 ?>
 <div data-grid-action-scope>
-    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>"
+    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>"
             popovertarget="hyva-admin-customer-record-actions" data-grid-actions-trigger>
         <?= $escaper->escapeHtml(__('Actions')) ?>
         <?= $icons->renderHtml('compatibility/chevron-down', 'size-3') ?>

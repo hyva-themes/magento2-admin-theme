@@ -6,39 +6,25 @@
  */
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
-use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
-$icons = $viewModels->require(Icons::class);
+$styles = $viewModels->require(Styles::class);
 $data = $block->getParentBlock()->getData('view_model')->getPrepared();
-$icon = $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON);
-$button = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
-$label = __('Save options');
+$item = $escaper->escapeHtmlAttr($styles->get('control.view-menu-item'));
+// Entries of the toolbar's More menu (form/toolbar/actions.phtml), which is the shared menu.
 ?>
-<?php if ($data['continueUrl'] || $data['apply']): ?>
-    <details class="relative" data-catalog-rule-saves>
-        <summary class="<?= /* @noEscape */ $icon ?> list-none [&::-webkit-details-marker]:hidden"
-                 data-admin-tooltip aria-label="<?= $escaper->escapeHtmlAttr($label) ?>">
-            <?= $icons->renderHtml('compatibility/chevron-down', 'size-4') ?>
-        </summary>
-        <div class="absolute end-0 z-10 mt-1 grid w-max max-w-[calc(100vw-2rem)] gap-1 rounded-control border border-line
-                    bg-surface p-1 shadow-(--shadow-overlay)">
-            <?php if ($data['continueUrl']): ?>
-                <button type="submit" formaction="<?= $escaper->escapeUrl($data['continueUrl']) ?>"
-                        class="<?= /* @noEscape */ $button ?> justify-start">
-                    <?= $escaper->escapeHtml(__('Save and Continue Edit')) ?>
-                </button>
-            <?php endif; ?>
-            <?php if ($data['apply']): ?>
-                <button type="submit" name="auto_apply" value="1" class="<?= /* @noEscape */ $button ?> justify-start">
-                    <?= $escaper->escapeHtml(__('Save and Apply')) ?>
-                </button>
-            <?php endif; ?>
-        </div>
-    </details>
+<?php if ($data['continueUrl']): ?>
+    <button type="submit" formaction="<?= $escaper->escapeUrl($data['continueUrl']) ?>" role="menuitem" class="<?= /* @noEscape */ $item ?>">
+        <?= $escaper->escapeHtml(__('Save and Continue Edit')) ?>
+    </button>
+<?php endif; ?>
+<?php if ($data['apply']): ?>
+    <button type="submit" name="auto_apply" value="1" role="menuitem" class="<?= /* @noEscape */ $item ?>">
+        <?= $escaper->escapeHtml(__('Save and Apply')) ?>
+    </button>
 <?php endif; ?>

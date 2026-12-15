@@ -132,7 +132,7 @@
 
         const rows = buttons.map((button, index) => {
             const { gridInlineId: id, gridInlineLabel: label } = button.dataset;
-            const row = makeRow(index, label, JSON.parse(button.dataset.gridInlineValues));
+            const row = makeRow(index, label, window.hyvaAdminUtils.json(button, 'gridInlineValues', {}));
             fields.append(row.element);
             return { id, ...row };
         });
@@ -200,7 +200,10 @@
                 .map(row => row.closest('[data-grid-row]').querySelector('[data-grid-inline-open]')).filter(Boolean) : [opener];
             if (!buttons.length) return;
             if (menu) menu.open = false;
-            openEditor(grid, dialog, menu?.querySelector('summary') ?? opener, buttons, batch);
+            // Quick edit in a row's "⋯" menu: close the menu and give focus back to its trigger afterwards.
+            const rowMenu = opener.closest('[data-grid-actions-menu]');
+            if (rowMenu?.matches(':popover-open')) rowMenu.hidePopover();
+            openEditor(grid, dialog, menu?.querySelector('summary') ?? rowMenu?.previousElementSibling ?? opener, buttons, batch);
             return;
         }
 
@@ -318,15 +321,9 @@
         state.rows.forEach(row => { row.error.hidden = true; });
         setBusy(state, true);
         try {
-            const response = await fetch(state.form.action, {
-                method: 'POST',
-                mode: 'same-origin',
-                redirect: 'error',
-                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                body,
-            });
-            if (!response.ok) throw new Error('Unexpected save response');
-            const result = await response.json();
+            // Magento answers a refused row with `error: true` and its messages: data here, not a failure.
+            const result = await window.hyvaAdminUtils.post(state.form.action, body, { timeout: 0 })
+                .catch(failure => { if (failure.response?.ok) return failure.body; throw failure; });
             if (!result || !Object.hasOwn(result, 'error')) throw new Error('Unexpected save response');
             if (result.error !== false && result.error !== 0) {
                 const messages = Array.isArray(result.messages) ? result.messages.filter(message => typeof message === 'string') : [];

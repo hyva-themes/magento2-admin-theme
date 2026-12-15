@@ -41,9 +41,8 @@
         pending = request;
         announce(form.dataset.exportLoading);
         try {
-            const response = await fetch(form.dataset.exportAttributesUrl, {
-                method: 'POST', body: params, signal: request.signal,
-                headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-Hyva-Admin-Export': 'attributes' },
+            const response = await window.hyvaAdminUtils.post(form.dataset.exportAttributesUrl, params, {
+                as: 'response', signal: request.signal, timeout: 0, headers: { 'X-Hyva-Admin-Export': 'attributes' },
             });
             if (!response.ok || response.headers.get('X-Hyva-Admin-Export') !== 'attributes') throw new Error();
             const doc = new DOMParser().parseFromString(await response.text(), 'text/html');

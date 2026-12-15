@@ -1,0 +1,60 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\DialogHeader;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminShell\Ui\Styles;
+use Magento\Backend\Block\Template;
+use Magento\Framework\Escaper;
+
+/**
+ * The order page's action dialog (order-actions.js): Invoice, Ship and Create credit memo load Magento's form into it;
+ * Cancel order and the payment's actions show their confirmation in it, and Magento's refusal of Hold, Release hold
+ * or Send order email shows here. Outside the header,
+ * so it stays open while the header is refreshed.
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ * @var ViewModelRegistry $viewModels
+ */
+$styles = $viewModels->require(Styles::class);
+?>
+<dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog') . ' ' . $styles->get('order-dialog.dialog')) ?>"
+        aria-labelledby="hyva-order-dialog-loading-title" data-order-action-dialog
+        data-form-class="<?= $escaper->escapeHtmlAttr($styles->get('order-dialog.dialog')) ?>"
+        data-confirm-class="<?= $escaper->escapeHtmlAttr($styles->get('order-dialog.confirm')) ?>"
+        data-load-error="<?= $escaper->escapeHtmlAttr(__('Could not open the form. Try again, or open the full page.')) ?>"
+        data-save-error="<?= $escaper->escapeHtmlAttr(__('Could not confirm the change. Reload the order to check before trying again.')) ?>"
+        data-done="<?= $escaper->escapeHtmlAttr(__('Done.')) ?>"
+        data-close-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>"
+        data-working="<?= $escaper->escapeHtmlAttr(__('Working…')) ?>">
+    <template data-order-dialog-loading>
+        <?= /* @noEscape */ DialogHeader::render($block, [
+            'title' => '',
+            'titleId' => 'hyva-order-dialog-loading-title',
+            'titleAttributes' => ['data-order-dialog-loading-title' => true],
+            'close' => ['attributes' => ['data-order-dialog-close' => true]],
+        ]) ?>
+        <div class="<?= $escaper->escapeHtmlAttr($styles->get('order-dialog.body')) ?>" aria-busy="true">
+            <p class="sr-only" role="status"><?= $escaper->escapeHtml(__('Loading…')) ?></p>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('order-dialog.loading')) ?>" aria-hidden="true" data-order-dialog-loading-bars>
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('order-dialog.loading-bar')) ?> w-1/3 h-5!"></span>
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('order-dialog.loading-bar')) ?>"></span>
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('order-dialog.loading-bar')) ?>"></span>
+            </div>
+            <p class="<?= $escaper->escapeHtmlAttr($styles->get('order-dialog.error')) ?>" role="alert" tabindex="-1" data-order-dialog-error hidden></p>
+        </div>
+        <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+            <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" type="button" data-order-dialog-close>
+                <?= $escaper->escapeHtml(__('Cancel')) ?>
+            </button>
+            <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-order-dialog-full hidden>
+                <?= $escaper->escapeHtml(__('Open the full page')) ?>
+            </a>
+        </footer>
+    </template>
+</dialog>

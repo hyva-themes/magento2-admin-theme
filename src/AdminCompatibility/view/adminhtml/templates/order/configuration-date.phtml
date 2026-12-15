@@ -5,16 +5,17 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $option = $block->getData('option');
 $id = (int) $block->getData('option_id');
 $date = $option['date'];
-$input = $escaper->escapeHtmlAttr(ControlClasses::INPUT);
+$input = $escaper->escapeHtmlAttr($styles->get('control.input'));
 ?>
 <fieldset class="m-0 grid min-w-0 gap-2 border-0 p-0">
     <legend class="mb-2 wrap-anywhere text-sm font-medium">

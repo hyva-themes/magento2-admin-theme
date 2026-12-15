@@ -16,7 +16,9 @@ use Magento\Framework\App\Request\Http;
 use Magento\Framework\Exception\InputException;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
+use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\Layout\ProcessorFactory;
+use Magento\Framework\View\LayoutInterface;
 use Magento\OfflinePayments\Block\Form as OfflineForms;
 use Magento\OfflinePayments\Model as OfflineMethods;
 use Magento\Payment\Block\Form as PaymentForm;
@@ -112,12 +114,21 @@ class OrderQuotePayment
             $methods = [];
             foreach ($form->getMethods() as $method) {
                 $code = $method->getCode();
+                $methodForm = $form->getChildBlock('payment.method.' . $code);
                 if (!isset(self::METHODS[$code])) {
-                    $this->diagnostics->record('order-payment-method-unsupported', ['method' => (string) $code]);
-                    return null;
+                    if (!$this->printsNoForm($methodForm, $layout)) {
+                        $this->diagnostics->record('order-payment-method-unsupported', array_filter([
+                            'method' => (string) $code,
+                            'form' => is_object($methodForm) ? ltrim($methodForm::class, '\\') : '',
+                            'template' => $methodForm instanceof AbstractBlock
+                                ? (string) $methodForm->getTemplate() : '',
+                        ]));
+                        return null;
+                    }
+                    $methods[$code] = ['label' => (string) $method->getTitle(), 'instructions' => [], 'field' => null];
+                    continue;
                 }
                 [$model, $formType, $template] = self::METHODS[$code];
-                $methodForm = $form->getChildBlock('payment.method.' . $code);
                 if (!$this->matches($method, $model) || !$this->matches($methodForm, $formType)
                     || (string) $methodForm->getTemplate() !== $template
                     || $layout->getChildNames($methodForm->getNameInLayout())
@@ -313,6 +324,23 @@ class OrderQuotePayment
             throw new InputException(__('Enter a purchase order number of up to 255 characters.'));
         }
         return [$name => $value];
+    }
+
+    /**
+     * True for a method form that is Magento's stock form block without a template or children: it prints nothing.
+     *
+     * Magento's own page then shows only the method's radio and posts only `payment[method]`, which is all the native
+     * page offers too. Any other form block (its own class, a template, children, or output) keeps the original page.
+     *
+     * @param mixed $methodForm
+     * @param LayoutInterface $layout
+     * @return bool
+     */
+    public function printsNoForm(mixed $methodForm, LayoutInterface $layout): bool
+    {
+        return $this->matches($methodForm, PaymentForm::class) && (string) $methodForm->getTemplate() === ''
+            && !$layout->getChildNames((string) $methodForm->getNameInLayout())
+            && trim((string) $methodForm->toHtml()) === '';
     }
 
     private function matches(mixed $subject, string $class): bool

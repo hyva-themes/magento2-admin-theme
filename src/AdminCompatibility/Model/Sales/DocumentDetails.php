@@ -13,6 +13,7 @@ use Magento\Backend\Block\Widget\Button\Item as ButtonItem;
 use Magento\Bundle\Block\Adminhtml\Sales\Order\Items\Renderer as BundleRenderer;
 use Magento\Downloadable\Block\Adminhtml\Sales\Items\Column\Downloadable\Name as DownloadableName;
 use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\LayoutInterface;
 use Magento\InventoryShippingAdminUi\Block\Adminhtml\Shipment\Inventory;
 use Magento\Sales\Block\Adminhtml\Items\AbstractItems;
@@ -49,6 +50,21 @@ class DocumentDetails
     private const LEGACY_ACTIONS = ['back', 'save', 'send_notification'];
     private const PRICE_COLUMNS = ['price', 'subtotal', 'total', 'tax', 'discount'];
 
+    /**
+     * Wire the order page readers that invoice, shipment and credit memo pages share.
+     *
+     * @param OrderDetails $orders
+     * @param AuthorizationInterface $authorization
+     * @param ShipmentPackaging $packaging
+     * @param OrderPaymentDetails $payments
+     * @param BundleDocumentItems $bundleItems
+     * @param InvoiceActions $invoiceActions
+     * @param StockSalesLayout $salesLayout
+     * @param StockSalesItem $salesItem
+     * @param OrderTabs $orderTabs
+     * @param OrderDocumentLinks $documentLinks
+     * @param OrderDate $dates
+     */
     public function __construct(
         private readonly OrderDetails $orders,
         private readonly AuthorizationInterface $authorization,
@@ -57,10 +73,20 @@ class DocumentDetails
         private readonly BundleDocumentItems $bundleItems,
         private readonly InvoiceActions $invoiceActions,
         private readonly StockSalesLayout $salesLayout,
-        private readonly StockSalesItem $salesItem
+        private readonly StockSalesItem $salesItem,
+        private readonly OrderTabs $orderTabs,
+        private readonly OrderDocumentLinks $documentLinks,
+        private readonly OrderDate $dates
     ) {
     }
 
+    /**
+     * Whether the document's order has only item types the native document page can show.
+     *
+     * @param Invoice|Shipment|Creditmemo $entity
+     * @param bool $includeBundle Also accept bundle items.
+     * @return bool
+     */
     public function supports(Invoice|Shipment|Creditmemo $entity, bool $includeBundle = false): bool
     {
         $order = $entity->getOrder();
@@ -77,8 +103,23 @@ class DocumentDetails
         return $order instanceof Order && $this->orders->supports($order, $additionalTypes, $includePickup);
     }
 
-    public function prepare(Invoice|Shipment|Creditmemo $entity, LayoutInterface $layout, string $type, mixed $comeFrom): ?array
-    {
+    /**
+     * The invoice, shipment or credit memo page read from Magento's blocks.
+     *
+     * Returns null when the layout is not the stock one.
+     *
+     * @param Invoice|Shipment|Creditmemo $entity
+     * @param LayoutInterface $layout
+     * @param string $type invoice, shipment or creditmemo.
+     * @param mixed $comeFrom The request's come_from parameter; set when opened from another page than the order.
+     * @return array|null
+     */
+    public function prepare(
+        Invoice|Shipment|Creditmemo $entity,
+        LayoutInterface $layout,
+        string $type,
+        mixed $comeFrom
+    ): ?array {
         $order = $entity->getOrder();
         $info = $layout->getBlock('order_info');
         $items = $layout->getBlock($type . '_items');
@@ -107,10 +148,10 @@ class DocumentDetails
         [$label, $listLabel, $itemsLabel] = match ($type) {
             'invoice' => [__('Invoice'), __('Invoices'), __('Items invoiced')],
             'shipment' => [__('Shipment'), __('Shipments'), __('Items shipped')],
-            'creditmemo' => [__('Credit Memo'), __('Credit Memos'), __('Items refunded')],
+            'creditmemo' => [__('Credit memo'), __('Credit memos'), __('Items refunded')],
         };
         $orderUrl = $this->authorization->isAllowed(View::ADMIN_RESOURCE) ? $info->getViewUrl($order->getId()) : '';
-        $orderLabel = (string) __('Order #%1', $order->getIncrementId());
+        $orderLabel = (string) __('Order %1', $order->getIncrementId());
         $back = !$comeFrom && $orderUrl
             ? ['label' => $orderLabel, 'url' => $view->getBackUrl()]
             : ['label' => (string) $listLabel, 'url' => $info->getUrl('sales/' . $type . '/index')];
@@ -124,7 +165,10 @@ class DocumentDetails
         if ($shipment && (!$tracking instanceof TrackingView
             || $tracking->getTemplate() !== 'Magento_Shipping::order/tracking/view.phtml'
             || $tracking->getShipment() !== $entity
-            || array_diff($layout->getChildNames('shipment_tracking'), [$layout->getChildName('shipment_tracking', 'save_button')])
+            || array_diff(
+                $layout->getChildNames('shipment_tracking'),
+                [$layout->getChildName('shipment_tracking', 'save_button')]
+            )
         )) {
             return null;
         }
@@ -134,10 +178,11 @@ class DocumentDetails
         return $this->orders->context($order, $info) + [
             'type' => $type,
             'documentId' => (int) $entity->getId(),
-            'title' => (string) __('%1 #%2', $label, $entity->getIncrementId()),
+            'kindLabel' => (string) $label,
+            'title' => (string) __('%1 %2', $label, $entity->getIncrementId()),
             'status' => $shipment ? '' : (string) $entity->getStateName(),
             'state' => $shipment ? null : (int) $entity->getState(),
-            'date' => $info->formatDate($entity->getCreatedAt(), \IntlDateFormatter::MEDIUM, true),
+            ...$this->dates->fields($entity->getCreatedAt()),
             'emailSent' => (bool) $entity->getEmailSent(),
             'paymentDetails' => $paymentDetails,
             'shippingCharges' => $shippingCharges,
@@ -158,20 +203,64 @@ class DocumentDetails
             'actions' => $actions,
             'orderUrl' => $orderUrl,
             'orderLabel' => $orderLabel,
+            'orderNumber' => (string) $order->getIncrementId(),
             'back' => $back,
+            // The order's tabs, this document's current: moving between the order and its documents is switching tabs.
+            'tabs' => $this->orderTabs->forDocument(
+                $layout,
+                $order,
+                $this->documentLinks->counts($order),
+                $this->documentLinks->links($order),
+                match ($type) {
+                    'invoice' => 'order_invoices',
+                    'shipment' => 'order_shipments',
+                    default => 'order_creditmemos',
+                },
+                $orderUrl
+            ),
         ];
     }
 
+    /**
+     * Whether the block is one whose extra item options the page reads itself.
+     *
+     * @param mixed $block
+     * @return bool
+     */
     public function readsItemExtra(mixed $block): bool
     {
         return $this->salesLayout->readsItemExtra($block);
     }
 
+    /**
+     * Whether the block declares a template the native pages print as it is.
+     *
+     * @param AbstractBlock $block
+     * @return bool
+     */
+    public function isNativeBlock(AbstractBlock $block): bool
+    {
+        return $this->salesLayout->isNativeBlock($block);
+    }
+
+    /**
+     * Whether the layout has blocks from optional modules the native page does not show.
+     *
+     * @param LayoutInterface $layout
+     * @param Order $order
+     * @return bool
+     */
     public function usesOptionalBlocks(LayoutInterface $layout, Order $order): bool
     {
         return $this->salesLayout->usesOptionalBlocks($layout, $order);
     }
 
+    /**
+     * Item table column labels, by column key.
+     *
+     * @param bool $shipment
+     * @return array<string,\Magento\Framework\Phrase>
+     */
     private function columns(bool $shipment): array
     {
         return $shipment ? ['product' => __('Product'), 'qty' => __('Qty shipped')] : [
@@ -180,6 +269,15 @@ class DocumentDetails
         ];
     }
 
+    /**
+     * The document's item rows, with order quantities and return-to-stock state when creating a document.
+     *
+     * @param Invoice|Shipment|Creditmemo $entity
+     * @param AbstractItems $block The items block whose renderers print each item.
+     * @param array|null $draftItems Items of a document being created; null to read the saved document.
+     * @param callable|null $bundleDraft Builds a bundle's rows for a document being created.
+     * @return array|null Null when an item uses a renderer the page cannot read.
+     */
     public function items(
         Invoice|Shipment|Creditmemo $entity,
         AbstractItems $block,
@@ -206,7 +304,11 @@ class DocumentDetails
             $renderer = $block->getItemRenderer($orderItem->getProductType());
             if ($orderItem->getProductType() === 'bundle') {
                 if (!$renderer instanceof BundleRenderer
-                    || !$this->salesItem->matches($renderer, BundleRenderer::class, "Magento_Bundle::sales/$type/$mode/items/renderer.phtml")
+                    || !$this->salesItem->matches(
+                        $renderer,
+                        BundleRenderer::class,
+                        "Magento_Bundle::sales/$type/$mode/items/renderer.phtml"
+                    )
                 ) {
                     return null;
                 }
@@ -218,7 +320,9 @@ class DocumentDetails
                 array_push($rows, ...$bundleRows);
                 continue;
             }
-            if (!$renderer instanceof DefaultRenderer || !$this->salesItem->matches($renderer, DefaultRenderer::class, $template)) {
+            if (!$renderer instanceof DefaultRenderer
+                || !$this->salesItem->matches($renderer, DefaultRenderer::class, $template)
+            ) {
                 return null;
             }
             $column = $this->salesItem->name($renderer, $orderItem, $type);
@@ -253,6 +357,14 @@ class DocumentDetails
         return $rows;
     }
 
+    /**
+     * A saved document's rows for a bundle and its selections.
+     *
+     * @param Invoice|Shipment|Creditmemo $entity
+     * @param BundleRenderer $renderer
+     * @param Invoice\Item|Shipment\Item|Creditmemo\Item $parent The bundle's document item.
+     * @return array|null
+     */
     private function savedBundleRows(
         Invoice|Shipment|Creditmemo $entity,
         BundleRenderer $renderer,
@@ -280,13 +392,23 @@ class DocumentDetails
             }
 
             $showPrice = $renderer->canShowPriceInfo($item);
-            $prices = $showPrice ? $this->prices($renderer, $item, (int) $entity->getStoreId()) : array_fill_keys(self::PRICE_COLUMNS, '');
+            $prices = $showPrice
+                ? $this->prices($renderer, $item, (int) $entity->getStoreId())
+                : array_fill_keys(self::PRICE_COLUMNS, '');
             $rows[] = $label + ['qty' => $showPrice ? (string) (float) $item->getQty() : ''] + $prices;
         }
 
         return $rows;
     }
 
+    /**
+     * An item's price, subtotal, total, tax and discount as the renderer prints them.
+     *
+     * @param DefaultRenderer $renderer
+     * @param Invoice\Item|Creditmemo\Item $item
+     * @param int $storeId
+     * @return array<string,string>
+     */
     private function prices(DefaultRenderer $renderer, Invoice\Item|Creditmemo\Item $item, int $storeId): array
     {
         $item->setStoreId($storeId);
@@ -301,9 +423,21 @@ class DocumentDetails
         return $values;
     }
 
-    private function actions(InvoiceView|ShipmentView|CreditmemoView $view, LayoutInterface $layout, Order $order): ?array
-    {
-        [$confirmed, $targets, $hidden] = $view instanceof InvoiceView ? $this->invoiceActions->prepare($view) : [[], [], []];
+    /**
+     * The page's header actions from the view block's buttons, with confirmations for cancel and email.
+     *
+     * @param InvoiceView|ShipmentView|CreditmemoView $view
+     * @param LayoutInterface $layout
+     * @param Order $order
+     * @return array|null
+     */
+    private function actions(
+        InvoiceView|ShipmentView|CreditmemoView $view,
+        LayoutInterface $layout,
+        Order $order
+    ): ?array {
+        [$confirmed, $targets, $hidden] = $view instanceof InvoiceView
+            ? $this->invoiceActions->prepare($view) : [[], [], []];
         $controls = $this->orders->assistanceControls($order);
         if ($view instanceof CreditmemoView) {
             // Magento can prepare a Refund button without a target on a pending memo.
@@ -337,7 +471,8 @@ class DocumentDetails
             $confirmed[$shipment ? 'save' : 'send_notification'] = [
                 'url' => $url,
                 'handler' => $shipment ? "deleteConfirm('$escaped', '$url')" : "confirmSetLocation('$escaped', '$url')",
-                'handlerData' => $shipment ? ['mage-init' => ['button' => ['event' => 'save', 'target' => '#edit_form']]] : [],
+                'handlerData' => $shipment
+                    ? ['mage-init' => ['button' => ['event' => 'save', 'target' => '#edit_form']]] : [],
                 'message' => (string) $message,
             ];
         }
@@ -359,11 +494,25 @@ class DocumentDetails
         return $actions;
     }
 
+    /**
+     * The order's payment details for the document page.
+     *
+     * @param Invoice|Shipment|Creditmemo $entity
+     * @param LayoutInterface $layout
+     * @return array|null
+     */
     public function paymentDetails(Invoice|Shipment|Creditmemo $entity, LayoutInterface $layout): ?array
     {
         return $this->payments->prepare($entity->getOrder(), $layout);
     }
 
+    /**
+     * The order's shipping charges as the shipment form prints them, with tax as configured.
+     *
+     * @param Order $order
+     * @param LayoutInterface $layout
+     * @return string|null Null when the form block is not the stock shipment form.
+     */
     public function shipmentCharges(Order $order, LayoutInterface $layout): ?string
     {
         $form = $layout->getBlock('form');
@@ -383,6 +532,13 @@ class DocumentDetails
         return $charges;
     }
 
+    /**
+     * The shipment's tracking numbers, with popup and remove URLs.
+     *
+     * @param Shipment $shipment
+     * @param TrackingView $block
+     * @return array
+     */
     private function tracks(Shipment $shipment, TrackingView $block): array
     {
         $tracks = [];
@@ -403,20 +559,42 @@ class DocumentDetails
         return $tracks;
     }
 
+    /**
+     * The popup URL for all of the shipment's tracking numbers, or empty when the form is not the stock one.
+     *
+     * @param Shipment $shipment
+     * @param LayoutInterface $layout
+     * @return string
+     */
     private function shipmentTrackingUrl(Shipment $shipment, LayoutInterface $layout): string
     {
         $form = $layout->getBlock('form');
         return $form instanceof ShipmentViewForm && $form->getTemplate() === 'Magento_Shipping::view/form.phtml'
-            && $form->getShipment() === $shipment && ($helper = $form->getData('shippingHelper')) instanceof ShippingHelper
+            && $form->getShipment() === $shipment
+            && ($helper = $form->getData('shippingHelper')) instanceof ShippingHelper
             ? (string) $helper->getTrackingPopupUrlBySalesModel($shipment) : '';
     }
 
-    private function prepareComments(Invoice|Shipment|Creditmemo $entity, LayoutInterface $layout, string $type): ?array
-    {
+    /**
+     * The comment form and comments history, or null when the comments block is not the stock one.
+     *
+     * @param Invoice|Shipment|Creditmemo $entity
+     * @param LayoutInterface $layout
+     * @param string $type
+     * @return array{form:array,history:array}|null
+     */
+    private function prepareComments(
+        Invoice|Shipment|Creditmemo $entity,
+        LayoutInterface $layout,
+        string $type
+    ): ?array {
         $block = $layout->getBlock('order_comments');
         if (!$block instanceof CommentsView || $block->getTemplate() !== 'Magento_Sales::order/comments/view.phtml'
             || $block->getParentType() !== $type || $block->getParentBlock()?->getSource() !== $entity
-            || array_diff($layout->getChildNames('order_comments'), [$layout->getChildName('order_comments', 'submit_button')])
+            || array_diff(
+                $layout->getChildNames('order_comments'),
+                [$layout->getChildName('order_comments', 'submit_button')]
+            )
         ) {
             return null;
         }
@@ -436,7 +614,7 @@ class DocumentDetails
             $canEdit = $edit && $checker->isCommentAllowedToEdit($comment);
             $history[] = [
                 'note' => $this->orders->text((string) $comment->getComment()),
-                'date' => $block->formatDate($comment->getCreatedAt(), \IntlDateFormatter::MEDIUM, true),
+                ...$this->dates->fields($comment->getCreatedAt()),
                 'notified' => (bool) $comment->getIsCustomerNotified(),
                 'visible' => (bool) $comment->getIsVisibleOnFront(),
                 'editId' => $canEdit ? (int) $comment->getId() : null,

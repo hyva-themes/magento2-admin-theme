@@ -11,7 +11,8 @@
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <head>
-        <script src="Hyva_AdminCompatibility::js/category-selector.js" defer="defer"/>
+        <!-- Loads category-selector.js once the page has a category field or a script opens the selector. -->
+        <script src="Hyva_AdminCompatibility::js/category-selector-loader.js" defer="defer"/>
     </head>
     <body>
         <referenceContainer name="content">

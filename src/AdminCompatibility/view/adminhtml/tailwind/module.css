@@ -29,15 +29,18 @@
         container-name: ha-page category;
     }
 
-    .ha-main[data-product-following-section] {
+    .ha-main[data-section-following] {
         overflow-anchor: none;
     }
 
-    .ha-main-content:has(:is([data-product-editor], [data-editor-toolbar])) .ha-notices:has(.message) {
+    /* The notices ask about the editor after them (a :has() on .ha-main-content with a descendant after it restyled
+       the whole page for every node a script added). */
+    .ha-notices:has(.message):has(~ :is([data-product-editor], [data-editor-toolbar]),
+        ~ * :is([data-product-editor], [data-editor-toolbar])) {
         @apply pt-4;
     }
 
-    :is([data-product-section], [data-product-form] :focus-visible) {
+    :is([data-product-section], [data-product-card], [data-product-form] :focus-visible) {
         scroll-margin-block-start: calc(var(--ha-product-toolbar-height, var(--ha-product-toolbar-initial, 4rem)) + .75rem);
     }
 
@@ -54,179 +57,147 @@
         }
     }
 
-    .ha-config {
-        @apply grid max-w-[92rem] grid-cols-1 items-start gap-[1.375rem];
-    }
-
-    .ha-config-directory {
-        @apply rounded-[var(--radius-control)] border border-line bg-surface text-ink;
-    }
-
-    .ha-config-navigation {
-        @apply grid gap-[.1875rem] p-2;
-    }
-
-    .ha-config :is(.ha-config-directory, .ha-config-tab, .ha-config-section) > summary {
-        @apply flex cursor-pointer list-none items-center justify-between gap-2.5 rounded-[var(--radius-control)];
-    }
-
     .ha-config summary::-webkit-details-marker {
         display: none;
     }
 
-    .ha-config :is(.ha-config-directory, .ha-config-tab, .ha-config-section) > summary > .ha-config-disclosure {
-        @apply size-1.5 shrink-0 text-muted;
-        rotate: 45deg;
-        translate: 0 -0.09375rem;
-    }
-
-    .ha-config :is(.ha-config-directory, .ha-config-tab, .ha-config-section)[open] > summary > .ha-config-disclosure {
-        rotate: 225deg;
-        translate: 0 0.09375rem;
-    }
-
-    .ha-config-directory > summary {
-        @apply min-h-[var(--size-control)] px-[.8125rem] font-semibold;
-    }
-
-    .ha-config-tab > summary {
-        @apply min-h-[var(--size-control)] px-2.5 py-1.5 text-[.8125rem] font-medium text-muted;
-    }
-
-    .ha-config-tab > ul {
-        @apply mt-0.5 mb-1.5 ms-3.5 grid gap-0.5 border-s border-line ps-1.5;
-    }
-
-    .ha-config-tab > summary:hover,
-    .ha-config-section > summary:hover {
-        @apply bg-control-hover text-ink;
-    }
-
-    .ha-config-editor {
+    /* The page column (header, Scene, groups and "On this page"): the container the field rows ask about. */
+    .ha-config-page {
         container: configuration / inline-size;
     }
 
-    .ha-config-header h2 {
-        @apply m-0 text-title-lg font-semibold tracking-[-.01em] text-canvas-ink [overflow-wrap:anywhere] max-sm:text-title-md;
-    }
-
-    .ha-config-scope :is(select, .ha-picker-inline) {
-        @apply max-w-[min(76vw,17rem)];
-    }
-
     .ha-config-form {
-        @apply border-b border-line text-canvas-ink;
-    }
-
-    .ha-config-form > .ha-config-section,
-    .ha-config-fields > .ha-config-section,
-    .ha-config-field ~ .ha-config-field {
-        @apply border-t border-line;
+        @apply text-canvas-ink;
     }
 
     .ha-config-form :is([data-config-group], [data-config-field], [data-config-input], [id$="-trigger"]) {
         scroll-margin-block-start: calc(var(--size-control) + 2rem);
     }
 
-    .ha-config-section > summary {
-        @apply min-h-12 px-4 py-[1.0625rem] text-base font-semibold tracking-[-.023em];
-    }
-
-    .ha-config-fields > .ha-config-section {
-        @apply my-3;
-    }
-
-    .ha-config-group-help {
-        @apply pt-2.5 pb-4;
-    }
-
     .ha-config-field[data-config-hidden-field] {
         @apply hidden;
     }
 
-    .ha-config-field-label .ha-label {
-        @apply [overflow-wrap:anywhere];
+    /* An inherited value is open for editing but not this scope's own yet: its text reads quieter until changed. */
+    .ha-config-form [data-scope-state="inherited"] :is(input.ha-input, select.ha-input, textarea, button.ha-input) {
+        @apply text-secondary;
     }
 
-    .ha-config-control > .ha-help,
-    .ha-config-group-help {
-        @apply max-w-[64ch] leading-[1.55] [overflow-wrap:anywhere];
-    }
-
-    .ha-config-control a,
-    .ha-config-group-help a {
-        @apply underline underline-offset-2;
-    }
-
-    .ha-config-value > :is(.ha-input, .ha-picker) {
-        @apply w-0 flex-[1_1_12rem];
-    }
-
-    .ha-config-inherit .ha-check {
-        @apply mt-0;
-    }
-
-    .ha-config :is(.ha-config-form, .ha-config-directory, .ha-config-toolbar) :focus-visible {
+    .ha-config :is(.ha-config-form, .ha-config-nav, .ha-config-header) :focus-visible {
         outline-color: var(--color-focus);
     }
 
     .ha-config-frame {
         block-size: clamp(24rem, 72dvh, 54rem);
     }
+}
 
-    @media (prefers-reduced-motion: no-preference) {
-        .ha-config-tab > summary > .ha-config-disclosure {
-            transition: rotate 180ms var(--ease-admin), translate 180ms var(--ease-admin);
-        }
+/* Configuration: the unsaved note and Discard show while the editor has changes. Unlayered, so it wins over their
+   display utilities; an attribute on the editor's root, not a :has() on the page. */
+.ha-config:not([data-dirty]) .ha-config-dirty-only {
+    display: none;
+}
+
+/* A setting set at a wider scope is never overridden or changed here, so the Scene's other filters leave it out. */
+:root:is([data-scope-filter-own], [data-scope-filter-changed]) [data-config-locked-row] {
+    display: none;
+}
+
+/* Configuration (design: Quick wins N5). The page's own Tree panel runs down the workspace's left edge, 300px, with
+   the page column beside it; "On this page" stands on the right of the groups once there is room for it. Every width
+   gets the same markup (config/editor.phtml) and these rules decide at the first paint; widths are the page's
+   (the workspace, ha-page), so the main menu's second level opening or closing changes them. Unlayered: the panel is
+   a popover, and display or position utilities from a later stylesheet must not undo the layout. */
+.ha-config {
+    --ha-config-gutter: var(--page-gutter);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    min-width: 0;
+}
+
+.ha-config-page {
+    display: grid;
+    align-content: start;
+    gap: 1.5rem;
+    min-width: 0;
+    padding: clamp(1.25rem, 3vw, 1.5rem) var(--ha-config-gutter) clamp(1.5rem, 3.5vw, 3rem);
+}
+
+/* The workspace has no padding of its own on this page (hyva_admin_configuration.xml): messages keep theirs. */
+.ha-main-content > .ha-notices:has(.message):has(~ .ha-config) {
+    padding: 1rem var(--page-gutter) 0;
+}
+
+/* Below 760px of page: the panel is a drawer that opens over the page from All settings. */
+.ha-config-nav:popover-open {
+    display: flex;
+}
+
+/* The groups fold into the Tree under the current section while "On this page" has no room. */
+.ha-config-index {
+    display: none;
+}
+
+@container ha-page (width >= 47.5rem) {
+    .ha-config {
+        --ha-config-gutter: 1.5rem;
+        grid-template-columns: 18.75rem minmax(0, 1fr);
     }
 
-    @supports selector(details::details-content) and (interpolate-size: allow-keywords) {
-        @media (prefers-reduced-motion: no-preference) {
-            .ha-config-tab::details-content {
-                interpolate-size: allow-keywords;
-                block-size: 0;
-                overflow: clip;
-                transition: block-size 220ms var(--ease-admin), content-visibility 220ms allow-discrete;
-            }
-
-            .ha-config-tab[open]::details-content {
-                block-size: auto;
-            }
-        }
+    .ha-config-nav {
+        position: sticky;
+        inset: 0 auto auto;
+        z-index: auto;
+        display: flex;
+        width: auto;
+        height: calc(100dvh - var(--size-topbar) - .625rem);
+        margin: 0;
+        box-shadow: none;
     }
 
-    @container configuration (min-width: 34rem) {
-        .ha-config-field {
-            @apply grid-cols-[minmax(9rem,1fr)_minmax(12rem,min(49%,34rem))] items-start;
-        }
-
-        /* A control that needs the whole row, such as a table of rows, sits under its label. */
-        .ha-config-field[data-config-wide] {
-            @apply grid-cols-1;
-        }
-
-        .ha-config-field-label {
-            @apply pt-1.75;
-        }
+    :root:not([data-composer='off']) .ha-config-nav-scroll {
+        padding-bottom: 4rem;
     }
 
-    /* The page's width, not the window's (see page-lg in host.css): 52rem is the page in a 68rem window. */
-    @container ha-page (width >= 52rem) {
-        .ha-config {
-            @apply grid-cols-[16rem_minmax(0,1fr)] gap-[clamp(1.5rem,3vw,3rem)];
-        }
+    .ha-config-nav-open,
+    .ha-config-nav-close {
+        display: none;
+    }
+}
 
-        .ha-config-directory {
-            @apply border-0 bg-transparent;
-        }
+/* "On this page" from a 1176px page: about 610px of groups beside it, so it shows at 1440px with the main menu's
+   second level closed and folds into the Tree with it open (the design's 640px of content at a 1212px Stage). */
+@container ha-page (width >= 73.5rem) {
+    .ha-config-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 12.5rem;
+        align-items: start;
+        column-gap: 1.5rem;
+    }
 
-        .ha-config-navigation {
-            @apply p-[.1875rem];
-        }
+    .ha-config-main {
+        grid-area: 1 / 1;
+    }
 
-        .ha-config .ha-config-directory > summary {
-            @apply hidden;
-        }
+    /* Under the slim bar (56px) once the header has scrolled away. */
+    .ha-config-index {
+        position: sticky;
+        top: 4.5rem;
+        grid-area: 1 / 2;
+        display: grid;
+        max-height: calc(100dvh - var(--size-topbar) - 6rem);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+    }
+
+    .ha-config-fold {
+        display: none;
+    }
+
+    .ha-config-fold-toggle {
+        visibility: hidden;
     }
 }
 
@@ -268,32 +239,6 @@
 
 .ha-product-savebar [data-product-save-long] {
     display: none;
-}
-
-/* Product edit side column (Direction B). The sections must stay direct children of the form for
-   attribute-set refreshes, so the column floats beside them instead of using a wrapper grid. It follows the workspace
-   width, not the viewport, so a pinned second navigation level does not squeeze the sections into a strip. 75rem
-   leaves the sections about 40rem beside the section list and the 18rem column, so paired fields keep room for
-   their value next to the scope pill. */
-[data-product-workspace] {
-    container: product-workspace / inline-size;
-}
-
-@container product-workspace (width >= 75rem) {
-    [data-product-form]:has(> [data-product-aside]) {
-        display: block;
-    }
-
-    [data-product-form] > [data-product-aside] {
-        float: inline-end;
-        inline-size: 18rem;
-        margin-block-end: 1.25rem;
-    }
-
-    [data-product-form]:has(> [data-product-aside]) > :is([data-product-section], [data-product-no-results]) {
-        margin-block-end: 1.25rem;
-        margin-inline-end: 19.25rem;
-    }
 }
 
 /* Product editor (Hum Backstage): a header that scrolls away, a save bar that stays, two-column field cards, and the
@@ -369,7 +314,7 @@
     }
 }
 
-/* Find a field (editor-find.js): fields and sections that do not match step aside. */
+/* Find a field (section-index.js): fields, cards and sections that do not match step aside. */
 .ha-find-miss {
     display: none !important;
 }
@@ -390,7 +335,7 @@
 
 /* Category editor, wide: the section list and the tree stand open beside the form. Unlayered, so the menus' own
    display and position utilities (which can come from a stylesheet that loads later) do not turn them back into
-   dropdowns. category-navigation.js reads the summary's display to know which layout is on. */
+   dropdowns. section-index.js reads whether the summary shows to know which layout is on. */
 @container category (width >= 64rem) {
     :is([data-category-section-menu], [data-category-navigation]) > summary {
         display: none;
@@ -412,7 +357,7 @@
 
 /* A long form with its section list (editor/sections.phtml): search and sections in a column beside the form on wide
    screens, a sticky strip of section tabs above it on narrow ones. The rest of their look is utilities in the template
-   and editor-sections.js; grid and position are unlayered here so utilities from a later stylesheet cannot undo them. */
+   and section-index.js; grid and position are unlayered here so utilities from a later stylesheet cannot undo them. */
 .ha-editor-layout {
     display: grid;
     gap: 1.25rem;
@@ -459,3 +404,32 @@
         white-space: normal;
     }
 }
+
+/* Category editor: the Categories panel runs flush down the workspace's left edge, so the editor pads its own column
+   instead of the page content. Unlayered: the content's padding utilities come from the shell's layout arguments. */
+.ha-main-content:has([data-category-editor]) {
+    padding: 0;
+}
+
+.ha-main-content > .ha-notices:has(.message):has(~ [data-category-editor], ~ * [data-category-editor]) {
+    padding: 1rem var(--page-gutter) 0;
+}
+
+/* Category editor, wide: "On this page" stands open beside the form, and its field search opens from its button. */
+@container category (width >= 64rem) {
+    [data-category-index-panel] {
+        position: static;
+        margin-top: 0;
+        max-height: none;
+        overflow: visible;
+        border: 0;
+        background: transparent;
+        padding: 0;
+        box-shadow: none;
+    }
+
+    [data-category-find]:not([data-open]) {
+        display: none;
+    }
+}
+

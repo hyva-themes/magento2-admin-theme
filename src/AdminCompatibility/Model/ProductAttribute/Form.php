@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\ProductAttribute;
 
 use Hyva\AdminCompatibility\Model\Form\LegacyFields;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Form\Generic;
 use Magento\Catalog\Block\Adminhtml\Product\Attribute\Edit;
 use Magento\Catalog\Block\Adminhtml\Product\Attribute\Edit\Tab;
@@ -50,8 +51,8 @@ class Form
     {
         $options = $layout->getBlock('main.advanced');
         $labels = $layout->getBlock('attribute_edit_tabs.labels');
-        if (!$this->isStock($layout->getBlock('attribute_edit_content'), Edit::class)
-            || !$this->isStock($options, Options::class) || !$this->isStock($labels, Labels::class)
+        if (!StockClass::is($layout->getBlock('attribute_edit_content'), Edit::class)
+            || !StockClass::is($options, Options::class) || !StockClass::is($labels, Labels::class)
             || array_diff($layout->getChildNames('content'), ['attribute_edit_content'])
             || array_diff($layout->getChildNames('attribute_edit_tabs'), ['main', 'attribute_edit_tabs.labels', 'attribute_edit_tabs.front'])
             || array_diff($layout->getChildNames('main'), ['main.base', 'main.advanced', 'main.options', 'main.swatches_visual', 'main.swatches_text'])
@@ -66,7 +67,7 @@ class Form
             if (!$block) {
                 continue;
             }
-            if (!$this->isStock($block, $class) || $block->getTemplate() !== $template || $layout->getChildNames($name)) {
+            if (!StockClass::is($block, $class) || $block->getTemplate() !== $template || $layout->getChildNames($name)) {
                 return null;
             }
             $optionBlocks[$mode] = $block;
@@ -80,7 +81,7 @@ class Form
             'attribute_edit_tabs.front' => Tab\Front::class,
         ] as $name => $class) {
             $block = $layout->getBlock($name);
-            if (!$block instanceof Generic || !$this->isStock($block, $class)) {
+            if (!$block instanceof Generic || !StockClass::is($block, $class)) {
                 return null;
             }
             $block->setTemplate('')->toHtml();
@@ -108,7 +109,73 @@ class Form
             $groups[] = ['label' => (string) __('Store View Labels'), 'fields' => $storeLabels];
         }
 
+        $this->initialVisibility($groups, $typeHidden);
+
         return ['groups' => $groups, 'hidden' => $hidden, 'typeHidden' => $typeHidden];
+    }
+
+    /**
+     * Hide the fields, option lists and storefront fieldset that product-attribute-form.js hides for the current
+     * input type, so the form prints in the shape the script keeps (its synchronize() rules). Only visibility is
+     * printed: the script still sets which fields are disabled.
+     */
+    private function initialVisibility(array &$groups, array $typeHidden): void
+    {
+        $values = [];
+        foreach ($groups as $group) {
+            foreach ($group['fields'] as $field) {
+                if (isset($field['name'])) {
+                    $values[(string) $field['name']] = $field['value'] ?? null;
+                }
+            }
+        }
+        $current = (string) ($values['frontend_input'] ?? '') ?: 'text';
+        $swatch = in_array($current, ['swatch_text', 'swatch_visual'], true);
+        $hidden = $swatch ? [] : ($typeHidden[$current] ?? []);
+        $searchable = (string) ($values['is_searchable'] ?? '') === '1';
+        $hasDefault = !in_array('_default_value', $hidden, true);
+        $visible = [
+            'default_value_text' => $hasDefault && in_array($current, ['text', 'price', 'texteditor'], true),
+            'default_value_yesno' => $hasDefault && $current === 'boolean',
+            'default_value_date' => $hasDefault && $current === 'date',
+            'default_value_datetime' => $hasDefault && $current === 'datetime',
+            'default_value_textarea' => $hasDefault && $current === 'textarea',
+            'is_required' => $current !== 'media_image',
+            'is_unique' => $current !== 'media_image',
+            'is_global' => $current !== 'price' && !in_array('_scope', $hidden, true),
+            'frontend_class' => $current !== 'media_image' && !in_array('frontend_class', $hidden, true),
+            'is_html_allowed_on_front' => in_array($current, ['text', 'textarea', 'select', 'multiselect'], true),
+            'is_wysiwyg_enabled' => $current === 'textarea',
+            'update_product_preview_image' => $swatch,
+            'use_product_image_for_swatch' => $current === 'swatch_visual',
+            'is_filterable_in_search' => $searchable,
+            'is_visible_in_advanced_search' => $searchable,
+        ];
+        foreach ($hidden as $name) {
+            if (!str_starts_with((string) $name, '_') && $name !== 'frontend_class') {
+                $visible[(string) $name] = false;
+            }
+        }
+        $active = $current === 'multiselect' ? 'select' : $current;
+        foreach ($groups as &$group) {
+            foreach ($group['fields'] as &$field) {
+                if ($field['type'] === 'attribute_options') {
+                    $field['active'] = $field['mode'] === $active;
+                    continue;
+                }
+                $name = (string) ($field['name'] ?? '');
+                if (isset($field['apply'])) {
+                    $field['hidden'] = empty($field['value']);
+                } elseif (isset($visible[$name]) && !$visible[$name]) {
+                    $field['hidden'] = true;
+                }
+                if ($name === 'is_searchable') {
+                    $group['hidden'] = $current === 'media_image' || in_array('_front_fieldset', $hidden, true);
+                }
+            }
+            unset($field);
+        }
+        unset($group);
     }
 
     /**
@@ -119,7 +186,7 @@ class Form
      */
     public function optionFields(mixed $options, mixed $labels, string $type): ?array
     {
-        if (!$this->isStock($options, Options::class) || !$this->isStock($labels, Labels::class)) {
+        if (!StockClass::is($options, Options::class) || !StockClass::is($labels, Labels::class)) {
             return null;
         }
         $groups = [['label' => '', 'fields' => []]];
@@ -310,10 +377,5 @@ class Form
             }
         }
         return $fields;
-    }
-
-    private function isStock(mixed $block, string $class): bool
-    {
-        return is_object($block) && in_array($block::class, [$class, $class . '\\Interceptor'], true);
     }
 }

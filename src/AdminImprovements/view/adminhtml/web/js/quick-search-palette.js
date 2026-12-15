@@ -32,11 +32,7 @@
     const submit = form.querySelector('[data-quick-search-review-run]');
     const actionStatus = review.querySelector('[data-quick-search-action-status]');
     const messages = dialog.dataset;
-    const requestOptions = {
-        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-        mode: 'same-origin',
-        redirect: 'error',
-    };
+    const { post } = window.hyvaAdminUtils;
     let category = 'all';
     let opener;
     let request;
@@ -100,11 +96,7 @@
         const body = new URLSearchParams({ form_key: form.elements.namedItem('form_key').value, store: store.value });
         for (const pin of pins) body.append('pins[]', pin);
         try {
-            const response = await fetch(messages.pinsUrl, {
-                ...requestOptions, method: 'POST', body, signal: controller.signal,
-            });
-            if (!response.ok) return;
-            const data = await response.json();
+            const data = await post(messages.pinsUrl, body, { signal: controller.signal });
             if (!controller.signal.aborted && Array.isArray(data.results)) {
                 for (const record of data.results) {
                     if (pins.includes(record?.pin)) resolvedPins.set(record.pin, record);
@@ -396,13 +388,11 @@
             const cacheKey = query ? '' : category + '|' + store.value;
             let data = cacheKey ? suggestionCache.get(cacheKey) : undefined;
             if (!data) {
-                const url = new URL(messages.searchUrl, location.href);
                 const body = new URLSearchParams({
                     q: query, category, store: store.value, form_key: form.elements.namedItem('form_key').value,
                 });
-                const response = await fetch(url, { ...requestOptions, method: 'POST', body, signal: controller.signal });
-                data = await response.json();
-                if (!response.ok || !Array.isArray(data?.results)) throw new Error('Search failed');
+                data = await post(messages.searchUrl, body, { signal: controller.signal });
+                if (!Array.isArray(data?.results)) throw new Error('Search failed');
                 if (cacheKey && !data.partial) suggestionCache.set(cacheKey, data);
             }
             if (controller.signal.aborted) return;
@@ -493,10 +483,11 @@
         body.set('action', pendingAction.action);
         body.set('store', pendingAction.store);
         try {
-            const response = await fetch(messages.actionUrl, { ...requestOptions, method: 'POST', body });
-            const data = await response.json();
+            // A refused action answers with its message, shown in the review.
+            const data = await post(messages.actionUrl, body, { timeout: 0 })
+                .catch(error => { if (error.response) return { error: true, message: error.body?.message }; throw error; });
             const message = typeof data?.message === 'string' ? data.message : '';
-            if (response.ok && data?.error !== true && typeof data?.message === 'string') {
+            if (data?.error !== true && typeof data?.message === 'string') {
                 closeReview();
                 showStatus(status, message || messages.actionComplete);
                 status.classList.add('is-success');

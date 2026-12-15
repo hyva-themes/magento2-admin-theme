@@ -57,11 +57,7 @@
         setQuantityButton();
     };
 
-    function announce(message, error = false) {
-        status.textContent = message;
-        status.classList.toggle('text-danger', error);
-        status.classList.toggle('text-muted', !error);
-    }
+    const announce = (message, error = false) => window.hyvaAdminUtils.setStatus(status, message, error);
 
     function syncGridSelection() {
         for (const checkbox of document.querySelectorAll('[data-order-select-product]')) {
@@ -312,12 +308,8 @@
         let reloading = false;
         let batchAcknowledged = !productBatch;
         try {
-            const response = await fetch(form.action, {
-                method: 'POST',
-                body: data,
-                cache: 'no-store',
-                mode: 'same-origin',
-                redirect: 'error',
+            const response = await window.hyvaAdminUtils.post(form.action, data, {
+                as: 'response', ajax: false, timeout: 0, cache: 'no-store',
             });
             if (productBatch) {
                 batchAcknowledged = applyBatchReceipt(response, submitted);
@@ -345,10 +337,9 @@
                 return;
             }
             const success = couponOperation ? messages?.querySelector('.message-success, .success')?.textContent.trim() : '';
-            const page = await fetch(location.href, { cache: 'no-store', mode: 'same-origin', redirect: 'error' });
-            if (!page.ok) throw new Error('Quote refresh failed');
+            const page = await window.hyvaAdminUtils.get(location.href, null, { as: 'text', ajax: false, timeout: 0 });
 
-            const next = parser.parseFromString(await page.text(), 'text/html').querySelector('[data-order-products]');
+            const next = parser.parseFromString(page, 'text/html').querySelector('[data-order-products]');
             if (!next || next.dataset.quoteToken !== editor.dataset.quoteToken) {
                 if (productBatch) throw new Error('Order draft changed');
                 reloading = true;

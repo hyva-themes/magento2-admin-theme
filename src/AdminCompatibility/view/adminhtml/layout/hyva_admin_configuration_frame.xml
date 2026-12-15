@@ -10,6 +10,8 @@
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <head>
+        <!-- Linked here, not @imported: with CSS minification on, only fonts.min.css is deployed. -->
+        <css src="Hyva_AdminShell::css/fonts.css"/>
         <css src="Hyva_AdminCompatibility::css/config-frame.css"/>
     </head>
     <body>

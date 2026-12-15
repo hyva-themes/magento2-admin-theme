@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Report;
 
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Magento\Backend\Block\Store\Switcher;
 use Magento\Framework\App\Request\Http;
@@ -17,7 +17,6 @@ use Magento\Framework\App\RequestInterface;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\View\Design\ThemeInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Reports\Block\Adminhtml\Grid as PeriodGrid;
 use Psr\Log\LoggerInterface;
 
@@ -25,8 +24,7 @@ class SalesPage implements ThemeRouteCapabilityInterface
 {
     public function __construct(
         private readonly AuthorizationInterface $authorization,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly SalesReport $report,
         private readonly LoggerInterface $logger,
         private readonly SalesReportRoutes $routes
@@ -47,10 +45,7 @@ class SalesPage implements ThemeRouteCapabilityInterface
         try {
             $action = $request->getFullActionName();
             $period = $route['export'] !== null;
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_sales_report']);
-            $update->load(['admin-1column', 'default', $action]);
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->build($theme, 'hyva_admin_sales_report', ['admin-1column', 'default', $action]);
             $container = $layout->getBlock($route['block']);
             $filter = $layout->getBlock('grid.filter.form');
             $scope = $layout->getBlock($period ? 'adminhtml.report.grid.store_switcher' : 'store.switcher');

@@ -7,13 +7,14 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $editor = $block->getData('inline_edit');
 $row = $block->getData('row');
@@ -25,7 +26,20 @@ if ($values === null) {
 $label = (string) ($block->getData('row_label') ?: $id);
 $buttonId = str_replace('.', '-', $block->getNameInLayout()) . '-' . $id;
 ?>
-<button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet', true)) ?>"
+<?php if ($block->getData('menu_item')): ?>
+    <?php // Inside the row's "⋯" menu (grid/cell/actions.phtml): a menu item that names what it does. ?>
+    <button type="button" role="menuitem"
+            class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-item')) ?> group/item"
+            id="<?= $escaper->escapeHtmlAttr($buttonId) ?>" aria-haspopup="dialog"
+            data-grid-inline-open data-grid-inline-id="<?= $escaper->escapeHtmlAttr($id) ?>"
+            data-grid-inline-label="<?= $escaper->escapeHtmlAttr($label) ?>"
+            data-grid-inline-values="<?= $escaper->escapeHtmlAttr(json_encode($values, JSON_THROW_ON_ERROR)) ?>">
+        <?= $icons->renderHtml('compatibility/sliders-horizontal', $styles->get('control.menu-icon')) ?>
+        <span class="min-w-0 flex-1 truncate"><?= $escaper->escapeHtml(__('Quick edit')) ?></span>
+    </button>
+    <?php return; ?>
+<?php endif; ?>
+<button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'quiet', true)) ?>"
         id="<?= $escaper->escapeHtmlAttr($buttonId) ?>"
         aria-label="<?= $escaper->escapeHtmlAttr(__('Quick edit %1', $label)) ?>" aria-haspopup="dialog"
         data-admin-tooltip data-grid-inline-open data-grid-inline-id="<?= $escaper->escapeHtmlAttr($id) ?>"

@@ -16,4 +16,11 @@ $form = $presentation['form'];
 <?php if ($form['actions']['record']): ?>
     <?= $editor->getChildBlock('record_actions')->setData('actions', $form['actions']['record'])->toHtml() ?>
 <?php endif; ?>
-<div class="contents" data-customer-toolbar-actions></div>
+<?php
+// The open tab's buttons are printed here, where customer-sections.js keeps them, so the bar never grows after the
+// first paint; the tab itself then leaves them out. Tabs opened later bring their own.
+$section = $editor->getChildBlock('section');
+$sectionActions = $section ? $section->setData('part', 'actions')->toHtml() : '';
+$section?->setData('part', null)->setData('actions_printed', true);
+?>
+<div class="contents" data-customer-toolbar-actions><?= /* @noEscape */ $sectionActions ?></div>

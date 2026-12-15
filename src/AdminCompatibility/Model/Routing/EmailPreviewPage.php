@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Routing;
 
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\PostPageCapabilityInterface;
 use Magento\Backend\Block\Page;
 use Magento\Backend\Block\Store\Switcher;
@@ -22,20 +24,19 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Data\Form\FormKey\Validator;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Newsletter\Block\Adminhtml\Queue\Preview\Form as QueueForm;
 use Magento\Newsletter\Block\Adminhtml\Template\Preview\Form as TemplateForm;
-use Magento\Newsletter\Controller\Adminhtml\Queue;
-use Magento\Newsletter\Controller\Adminhtml\Template as TemplateController;
 use Psr\Log\LoggerInterface;
 
-class EmailPreviewPage implements PostPageCapabilityInterface
+class EmailPreviewPage implements PostPageCapabilityInterface, PageHooksInterface
 {
     private const TRANSACTIONAL = 'adminhtml_email_template_preview';
+    // Newsletter's Template and Queue ADMIN_RESOURCE, spelled out: Newsletter may be removed with a composer replace,
+    // and reading its constants would then break transactional email previews too.
     private const ACTIONS = [
         self::TRANSACTIONAL => [EmailController::ADMIN_RESOURCE],
-        'newsletter_template_preview' => [TemplateController::ADMIN_RESOURCE],
-        'newsletter_queue_preview' => [TemplateController::ADMIN_RESOURCE, Queue::ADMIN_RESOURCE],
+        'newsletter_template_preview' => ['Magento_Newsletter::template'],
+        'newsletter_queue_preview' => ['Magento_Newsletter::template', 'Magento_Newsletter::queue'],
     ];
 
     private bool $controllerReady = false;
@@ -46,7 +47,7 @@ class EmailPreviewPage implements PostPageCapabilityInterface
         private readonly AuthorizationInterface $authorization,
         private readonly Validator $formKey,
         private readonly DesignInterface $design,
-        private readonly ProcessorFactory $updates,
+        private readonly LayoutProbe $probe,
         private readonly LoggerInterface $logger
     ) {
     }
@@ -79,8 +80,7 @@ class EmailPreviewPage implements PostPageCapabilityInterface
         }
 
         try {
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_email_preview']);
-            $update->load([$action]);
+            $update = $this->probe->update($theme, 'hyva_admin_email_preview', [$action]);
             $xml = $update->asSimplexml();
             $pages = $xml->xpath('//referenceContainer[@name="root"]/block[@name="preview.page.content"]');
             $transactional = $action === self::TRANSACTIONAL;

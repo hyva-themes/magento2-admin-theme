@@ -38,6 +38,14 @@ class ListingColumns
         'Magento_InventoryCatalogAdminUi/js/product/grid/cell/quantity-per-source' => 'source_quantity',
         'Magento_InventorySalesAdminUi/js/product/grid/cell/salable-quantity' => 'stock',
     ];
+
+    // Magento's price columns (catalog prices, order totals and purchased prices); a module's subclass counts too.
+    private const MONEY_COLUMNS = [
+        'Magento\\Catalog\\Ui\\Component\\Listing\\Columns\\Price',
+        'Magento\\Sales\\Ui\\Component\\Listing\\Column\\Price',
+        'Magento\\Sales\\Ui\\Component\\Listing\\Column\\PurchasedPrice',
+    ];
+
     private const BODY_TEMPLATES = [
         'ui/grid/cells/text',
         'ui/grid/cells/actions',
@@ -160,11 +168,25 @@ class ListingColumns
                 'date' => $adapter === null && $cell === 'text' && $js === 'Magento_Ui/js/grid/columns/date'
                     ? (preg_match('/[HhKkm]/', (string) ($config['dateFormat'] ?? 'H')) ? 'datetime' : 'date') : null,
                 'actionTemplates' => $cell === 'actions' ? ($config['templates']['actions'] ?? []) : [],
+                // Money lines up on the end edge with tabular figures (DataGrid cell types): Magento's price columns
+                // and the columns modules build on them.
+                'numeric' => $cell === 'text' && $this->isMoney($column),
             ];
         }
         uasort($columns, static fn (array $a, array $b): int => $a['sortOrder'] <=> $b['sortOrder']);
 
         return $columns;
+    }
+
+    private function isMoney(UiComponentInterface $column): bool
+    {
+        foreach (self::MONEY_COLUMNS as $class) {
+            if (is_a($column, $class)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function getBatchColumns(): array

@@ -9,9 +9,9 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid;
 
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\AuthorizationInterface;
-use Magento\Framework\Phrase;
 use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Ui\Component\Listing\Columns;
@@ -20,9 +20,14 @@ use Magento\Ui\Component\MassAction\Columns\Column as Selection;
 
 class UiBulkActions
 {
+    /**
+     * @param array $actions The route and ACL resource of each action the listing's own subclass knows, configured in
+     *     di.xml (this class reads them from the listing's bulk contract instead).
+     */
     public function __construct(
         protected readonly AuthorizationInterface $authorization,
-        protected readonly UrlInterface $urls
+        protected readonly UrlInterface $urls,
+        protected readonly array $actions = []
     ) {
     }
 
@@ -54,8 +59,8 @@ class UiBulkActions
             // Magento's default mass-action callback submits a form even when isAjax is set.
             if (!$definition || ($config['url'] ?? null) !== $this->urls->getUrl($definition['route'])
                 || ($config['component'] ?? null) !== 'uiComponent'
-                || !$this->isText($config['label'] ?? null)
-                || !$this->isText($message)
+                || !Value::isText($config['label'] ?? null)
+                || !Value::isText($message)
                 || !is_bool($config['isAjax'] ?? false)
                 || array_diff_key($config, array_flip([
                     'type', 'url', 'label', 'confirm', 'actionDisable', 'component', 'isAjax',
@@ -102,10 +107,5 @@ class UiBulkActions
             'Magento_Ui/js/grid/tree-massactions', 'Magento_Ui/js/grid/massactions',
         ], true)
             && count($selections) === 1 && reset($selections)->getData('config/indexField') === $id;
-    }
-
-    protected function isText(mixed $value): bool
-    {
-        return is_string($value) || $value instanceof Phrase;
     }
 }

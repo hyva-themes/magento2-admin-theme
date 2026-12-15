@@ -10,13 +10,14 @@ use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Model\Report\DashboardOperations;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $dashboard = $block->getData('view_model')->getPrepared();
 if (!$dashboard) {
@@ -47,7 +48,7 @@ $iconNames = [
     'clock' => 'compatibility/clock',
     'box' => 'compatibility/box',
 ];
-$selectClass = ControlClasses::INPUT . ' h-(--size-control) w-auto max-w-full py-0';
+$selectClass = $styles->get('control.input') . ' h-(--size-control) w-auto max-w-full py-0';
 $toneClasses = [
     'danger' => 'bg-danger-subtle text-danger',
     'warning' => 'bg-warning-subtle text-warning',
@@ -56,10 +57,10 @@ $toneClasses = [
 ?>
 <div class="grid w-full min-w-0 gap-5 pb-6" data-admin-dashboard
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-     data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
+     data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
     <header class="flex min-w-0 flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div class="min-w-0">
-            <h1 class="<?= $escaper->escapeHtmlAttr(ControlClasses::HEADING) ?>" tabindex="-1" data-dashboard-title>
+            <h1 class="<?= $escaper->escapeHtmlAttr($styles->get('control.heading')) ?>" tabindex="-1" data-dashboard-title>
                 <?= $escaper->escapeHtml($home['greeting'] ?? __('Dashboard')) ?>
             </h1>
             <p class="mt-1 text-small text-muted">
@@ -103,7 +104,7 @@ $toneClasses = [
             <?php if ($dashboard['refresh']): ?>
                 <form method="post" action="<?= $escaper->escapeUrl($dashboard['refresh']) ?>">
                     <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" type="submit">
+                    <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" type="submit">
                         <?= $escaper->escapeHtml(__('Reload Data')) ?>
                     </button>
                 </form>
@@ -116,7 +117,7 @@ $toneClasses = [
             aria-label="<?= $escaper->escapeHtmlAttr(__('Today’s work')) ?>" data-dashboard-cards>
             <?php foreach ($home['cards'] as $card): ?>
                 <li class="min-w-0">
-                    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::KPI) ?> h-full" href="<?= $escaper->escapeUrl($card['url']) ?>">
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.kpi')) ?> h-full" href="<?= $escaper->escapeUrl($card['url']) ?>">
                         <span class="text-small font-medium text-secondary"><?= $escaper->escapeHtml($card['label']) ?></span>
                         <span class="text-display font-bold tracking-[-.01em] tabular-nums<?= ($card['tone'] ?? null) === 'danger' ? ' text-danger' : '' ?>">
                             <?= (int) $card['value'] ?>
@@ -161,7 +162,7 @@ $toneClasses = [
                     <div class="ha-card-head">
                         <h2 class="ha-card-title" id="hyva-dashboard-attention"><?= $escaper->escapeHtml(__('Needs attention')) ?></h2>
                         <?php if ($home['attention']): ?>
-                            <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::TAB_COUNT) ?> bg-action! text-accent-ink!"><?= count($home['attention']) ?></span>
+                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.tab-count')) ?> bg-action! text-accent-ink!"><?= count($home['attention']) ?></span>
                         <?php endif; ?>
                     </div>
                     <?php if ($home['attention']): ?>

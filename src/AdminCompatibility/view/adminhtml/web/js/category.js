@@ -7,16 +7,19 @@
 (() => {
     const editor = document.querySelector('[data-category-editor]');
     if (!editor) return;
+    const { get } = window.hyvaAdminUtils;
 
-    const navigation = editor.querySelector('[data-category-navigation]');
-    const branchStatus = editor.querySelector('[data-category-branch-status]');
-    const branchError = navigation?.closest('[data-category-branch-error]')?.dataset.categoryBranchError;
-    const tree = navigation?.querySelector('[data-category-tree]');
-    const treeActions = navigation?.querySelector('[data-category-tree-actions]');
-    const expandButton = treeActions?.querySelector('[data-category-expand-all]');
+    const panel = editor.querySelector('[data-category-tree-panel]');
+    const branchStatus = panel?.querySelector('[data-category-branch-status]');
+    const branchError = panel?.dataset.categoryBranchError;
+    const tree = panel?.querySelector('[data-category-tree]');
+    const expandToggle = panel?.querySelector('[data-category-expand-toggle]');
+    const rowSelector = ':scope > [data-category-row]';
     const branchLoads = new WeakMap();
     let bulkRequest;
     let collapseCount = 0;
+
+    const refreshTree = () => document.dispatchEvent(new Event('hyva:ui-tree:refresh'));
 
     function setBranchExpanded(toggle, expanded) {
         const branch = document.getElementById(toggle.getAttribute('aria-controls'));
@@ -37,17 +40,17 @@
         toggle.setAttribute('aria-busy', 'true');
         branchStatus.textContent = '';
         try {
-            const response = await fetch(url, {credentials: 'same-origin', cache: 'no-store', redirect: 'error'});
-            if (!response.ok) throw new Error();
-            const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+            const page = new DOMParser().parseFromString(await get(url, null, {as: 'text', ajax: false}), 'text/html');
             if (!toggle.isConnected) return true;
             const children = page.querySelector('[data-category-branch-response]');
             const node = toggle.closest('[data-category-node]');
             if (!children || children.dataset.categoryBranchResponse !== node.dataset.categoryNode) throw new Error();
             delete toggle.dataset.categoryBranchUrl;
             if (!children.childElementCount) {
-                if (document.activeElement === toggle) node.querySelector(':scope > a')?.focus();
-                toggle.remove();
+                const item = node.querySelector(rowSelector + ' [role="treeitem"]');
+                item?.removeAttribute('aria-expanded');
+                if (document.activeElement === toggle) item?.focus();
+                toggle.replaceWith(Object.assign(document.createElement('span'), {className: 'size-5 shrink-0'}));
                 branch.remove();
                 return true;
             }
@@ -63,6 +66,11 @@
         }
     }
 
+    // Expand all leaves catalogues (roots) as they are: only categories open and close.
+    const categoryToggles = state => tree.querySelectorAll(
+        `[data-category-node]:not([data-category-level="1"]) > [data-category-row] > [data-category-branch][aria-expanded="${state}"]`
+    );
+
     async function expandAll() {
         if (!tree || tree.hasAttribute('aria-busy')) return;
         branchStatus.textContent = '';
@@ -70,25 +78,25 @@
             const request = new AbortController();
             bulkRequest = request;
             tree.setAttribute('aria-busy', 'true');
-            expandButton.setAttribute('aria-disabled', 'true');
+            expandToggle?.setAttribute('aria-disabled', 'true');
             try {
-                const response = await fetch(tree.dataset.categoryTreeUrl, {
-                    credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal: request.signal,
+                const html = await get(tree.dataset.categoryTreeUrl, null, {
+                    as: 'text', ajax: false, timeout: 0, signal: request.signal,
                 });
-                if (!response.ok) throw new Error();
-                const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+                const page = new DOMParser().parseFromString(html, 'text/html');
                 const list = page.querySelector('[data-category-tree-response]');
                 if (!list) throw new Error();
                 if (request.signal.aborted) return;
                 tree.replaceChildren(list);
                 tree.setAttribute('data-category-all-loaded', '');
+                refreshTree();
             } catch {
                 if (!request.signal.aborted) branchStatus.textContent = branchError;
                 return;
             } finally {
                 bulkRequest = null;
                 tree.removeAttribute('aria-busy');
-                expandButton.removeAttribute('aria-disabled');
+                expandToggle?.removeAttribute('aria-disabled');
             }
         }
         for (const toggle of tree.querySelectorAll('[data-category-branch][aria-expanded="false"]')) {
@@ -101,15 +109,23 @@
         bulkRequest?.abort();
         collapseCount++;
         branchStatus.textContent = '';
-        for (const toggle of tree.querySelectorAll('[data-category-branch][aria-expanded="true"]')) {
-            setBranchExpanded(toggle, false);
-        }
+        for (const toggle of categoryToggles('true')) setBranchExpanded(toggle, false);
     }
 
-    if (treeActions) {
-        treeActions.hidden = false;
-        expandButton.addEventListener('click', expandAll);
-        treeActions.querySelector('[data-category-collapse-all]').addEventListener('click', collapseAll);
+    if (expandToggle && tree) {
+        expandToggle.hidden = false;
+        const label = () => {
+            const pressed = expandToggle.getAttribute('aria-pressed') === 'true';
+            expandToggle.setAttribute('aria-label', pressed ? expandToggle.dataset.labelCollapse : expandToggle.dataset.labelExpand);
+        };
+        expandToggle.addEventListener('click', () => {
+            if (expandToggle.getAttribute('aria-disabled') === 'true') return;
+            const expand = expandToggle.getAttribute('aria-pressed') !== 'true';
+            expandToggle.setAttribute('aria-pressed', String(expand));
+            label();
+            if (expand) expandAll(); else collapseAll();
+        });
+        label();
     }
 
     editor.addEventListener('click', event => {
@@ -120,6 +136,258 @@
         event.detail.waitUntil(setBranchExpanded(event.target, true));
     });
 
+    // The panel is a drawer below 64rem: it opens from the header and closes when it is no longer one.
+    const drawerOpen = () => panel?.matches(':popover-open');
+    // Beside the page the panel is as tall as the scroll pane, so it scrolls on its own.
+    const pane = editor.closest('.ha-main');
+    if (pane) {
+        const measure = () => editor.style.setProperty('--ha-category-pane-height', pane.clientHeight + 'px');
+        new ResizeObserver(measure).observe(pane);
+        measure();
+    }
+    if (panel) {
+        new ResizeObserver(() => {
+            if (drawerOpen() && getComputedStyle(panel).position === 'static') panel.hidePopover();
+        }).observe(editor);
+        panel.addEventListener('toggle', event => {
+            if (event.newState === 'open') {
+                (panel.querySelector('[role="treeitem"][aria-current="page"]') ?? panel.querySelector('[data-category-tree-search]'))
+                    ?.focus({preventScroll: false});
+            }
+        });
+    }
+
+    // Search: the tree gives way to a flat list of matches, each with its path.
+    const search = panel?.querySelector('[data-category-tree-search]');
+    const results = panel?.querySelector('[data-category-search-results]');
+    const resultTemplate = panel?.querySelector('[data-category-search-result]')?.content.firstElementChild;
+    const searchStatus = panel?.querySelector('[data-category-search-status]');
+    const utils = window.hyvaAdminUtils;
+    const rowUrls = utils.json(panel, 'categoryRowUrls', {});
+    const placeholder = panel?.dataset.categoryIdPlaceholder || '00000';
+    const urlFor = (action, id) => rowUrls[action]?.replace('/' + placeholder + '/', '/' + encodeURIComponent(id) + '/');
+    const format = utils.fill;
+    const currentId = editor.querySelector('[data-category-form] input[name="entity_id"]')?.value;
+    let searchTimer;
+    let searchRequest;
+
+    function showTree() {
+        results.hidden = true;
+        results.replaceChildren();
+        tree.hidden = false;
+        searchStatus.textContent = '';
+    }
+
+    async function runSearch(term) {
+        searchRequest?.abort();
+        const request = new AbortController();
+        searchRequest = request;
+        panel.setAttribute('aria-busy', 'true');
+        try {
+            const url = new URL(panel.dataset.categorySearchUrl, window.location.href);
+            url.searchParams.set('q', term);
+            url.searchParams.set('tree', '1');
+            const data = await get(url, null, {ajax: false, signal: request.signal});
+            if (request.signal.aborted) return;
+            const items = Array.isArray(data.items) ? data.items : [];
+            const total = Number(data.total ?? items.length);
+            const all = Number(data.all ?? total);
+            const needle = term.toLocaleLowerCase();
+            results.replaceChildren(...items.map(item => {
+                const entry = resultTemplate.cloneNode(true);
+                const link = entry.querySelector('[data-category-search-link]');
+                link.href = urlFor('edit', item.id);
+                if (String(item.id) === currentId) link.setAttribute('aria-current', 'page');
+                const name = entry.querySelector('[data-category-search-name]');
+                // The matched part in bold, as the design's tree search does.
+                const at = item.name.toLocaleLowerCase().indexOf(needle);
+                if (at < 0) {
+                    name.textContent = item.name;
+                } else {
+                    const hit = document.createElement('b');
+                    hit.className = 'font-semibold text-accent-strong';
+                    hit.textContent = item.name.slice(at, at + term.length);
+                    name.replaceChildren(item.name.slice(0, at), hit, item.name.slice(at + term.length));
+                }
+                link.toggleAttribute('data-disabled', !item.active);
+                // The path under the catalogue; a catalogue's own top level names the catalogue.
+                const path = item.path || [];
+                entry.querySelector('[data-category-search-path]').textContent = (path.length > 1 ? path.slice(1) : path).join(' › ');
+                const count = entry.querySelector('[data-category-search-count]');
+                if (count && Number(item.count) > 0) {
+                    count.querySelector('[data-category-search-number]').textContent = String(item.count);
+                    count.hidden = false;
+                }
+                return entry;
+            }));
+            tree.hidden = true;
+            results.hidden = false;
+            searchStatus.textContent = !items.length ? format(panel.dataset.categorySearchNone, term)
+                : total > items.length ? format(panel.dataset.categorySearchMore, total, all, items.length)
+                    : format(panel.dataset.categorySearchCount, total, all);
+        } catch {
+            if (!request.signal.aborted) searchStatus.textContent = panel.dataset.categorySearchError;
+        } finally {
+            if (searchRequest === request) panel.removeAttribute('aria-busy');
+        }
+    }
+
+    search?.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        const term = search.value.trim();
+        if (!term) {
+            searchRequest?.abort();
+            showTree();
+            return;
+        }
+        searchTimer = setTimeout(() => runSearch(term), 220);
+    });
+    search?.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && search.value) {
+            event.preventDefault();
+            event.stopPropagation();
+            search.value = '';
+            search.dispatchEvent(new Event('input'));
+        } else if (event.key === 'ArrowDown') {
+            const first = results.hidden ? tree.querySelector('[role="treeitem"][tabindex="0"]') : results.querySelector('a');
+            if (first) {
+                event.preventDefault();
+                first.focus();
+            }
+        }
+    });
+    results?.addEventListener('keydown', event => {
+        const links = [...results.querySelectorAll('a')];
+        const index = links.indexOf(event.target);
+        if (index < 0) return;
+        if (event.key === 'ArrowDown') links[index + 1]?.focus();
+        else if (event.key === 'ArrowUp') (links[index - 1] ?? search).focus();
+        else if (event.key === 'Escape') search.focus();
+        else return;
+        event.preventDefault();
+    });
+
+    // The row "⋯": one menu for every row, filled from the row it opens from.
+    // "Move to…": the tree's Move dialog (category-tree-move.js) for the category of that row.
+    function moveTo(node) {
+        node?.querySelector(':scope > [data-category-row] [data-category-move-handle]')
+            ?.dispatchEvent(new CustomEvent('hyva:category-move-open', {bubbles: true}));
+    }
+
+    const menu = panel?.querySelector('[data-category-row-menu-panel]');
+    const deleteRowDialog = editor.querySelector('[data-category-row-delete]');
+    let menuRow;
+    let menuTrigger;
+
+    function placeMenu() {
+        if (!menuTrigger?.isConnected) return;
+        utils.place(menu, menuTrigger, { gap: 4, rtl: false, fallback: 'top' });
+    }
+
+    function openMenu(trigger) {
+        const node = trigger.closest('[data-category-node]');
+        if (!node || !menu) return;
+        menuRow = node;
+        menuTrigger = trigger;
+        const id = node.dataset.categoryNode;
+        const level = Number(node.dataset.categoryLevel);
+        const parent = node.parentElement.closest('[data-category-node]');
+        const show = (selector, visible) => {
+            const element = menu.querySelector(selector);
+            if (element) element.hidden = !visible;
+            return element;
+        };
+        menu.querySelector('[data-category-menu-name]').textContent = node.dataset.categoryNodeName;
+        menu.querySelector('[data-category-menu-id]').textContent = id;
+        const parentLink = show('[data-category-menu-parent]', Boolean(parent));
+        show('[data-category-menu-parent-rule]', Boolean(parent));
+        if (parent) {
+            parentLink.href = urlFor('edit', parent.dataset.categoryNode);
+            menu.querySelector('[data-category-menu-parent-name]').textContent = parent.dataset.categoryNodeName;
+        }
+        const add = show('[data-category-menu-add]', Boolean(rowUrls.add));
+        if (rowUrls.add) add.href = urlFor('add', id);
+        show('[data-category-menu-move]', Boolean(node.querySelector(rowSelector + ' [data-category-move-handle]')));
+        const storefront = show('[data-category-menu-storefront]', level > 1);
+        if (level > 1) storefront.href = urlFor('storefront', id);
+        const canDelete = Boolean(rowUrls.delete && deleteRowDialog) && level > 1;
+        show('[data-category-menu-delete]', canDelete);
+        show('[data-category-menu-delete-rule]', canDelete);
+        const actions = [...menu.querySelectorAll('[data-category-menu-add], [data-category-menu-move], [data-category-menu-storefront]')];
+        show('[data-category-menu-actions-rule]', actions.some(element => !element.hidden));
+        trigger.setAttribute('aria-expanded', 'true');
+        menu.showPopover();
+        placeMenu();
+        menu.querySelector('[role="menuitem"]:not([hidden], [data-category-menu-copy])')?.focus();
+    }
+
+    if (menu) {
+        menu.style.position = 'fixed';
+        utils.placeOnOpen(menu, placeMenu);
+        tree?.addEventListener('click', event => {
+            const trigger = event.target.closest('[data-category-row-menu]');
+            if (!trigger) return;
+            event.preventDefault();
+            if (menu.matches(':popover-open') && menuTrigger === trigger) menu.hidePopover();
+            else openMenu(trigger);
+        });
+        menu.addEventListener('toggle', event => {
+            if (event.newState !== 'closed') return;
+            menuTrigger?.setAttribute('aria-expanded', 'false');
+            if (menu.contains(document.activeElement) || document.activeElement === document.body) backToRow();
+        });
+        // Back to the "⋯" that opened the menu (its row keeps it shown while it has focus), else to the row.
+        const backToRow = () => (menuTrigger?.isConnected ? menuTrigger
+            : menuTrigger?.closest('[data-category-row]')?.querySelector('[role="treeitem"]'))?.focus({preventScroll: true});
+        menu.addEventListener('keydown', event => {
+            if (event.key === 'Escape' || event.key === 'Tab') {
+                if (event.key === 'Escape') event.preventDefault();
+                menu.hidePopover();
+                if (event.key === 'Escape') backToRow();
+                return;
+            }
+            window.hyvaAdminMenus.navigate(event, menu);
+        });
+        window.addEventListener('resize', () => menu.matches(':popover-open') && menu.hidePopover());
+        panel.addEventListener('scroll', () => menu.matches(':popover-open') && placeMenu(), {passive: true});
+        menu.querySelector('[data-category-menu-copy]').addEventListener('click', async () => {
+            const id = menu.querySelector('[data-category-menu-id]').textContent;
+            try {
+                await navigator.clipboard.writeText(id);
+                window.hyvaAdminToasts?.show?.({message: format(panel.dataset.categoryCopied, id)});
+            } catch {
+                // Copying needs a secure context; the ID stays readable in the menu.
+            }
+            menu.hidePopover();
+        });
+        menu.querySelector('[data-category-menu-move]').addEventListener('click', () => {
+            const node = menuRow;
+            menu.hidePopover();
+            moveTo(node);
+        });
+        menu.querySelector('[data-category-menu-delete]').addEventListener('click', () => {
+            const node = menuRow;
+            menu.hidePopover();
+            if (!node || !deleteRowDialog) return;
+            const title = deleteRowDialog.querySelector('h2');
+            title.textContent = format(title.dataset.title, node.dataset.categoryNodeName);
+            deleteRowDialog.querySelector('form').action = urlFor('delete', node.dataset.categoryNode);
+            deleteRowDialog.returnFocus = node.querySelector(rowSelector + ' [role="treeitem"]');
+            deleteRowDialog.showModal();
+        });
+    }
+    if (deleteRowDialog) {
+        for (const cancel of deleteRowDialog.querySelectorAll('[data-category-row-delete-cancel]')) {
+            cancel.addEventListener('click', () => deleteRowDialog.close());
+        }
+        deleteRowDialog.addEventListener('close', () => deleteRowDialog.returnFocus?.focus());
+        deleteRowDialog.querySelector('form').addEventListener('submit', event => {
+            const button = event.submitter;
+            if (button) button.disabled = true;
+            document.dispatchEvent(new Event('hyva:admin-editor:leave'));
+        });
+    }
+
     const form = editor.querySelector('[data-category-form]');
     const save = editor.querySelector('[data-category-save]');
     const scope = editor.querySelector('[data-category-store]');
@@ -128,8 +396,6 @@
     const inputLimit = Number(form.dataset.inputLimit);
     const dirtyNotice = editor.querySelector('[data-category-dirty]');
     const dirtyLabel = dirtyNotice.querySelector('[data-category-dirty-label]');
-    const enabledBadge = editor.querySelector('[data-category-enabled]');
-    const enabledField = form.querySelector('[name="is_active"]:not([type="hidden"])');
     const deleteTrigger = editor.querySelector('[data-category-delete]');
     const deleteDialog = deleteTrigger && document.getElementById(deleteTrigger.getAttribute('aria-controls'));
     const deleteButton = deleteDialog?.querySelector('button[type=submit]');
@@ -138,10 +404,17 @@
     let preparing = false;
     let prepared = false;
 
+    // Save waits for a change (a new category can always be saved); the unsaved note says what is going on.
     function syncNotice() {
         const saving = preparing || submitting;
-        dirtyNotice.hidden = !dirty && !saving;
-        dirtyLabel.textContent = saving ? dirtyNotice.dataset.saving : dirtyNotice.dataset.unsaved;
+        // Everything on a category not created yet is new: no "Unsaved changes" there, only "Saving…".
+        dirtyNotice.hidden = (!dirty || save?.hasAttribute('data-category-save-always')) && !saving;
+        editor.toggleAttribute('data-product-dirty', dirty && !save?.hasAttribute('data-category-save-always'));
+        window.hyvaAdminUtils.setText(dirtyLabel, saving ? dirtyNotice.dataset.saving : dirtyNotice.dataset.unsaved);
+        // A category not created yet can be created once it has a name (D-050).
+        const unnamed = save?.hasAttribute('data-category-needs-name')
+            && form.elements.namedItem('name')?.value.trim() === '';
+        if (save && !saving) save.disabled = (!dirty && !save.hasAttribute('data-category-save-always')) || unnamed;
     }
 
     function setPreparing(value) {
@@ -203,11 +476,130 @@
         dirty = true;
         syncNotice();
     };
-    enabledField?.addEventListener('change', () => {
-        if (!enabledBadge) return;
-        const enabled = enabledField.type === 'checkbox' ? enabledField.checked : enabledField.value === '1';
-        enabledBadge.textContent = enabled ? enabledBadge.dataset.enabledLabel : enabledBadge.dataset.disabledLabel;
-        enabledBadge.dataset.gridTone = enabled ? 'success' : 'neutral';
+    // "Manage products" opens the product assignments in a dialog inside the form, so they post with the category.
+    const productsDialog = form.querySelector('[data-category-products-dialog]');
+    if (productsDialog) {
+        const changed = form.querySelector('[data-category-products-changed]');
+        const payloadField = productsDialog.querySelector('[data-category-assignment-payload]');
+        const openProducts = () => {
+            if (!productsDialog.open) productsDialog.showModal();
+            productsDialog.querySelector('[data-category-assignments]')
+                ?.dispatchEvent(new CustomEvent('hyva:category-products-open'));
+        };
+        for (const opener of editor.querySelectorAll('[data-category-products-open]')) {
+            opener.addEventListener('click', openProducts);
+        }
+        // The Order figure follows Default Product Listing Sort By (and its Use Config Settings box) before saving.
+        const orderFigure = editor.querySelector('[data-category-products-order]');
+        const sortBy = form.elements.namedItem('default_sort_by');
+        if (orderFigure && sortBy instanceof HTMLSelectElement) {
+            const labels = utils.json(orderFigure, 'categoryProductsOrder', {});
+            const useConfig = form.querySelector('input[type="checkbox"][name="use_config[default_sort_by]"]');
+            const showOrder = () => {
+                const value = useConfig instanceof HTMLInputElement && useConfig.checked ? '' : sortBy.value;
+                const label = value === '' ? labels.config
+                    : (value === 'position' ? labels.manual : labels.options[value] ?? value);
+                orderFigure.textContent = label;
+                orderFigure.setAttribute('aria-label', labels.aria.replace('%1', label));
+            };
+            sortBy.addEventListener('change', showOrder);
+            useConfig?.addEventListener('change', showOrder);
+            form.addEventListener('reset', () => setTimeout(showOrder));
+        }
+        for (const close of productsDialog.querySelectorAll('[data-category-products-close]')) {
+            close.addEventListener('click', () => productsDialog.close());
+        }
+        productsDialog.addEventListener('close', () => {
+            if (changed && payloadField) changed.hidden = payloadField.disabled;
+        });
+        // A product field that stops the save opens the dialog, so the browser can point at it.
+        form.addEventListener('invalid', event => {
+            if (productsDialog.contains(event.target) && !productsDialog.open) productsDialog.showModal();
+        }, true);
+        if (changed && payloadField) changed.hidden = payloadField.disabled;
+    }
+
+    // "Move to…" in the header's ⋯ menu opens the tree's Move dialog for this category, when the tree can move it.
+    const headerMove = editor.querySelector('[data-category-header-move]');
+    if (headerMove) {
+        const handle = () => tree?.querySelector(`[data-category-node="${headerMove.dataset.categoryHeaderMove}"]`
+            + ` > [data-category-row] [data-category-move-handle]`);
+        headerMove.hidden = !handle();
+        headerMove.addEventListener('click', () => {
+            headerMove.closest('[popover]')?.hidePopover();
+            moveTo(handle()?.closest('[data-category-node]'));
+        });
+    }
+
+    // The CMS block field shows only while a block is part of the page (What the page shows). Hidden, it still posts.
+    const displayMode = form.elements.namedItem('display_mode');
+    const landingField = form.querySelector('[data-product-field-code="landing_page"]');
+    if (displayMode instanceof HTMLSelectElement && landingField) {
+        const landing = landingField.closest('[data-scope-field]') ?? landingField;
+        const syncLanding = () => {
+            landing.hidden = !['PAGE', 'PRODUCTS_AND_PAGE'].includes(displayMode.value);
+        };
+        displayMode.addEventListener('change', syncLanding);
+        form.addEventListener('reset', () => setTimeout(syncLanding));
+        syncLanding();
+    }
+    // "Empty uses the name": the meta title's hint quotes the name as it is typed.
+    const nameInput = form.elements.namedItem('name');
+    const titleHint = form.querySelector('[data-product-field-code="meta_title"] [id$="-help"] > span:first-child');
+    if (nameInput instanceof HTMLInputElement && titleHint && form.dataset.metaTitleEmpty) {
+        const syncHint = () => {
+            if (nameInput.value.trim() !== '') {
+                titleHint.textContent = form.dataset.metaTitleEmpty.replace('%1', nameInput.value.trim());
+            }
+        };
+        nameInput.addEventListener('input', syncHint);
+    }
+    // A new category's title is "Untitled category" until it has a name.
+    const titles = document.querySelectorAll('[data-category-title][data-untitled]');
+    if (nameInput instanceof HTMLInputElement && titles.length) {
+        // The URL key's placeholder shows the key Magento makes from the name when it stays empty.
+        const urlKey = form.elements.namedItem('url_key');
+        const slug = text => text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        const syncTitle = () => {
+            titles.forEach(title => {
+                title.textContent = nameInput.value.trim() || title.dataset.untitled;
+            });
+            if (urlKey instanceof HTMLInputElement) urlKey.placeholder = slug(nameInput.value) || '';
+            syncNotice();
+        };
+        if (!nameInput.value) nameInput.focus({preventScroll: true});
+        nameInput.addEventListener('input', syncTitle);
+        form.addEventListener('reset', () => setTimeout(syncTitle));
+        syncTitle();
+    }
+
+    // The header's status line follows Enabled and Show in the menu as they are edited.
+    for (const status of editor.querySelectorAll('[data-category-status]')) {
+        const field = form.querySelector(`[name="${status.dataset.categoryStatus}"]:not([type="hidden"])`);
+        if (!field) continue;
+        const sync = () => {
+            const on = field.type === 'checkbox' ? field.checked : field.value === '1';
+            status.hidden = on || field.disabled;
+        };
+        field.addEventListener('change', sync);
+        field.closest('[data-scope-field]')?.addEventListener('change', () => setTimeout(sync, 0));
+    }
+    editor.querySelector('[data-category-copy-id]')?.addEventListener('click', async event => {
+        const button = event.currentTarget;
+        try {
+            await navigator.clipboard.writeText(button.dataset.categoryCopyId);
+            // data-copied is the state (the icon turns green for a moment); data-copied-label what is announced.
+            const label = button.getAttribute('aria-label');
+            button.setAttribute('aria-label', button.dataset.copiedLabel || label);
+            button.toggleAttribute('data-copied', true);
+            setTimeout(() => {
+                button.setAttribute('aria-label', label);
+                button.removeAttribute('data-copied');
+            }, 1600);
+        } catch {
+            // Copying needs a secure context; the ID stays in the line.
+        }
     });
     const changesCategory = target => !target.closest('[data-category-assignments]')
         || target.matches('[data-category-assignment-payload]');
@@ -271,6 +663,7 @@
     window.addEventListener('pageshow', () => {
         submitting = false;
         setPreparing(false);
+        syncNotice();
         if (deleteButton) deleteButton.disabled = false;
     });
 })();

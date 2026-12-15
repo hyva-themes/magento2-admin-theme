@@ -173,7 +173,9 @@
 }
 
 /* Outside the layers so they win over the utilities on the same elements. The Scene's filters hide the
-   fields that don't match, then the sections and section links left empty. */
+   fields that don't match, then the sections and section links left empty. A page that prints the scope context
+   prints the "Use default" checkboxes hidden (ScopeContext::scenePrinted), as scope.js hides them once ready, so no
+   field shrinks. (A :root:has() test for the context here made every node a script added restyle the whole page.) */
 :root[data-scope-ready] .ha-scope-inherit,
 :root[data-scope-filter-own] [data-scope-field]:not([data-scope-state="own"]),
 :root[data-scope-filter-changed] [data-scope-field]:not([data-scope-changed]),

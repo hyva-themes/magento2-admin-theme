@@ -9,10 +9,13 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Grid\LegacyGrid;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminCompatibility\Model\Grid\SourceInterface;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\StockClass;
+use Hyva\AdminFoundation\Model\Value;
 use Hyva\AdminFoundation\Service\CurrentTheme;
 use Magento\Backend\Block\Widget\Grid;
 use Magento\Backend\Model\Session\Quote;
@@ -27,7 +30,6 @@ use Magento\Framework\Message\ManagerInterface;
 use Magento\Framework\Registry;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\Result\Page;
 use Magento\Framework\View\Result\PageFactory;
 use Magento\Sales\Block\Adminhtml\Order\Create;
@@ -39,7 +41,7 @@ use Magento\Sales\Controller\Adminhtml\Order\Create\Index as CreateIndex;
 use Magento\Sales\Controller\Adminhtml\Order\Edit\Index as EditIndex;
 use Psr\Log\LoggerInterface;
 
-class OrderEntryPage implements ThemeRouteCapabilityInterface, SourceInterface
+class OrderEntryPage implements ThemeRouteCapabilityInterface, SourceInterface, PageHooksInterface
 {
     public const ACTION = 'sales_order_create_index';
     public const EDIT_ACTION = 'sales_order_edit_index';
@@ -58,8 +60,7 @@ class OrderEntryPage implements ThemeRouteCapabilityInterface, SourceInterface
         private readonly Quote $session,
         private readonly OrderQuoteProducts $context,
         private readonly UrlInterface $urls,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly LegacyGrid $translator,
         private readonly OrderProductsPage $products,
         private readonly OrderConfigurationPage $configuration,
@@ -183,17 +184,17 @@ class OrderEntryPage implements ThemeRouteCapabilityInterface, SourceInterface
         }
 
         try {
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_order_entry']);
-            $update->load(['admin-1column', 'default', self::ACTION]);
-            $update->addUpdate('<referenceBlock name="data" remove="true"/>');
-            $update->addUpdate('<referenceBlock name="message" remove="true"/>');
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->build(
+                $theme,
+                'hyva_admin_order_entry',
+                ['admin-1column', 'default', self::ACTION],
+                ['<referenceBlock name="data" remove="true"/>', '<referenceBlock name="message" remove="true"/>']
+            );
             $form = $layout->getBlock('order_create_form');
             $page = $layout->getBlock('order_content');
-            if (!$form instanceof Form || !$this->usesStockClass($form, Form::class)
+            if (!$form instanceof Form || !StockClass::is($form, Form::class)
                 || $form->getTemplate() !== 'Magento_Sales::order/create/form.phtml'
-                || !$page instanceof Create || !$this->usesStockClass($page, Create::class)
+                || !$page instanceof Create || !StockClass::is($page, Create::class)
                 || array_diff($layout->getChildNames('order_create_form'), ['message', 'customer.grid.container', 'store', 'data'])
             ) {
                 return false;
@@ -202,10 +203,10 @@ class OrderEntryPage implements ThemeRouteCapabilityInterface, SourceInterface
             if ($customerId === null) {
                 $customer = $layout->getBlock('customer.grid.container');
                 $block = $layout->getBlock('adminhtml.customer.grid.container');
-                if (!$customer instanceof Customer || !$this->usesStockClass($customer, Customer::class)
+                if (!$customer instanceof Customer || !StockClass::is($customer, Customer::class)
                     || $customer->getTemplate() !== 'Magento_Sales::order/create/abstract.phtml'
                     || $layout->getChildNames('customer.grid.container') !== ['adminhtml.customer.grid.container']
-                    || !$block instanceof Grid || !$this->usesStockClass($block, Grid::class)
+                    || !$block instanceof Grid || !StockClass::is($block, Grid::class)
                 ) {
                     return false;
                 }
@@ -222,10 +223,10 @@ class OrderEntryPage implements ThemeRouteCapabilityInterface, SourceInterface
             } else {
                 $store = $layout->getBlock('store');
                 $select = $layout->getBlock('select');
-                if (!$store instanceof Store || !$this->usesStockClass($store, Store::class)
+                if (!$store instanceof Store || !StockClass::is($store, Store::class)
                     || $store->getTemplate() !== 'Magento_Sales::order/create/abstract.phtml'
                     || $layout->getChildNames('store') !== ['select']
-                    || !$select instanceof Select || !$this->usesStockClass($select, Select::class)
+                    || !$select instanceof Select || !StockClass::is($select, Select::class)
                     || $select->getTemplate() !== 'Magento_Sales::order/create/store/select.phtml'
                 ) {
                     return false;
@@ -266,7 +267,7 @@ class OrderEntryPage implements ThemeRouteCapabilityInterface, SourceInterface
     private function customers(Grid $block, Http $request): ?array
     {
         $columns = $block->getColumnSet();
-        if (!$columns instanceof Grid\ColumnSet || !$this->usesStockClass($columns, Grid\ColumnSet::class)
+        if (!$columns instanceof Grid\ColumnSet || !StockClass::is($columns, Grid\ColumnSet::class)
             || $columns->getData('rowUrl') !== ['generatorClass' => UrlGeneratorId::class]
             || $block->getRowClickCallback() !== 'order.selectCustomer.bind(order)'
         ) {
@@ -285,7 +286,7 @@ class OrderEntryPage implements ThemeRouteCapabilityInterface, SourceInterface
         }
         foreach ($grid['items'] as $index => &$row) {
             $id = $customers[$index]->getId();
-            if ((!is_int($id) && !is_string($id)) || !ctype_digit((string) $id) || (int) $id < 1) {
+            if (Value::id($id) === null) {
                 return null;
             }
             $row['native_actions']['select'] = [
@@ -318,10 +319,5 @@ class OrderEntryPage implements ThemeRouteCapabilityInterface, SourceInterface
         }
 
         return $groups;
-    }
-
-    private function usesStockClass(object $block, string $class): bool
-    {
-        return in_array($block::class, [$class, $class . '\\Interceptor'], true);
     }
 }

@@ -10,7 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\RuleForm;
 
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Magento\Framework\Phrase;
+use Hyva\AdminFoundation\Model\Value;
 
 class FieldTranslator
 {
@@ -39,7 +39,7 @@ class FieldTranslator
         $label = $config['label'] ?? '';
         $notice = $config['notice'] ?? '';
         if (!isset(self::ELEMENTS[$element]) || ($config['component'] ?? '') !== 'Magento_Ui/js/form/element/' . self::ELEMENTS[$element]
-            || !$this->isText($label) || !$this->isText($notice) || !is_array($validation)
+            || !Value::isText($label) || !Value::isText($notice) || !is_array($validation)
             || array_diff(array_keys(array_filter($validation)), self::VALIDATION)
             || (isset($validation['validate-number-range']) && $name !== 'discount_amount')
         ) {
@@ -119,7 +119,7 @@ class FieldTranslator
         $values = [];
         foreach (PickerConfig::optionGroups($options) as $group) {
             foreach ($group as $option) {
-                if (!isset($option['value'], $option['label']) || !is_scalar($option['value']) || !$this->isText($option['label'])) {
+                if (!isset($option['value'], $option['label']) || !is_scalar($option['value']) || !Value::isText($option['label'])) {
                     return [];
                 }
                 if (empty($option['disabled'])) {
@@ -138,10 +138,5 @@ class FieldTranslator
             }
         }
         return false;
-    }
-
-    private function isText(mixed $value): bool
-    {
-        return is_string($value) || $value instanceof Phrase;
     }
 }

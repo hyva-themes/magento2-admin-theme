@@ -6,16 +6,17 @@
  */
 
 use Hyva\AdminCompatibility\Ui\FileField;
-use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $field = $block->getData('field');
 ?>
 <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"
        value="<?= $escaper->escapeHtmlAttr($field['importVersion']) ?>" data-config-empty
     <?= $field['disabled'] || $field['readonly'] ? ' disabled' : '' ?>>
-<input type="file" accept=".csv,text/csv" class="<?= $escaper->escapeHtmlAttr(Classes::INPUT) ?>"
-    <?= /* @noEscape */ $block->getData('control_attributes') . FileField::attribute($escaper) ?>>
+<input type="file" accept=".csv,text/csv" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
+    <?= /* @noEscape */ $block->getData('control_attributes') . FileField::attribute($escaper, [], $styles) ?>>

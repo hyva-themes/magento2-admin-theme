@@ -17,6 +17,7 @@ use Magento\Store\Model\StoreManagerInterface;
 
 $site = $argv[1] ?? '';
 if (!str_starts_with($site, '/tmp/hyva-admin-prototype.') || realpath($site) !== getcwd()
+    // phpcs:ignore Magento2.Security.IncludeFile.FoundIncludeFile -- a CLI script loads Magento's bootstrap or its own helper.
     || (require $site . '/app/etc/env.php')['db']['connection']['default']['dbname'] !== 'prototype') {
     throw new RuntimeException('Run inside the disposable Magento installation.');
 }
@@ -27,6 +28,7 @@ $_SERVER['SERVER_PORT'] = 443;
 $_SERVER['HTTPS'] = 'on';
 $_SERVER['REMOTE_ADDR'] = '127.0.0.1';
 $_SERVER['SCRIPT_NAME'] = '/index.php';
+// phpcs:ignore Magento2.Security.IncludeFile.FoundIncludeFile -- a CLI script loads Magento's bootstrap or its own helper.
 require $site . '/app/bootstrap.php';
 
 $objects = Bootstrap::create(BP, $_SERVER)->getObjectManager();
@@ -82,8 +84,10 @@ $render = static function (
 
 $scenario = $argv[2] ?? 'form-builder';
 if (str_starts_with($scenario, 'placement-')) {
+    // phpcs:ignore Magento2.Security.IncludeFile.FoundIncludeFile -- a CLI script loads Magento's bootstrap or its own helper.
     $verify = require __DIR__ . '/placement/verify.php';
     $outcome = $verify($objects, $render, $scenario);
+    // phpcs:ignore Magento2.Security.LanguageConstruct.DirectOutput -- a CLI script prints its report.
     echo 'PASS  ' . $scenario . '  ' . json_encode($outcome, JSON_UNESCAPED_SLASHES) . PHP_EOL;
     return;
 }
@@ -103,6 +107,7 @@ if ($scenario === 'form-builder') {
     if ($input->length !== 1 || !in_array('hyva_hyva_form_listing', $result['handles'], true)) {
         throw new RuntimeException('Expected exactly one search control from the Form Builder component handle.');
     }
+    // phpcs:ignore Magento2.Security.LanguageConstruct.DirectOutput -- a CLI script prints its report.
     echo "PASS  Form Builder: the original Magento listing rendered with the search placeholder from one XML overlay.\n";
     return;
 }
@@ -114,4 +119,5 @@ if (!in_array('hyva_admin_cms_block_form', $result['handles'], true)
     || $xpath->query('//select[@data-jit-preview-theme]/option')->length < 2) {
     throw new RuntimeException('Missing Commerce CMS preview-theme control or HTML URL validation.');
 }
+// phpcs:ignore Magento2.Security.LanguageConstruct.DirectOutput -- a CLI script prints its report.
 echo "PASS  CMS Blocks: the native editor rendered the Commerce selector with multiple themes and the field-scoped preview URL validator.\n";

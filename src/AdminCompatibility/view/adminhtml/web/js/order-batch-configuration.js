@@ -38,7 +38,7 @@
             }
         }
         const group = form.querySelector('[data-order-variant-choices]');
-        const variant = group && JSON.parse(group.dataset.orderVariantChoices)[fields?.get('variation_id')];
+        const variant = group && window.hyvaAdminUtils.json(group, 'orderVariantChoices', {})[fields?.get('variation_id')];
         if (variant) {
             for (const select of group.querySelectorAll('[data-order-variant-attribute]')) {
                 select.value = variant.attributes[select.dataset.orderVariantAttribute] ?? '';
@@ -79,9 +79,8 @@
         dialog.showModal();
         title.focus();
         try {
-            const response = await fetch(url, {cache: 'no-store', mode: 'same-origin', redirect: 'error', signal: request.signal});
-            if (!response.ok) throw new Error('Configuration unavailable');
-            const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+            const html = await window.hyvaAdminUtils.get(url, null, {as: 'text', ajax: false, timeout: 0, signal: request.signal});
+            const page = new DOMParser().parseFromString(html, 'text/html');
             const prepared = page.querySelector('form[data-order-configuration]');
             if (!prepared || prepared.elements.namedItem('operation')?.value !== 'configure_add'
                 || prepared.elements.namedItem('item_id')?.value !== String(selection.id)

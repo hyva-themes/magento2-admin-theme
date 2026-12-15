@@ -9,16 +9,12 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
+use Hyva\AdminCompatibility\Model\Draft\SaveGuard;
 use Hyva\AdminCompatibility\Model\Inventory\SourceDraft;
 use Hyva\AdminCompatibility\Model\RedirectTarget;
 use Magento\Backend\Model\Session;
-use Magento\Framework\App\Request\Http;
-use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\Redirect;
-use Magento\Framework\Data\Form\FormKey\Validator;
 use Magento\Framework\Exception\NoSuchEntityException;
-use Magento\Framework\Message\ManagerInterface;
-use Magento\Framework\Message\MessageInterface;
 use Magento\InventoryAdminUi\Controller\Adminhtml\Source\Save;
 use Magento\InventoryApi\Api\SourceRepositoryInterface;
 
@@ -28,18 +24,14 @@ class SourceSaveDraft
         private readonly SourceDraft $draft,
         private readonly Session $session,
         private readonly SourceRepositoryInterface $sources,
-        private readonly AuthorizationInterface $authorization,
-        private readonly Validator $formKey,
-        private readonly ManagerInterface $messages
+        private readonly SaveGuard $guard
     ) {
     }
 
     public function aroundExecute(Save $action, callable $proceed): mixed
     {
         $request = $action->getRequest();
-        if (!$request instanceof Http || !$request->isPost() || !$this->authorization->isAllowed(Save::ADMIN_RESOURCE)
-            || !$this->formKey->validate($request) || $request->getPostValue('form_key') !== $request->getParam('form_key')
-        ) {
+        if (!$this->guard->accepts($request, Save::ADMIN_RESOURCE)) {
             return $proceed();
         }
 
@@ -56,7 +48,7 @@ class SourceSaveDraft
         }
 
         $previous = $this->session->getSourceFormData();
-        $before = $this->messages->getMessages()->getItems();
+        $before = $this->guard->snapshot();
         $result = $proceed();
         if (!$result instanceof Redirect) {
             return $result;
@@ -67,7 +59,7 @@ class SourceSaveDraft
             return $result;
         }
 
-        if ($this->hasNewMessage(MessageInterface::TYPE_SUCCESS, $before)) {
+        if ($this->guard->succeeded($before)) {
             $this->draft->clear($code, $flow);
             return $result;
         }
@@ -75,7 +67,7 @@ class SourceSaveDraft
         $saved = $this->session->getSourceFormData()['general'] ?? null;
         if (!is_array($saved) || $saved !== array_intersect_key($general, $saved)
             || array_diff_key($general, $saved, ['latitude' => true, 'longitude' => true])
-            || !$this->hasNewMessage(MessageInterface::TYPE_ERROR, $before)
+            || !$this->guard->failed($before)
         ) {
             return $result;
         }
@@ -93,16 +85,5 @@ class SourceSaveDraft
         $result->setUrl($this->draft->editUrl($code, $flow));
 
         return $result;
-    }
-
-    private function hasNewMessage(string $type, array $before): bool
-    {
-        foreach ($this->messages->getMessages()->getItemsByType($type) as $message) {
-            if (!in_array($message, $before, true)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

@@ -5,15 +5,16 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 ?>
 <?php foreach ($block->getData('view_model')->getActions() as $action): ?>
-    <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('default', $action['variant'])) ?>"
+    <a class="<?= $escaper->escapeHtmlAttr($styles->button('default', $action['variant'])) ?>"
        href="<?= $escaper->escapeUrl($action['url']) ?>">
         <?= $escaper->escapeHtml($action['label']) ?>
     </a>

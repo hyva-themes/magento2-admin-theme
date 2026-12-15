@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Model\Grid;
 
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Hyva\AdminFoundation\Model\Routing\NativeHandles;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Button;
 use Magento\Backend\Block\Widget\Button\SplitButton;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
@@ -178,7 +179,7 @@ class ListingCompanions
                 $button = $context->canRender($item) ? $this->button($item->getData()) : [];
             } elseif ($block instanceof ToolbarButton) {
                 $button = null;
-            } elseif ($block instanceof Button && in_array($block::class, [Button::class, Button::class . '\\Interceptor'], true)
+            } elseif (StockClass::is($block, Button::class)
                 && $block->getTemplate() === 'Magento_Backend::widget/button.phtml'
                 && !$block->getAfterHtml() && !$block->getDataAttribute() && !$block->getData('onclick_attribute')
                 && !$block->getDisabled() && $block->getType() === 'button' && !$block->getStyle()

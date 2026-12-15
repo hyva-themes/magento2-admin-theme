@@ -18,16 +18,25 @@ use Magento\Ui\Config\DataFactory;
 use Psr\Log\LoggerInterface;
 
 /**
- * Reads the "Scheduled Changes" of an Adobe Commerce staged entity (product, category, CMS page and block, price rules).
+ * Reads the "Scheduled Changes" of an Adobe Commerce staged entity.
  *
- * Every staged editor declares the same layout: an Upcoming block holding a toolbar with the entity's request field
- * and a `<prefix>_upcoming_form` UI component whose insert listing names the upcoming updates grid. The rows come from
- * that grid's own data provider and column preparation, so Magento's ACL, entity filter, labels and preview links apply.
+ * That is a product, category, CMS page and block, or price rule. Every staged editor declares the same layout: an
+ * Upcoming block holding a toolbar with the entity's request field and a `<prefix>_upcoming_form` UI component whose
+ * insert listing names the upcoming updates grid. The rows come from that grid's own data provider and column
+ * preparation, so Magento's ACL, entity filter, labels and preview links apply.
  */
 class ScheduledChanges
 {
     private const INSERT_LISTING = 'Magento_Ui/js/form/components/insert-listing';
 
+    /**
+     * Takes the UI component factory and config reader, the admin timezone and the logger.
+     *
+     * @param UiComponentFactory $components
+     * @param DataFactory $uiConfig
+     * @param TimezoneInterface $timezone
+     * @param LoggerInterface $logger
+     */
     public function __construct(
         private readonly UiComponentFactory $components,
         private readonly DataFactory $uiConfig,
@@ -39,6 +48,7 @@ class ScheduledChanges
     /**
      * Returns the prepared updates of the block's entity, or null when the block does not have the stock structure.
      *
+     * @param AbstractBlock $upcoming The Upcoming block of the staged editor.
      * @return array{listing: string, updates: list<array<string, string>>}|null
      */
     public function prepare(AbstractBlock $upcoming): ?array
@@ -74,6 +84,12 @@ class ScheduledChanges
         return ['listing' => $listing, 'updates' => $updates];
     }
 
+    /**
+     * One upcoming update row with its formatted start and end, or null when the row lacks a field it needs.
+     *
+     * @param array $item
+     * @return array<string,string>|null
+     */
     private function update(array $item): ?array
     {
         foreach (['id', 'name', 'start_time'] as $key) {
@@ -94,6 +110,8 @@ class ScheduledChanges
             'name' => (string) $item['name'],
             'description' => (string) ($item['description'] ?? ''),
             'start' => $this->label((string) $item['start_time']),
+            'startTime' => (string) $item['start_time'],
+            'endTime' => $end,
             'end' => $end === '' ? '' : $this->label($end),
             'preview' => is_string($preview) && preg_match('~\Ahttps?://~', $preview) ? $preview : '',
             'campaign' => !empty($item['is_campaign']) ? '1' : '',
@@ -101,17 +119,35 @@ class ScheduledChanges
     }
 
     /**
+     * The update time formatted for display, or the raw time when it cannot be formatted.
+     *
      * The grid's date columns already converted the stored time to the admin timezone.
+     *
+     * @param string $time
+     * @return string
      */
     private function label(string $time): string
     {
         try {
-            return $this->timezone->formatDateTime($time, \IntlDateFormatter::MEDIUM, \IntlDateFormatter::SHORT, null, 'UTC');
+            return $this->timezone->formatDateTime(
+                $time,
+                \IntlDateFormatter::MEDIUM,
+                \IntlDateFormatter::SHORT,
+                null,
+                'UTC'
+            );
         } catch (\Throwable) {
             return $time;
         }
     }
 
+    /**
+     * The name of the single UI component under the block, or null when there is none or more than one.
+     *
+     * @param LayoutInterface $layout
+     * @param string $parent
+     * @return string|null
+     */
     private function upcomingForm(LayoutInterface $layout, string $parent): ?string
     {
         $found = null;
@@ -129,6 +165,12 @@ class ScheduledChanges
         return $found;
     }
 
+    /**
+     * The upcoming updates grid the form's single insert listing names, or null for another structure.
+     *
+     * @param string $form
+     * @return string|null
+     */
     private function listingName(string $form): ?string
     {
         if (!str_ends_with($form, '_upcoming_form')) {
@@ -146,6 +188,12 @@ class ScheduledChanges
         return count($listings) === 1 && str_ends_with($listings[0], '_upcoming_grid') ? $listings[0] : null;
     }
 
+    /**
+     * Prepares the component after its children, as Magento does before reading its data source.
+     *
+     * @param \Magento\Framework\View\Element\UiComponentInterface $component
+     * @return void
+     */
     private function prepareComponent($component): void
     {
         foreach ($component->getChildComponents() as $child) {

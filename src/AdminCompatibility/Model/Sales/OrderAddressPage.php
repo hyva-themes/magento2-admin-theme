@@ -10,9 +10,11 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Sales;
 
 use Hyva\AdminCompatibility\Model\Form\OrderAddressFields;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Framework\App\Area;
 use Magento\Framework\App\Request\Http;
@@ -25,7 +27,6 @@ use Magento\Framework\Url\Helper\Data as UrlHelper;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\Result\Page;
 use Magento\Framework\View\Result\PageFactory;
 use Magento\Sales\Block\Adminhtml\Order\Address as AddressContainer;
@@ -35,7 +36,7 @@ use Magento\Sales\Model\Order\Address;
 use Magento\Store\Model\StoreManagerInterface;
 use Psr\Log\LoggerInterface;
 
-class OrderAddressPage implements ThemeRouteCapabilityInterface, ArgumentInterface
+class OrderAddressPage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
 {
     private const ACTION = 'sales_order_address';
     private const STOCK = 'sales_order_address.form.container';
@@ -51,8 +52,7 @@ class OrderAddressPage implements ThemeRouteCapabilityInterface, ArgumentInterfa
         private readonly ResetTheme $themes,
         private readonly AuthorizationInterface $authorization,
         private readonly StoreManagerInterface $stores,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly OrderAddressFields $fields,
         private readonly LoggerInterface $logger,
         private readonly OrderAddressDraft $draft,
@@ -101,10 +101,11 @@ class OrderAddressPage implements ThemeRouteCapabilityInterface, ArgumentInterfa
 
         $previousStore = $this->stores->getStore()->getId();
         try {
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_order_address']);
-            $update->load(['admin-2columns-left', 'default', self::ACTION]);
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->build(
+                $theme,
+                'hyva_admin_order_address',
+                ['admin-2columns-left', 'default', self::ACTION]
+            );
             $editor = $layout->getBlock(self::STOCK);
             if (!$this->matches($editor, AddressContainer::class, 'Magento_Backend::widget/form/container.phtml')
                 || $layout->getChildNames('content') !== [self::STOCK] || $layout->getChildNames('left')
@@ -175,7 +176,7 @@ class OrderAddressPage implements ThemeRouteCapabilityInterface, ArgumentInterfa
 
     private function matches(mixed $block, string $class, string $template): bool
     {
-        return $block instanceof $class && in_array($block::class, [$class, $class . '\\Interceptor'], true)
+        return StockClass::is($block, $class)
             && $block->getTemplate() === $template;
     }
 

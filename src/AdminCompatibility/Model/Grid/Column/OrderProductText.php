@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid\Column;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Grid\Column;
 use Magento\Framework\DataObject;
 use Magento\Sales\Block\Adminhtml\Order\Create\Search\Grid\Renderer\Price;
@@ -25,7 +26,7 @@ class OrderProductText implements LegacyRendererInterface
         };
 
         return $class !== null && $column->getGrid()->getId() === 'sales_order_create_search_grid'
-            && in_array($column->getRenderer()::class, [$class, $class . '\\Interceptor'], true);
+            && StockClass::is($column->getRenderer(), $class);
     }
 
     public function getCell(): string

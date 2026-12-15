@@ -5,12 +5,14 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\DialogHeader;
+use Hyva\AdminCompatibility\Ui\EditorRow;
 use Hyva\AdminCompatibility\ViewModel\MediaPicker;
 use Hyva\AdminCompatibility\ViewModel\PageBuilderField;
 use Hyva\AdminCompatibility\ViewModel\VariablePicker;
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
@@ -18,6 +20,7 @@ use Magento\Framework\View\Element\Template;
 /** @var Escaper $escaper */
 /** @var PageBuilderField $frame */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $field = $block->getData('field');
 $frame = $block->getData('pageBuilderFrame');
@@ -35,39 +38,92 @@ $variablePicker = $richText ? $richText->getChildBlock('variablePicker') : null;
 $variables = $variablePicker ? $richText->getData('variablePicker') : null;
 $variableUrl = $variables instanceof VariablePicker && ($field['allowDirectives'] ?? true) && ($field['allowVariables'] ?? true)
     ? $variables->getUrl() : '';
+$editable = $url !== '' && !$field['disabled'];
+$value = (string) $field['value'];
+$rows = substr_count($value, 'data-content-type="row"');
+$empty = trim($value) === '';
+$labels = [
+    'one' => __('%1 row', '%1'), 'many' => __('%1 rows', '%1'), 'text' => __('Plain HTML'),
+    'empty' => __('No content yet'), 'unsaved' => __('Changed, not saved yet'),
+    'edit' => __('Edit'), 'add' => __('Add content'), 'live' => __('Live'), 'fallback' => __('Fallback'),
+];
+$meta = static fn (): string => (string) ($empty ? $labels['empty']
+    : ($rows === 0 ? $labels['text'] : ($rows === 1 ? __('%1 row', $rows) : __('%1 rows', $rows))));
+
+// Other editors of this field (Hyvä CMS): each child block is asked for a row above Page Builder's ('above') and for a
+// strip under it ('strip'). A child that takes the field over sets the block data takeover; Page Builder's row then
+// folds away (still posted) until a "Show" control opens it (data-editor-fallback-toggle, aria-controls).
+$above = '';
+$strip = '';
+$takeover = false;
+foreach ($block->getChildNames() as $childName) {
+    $child = $block->getLayout()->getBlock($childName);
+    if (!$child) {
+        continue;
+    }
+    $child->unsetData('takeover');
+    $above .= $child->addData(['field' => $field, 'slot' => 'above', 'fallback' => $id . '-editor'])->toHtml();
+    $takeover = $takeover || (bool) $child->getData('takeover');
+    $strip .= $child->addData(['field' => $field, 'slot' => 'strip', 'fallback' => $id . '-editor'])->toHtml();
+}
+$source = '<details class="group/source mt-2 min-w-0 overflow-hidden rounded-control border border-line bg-surface"'
+    . ' data-page-builder-source hidden>'
+    . '<summary class="flex min-h-(--size-control) cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium'
+    . ' text-ink hover:bg-control-hover [&::-webkit-details-marker]:hidden">'
+    . $icons->renderHtml('chevron-down', 'size-4 shrink-0 -rotate-90 text-muted motion-safe:transition-transform group-open/source:rotate-0')
+    . $escaper->escapeHtml(__('HTML source')) . '</summary>'
+    . '<textarea rows="6" class="' . $escaper->escapeHtmlAttr($styles->get('control.textarea')
+        . ' block rounded-none border-0 border-t border-line shadow-none') . '"'
+    . ' name="' . $escaper->escapeHtmlAttr($field['name']) . '" data-page-builder-value data-rich-source'
+    . $block->getData('attributes') . '>' . $escaper->escapeHtml("\n" . str_replace('&', '&amp;', $value)) . '</textarea>'
+    . '</details>';
 ?>
 <div class="grid min-w-0 gap-3" data-product-page-builder data-admin-rich-text
      <?php if ($mediaConfig): ?>data-page-builder-media="<?= empty($mediaConfig['filesystem']) ? 'gallery' : 'filesystem' ?>"<?php endif; ?>
      data-unicode-rule="<?= empty($field['validation']['validate-wysiwyg-content-characters']) ? '' : ($field['allowUtf8mb4'] ? 'utf8mb4' : 'utf8') ?>"
-     data-invalid-characters="<?= $escaper->escapeHtmlAttr(__('Please remove invalid characters: %1.', '{characters}')) ?>">
+     data-invalid-characters="<?= $escaper->escapeHtmlAttr(__('Please remove invalid characters: %1.', '{characters}')) ?>"
+     data-row-labels="<?= $escaper->escapeHtmlAttr(json_encode(array_map('strval', $labels))) ?>">
+    <?= /* @noEscape */ $above ?>
+    <div class="grid min-w-0" id="<?= $escaper->escapeHtmlAttr($id . '-editor') ?>" data-editor-fallback <?= $takeover ? 'hidden' : '' ?>>
+        <?= /* @noEscape */ EditorRow::render($block, [
+            'id' => $id . '-row',
+            'name' => __('Page Builder'),
+            'icon' => 'content/blocks',
+            // Live, or Fallback while another editor's content shows instead (hidden while there is none).
+            'badge' => ['label' => $takeover ? $labels['fallback'] : $labels['live'], 'tone' => $takeover ? 'neutral' : 'success',
+                'hidden' => $empty],
+            'meta' => $meta(),
+            'action' => $editable ? [
+                'label' => $empty ? $labels['add'] : $labels['edit'],
+                'ariaLabel' => $empty ? __('Add %1 content with Page Builder', $field['label'])
+                    : __('Edit %1 with Page Builder', $field['label']),
+                'data' => ['page-builder-open' => null, 'url' => $url],
+            ] : null,
+            'menuLabel' => __('More for %1', $field['label']),
+            'menu' => [
+                ['label' => __('Edit HTML source'), 'icon' => 'content/code', 'data' => ['page-builder-source-open' => null]],
+                $editable ? ['label' => __('Remove content'), 'icon' => 'content/trash-2', 'destructive' => true,
+                    'note' => __('Undo by leaving without saving.'), 'hidden' => $empty,
+                    'data' => ['page-builder-clear' => null]] : null,
+            ],
+            'after' => $strip,
+        ]) ?>
+        <?= /* @noEscape */ $source ?>
+    </div>
     <?php if ($url !== '' && !$field['disabled']): ?>
-        <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?> justify-self-start"
-                data-page-builder-open data-url="<?= $escaper->escapeUrl($url) ?>">
-            <?= $escaper->escapeHtml(__('Edit with Page Builder')) ?>
-        </button>
-    <?php endif; ?>
-    <details class="group/source min-w-0 overflow-hidden rounded-control border border-line bg-surface">
-        <summary class="flex min-h-(--size-control) cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium text-ink
-                        hover:bg-control-hover [&::-webkit-details-marker]:hidden">
-            <?= $icons->renderHtml('chevron-down', 'size-4 shrink-0 -rotate-90 text-muted motion-safe:transition-transform group-open/source:rotate-0') ?>
-            <?= $escaper->escapeHtml(__('HTML source')) ?>
-        </summary>
-        <textarea rows="6" class="<?= $escaper->escapeHtmlAttr(ControlClasses::TEXTAREA) ?> block rounded-none border-0 border-t border-line shadow-none"
-                  name="<?= $escaper->escapeHtmlAttr($field['name']) ?>" data-page-builder-value data-rich-source<?= /* @noEscape */ $block->getData('attributes') ?>><?= $escaper->escapeHtml(
-                      "\n" . str_replace('&', '&amp;', (string) $field['value'])
-                  ) ?></textarea>
-    </details>
-    <?php if ($url !== '' && !$field['disabled']): ?>
-        <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> h-[min(65rem,calc(100dvh-2rem))] w-[min(100rem,calc(100%-2rem))] max-w-none"
+        <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> h-[min(65rem,calc(100dvh-2rem))] w-[min(100rem,calc(100%-2rem))] max-w-none"
                 data-page-builder-dialog aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-stage-title') ?>">
             <div class="grid min-h-0 flex-1 grid-rows-[auto_1fr_auto]">
-                <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?> items-center border-b border-line pb-4">
-                    <h3 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?> truncate" id="<?= $escaper->escapeHtmlAttr($id . '-stage-title') ?>">
-                        <?= $escaper->escapeHtml(__('Page Builder — %1', $field['label'])) ?>
-                    </h3>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::button('small', 'quiet')) ?>"
-                            data-page-builder-cancel><?= $escaper->escapeHtml(__('Cancel')) ?></button>
-                </header>
+                <?= /* @noEscape */ DialogHeader::render($block, [
+                    'class' => 'items-center border-b border-line pb-4',
+                    'titleTag' => 'h3',
+                    'titleClass' => 'truncate',
+                    'title' => __('Page Builder — %1', $field['label']),
+                    'titleId' => $id . '-stage-title',
+                    'trailing' => '<button type="button" class="' . $escaper->escapeHtmlAttr($styles->button('small', 'quiet'))
+                        . '" data-page-builder-cancel>' . $escaper->escapeHtml(__('Cancel')) . '</button>',
+                    'close' => false,
+                ]) ?>
                 <div class="relative min-h-0">
                     <p class="absolute inset-0 grid place-items-center bg-surface px-5 text-center text-sm text-muted"
                        data-page-builder-status role="status"
@@ -76,31 +132,32 @@ $variableUrl = $variables instanceof VariablePicker && ($field['allowDirectives'
                     <iframe title="<?= $escaper->escapeHtmlAttr(__('Page Builder')) ?>" class="h-full w-full border-0"
                             data-page-builder-frame></iframe>
                 </div>
-                <footer class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+                <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>"
                             data-page-builder-apply disabled><?= $escaper->escapeHtml(__('Apply changes')) ?></button>
                 </footer>
             </div>
         </dialog>
     <?php endif; ?>
     <?php if ($templatesUrl !== ''): ?>
-        <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-picker"
+        <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-picker"
                 data-page-builder-templates="<?= $escaper->escapeUrl($templatesUrl) ?>"
                 aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-templates-title') ?>">
-            <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
-                <h3 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-templates-title') ?>">
-                    <?= $escaper->escapeHtml(__('Apply Template')) ?>
-                </h3>
-            </header>
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'titleTag' => 'h3',
+                'title' => __('Apply Template'),
+                'titleId' => $id . '-templates-title',
+                'close' => false,
+            ]) ?>
             <div class="flex min-h-0 flex-1 flex-col" data-template-browser>
                 <div class="grid shrink-0 gap-3 px-6 pb-3 max-sm:px-5 sm:grid-cols-2">
-                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                    <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
                         <?= $escaper->escapeHtml(__('Search templates')) ?>
-                        <input type="search" maxlength="200" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-template-query autofocus>
+                        <input type="search" maxlength="200" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" data-template-query autofocus>
                     </label>
-                    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                    <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
                         <?= $escaper->escapeHtml(__('Created For')) ?>
-                        <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-template-type>
+                        <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" data-template-type>
                             <option value=""><?= $escaper->escapeHtml(__('All types')) ?></option>
                         </select>
                     </label>
@@ -110,38 +167,38 @@ $variableUrl = $variables instanceof VariablePicker && ($field['allowDirectives'
                    data-loading="<?= $escaper->escapeHtmlAttr(__('Loading templates…')) ?>"
                    data-error="<?= $escaper->escapeHtmlAttr(__('Could not load templates. Try again.')) ?>"></p>
                 <ul class="grid min-h-0 flex-1 content-start gap-1 overflow-y-auto overscroll-contain px-4 py-2 max-sm:px-3" data-template-results></ul>
-                <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-template-more hidden>
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-template-more hidden>
                         <?= $escaper->escapeHtml(__('Load more')) ?>
                     </button>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-template-retry hidden>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-template-retry hidden>
                         <?= $escaper->escapeHtml(__('Try again')) ?>
                     </button>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-template-close>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-template-close>
                         <?= $escaper->escapeHtml(__('Cancel')) ?>
                     </button>
                 </div>
             </div>
             <div class="flex min-h-0 flex-1 flex-col" data-template-confirm hidden>
-                <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> gap-2">
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> gap-2">
                     <p class="text-sm font-medium text-ink" data-template-name></p>
                     <p class="text-sm text-muted"><?= $escaper->escapeHtml(__('Applying this template replaces the current Page Builder content.')) ?></p>
                     <p class="text-sm text-danger" role="alert" data-template-error hidden>
                         <?= $escaper->escapeHtml(__('This template could not be applied. Your current content is still available.')) ?>
                     </p>
                 </div>
-                <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-template-back>
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-template-back>
                         <?= $escaper->escapeHtml(__('Cancel')) ?>
                     </button>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-template-apply>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-template-apply>
                         <?= $escaper->escapeHtml(__('Apply Template')) ?>
                     </button>
                 </div>
             </div>
             <template data-template-item>
                 <li>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::MENU_ITEM) ?> w-full justify-start text-start">
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.menu-item')) ?> w-full justify-start text-start">
                         <img class="size-8 shrink-0 rounded-control object-cover" alt="" width="32" height="32" hidden>
                         <span class="min-w-0 wrap-anywhere" data-template-label></span>
                     </button>
@@ -150,26 +207,27 @@ $variableUrl = $variables instanceof VariablePicker && ($field['allowDirectives'
         </dialog>
     <?php endif; ?>
     <?php if ($canSaveTemplate): ?>
-        <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-form"
+        <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-form"
                 data-page-builder-save-template aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-save-template-title') ?>">
-            <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
-                <h3 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-save-template-title') ?>">
-                    <?= $escaper->escapeHtml(__('Save Content as Template')) ?>
-                </h3>
-            </header>
-            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_BODY) ?> gap-3 text-ink">
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'titleTag' => 'h3',
+                'title' => __('Save Content as Template'),
+                'titleId' => $id . '-save-template-title',
+                'close' => false,
+            ]) ?>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?> gap-3 text-ink">
                 <div class="grid h-56 place-items-center rounded-control border border-line bg-subtle">
                     <img class="max-h-full max-w-full object-contain max-w-full rounded-control border border-line object-contain"
                          alt="<?= $escaper->escapeHtmlAttr(__('Template Preview')) ?>" data-save-template-preview hidden>
                 </div>
-                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
                     <?= $escaper->escapeHtml(__('Template Name')) ?>
-                    <input required disabled maxlength="255" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+                    <input required disabled maxlength="255" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
                            data-save-template-name autofocus>
                 </label>
-                <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>">
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>">
                     <?= $escaper->escapeHtml(__('Created For')) ?>
-                    <select class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-save-template-type
+                    <select class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" data-save-template-type
                             aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-save-template-type-help') ?>"></select>
                 </label>
                 <p class="text-sm text-muted" id="<?= $escaper->escapeHtmlAttr($id . '-save-template-type-help') ?>">
@@ -183,27 +241,29 @@ $variableUrl = $variables instanceof VariablePicker && ($field['allowDirectives'
                    data-preview="<?= $escaper->escapeHtmlAttr(__('Could not capture a preview. Close this dialog and try again.')) ?>"
                    data-save="<?= $escaper->escapeHtmlAttr(__('Could not save the template. Try again.')) ?>"></p>
             </div>
-            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-save-template-close
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-save-template-close
                             data-cancel="<?= $escaper->escapeHtmlAttr(__('Cancel')) ?>"
                             data-done="<?= $escaper->escapeHtmlAttr(__('Done')) ?>"><?= $escaper->escapeHtml(__('Cancel')) ?></button>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" data-save-template-submit>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-save-template-submit>
                         <?= $escaper->escapeHtml(__('Save Template')) ?>
                     </button>
             </div>
         </dialog>
     <?php endif; ?>
     <?php if ($blocksUrl !== ''): ?>
-        <dialog class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG) ?> ha-dialog-picker"
+        <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-picker"
                 data-page-builder-blocks="<?= $escaper->escapeUrl($blocksUrl) ?>"
                 aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-blocks-title') ?>">
-            <header class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_HEAD) ?>">
-                <h3 class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_TITLE) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-blocks-title') ?>">
-                    <?= $escaper->escapeHtml(__('Select Block')) ?></h3>
-            </header>
-            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> shrink-0 px-6 pb-2 max-sm:px-5">
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'titleTag' => 'h3',
+                'title' => __('Select Block'),
+                'titleId' => $id . '-blocks-title',
+                'close' => false,
+            ]) ?>
+            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?> shrink-0 px-6 pb-2 max-sm:px-5">
                 <?= $escaper->escapeHtml(__('Search blocks')) ?>
-                <input type="search" maxlength="200" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" data-block-query autofocus>
+                <input type="search" maxlength="200" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" data-block-query autofocus>
             </label>
             <p class="min-h-5 shrink-0 px-6 text-sm text-muted max-sm:px-5" role="status" data-block-status
                data-empty="<?= $escaper->escapeHtmlAttr(__('No blocks found.')) ?>"
@@ -212,14 +272,14 @@ $variableUrl = $variables instanceof VariablePicker && ($field['allowDirectives'
                data-read="<?= $escaper->escapeHtmlAttr(__('Could not load blocks. Try again.')) ?>"
                data-select="<?= $escaper->escapeHtmlAttr(__('This block could not be selected. Your previous block is still selected.')) ?>"></p>
             <ul class="grid min-h-0 flex-1 content-start gap-1 overflow-y-auto overscroll-contain px-4 py-2 max-sm:px-3" data-block-results></ul>
-            <div class="<?= $escaper->escapeHtmlAttr(ControlClasses::DIALOG_FOOT) ?>">
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-block-more hidden><?= $escaper->escapeHtml(__('Load more')) ?></button>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-block-retry hidden><?= $escaper->escapeHtml(__('Try again')) ?></button>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::BUTTON) ?>" data-block-close><?= $escaper->escapeHtml(__('Cancel')) ?></button>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-block-more hidden><?= $escaper->escapeHtml(__('Load more')) ?></button>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-block-retry hidden><?= $escaper->escapeHtml(__('Try again')) ?></button>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-block-close><?= $escaper->escapeHtml(__('Cancel')) ?></button>
             </div>
             <template data-block-item>
                 <li>
-                    <button type="button" class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?> h-auto w-full justify-between gap-3 text-start aria-[current=true]:bg-control-hover">
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?> h-auto w-full justify-between gap-3 text-start aria-[current=true]:bg-control-hover">
                         <span class="min-w-0 wrap-anywhere"><span class="block font-medium" data-block-title></span><span class="block text-xs text-muted" data-block-identifier></span></span>
                         <span class="shrink-0 text-xs text-muted" data-block-state></span>
                     </button>

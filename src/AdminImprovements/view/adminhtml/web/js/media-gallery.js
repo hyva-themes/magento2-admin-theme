@@ -7,20 +7,12 @@
 (() => {
     'use strict';
 
+    const { get, importModule, reducedMotion: motionReduced } = window.hyvaAdminUtils;
     const gallerySelector = '[data-media-gallery]';
     const folderSelector = '[data-gallery-folders]';
     const desktop = matchMedia('(min-width: 64rem)');
     const scriptUrl = document.currentScript.src;
 
-    function importOwnOrigin(value) {
-        const url = new URL(value, scriptUrl);
-        return url.origin === new URL(scriptUrl).origin
-            ? import(url.href)
-            : Promise.reject(new Error('Refusing a module from another origin.'));
-    }
-    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-    // Reduced motion as Appearance sets it (Reduced, Full or the system's), when the shell's motion helper is there.
-    const motionReduced = () => window.hyvaAdminMotion ? window.hyvaAdminMotion.reduced() : reducedMotion.matches;
     const folderTrees = new WeakMap();
 
     // Where each card sat when a refresh started, so the cards that stay can glide to their new place (FLIP) and
@@ -155,7 +147,7 @@
                 tree.setAttribute('aria-busy', 'true');
                 showStatus(status.dataset.loading);
                 try {
-                    const { getMediaFolderTree } = await importOwnOrigin(gallery.dataset.galleryLibraryModule);
+                    const { getMediaFolderTree } = await importModule(gallery.dataset.galleryLibraryModule, scriptUrl);
                     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]);
                     const nodes = await getMediaFolderTree(endpoint, signal);
                     if (!tree.isConnected || signal.aborted) return;
@@ -205,7 +197,7 @@
             toggle.setAttribute('aria-busy', 'true');
             showStatus();
             try {
-                const { getMediaFolderChildren } = await importOwnOrigin(gallery.dataset.galleryLibraryModule);
+                const { getMediaFolderChildren } = await importModule(gallery.dataset.galleryLibraryModule, scriptUrl);
                 const children = await getMediaFolderChildren(endpoint, path, AbortSignal.timeout(15000));
                 if (!tree.isConnected || state.complete) return;
                 state.children.set(path, children);
@@ -284,11 +276,7 @@
             if (gallery.dataset.galleryView === view) return;
             gallery.dataset.galleryView = view;
             options.forEach(other => other.setAttribute('aria-pressed', String(other === option)));
-            fetch(option.dataset.url, {
-                headers: { 'X-Hyva-Admin-Grid': 'fragment', 'X-Requested-With': 'XMLHttpRequest' },
-                mode: 'same-origin',
-                redirect: 'error',
-            }).catch(() => {});
+            get(option.dataset.url, null, { headers: { 'X-Hyva-Admin-Grid': 'fragment' }, as: 'response' }).catch(() => {});
         }));
     }
 

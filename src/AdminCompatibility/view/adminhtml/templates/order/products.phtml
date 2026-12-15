@@ -6,12 +6,13 @@
  */
 
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $page = $block->getData('view_model')->getPrepared();
 if (($page['stage'] ?? null) !== 'products') {
     return;
@@ -22,7 +23,7 @@ if (($page['stage'] ?? null) !== 'products') {
          data-form-key="<?= $escaper->escapeHtmlAttr($page['formKey']) ?>"
          data-order-batch-revision="<?= $escaper->escapeHtmlAttr($page['batchRevision'] ?? '') ?>"
          data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-         data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>"
+         data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>"
          data-working-message="<?= $escaper->escapeHtmlAttr(__('Updating the order…')) ?>"
          data-success-message="<?= $escaper->escapeHtmlAttr(__('Products updated.')) ?>"
          data-quantity-message="<?= $escaper->escapeHtmlAttr(__('Magento adjusted or kept some quantities. Review the selected products.')) ?>"
@@ -36,13 +37,13 @@ if (($page['stage'] ?? null) !== 'products') {
         </div>
         <div class="flex min-w-0 flex-wrap items-end gap-3">
             <?= $block->getChildHtml('currency') ?>
-            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>"
+            <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>"
                href="<?= $escaper->escapeUrl($page['items'] ? $page['addresses'] : $page['original']) ?>" data-order-products-next>
                 <?= $escaper->escapeHtml($page['items'] ? __('Continue to Addresses') : __('Continue in Magento')) ?>
             </a>
         </div>
     </header>
-    <p id="hyva-order-products-status" class="m-0 text-sm text-muted empty:sr-only" role="status" data-order-products-status></p>
+    <p id="hyva-order-products-status" class="<?= $escaper->escapeHtmlAttr($styles->get('control.status-text')) ?>" role="status" data-order-products-status></p>
     <?= $block->getChildHtml('activity') ?>
     <?= $block->getChildHtml('coupon') ?>
     <?= $block->getChildHtml('sku') ?>
@@ -67,10 +68,10 @@ if (($page['stage'] ?? null) !== 'products') {
                 <input type="hidden" name="operation" value="batch_add">
                 <ul class="m-0 grid list-none gap-2 p-0" data-order-selection-list hidden></ul>
                 <div class="flex flex-wrap items-center gap-3">
-                    <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit" disabled>
+                    <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" type="submit" disabled>
                         <?= $escaper->escapeHtml(__('Add selected products')) ?>
                     </button>
-                    <p class="m-0 text-sm text-muted empty:sr-only" role="status" data-order-selection-count></p>
+                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.status-text')) ?>" role="status" data-order-selection-count></p>
                 </div>
             </form>
             <template data-order-selection-row>
@@ -84,14 +85,14 @@ if (($page['stage'] ?? null) !== 'products') {
                         </p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INLINE_INPUT) ?> max-w-20" type="number"
+                        <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.inline-input')) ?> max-w-20" type="number"
                                min="0.0001" step="any" required data-order-selection-qty
                                data-label="<?= $escaper->escapeHtmlAttr(__('Quantity for %1')) ?>">
-                        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" type="button" hidden
+                        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>" type="button" hidden
                                 data-order-selection-edit data-label="<?= $escaper->escapeHtmlAttr(__('Edit configuration for %1')) ?>">
                             <?= $escaper->escapeHtml(__('Edit configuration')) ?>
                         </button>
-                        <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::QUIET_BUTTON) ?>" type="button"
+                        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>" type="button"
                                 data-order-selection-remove data-label="<?= $escaper->escapeHtmlAttr(__('Remove %1 from selection')) ?>">
                             <?= $escaper->escapeHtml(__('Remove')) ?>
                         </button>

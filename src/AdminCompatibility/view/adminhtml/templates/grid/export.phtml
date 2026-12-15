@@ -7,7 +7,7 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Backend\Block\Template;
 use Magento\Framework\Escaper;
 
@@ -20,10 +20,11 @@ use Magento\Framework\Escaper;
  * @var Escaper $escaper
  * @var ViewModelRegistry $viewModels
  */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $links = (array) $block->getData('links');
 $prefix = (string) $block->getData('form_prefix');
-$buttonClass = $escaper->escapeHtmlAttr(ControlClasses::BUTTON);
+$buttonClass = $escaper->escapeHtmlAttr($styles->get('control.button'));
 $itemClass = 'flex w-full min-h-8 items-center rounded-control px-2.5 py-1.5 text-start text-sm text-ink hover:bg-control-hover'
     . ' focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus';
 $menu = $prefix . 'menu';

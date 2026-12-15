@@ -10,7 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\CatalogPriceRule;
 
 use Hyva\AdminCompatibility\Model\RuleForm\FieldTranslator;
-use Magento\Framework\Phrase;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Ui\Component\DataSource;
 use Magento\Ui\Component\Form\Field;
@@ -47,7 +47,7 @@ class FormFields
             }
             $config = (array) $group->getData('config');
             $label = $config['label'] ?? '';
-            if (!$group instanceof Fieldset || !$this->isText($label) || $this->hasBehavior($config)
+            if (!$group instanceof Fieldset || !Value::isText($label) || $this->hasBehavior($config)
                 || !empty($config['dataScope']) || ($config['visible'] ?? true) === false
             ) {
                 return null;
@@ -128,10 +128,5 @@ class FormFields
             unset($ranges[$value]);
         }
         return $ranges !== [];
-    }
-
-    private function isText(mixed $value): bool
-    {
-        return is_string($value) || $value instanceof Phrase;
     }
 }

@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $field = $block->getData('field');
 ?>
 <?php if ($field['type'] !== 'queue_datetime'): ?>
@@ -24,23 +25,23 @@ $field = $block->getData('field');
 $id = $field['id'];
 $invalid = $field['invalidDate'] ?? false;
 ?>
-<div class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?>"
+<div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?>"
     <?php if (!$invalid): ?> data-queue-datetime
      data-date-locale="<?= $escaper->escapeHtmlAttr($field['dateLocale']) ?>"
      data-date-samples="<?= $escaper->escapeHtmlAttr(json_encode($field['dateSamples'], JSON_THROW_ON_ERROR)) ?>"
     <?php endif; ?>>
-    <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"
+    <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"
            for="<?= $escaper->escapeHtmlAttr($id) ?>"><?= $escaper->escapeHtml($field['label']) ?></label>
-    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="text"
+    <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" type="text"
            id="<?= $escaper->escapeHtmlAttr($id) ?>" name="<?= $escaper->escapeHtmlAttr($field['name']) ?>"
            value="<?= $escaper->escapeHtmlAttr($field['value']) ?>" aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-help') ?>"
            placeholder="<?= $escaper->escapeHtmlAttr(reset($field['dateSamples'])) ?>"
            <?= $invalid ? 'aria-invalid="true"' : '' ?>
            data-queue-date-value <?= $field['disabled'] ? 'disabled' : '' ?> <?= $field['required'] ? 'required' : '' ?>>
-    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>" type="datetime-local" step="1"
+    <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" type="datetime-local" step="1"
            id="<?= $escaper->escapeHtmlAttr($id . '-local') ?>" value="<?= $escaper->escapeHtmlAttr($field['localValue']) ?>"
            aria-describedby="<?= $escaper->escapeHtmlAttr($id . '-help') ?>" data-queue-date-control hidden disabled>
-    <p class="<?= $escaper->escapeHtmlAttr(ControlClasses::HELP) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-help') ?>">
+    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-help') ?>">
         <?= $escaper->escapeHtml($field['notice']) ?>
     </p>
 </div>

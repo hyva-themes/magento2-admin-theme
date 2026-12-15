@@ -39,7 +39,77 @@ class EditorTest extends TestCase
             [JsonHelper::class, $this->createStub(JsonHelper::class)],
             [DirectoryHelper::class, $this->createStub(DirectoryHelper::class)],
         ]);
+        $instance = new \ReflectionProperty(AppObjectManager::class, '_instance');
+        $previous = $instance->getValue();
         AppObjectManager::setInstance($objects);
+        try {
+            $this->assertHelpIsRepaired();
+        } finally {
+            $instance->setValue(null, $previous);
+        }
+    }
+
+    public function testDependentSettingsSitUnderTheSettingTheyDependOnAndRowsTakeTheirPlace(): void
+    {
+        $on = static fn (string $id): array => [['id' => $id, 'values' => ['1'], 'negative' => false]];
+        $items = [
+            ['kind' => 'field', 'id' => 'g_active', 'depends' => []],
+            ['kind' => 'field', 'id' => 'g_title', 'depends' => []],
+            ['kind' => 'field', 'id' => 'g_mode', 'depends' => $on('g_active')],
+            ['kind' => 'group', 'id' => 'g_sub', 'depends' => $on('g_active'), 'items' => []],
+            ['kind' => 'field', 'id' => 'g_detail', 'depends' => $on('g_mode')],
+            ['kind' => 'field', 'id' => 'g_other', 'depends' => $on('elsewhere')],
+        ];
+        $locked = [
+            ['kind' => 'locked', 'id' => 'g_wide', 'before' => 'g_title', 'depends' => []],
+            ['kind' => 'locked', 'id' => 'g_wide_mode', 'before' => null, 'depends' => $on('g_wide')],
+        ];
+
+        $tree = Editor::arrangeItems($items, $locked);
+        $ids = static fn (array $nodes): array => array_map(static fn (array $node): string => $node['item']['id'], $nodes);
+
+        self::assertSame(['g_active', 'g_wide', 'g_title', 'g_sub', 'g_other'], $ids($tree));
+        self::assertSame(['g_mode'], $ids($tree[0]['children']));
+        self::assertSame(['g_detail'], $ids($tree[0]['children'][0]['children']));
+        self::assertSame(['g_wide_mode'], $ids($tree[1]['children']));
+        self::assertSame('locked', $tree[1]['kind']);
+        self::assertSame([], $tree[3]['children'], 'A subgroup stays in its place.');
+    }
+
+    public function testOnlyTabsWithABrandClassGetAMark(): void
+    {
+        self::assertNull(Editor::getTabBrand('general', ''));
+        self::assertSame('hyva', Editor::getTabBrand('hyva_pos', 'hyva-tab'));
+        self::assertSame('hyva', Editor::getTabBrand('hyva_themes', 'some-logo'), 'The tab id names Hyvä.');
+        self::assertSame('letter', Editor::getTabBrand('mollie', 'mollie-tab'));
+    }
+
+    public function testAGroupSwitchIsItsOwnYesNoActiveOrEnabledField(): void
+    {
+        $yesNo = [['value' => '1', 'label' => 'Yes'], ['value' => '0', 'label' => 'No']];
+        $field = static fn (string $path, mixed $value, array $options, string $type = 'select'): array => [
+            'kind' => 'field', 'id' => str_replace('/', '_', $path), 'type' => $type,
+            'configPath' => $path, 'value' => $value, 'options' => $options,
+        ];
+
+        self::assertSame(['id' => 'payment_checkmo_active', 'on' => true], Editor::getGroupSwitch(['items' => [
+            $field('payment/checkmo/title', 'Check', []),
+            $field('payment/checkmo/active', '1', $yesNo),
+        ]]));
+        self::assertSame(['id' => 'general_single_store_mode_enabled', 'on' => false], Editor::getGroupSwitch(['items' => [
+            $field('general/single_store_mode/enabled', '0', ['1' => 'Yes', '0' => 'No']),
+        ]]));
+        self::assertNull(Editor::getGroupSwitch(['items' => [
+            $field('carriers/x/active', '1', [['value' => '1'], ['value' => '0'], ['value' => '2']]),
+        ]]), 'More than on and off is not a switch.');
+        self::assertNull(Editor::getGroupSwitch(['items' => [$field('a/b/active', '1', $yesNo, 'text')]]));
+        self::assertNull(Editor::getGroupSwitch(['items' => [
+            ['kind' => 'group', 'id' => 'sub', 'items' => [$field('a/sub/active', '1', $yesNo)]],
+        ]]), 'A subsection\'s switch is its own, not its parent\'s.');
+    }
+
+    private function assertHelpIsRepaired(): void
+    {
         $context = $this->createStub(Context::class);
         $context->method('getEscaper')->willReturn(new Escaper());
         $editor = new Editor(

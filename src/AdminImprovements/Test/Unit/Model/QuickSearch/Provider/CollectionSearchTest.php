@@ -34,10 +34,7 @@ class CollectionSearchTest extends TestCase
         $this->assertSame([], $provider->search($this->context('RMA-1', [1], [1])));
         $this->assertSame([], $provider->search($this->context('RMA-1', [], [])));
         $this->assertSame([], $provider->search(new SearchContext('', null, null, true, 4, ['5'], [1], [1])));
-    }
 
-    public function testQueriesShorterThanTheMinimumLengthAreNotRun(): void
-    {
         $this->assertSame([], $this->provider()->search($this->context('R')));
         $this->assertSame([], $this->provider(['minQueryLength' => 4])->search($this->context('RMA')));
     }

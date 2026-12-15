@@ -5,16 +5,17 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses as Classes;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $field = $block->getData('field');
 ?>
-<button type="button" class="<?= $escaper->escapeHtmlAttr(Classes::BUTTON) ?>"
+<button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>"
         id="<?= $escaper->escapeHtmlAttr($field['id']) ?>" data-config-test-maps-key disabled>
     <?= $escaper->escapeHtml($field['actionLabel']) ?>
 </button>
-<p class="<?= $escaper->escapeHtmlAttr(Classes::HELP) ?>" data-config-maps-key-result role="status"></p>
+<p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>" data-config-maps-key-result role="status"></p>

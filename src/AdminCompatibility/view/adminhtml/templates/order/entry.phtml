@@ -9,13 +9,14 @@ use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\ViewModel\OrderDraftParty;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $page = $block->getData('view_model')->getPrepared();
 if (!$page) {
@@ -27,7 +28,7 @@ $party = $selectCustomer ? '' : $viewModels->require(OrderDraftParty::class)->de
 ?>
 <section class="grid min-w-0 gap-5 pb-5" aria-labelledby="hyva-order-entry-title"
          data-order-entry="<?= $escaper->escapeHtmlAttr($page['stage']) ?>">
-    <div class="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.page')) ?>">
         <div class="min-w-0">
             <a class="inline-flex min-h-8 items-center gap-1.5 rounded-control text-sm font-medium text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus"
                href="<?= $escaper->escapeUrl($page['back']) ?>" data-admin-back>
@@ -43,7 +44,7 @@ $party = $selectCustomer ? '' : $viewModels->require(OrderDraftParty::class)->de
             <p class="<?= $party !== '' ? 'mt-0.5' : 'mt-2' ?> text-sm text-muted"><?= $escaper->escapeHtml($page['heading']) ?></p>
         </div>
         <?php if (!empty($page['newCustomer'])): ?>
-            <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" href="<?= $escaper->escapeUrl($page['newCustomer']) ?>">
+            <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" href="<?= $escaper->escapeUrl($page['newCustomer']) ?>">
                 <?= $escaper->escapeHtml(__('Create New Customer')) ?>
             </a>
         <?php endif; ?>
@@ -51,10 +52,10 @@ $party = $selectCustomer ? '' : $viewModels->require(OrderDraftParty::class)->de
     <?php if (!$selectCustomer): ?>
         <form class="flex max-w-2xl flex-wrap items-end gap-3" method="get" action="<?= $escaper->escapeUrl($page['continue']) ?>"
               data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
-              data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes(), JSON_THROW_ON_ERROR)) ?>">
-            <label class="<?= $escaper->escapeHtmlAttr(ControlClasses::FIELD) ?> flex-1 basis-60" for="hyva-order-entry-store">
-                <span class="<?= $escaper->escapeHtmlAttr(ControlClasses::LABEL) ?>"><?= $escaper->escapeHtml(__('Store View')) ?></span>
-                <select id="hyva-order-entry-store" class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?>"
+              data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>">
+            <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?> flex-1 basis-60" for="hyva-order-entry-store">
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Store View')) ?></span>
+                <select id="hyva-order-entry-store" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>"
                         name="store_id" required data-config-picker>
                     <option value=""><?= $escaper->escapeHtml(__('Choose a store view')) ?></option>
                     <?php foreach ($page['groups'] as $group): ?>
@@ -66,7 +67,7 @@ $party = $selectCustomer ? '' : $viewModels->require(OrderDraftParty::class)->de
                     <?php endforeach; ?>
                 </select>
             </label>
-            <button class="<?= $escaper->escapeHtmlAttr(ControlClasses::PRIMARY_BUTTON) ?>" type="submit">
+            <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" type="submit">
                 <?= $escaper->escapeHtml(__('Continue to Order')) ?>
             </button>
         </form>

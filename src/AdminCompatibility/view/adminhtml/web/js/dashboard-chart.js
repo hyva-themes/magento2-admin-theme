@@ -183,9 +183,8 @@
         status.textContent = status.dataset.loading;
         summary.setAttribute('aria-busy', 'true');
         try {
-            const result = await fetch(destination, {
-                headers: { [header]: 'fragment' }, cache: 'no-store', mode: 'same-origin', redirect: 'error',
-                signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
+            const result = await window.hyvaAdminUtils.get(destination, null, {
+                as: 'response', ajax: false, headers: { [header]: 'fragment' }, signal: controller.signal, timeout: 15000,
             });
             if (!result.ok || result.headers.get(header) !== 'fragment') throw new Error('Dashboard summary unavailable');
             const next = parse(await result.text());

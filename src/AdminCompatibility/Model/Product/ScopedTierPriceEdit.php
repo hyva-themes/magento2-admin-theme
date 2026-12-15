@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Product;
 
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\ResourceModel\Product\Attribute\Backend\Tierprice;
@@ -117,8 +118,8 @@ class ScopedTierPriceEdit
             $website = $row['website_id'] ?? null;
             $qty = $this->number($row['price_qty'] ?? null, 4);
             if (!is_array($row) || !is_string($type) || !isset(self::AMOUNTS[$type]) || !in_array($type, $policy['types'], true)
-                || !$this->id($group) || !in_array((string) $group, $policy['groups'], true)
-                || !$this->id($website) || (int) $website !== $policy['website']
+                || Value::id($group, true) === null || !in_array((string) $group, $policy['groups'], true)
+                || Value::id($website, true) === null || (int) $website !== $policy['website']
                 || $qty === null || (float) $qty <= 0 || (float) $qty >= 100000000
                 || (!$prepared && count($row) !== 5)
             ) {
@@ -155,11 +156,6 @@ class ScopedTierPriceEdit
             return null;
         }
         return number_format((float) $value, $scale, '.', '');
-    }
-
-    private function id(mixed $value): bool
-    {
-        return (is_string($value) || is_int($value)) && ctype_digit((string) $value);
     }
 
     private function revision(array $rows): string

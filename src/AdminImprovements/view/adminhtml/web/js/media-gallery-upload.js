@@ -11,13 +11,7 @@
    data-gallery-upload-state="complete"). Reduced motion (the Appearance setting or the system's) keeps every state
    visible without movement. */
 
-const sizeFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
-
-function formatSize(bytes) {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${sizeFormat.format(bytes / 1024)} KB`;
-    return `${sizeFormat.format(bytes / 1024 / 1024)} MB`;
-}
+const { formatSize } = window.hyvaAdminUtils;
 
 // Thumbnails are drawn small on a canvas and kept as data URLs: the admin's image policy allows data:, not blob:.
 async function thumbnail(file) {
@@ -53,8 +47,7 @@ export function createUploadPanel(dialog, { url, formKey, limit, extensions, mes
     // The finishing touch once every file arrived: the check draws in, then the ring gives a small pulse. The end
     // state comes from the stylesheet, so nothing depends on these animations finishing.
     function celebrate() {
-        const motion = window.hyvaAdminMotion;
-        if (!summary || (motion ? motion.reduced() : matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+        if (!summary || window.hyvaAdminUtils.reducedMotion()) return;
         const style = getComputedStyle(summary);
         const time = (name, fallback) => parseFloat(style.getPropertyValue(name)) || fallback;
         const base = time('--duration-base', 180);

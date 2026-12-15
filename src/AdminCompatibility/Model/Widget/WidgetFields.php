@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Widget;
 
 use Hyva\AdminCompatibility\Model\Form\LegacyFields;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Store\Switcher\Form\Renderer\Fieldset\Element as StoreRenderer;
 use Magento\CatalogWidget\Block\Product\ProductsList;
 use Magento\CatalogWidget\Block\Product\Widget\Conditions;
@@ -56,7 +57,7 @@ class WidgetFields
             $form->addField(FormDraft::PROOF, 'hidden', ['name' => FormDraft::PROOF, 'value' => $proof]);
         }
         $layout = $form->getElement('layout_updates_fieldset')?->getRenderer();
-        if (!$layout instanceof Layout || !in_array($layout::class, [Layout::class, Layout::class . '\\Interceptor'], true)
+        if (!StockClass::is($layout, Layout::class)
             || $layout->getTemplate() !== 'Magento_Widget::instance/edit/layout.phtml'
         ) {
             return null;
@@ -65,7 +66,7 @@ class WidgetFields
         if ($stores = $form->getElement('store_ids')) {
             $renderer = $stores->getRenderer();
             if (!$renderer instanceof StoreRenderer
-                || !in_array($renderer::class, [StoreRenderer::class, StoreRenderer::class . '\\Interceptor'], true)
+                || !StockClass::is($renderer, StoreRenderer::class)
                 || $renderer->getTemplate() !== 'Magento_Backend::store/switcher/form/renderer/fieldset/element.phtml'
             ) {
                 return null;

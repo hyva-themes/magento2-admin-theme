@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Customer;
 use Hyva\AdminCompatibility\Model\Grid\LegacyGrid;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Form as WidgetForm;
 use Magento\Backend\Block\Widget\Grid;
 use Magento\Customer\Block\Adminhtml\Edit\Tab\Cart;
@@ -26,9 +27,7 @@ use Magento\Framework\Registry;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Paypal\Block\Adminhtml\Customer\Edit\Tab\Agreement as AgreementGrid;
-use Magento\Paypal\Controller\Adminhtml\Billing\Agreement\CustomerGrid;
 use Magento\Review\Block\Adminhtml\Edit\Tab\Reviews as ReviewGrid;
-use Magento\Review\Controller\Adminhtml\Customer\ProductReviews;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\Store\Model\System\Store;
 
@@ -38,7 +37,11 @@ class Activity
     public const REMOVE = 'hyva_customer_remove_item';
     public const REVIEWS = 'reviews';
     public const AGREEMENTS = 'agreements';
-    public const RESOURCES = [self::REVIEWS => ProductReviews::ADMIN_RESOURCE, self::AGREEMENTS => CustomerGrid::ADMIN_RESOURCE];
+    // The ADMIN_RESOURCE of Review's ProductReviews and PayPal's CustomerGrid, spelled out: either module may be
+    // removed with a composer replace, and reading its constant would then break the customer editor.
+    public const RESOURCES = [
+        self::REVIEWS => 'Magento_Review::reviews_all', self::AGREEMENTS => 'Magento_Paypal::billing_agreement',
+    ];
 
     public function __construct(
         private readonly ProcessorFactory $updates,
@@ -68,7 +71,7 @@ class Activity
             if ($view === 'newsletter') {
                 $newsletter = $newsletterXml ? $this->newsletter($theme, $newsletterXml) : null;
                 $grid = $newsletter?->getChildBlock('grid');
-                if (!$this->matches($grid, NewsletterGrid::class) || ($subscriptions = $this->subscriptions($newsletter)) === null) {
+                if (!StockClass::is($grid, NewsletterGrid::class) || ($subscriptions = $this->subscriptions($newsletter)) === null) {
                     return null;
                 }
             } elseif ($view === 'cart') {
@@ -139,7 +142,7 @@ class Activity
         }
         try {
             $newsletter = $this->layouts->create(['cacheable' => false])->createBlock(Newsletter::class);
-            return $this->matches($newsletter, Newsletter::class) ? $this->readSubscriptionFields($newsletter) : null;
+            return StockClass::is($newsletter, Newsletter::class) ? $this->readSubscriptionFields($newsletter) : null;
         } finally {
             if ($original === null) {
                 $this->registry->unregister($key);
@@ -155,7 +158,7 @@ class Activity
         $layout->prepare($update);
         $newsletter = $layout->getBlock('newsletter');
 
-        return $this->matches($newsletter, Newsletter::class) ? $newsletter : null;
+        return StockClass::is($newsletter, Newsletter::class) ? $newsletter : null;
     }
 
     private function orders(ThemeInterface $theme): ?Orders
@@ -164,7 +167,7 @@ class Activity
         $name = 'adminhtml.customer.edit.tab.orders';
         $orders = $layout->getBlock($name);
 
-        return $this->matches($orders, Orders::class) && $layout->getChildNames('root') === [$name] ? $orders : null;
+        return StockClass::is($orders, Orders::class) && $layout->getChildNames('root') === [$name] ? $orders : null;
     }
 
     private function cart(ThemeInterface $theme, int $websiteId): ?Cart
@@ -172,7 +175,7 @@ class Activity
         $layout = $this->activityLayout($theme, 'customer_index_cart');
         $name = 'admin.customer.view.edit.cart';
         $cart = $layout->getBlock($name);
-        if (!$this->matches($cart, Cart::class) || $layout->getChildNames('root') !== [$name]
+        if (!StockClass::is($cart, Cart::class) || $layout->getChildNames('root') !== [$name]
             || $cart->getTemplate() !== 'Magento_Customer::tab/cart.phtml'
         ) {
             return null;
@@ -204,7 +207,7 @@ class Activity
         $name = 'customer.wishlist.edit.tab';
         $wishlist = $layout->getBlock($name);
         $scripts = $wishlist ? $wishlist->getChildBlock('grid.js') : null;
-        if (!$this->matches($wishlist, Grid::class) || $layout->getChildNames('root') !== [$name, 'configure.popup']
+        if (!StockClass::is($wishlist, Grid::class) || $layout->getChildNames('root') !== [$name, 'configure.popup']
             || !$scripts || $scripts->getTemplate() !== 'Magento_Wishlist::customer/edit/tab/wishlist.phtml'
         ) {
             return null;
@@ -219,7 +222,7 @@ class Activity
         $layout = $this->activityLayout($theme, $handle);
         $grid = $layout->getBlock($name);
 
-        return $this->matches($grid, $class) && $layout->getChildNames('root') === [$name] ? $grid : null;
+        return StockClass::is($grid, $class) && $layout->getChildNames('root') === [$name] ? $grid : null;
     }
 
     private function activityLayout(ThemeInterface $theme, string $handle): LegacyLayout
@@ -289,10 +292,5 @@ class Activity
         }
 
         return [];
-    }
-
-    private function matches(mixed $block, string $class): bool
-    {
-        return is_object($block) && in_array($block::class, [$class, $class . '\\Interceptor'], true);
     }
 }

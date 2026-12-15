@@ -9,13 +9,14 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
-use Magento\Bundle\Model\Product\Type as Bundle;
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
+use Hyva\AdminFoundation\Model\StockClass;
+use Magento\Framework\Module\Manager;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Element\Template;
 use Magento\Framework\View\Element\AbstractBlock;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Quote\Model\Quote\Item;
 use Magento\Sales\Block\Adminhtml\Order\Create\Items;
 use Magento\Sales\Block\Adminhtml\Order\Create\Items\Grid;
@@ -26,6 +27,8 @@ use Magento\Weee\Helper\Data as FixedTax;
 
 class OrderQuotePrice
 {
+    // Bundle::TYPE_CODE, spelled out: reading the constant would load the optional Bundle module for every item.
+    private const BUNDLE = 'bundle';
     private const RENDERERS = [
         'Magento_Sales' => Grid::class,
         'Magento_Tax' => TaxRenderer::class,
@@ -37,11 +40,11 @@ class OrderQuotePrice
      *        quote items grid that a native order control renders instead (Adobe Commerce gift card accounts).
      */
     public function __construct(
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly Tax $tax,
         private readonly PriceCurrencyInterface $currency,
-        private readonly FixedTax $fixedTax,
+        private readonly Manager $modules,
+        private readonly ObjectManagerInterface $objects,
         private readonly StockSalesItem $salesItem,
         private readonly array $itemControls = []
     ) {
@@ -64,16 +67,17 @@ class OrderQuotePrice
 
     public function grid(ThemeInterface $theme): ?Grid
     {
-        $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_order_quote_price']);
-        $update->load(['admin-1column', 'default', 'sales_order_create_load_block_items']);
-        $layout = $this->layouts->create(['cacheable' => false]);
-        $layout->prepare($update);
+        $layout = $this->probe->build(
+            $theme,
+            'hyva_admin_order_quote_price',
+            ['admin-1column', 'default', 'sales_order_create_load_block_items']
+        );
         $items = $layout->getBlock('items');
         $grid = $layout->getBlock('items_grid');
-        if (!$items instanceof Items || !in_array($items::class, [Items::class, Items::class . '\\Interceptor'], true)
+        if (!StockClass::is($items, Items::class)
             || $items->getTemplate() !== 'Magento_Sales::order/create/items.phtml'
             || $layout->getChildNames('items') !== ['items_grid']
-            || !$grid instanceof Grid || !in_array($grid::class, [Grid::class, Grid::class . '\\Interceptor'], true)
+            || !StockClass::is($grid, Grid::class)
             || $grid->getTemplate() !== 'Magento_Sales::order/create/items/grid.phtml'
             || array_diff($layout->getChildNames('items_grid'), ['coupons', 'popup_window', ...array_keys($this->itemControls)])
         ) {
@@ -108,7 +112,7 @@ class OrderQuotePrice
             return null;
         }
         return [
-            'detailedPrice' => str_contains($price, "\n") || str_contains($total, "\n") || $this->fixedTax->getApplied($item),
+            'detailedPrice' => str_contains($price, "\n") || str_contains($total, "\n") || $this->hasFixedTax($item),
             'price' => $price,
             'total' => $total,
         ];
@@ -146,7 +150,7 @@ class OrderQuotePrice
             return [];
         }
 
-        $bundle = $item->getProductType() === Bundle::TYPE_CODE;
+        $bundle = $item->getProductType() === self::BUNDLE;
         $tiers = [];
         foreach ($prices as $price) {
             $quantity = $price['price_qty'] ?? null;
@@ -175,5 +179,14 @@ class OrderQuotePrice
     {
         return is_string($price) && preg_match('/\A[0-9]{1,16}(?:\.[0-9]{1,4})?\z/', $price)
             && (float) $price * (float) $qty < 1.0e16;
+    }
+
+    /**
+     * Magento_Weee is often removed with a composer replace; without it no fixed product tax applies.
+     */
+    private function hasFixedTax(Item $item): bool
+    {
+        return $this->modules->isEnabled('Magento_Weee') && class_exists(FixedTax::class)
+            && $this->objects->get(FixedTax::class)->getApplied($item);
     }
 }

@@ -21,7 +21,7 @@
     function syncState() {
         const dirty = Boolean(editor.querySelector('[data-customer-form][data-customer-dirty]'));
         editor.toggleAttribute('data-customer-dirty', dirty);
-        if (state) state.textContent = submitting ? state.dataset.saving : (dirty ? state.dataset.unsaved : '');
+        if (state) window.hyvaAdminUtils.setText(state, submitting ? state.dataset.saving : (dirty ? state.dataset.unsaved : ''));
     }
 
     function bind(form) {
@@ -177,13 +177,16 @@
         });
 
         const serialized = () => new URLSearchParams(new FormData(form)).toString();
+        // A form reopened with the values of a save Magento rejected starts with unsaved changes.
+        const restored = form.hasAttribute('data-customer-restored');
         const initial = serialized();
         const syncForm = () => {
-            form.toggleAttribute('data-customer-dirty', serialized() !== initial);
+            form.toggleAttribute('data-customer-dirty', restored || serialized() !== initial);
             syncState();
         };
         form.addEventListener('input', syncForm);
         form.addEventListener('change', syncForm);
+        if (restored) syncForm();
 
         function showErrors(messages) {
             errors.replaceChildren(...messages.map(message => {
@@ -209,15 +212,10 @@
             let saved = false;
             try {
                 if (form.dataset.validateUrl) {
-                    const response = await fetch(form.dataset.validateUrl, {
-                        method: 'POST',
-                        credentials: 'same-origin',
-                        redirect: 'error',
-                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                        body: new URLSearchParams(body)
-                    });
-                    if (!response.ok) throw new Error('Customer validation request failed');
-                    const result = await response.json();
+                    // A refused validation answers with error: true and its messages: read them as a result.
+                    const result = await window.hyvaAdminUtils.post(form.dataset.validateUrl, new URLSearchParams(body), {
+                        timeout: 0,
+                    }).catch(failure => { if (failure.response?.ok && failure.body) return failure.body; throw failure; });
                     if (result.error !== false && result.error !== 0) {
                         const messages = (Array.isArray(result.messages) ? result.messages : [result.message])
                             .filter(message => typeof message === 'string' && message.trim() !== '');

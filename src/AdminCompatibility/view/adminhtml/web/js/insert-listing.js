@@ -89,7 +89,6 @@
             previous.disabled = next.disabled = true;
             try {
                 const url = new URL(dialog.dataset.url, location.href);
-                if (url.origin !== location.origin) throw new Error('Unexpected listing origin');
                 addRequestBindings(url);
                 url.searchParams.set('namespace', dialog.dataset.namespace);
                 url.searchParams.set('isAjax', 'true');
@@ -99,11 +98,7 @@
                     const value = filter.value.trim();
                     if (value !== '') url.searchParams.set('filters[' + filter.dataset.insertListingFilter + ']', value);
                 }
-                const response = await fetch(url, {
-                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                    cache: 'no-store', mode: 'same-origin', redirect: 'error', signal,
-                });
-                const data = response.ok && await response.json();
+                const data = await window.hyvaAdminUtils.get(url, null, { signal });
                 if (signal.aborted) return;
                 const pages = Math.ceil(Number(data?.totalRecords) / pageSize);
                 if (!Array.isArray(data?.items) || !Number.isFinite(pages)) throw new Error('Listing unavailable');

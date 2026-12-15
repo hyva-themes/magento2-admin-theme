@@ -15,9 +15,9 @@ use Magento\Framework\View\Element\Block\ArgumentInterface;
 /**
  * The image files a product image upload (gallery, variation images, visual swatches) accepts, for file inputs.
  *
- * Magento's upload controllers accept the formats its image adapter supports: Mage-OS adds WebP and AVIF, Magento
- * Open Source and Adobe Commerce 2.4 accept GIF, JPEG and PNG only. Offering a type the server rejects would only
- * end in an upload error, so the list follows the adapter.
+ * Magento's upload controllers accept the formats its image adapter supports: GIF, JPEG and PNG on Magento Open
+ * Source and Adobe Commerce 2.4, plus WebP and AVIF where the image adapter supports them.
+ * Offering a type the server rejects would only end in an upload error, so the list follows the adapter.
  */
 class ProductImageTypes implements ArgumentInterface
 {

@@ -7,13 +7,20 @@
 
 use Hyva\AdminCompatibility\Block\Adminhtml\Config\Editor;
 use Hyva\AdminCompatibility\Block\Adminhtml\Scope\Switcher as ScopeSwitcher;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Magento\Backend\Block\Store\Switcher;
-use Hyva\AdminShell\Ui\ControlClasses as Classes;
 use Magento\Framework\Escaper;
 
-/** @var Switcher $block */
-/** @var Escaper $escaper */
-/** @var Editor $editor */
+/**
+ * The scope in the configuration header's actions, as "Scope: Default configuration": the shared store view switcher
+ * (websites and store views, searchable) in a bordered control, as on the product page. The menu drives a hidden
+ * select; config-nav.js asks before a scope change throws away unsaved changes.
+ *
+ * @var Switcher $block
+ * @var Escaper $escaper
+ * @var Editor $editor
+ */
+$icons = $viewModels->require(Icons::class);
 $editor = $block->getParentBlock();
 ['default' => $default, 'groups' => $groups] = $editor->getScopeUrls($block);
 $scopeOptions = $default ? [[
@@ -28,16 +35,24 @@ foreach ($groups as $group) {
             'current' => $option['current']];
     }
 }
+// The switcher's own trigger becomes the value part of one bordered control; its hit area covers the whole control.
+$control = 'ha-config-scope relative inline-flex h-(--size-control) max-w-full min-w-0 shrink items-center gap-1.5 rounded-control border'
+    . ' border-line-strong bg-surface ps-3 pe-2 text-body text-secondary shadow-(--shadow-control) hover:border-line-hover'
+    . ' has-[[data-sv-trigger]:focus-visible]:outline-2 has-[[data-sv-trigger]:focus-visible]:outline-focus'
+    . ' [&_[data-sv-trigger]]:static [&_[data-sv-trigger]]:m-0 [&_[data-sv-trigger]]:gap-1.5 [&_[data-sv-trigger]]:p-0'
+    . ' [&_[data-sv-trigger]]:font-medium [&_[data-sv-trigger]]:text-ink [&_[data-sv-trigger]]:hover:bg-transparent'
+    . ' [&_[data-sv-trigger]]:aria-expanded:bg-transparent [&_[data-sv-trigger]]:focus-visible:outline-none'
+    . ' [&_[data-sv-trigger]]:after:absolute [&_[data-sv-trigger]]:after:inset-0 [&_[data-sv-trigger]]:after:content-[\'\']'
+    . ' [&_[data-sv-icon]]:hidden [&_[data-sv-trigger]>svg]:text-muted';
 ?>
 <?php if ($groups): ?>
-    <div class="ha-config-scope flex min-w-0 items-center gap-3">
+    <span class="<?= $escaper->escapeHtmlAttr($control) ?>">
+        <?= $icons->renderHtml('scope/globe', 'size-4 flex-none text-muted') ?>
+        <span class="flex-none editor-slim:sr-only" aria-hidden="true"><?= $escaper->escapeHtml(__('Scope:')) ?></span>
         <?= $block->getLayout()->createBlock(ScopeSwitcher::class)
             ->setData(['options' => $scopeOptions, 'select_id' => 'hyva-admin-config-scope', 'label' => __('Scope')])
             ->toHtml() ?>
-        <select class="<?= $escaper->escapeHtmlAttr(Classes::INLINE_INPUT) ?>" id="hyva-admin-config-scope" hidden
-                aria-label="<?= $escaper->escapeHtmlAttr(__('Scope')) ?>"
-                @change="changeScope" x-ref="scope"
-                data-confirm="<?= $escaper->escapeHtmlAttr(__('Switch scope and discard unsaved changes?')) ?>">
+        <select id="hyva-admin-config-scope" hidden aria-hidden="true" tabindex="-1" data-config-scope-select>
             <?php if ($default): ?>
                 <option value="<?= $escaper->escapeUrl($default['url']) ?>"<?= $default['current'] ? ' selected' : '' ?>>
                     <?= $escaper->escapeHtml(__('Default Config')) ?>
@@ -53,5 +68,5 @@ foreach ($groups as $group) {
                 </optgroup>
             <?php endforeach; ?>
         </select>
-    </div>
+    </span>
 <?php endif; ?>

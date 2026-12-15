@@ -9,10 +9,11 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Report;
 
+use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
 use Hyva\AdminCompatibility\Model\Grid\LegacyGrid;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminCompatibility\Model\Grid\SourceInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\StockClass;
 use Hyva\AdminFoundation\ViewModel\OriginalPage;
 use Magento\Backend\Block\Store\Switcher;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
@@ -32,7 +33,6 @@ use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Framework\View\Result\Page;
 use Magento\InventoryLowQuantityNotificationAdminUi\Block\Adminhtml\Product\Lowstock\Grid as InventoryGrid;
 use Magento\Quote\Model\Quote;
@@ -82,8 +82,7 @@ class GridPage implements SourceInterface, ThemeRouteCapabilityInterface
     public function __construct(
         private readonly Http $request,
         private readonly AuthorizationInterface $authorization,
-        private readonly ProcessorFactory $updates,
-        private readonly LegacyLayoutFactory $layouts,
+        private readonly LayoutProbe $probe,
         private readonly LegacyGrid $translator,
         private readonly SalesReport $report,
         private readonly OriginalPage $originalPage,
@@ -168,10 +167,7 @@ class GridPage implements SourceInterface, ThemeRouteCapabilityInterface
         ['path' => $path, 'container' => $containerClass, 'scope' => $scopeBlock] = $route;
         $dynamic = $this->isDynamic($route);
         try {
-            $update = $this->updates->create(['theme' => $theme, 'cacheSuffix' => 'hyva_admin_report_grid']);
-            $update->load(['admin-1column', 'default', $action]);
-            $layout = $this->layouts->create(['cacheable' => false]);
-            $layout->prepare($update);
+            $layout = $this->probe->build($theme, 'hyva_admin_report_grid', ['admin-1column', 'default', $action]);
             $scopeData = $scopeBlock
                 ? $this->scopeFrom($request, $layout->getBlock($scopeBlock), $route['store_var'])
                 : [[], []];
@@ -200,7 +196,7 @@ class GridPage implements SourceInterface, ThemeRouteCapabilityInterface
                 return false;
             }
             $container = $dynamic ? $layout->createBlock($containerClass) : $layout->getBlock($content[0]);
-            if (!$this->matches($container, $containerClass) || !($grid = $this->stockGrid($container, $gridClass))) {
+            if (!StockClass::is($container, $containerClass) || !($grid = $this->stockGrid($container, $gridClass))) {
                 return false;
             }
             if ($container instanceof Shopcart\Abandoned) {
@@ -260,7 +256,7 @@ class GridPage implements SourceInterface, ThemeRouteCapabilityInterface
         }
         $stock = array_filter($layout->getChildBlocks('content'), static fn ($child): bool => $child !== $native);
         $container = reset($stock);
-        if (count($stock) !== 1 || !$this->matches($container, $containerClass)
+        if (count($stock) !== 1 || !StockClass::is($container, $containerClass)
             || !$this->stockGrid($container, $containerClass . '\\Grid')
         ) {
             $response->setRedirect($this->originalPage->getUrl());
@@ -301,7 +297,7 @@ class GridPage implements SourceInterface, ThemeRouteCapabilityInterface
 
     private function scopeFrom(Http $request, mixed $switcher, string $storeVar): ?array
     {
-        if (!$switcher instanceof Switcher || !$this->matches($switcher, Switcher::class)
+        if (!$switcher instanceof Switcher || !StockClass::is($switcher, Switcher::class)
             || $switcher->getTemplate() !== 'Magento_Backend::store/switcher.phtml'
             || $switcher->getChildNames() || $switcher->getStoreVarName() !== $storeVar
             || $switcher->getWebsiteVarName() !== 'website' || $switcher->getStoreGroupVarName() !== 'group'
@@ -341,7 +337,7 @@ class GridPage implements SourceInterface, ThemeRouteCapabilityInterface
     {
         $grid = $container->getChildBlock('grid');
         $layout = $container->getLayout();
-        if (!$grid instanceof Grid || !$this->matches($grid, $gridClass)
+        if (!$grid instanceof Grid || !StockClass::is($grid, $gridClass)
             || !in_array($container->getTemplate(), self::CONTAINER_TEMPLATES, true)
             || $layout->getChildNames($container->getNameInLayout()) !== [$grid->getNameInLayout()]
         ) {
@@ -367,10 +363,5 @@ class GridPage implements SourceInterface, ThemeRouteCapabilityInterface
     {
         return array_filter($container->getLayout()->getAllBlocks(), static fn ($block): bool =>
             $block instanceof ToolbarButton && $block->getContext() === $container);
-    }
-
-    private function matches(mixed $block, string $class): bool
-    {
-        return is_object($block) && in_array($block::class, [$class, $class . '\\Interceptor'], true);
     }
 }

@@ -15,7 +15,7 @@ Hyvä Commerce merchants also install the separate `hyva-themes/commerce-admin-t
 ## Requirements
 
 - PHP 8.1 or newer.
-- Magento Open Source or Adobe Commerce 2.4.6-p15 or newer, or Mage-OS. Development and testing happen on the 2.4.8 line and Mage-OS. 2.4.6 is a supported target: the code is checked by static analysis and unit tests on PHP 8.1 against a 2.4.6-p15 code base, but it has not yet been exercised end to end on a 2.4.6 installation.
+- Magento Open Source or Adobe Commerce 2.4.6-p15 or newer. Development and testing happen on the 2.4.8 line. 2.4.6 is a supported target: the code is checked by static analysis and unit tests on PHP 8.1 against a 2.4.6-p15 code base, but it has not yet been exercised end to end on a 2.4.6 installation.
 - No Node.js. The admin stylesheet is compiled in PHP.
 - The standalone Media Gallery needs Magento's Enhanced Media Gallery.
 
@@ -54,7 +54,7 @@ The settings are under **Stores → Configuration → Advanced → Admin → Hyv
 | Path | Default | Purpose |
 | --- | --- | --- |
 | `admin/hyva_admin/enabled` | `0` | Switches Hyvä Admin on for signed-in admin users. |
-| `admin/hyva_admin/theme` | `Hyva/admin` | The admin theme to use: `Hyva/admin` or a [child theme](docs/child-theme.md). When Magento's **Admin Design** already selects a child of `Hyva/admin`, that selection wins. |
+| `admin/hyva_admin/theme` | `Hyva/admin` | The admin theme to use: `Hyva/admin` or a [child theme](docs/child-theme.md). It overrides Mage-OS's **Admin Design** theme, which then applies only to pages Hyvä Admin opens in the original admin and no longer lists Hyvä Admin themes. |
 | `admin/hyva_admin/native_handles` | empty | Full action names, one per line or separated by commas, whose plain PHTML pages render in the Hyvä Admin shell. See [Hyvä Admin Shell](src/AdminShell/README.md). |
 
 In `app/etc/env.php`, `hyva_admin/styles/deploy_themes` lists the admin themes static-content deployment builds a stylesheet for, without reading the database. An empty array turns the deployment build off.
@@ -65,6 +65,7 @@ In `app/etc/env.php`, `hyva_admin/styles/deploy_themes` lists the admin themes s
 | --- | --- |
 | `bin/magento hyva:admin:build [--theme Vendor/theme]` | Builds the admin stylesheet for `Hyva/admin` or the given child theme and prints any compile error in full. `hyva:admin:styles:build` is an alias. |
 | `bin/magento hyva:admin:layout:prewarm` | Writes the rewritten stock layout files for the `Hyva/admin-reset` theme. |
+| `bin/magento hyva:admin:styles:list ["<pattern>"]` | Lists the named styles a theme or module can override, with their classes. [Find a name](docs/theme-styles.md#find-a-name) |
 
 ## Troubleshooting
 
@@ -74,32 +75,15 @@ In `app/etc/env.php`, `hyva_admin/styles/deploy_themes` lists the admin themes s
 - **Static URLs break after you edit `pub/static/deployed_version.txt` by hand.** Magento uses the file's content as the version in every static URL without trimming it, so it must not end in a newline.
 - **A new module, plugin or constructor argument has no effect.** In production mode run `bin/magento setup:di:compile`. In developer mode remove the stale files in `generated/code` and `generated/metadata`. Then clean the `config` cache.
 - **A layout or template change does not show.** Clean the `layout`, `block_html` and `full_page` caches. Native layout files must be named `hyva_<handle>.xml`.
-- **A page or Configuration section shows Magento's original screen.** In developer mode, open the browser console and filter for `[Hyvä Admin]`, or read the `data-hyva-admin-fallback` attribute on the `fallback-diagnostics.js` script tag. The report names the route, the presentation (`compatibility-shell`, `embedded`, `legacy-theme` or `original-page`) and the reasons. [Diagnose a page that falls back](docs/architecture.md#diagnose-a-page-that-falls-back)
+- **A page or Configuration section shows Magento's original screen.** In developer mode the fallback report names the route, the presentation and the reasons. [Diagnose a page that falls back](docs/architecture.md#diagnose-a-page-that-falls-back)
 
 ## Testing
 
-The package has two small suites, described in [tests/README.md](tests/README.md):
-
-- PHP unit tests in `src/<Module>/Test/Unit` (25 test files) for the translation, route, style build and shell decisions. They run with Magento's unit test bootstrap on PHP 8.1 or newer.
-- A Playwright suite of seven specs in `tests/playwright` for products, the product and customer editors, orders, Configuration and two deliberate fallbacks. It needs a developer-mode installation with sample data, because it reads the fallback report.
-
-The `tests` folder is left out of package archives, so run the browser suite from a checkout of the repository.
+Unit tests run with Magento's unit test bootstrap; the Playwright suite runs from a checkout against a developer-mode installation. [Tests](docs/start-maintainers.md#tests) has the commands and the rule for what belongs in each suite, and [tests/playwright/README.md](tests/playwright/README.md) what each spec checks.
 
 ## Developer guides
 
-| Task | Guide |
-| --- | --- |
-| Understand route selection, translation and fallback | [How the admin stack works](docs/architecture.md) |
-| Make an extension's admin pages render natively with the least code | [Compatibility playbook](docs/compatibility-playbook.md) |
-| Check coverage on a particular installation | [Supported workflows](docs/supported-workflows.md) |
-| Brand the admin and override its templates | [Create a child theme](docs/child-theme.md) |
-| Package support for an existing Magento extension | [Build a compatibility module](src/AdminShell/docs/compatibility-modules.md) |
-| Add custom form controls, validation or panels | [Extend a native form](docs/form-extensions.md) |
-| Extend the shell, Needs attention, Appearance, shortcuts and user settings | [Hyvä Admin Shell](src/AdminShell/README.md) |
-| Check what the translation layer covers and its registries | [Hyvä Admin Compatibility](src/AdminCompatibility/README.md) |
-| Add module styles and build the admin stylesheet | [Admin styles](src/AdminShell/view/adminhtml/tailwind/README.md) |
-| Extend Quick Search or the Media Gallery | [Admin Improvements](src/AdminImprovements/README.md) |
-| Add Quick Search providers and actions, or call its JSON endpoints | [Quick Search](docs/quick-search.md) |
+[The developer documentation index](docs/README.md) lists every guide, grouped as start here, building on the admin, reference and maintaining, with when to read each. Start with [Start here: third-party developers](docs/start-third-party.md) or [Start here: maintainers](docs/start-maintainers.md). Upgrading from `v4`: [What changed in this release for extension developers](docs/changes-for-extension-developers.md).
 
 ## Security
 

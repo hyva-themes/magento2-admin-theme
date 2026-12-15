@@ -10,10 +10,37 @@
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <head>
-        <script src="Hyva_AdminCompatibility::js/product-configurations.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/product-configurable-generation.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/ui-table-pager.js" defer="defer"/>
     </head>
     <body>
+        <!-- The configurable product scripts load once the page shows a Configurations section (simple and virtual
+             products have a dormant one until Add variants wakes it): on-demand.js runs them in this order, which
+             they need, as they share window.hyvaAdminConfigurable (product-configurable-shared.js says why). -->
+        <referenceContainer name="before.body.end">
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.on-demand.configurations"
+                   template="Hyva_AdminCompatibility::on-demand-scripts.phtml">
+                <arguments>
+                    <argument name="scripts" xsi:type="array">
+                        <item name="configurations" xsi:type="array">
+                            <item name="selector" xsi:type="string">[data-product-configurations]:not([data-product-dormant] *)</item>
+                            <item name="files" xsi:type="array">
+                                <item name="0" xsi:type="string">Hyva_AdminCompatibility::js/product-configurable-shared.js</item>
+                                <item name="1" xsi:type="string">Hyva_AdminCompatibility::js/product-configurations-rows.js</item>
+                                <item name="2" xsi:type="string">Hyva_AdminCompatibility::js/product-configurations-editors.js</item>
+                                <item name="3" xsi:type="string">Hyva_AdminCompatibility::js/product-configurations-picker.js</item>
+                                <item name="4" xsi:type="string">Hyva_AdminCompatibility::js/product-configurations-magento.js</item>
+                                <item name="5" xsi:type="string">Hyva_AdminCompatibility::js/product-configurations.js</item>
+                                <item name="6" xsi:type="string">Hyva_AdminCompatibility::js/product-configurable-options.js</item>
+                                <item name="7" xsi:type="string">Hyva_AdminCompatibility::js/product-configurable-defaults.js</item>
+                                <item name="8" xsi:type="string">Hyva_AdminCompatibility::js/product-configurable-images.js</item>
+                                <item name="9" xsi:type="string">Hyva_AdminCompatibility::js/product-configurable-review.js</item>
+                                <item name="10" xsi:type="string">Hyva_AdminCompatibility::js/product-configurable-generation.js</item>
+                            </item>
+                        </item>
+                    </argument>
+                </arguments>
+            </block>
+        </referenceContainer>
         <referenceBlock name="hyva.admin.product.section">
             <block name="hyva.admin.product.variation-picker" as="variationPicker"
                    template="Hyva_AdminCompatibility::product/widgets/variation-picker.phtml"/>

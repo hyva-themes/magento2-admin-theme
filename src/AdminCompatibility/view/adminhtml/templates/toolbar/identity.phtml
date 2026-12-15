@@ -8,13 +8,13 @@
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminCompatibility\Block\Adminhtml\Form\Toolbar;
-use Hyva\AdminCompatibility\Ui\EditorToolbar;
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 
 /** @var Escaper $escaper */
 /** @var Toolbar $toolbar */
 /** @var ViewModelRegistry $viewModels */
+$styles = $viewModels->require(Styles::class);
 $icons = $viewModels->require(Icons::class);
 $toolbar = $block->getParentBlock();
 $presentation = $toolbar->getPresentation();
@@ -33,9 +33,9 @@ if (!empty($presentation['mobileNavigation'])) {
     $titleClasses .= ' max-page-lg:hidden';
 }
 ?>
-<div class="<?= $escaper->escapeHtmlAttr(EditorToolbar::IDENTITY) ?>">
+<div class="<?= $escaper->escapeHtmlAttr($styles->get('editor-toolbar.identity')) ?>">
     <?php if ($back): ?>
-        <a class="<?= $escaper->escapeHtmlAttr(ControlClasses::ICON_BUTTON . ($back['class'] ?? '')) ?>"
+        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.icon-button') . ($back['class'] ?? '')) ?>"
            href="<?= $escaper->escapeUrl($back['url']) ?>" aria-label="<?= $escaper->escapeHtmlAttr($back['label']) ?>"
            data-admin-back-label="<?= $escaper->escapeHtmlAttr(__('Back to %1')) ?>"
            data-admin-tooltip data-admin-back<?php if (preg_match('/\Adata-[a-z0-9-]+\z/', $backMarker)): ?> <?= $escaper->escapeHtmlAttr($backMarker) ?><?php endif; ?>>
@@ -46,7 +46,7 @@ if (!empty($presentation['mobileNavigation'])) {
     <div class="min-w-0<?= !empty($presentation['grow']) ? ' grow' : '' ?>">
         <div class="<?= $escaper->escapeHtmlAttr($titleClasses) ?>">
             <?php if ((string) $presentation['title'] !== ''): ?>
-                <<?= /* @noEscape */ $heading ?> class="<?= $escaper->escapeHtmlAttr(EditorToolbar::TITLE) ?>" data-admin-tooltip-overflow>
+                <<?= /* @noEscape */ $heading ?> class="<?= $escaper->escapeHtmlAttr($styles->get('editor-toolbar.title')) ?>" data-admin-tooltip-overflow>
                     <?= $escaper->escapeHtml($presentation['title']) ?>
                 </<?= /* @noEscape */ $heading ?>>
             <?php endif; ?>

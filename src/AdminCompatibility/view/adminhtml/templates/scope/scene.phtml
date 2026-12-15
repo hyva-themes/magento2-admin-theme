@@ -30,6 +30,12 @@ if ($scene === null) {
     return;
 }
 $level = $scene['level'];
+// A page can put its own words to the Scene (per level), leave out the field filters and overrides, or keep the
+// Scene for its context only (Configuration's default scope: no banner, the Asides still read it).
+$say = $block->getData('say');
+$say = is_array($say) ? (string) ($say[$level] ?? $scene['say']) : $scene['say'];
+$filters = $block->getData('filters') !== false;
+$contextOnly = (bool) $block->getData('context_only');
 $iconFor = static fn (string $level): string => match ($level) {
     ScopeContext::WEBSITE => 'scope/app-window',
     ScopeContext::VIEW => 'scope/store',
@@ -40,6 +46,8 @@ $context = [
     'parent' => $scene['parent'],
     'websiteLevel' => $scene['websiteLevel'],
     'chain' => $scene['chain'],
+    // Inherited fields stay open: changing one makes it an override (Configuration).
+    'editInPlace' => (bool) $block->getData('edit_in_place'),
     'words' => [
         'default' => (string) __('Default'),
         'website' => (string) __('Website'),
@@ -47,6 +55,8 @@ $context = [
         'global' => (string) __('Global'),
         'system' => (string) __('System value'),
         'overridden' => (string) __('Overridden'),
+        'custom' => (string) __('Custom'),
+        'customTitle' => (string) __('Set here instead of the system value built into Magento'),
         'here' => (string) __('you are here'),
         'inEffect' => (string) __('in effect'),
         'follows' => (string) __('follows %1'),
@@ -89,6 +99,8 @@ $context = [
         'undoField' => (string) __('Undo changes to %1'),
         'noChanges' => (string) __('No unsaved changes yet. Fields you change show up here.'),
         'noOverrides' => (string) __('Nothing is overridden on this %1 yet.'),
+        'config' => (string) __('Configuration'),
+        'configLabels' => [(string) __('Use Config Settings')],
         'inheritLabels' => [
             'website' => [(string) __('Use Website')],
             'default' => [(string) __('Use Default'), (string) __('Use Default Value')],
@@ -98,7 +110,7 @@ $context = [
 ];
 ?>
 <div class="@container/ha-scene grid min-w-0 gap-3 rounded-panel bg-accent-subtle px-5 py-4 text-ink max-sm:px-4"
-     role="status" data-scope-scene data-level="<?= $escaper->escapeHtmlAttr($level) ?>"
+     role="status" data-scope-scene<?= $contextOnly ? ' hidden' : '' ?> data-level="<?= $escaper->escapeHtmlAttr($level) ?>"
      data-scope-context="<?= $escaper->escapeHtmlAttr(json_encode($context, JSON_THROW_ON_ERROR)) ?>">
     <div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3">
         <div class="flex shrink-0 items-center">
@@ -112,6 +124,14 @@ $context = [
                        aria-label="<?= $escaper->escapeHtmlAttr(__('Go to %1', $node['name'])) ?>">
                         <?= $icons->renderHtml($iconFor($node['level']), 'size-4') ?>
                     </a>
+                <?php elseif (isset($node['current']) && !$node['current']): ?>
+                    <?php /* A level above this one that the admin's role cannot open (Adobe Commerce website permissions). */ ?>
+                    <span class="grid size-8 shrink-0 place-items-center rounded-full pointer-coarse:size-11 bg-surface text-muted
+                                 shadow-[inset_0_0_0_1px_var(--color-accent-line)]" data-scene-node
+                          title="<?= $escaper->escapeHtmlAttr($node['kind'] . ' · ' . $node['name']) ?>">
+                        <?= $icons->renderHtml($iconFor($node['level']), 'size-4') ?>
+                        <span class="sr-only"><?= $escaper->escapeHtml($node['kind'] . ' · ' . $node['name']) ?></span>
+                    </span>
                 <?php else: ?>
                     <span class="grid size-8 shrink-0 place-items-center rounded-full no-underline transition-[background-color] duration-120 ease-admin
                                  pointer-coarse:size-11 bg-action text-accent-ink
@@ -131,21 +151,25 @@ $context = [
             </span>
             <b class="truncate text-large font-semibold tracking-[-.005em]"><?= $escaper->escapeHtml($scene['name']) ?></b>
         </div>
+        <?php if ($filters): ?>
         <div class="flex max-w-full shrink-0 flex-wrap items-center gap-2 @max-[32.5rem]/ha-scene:w-full
                     @max-[32.5rem]/ha-scene:justify-between">
-            <div class="ha-segmented ha-scene-filter" role="radiogroup" aria-label="<?= $escaper->escapeHtmlAttr(__('Show fields')) ?>">
-                <button type="button" role="radio" aria-checked="true" data-scene-filter="all"><?= $escaper->escapeHtml(__('All fields')) ?></button>
+            <?php // On a phone's Scene the segments tighten and "Active changes" says "Changes"; narrower still, they wrap. ?>
+            <div class="ha-segmented ha-scene-filter flex-wrap overflow-visible"
+                 role="radiogroup" aria-label="<?= $escaper->escapeHtmlAttr(__('Show fields')) ?>">
+                <button type="button" class="@max-[24rem]/ha-scene:px-2" role="radio" aria-checked="true" data-scene-filter="all"><?= $escaper->escapeHtml(__('All fields')) ?></button>
                 <?php if ($level !== ScopeContext::DEFAULT): ?>
-                    <button type="button" class="group" role="radio" aria-checked="false" data-scene-filter="own">
+                    <button type="button" class="group @max-[24rem]/ha-scene:px-2" role="radio" aria-checked="false" data-scene-filter="own">
                         <?= $escaper->escapeHtml(__('Overridden')) ?>
                         <span class="inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5 text-micro font-semibold text-secondary
                                      tabular-nums group-aria-checked:bg-accent-subtle group-aria-checked:text-accent-strong
                                      motion-safe:[&.is-roll]:animate-[ha-scope-roll_var(--duration-roll,280ms)_var(--ease-admin)]"
-                              data-scene-count>0</span>
+                              data-scene-count><?= (int) $block->getData('overridden') ?></span>
                     </button>
                 <?php endif; ?>
-                <button type="button" class="group" role="radio" aria-checked="false" data-scene-filter="changed">
-                    <?= $escaper->escapeHtml(__('Active changes')) ?>
+                <button type="button" class="group @max-[24rem]/ha-scene:px-2" role="radio" aria-checked="false" data-scene-filter="changed">
+                    <span class="@max-[24rem]/ha-scene:hidden"><?= $escaper->escapeHtml(__('Active changes')) ?></span>
+                    <span class="hidden @max-[24rem]/ha-scene:inline"><?= $escaper->escapeHtml(__('Changes')) ?></span>
                     <span class="inline-grid h-4.5 min-w-4.5 place-items-center rounded-pill bg-control-hover px-1.5 text-micro font-semibold text-secondary
                                      tabular-nums group-aria-checked:bg-accent-subtle group-aria-checked:text-accent-strong
                                      motion-safe:[&.is-roll]:animate-[ha-scope-roll_var(--duration-roll,280ms)_var(--ease-admin)]"
@@ -164,7 +188,7 @@ $context = [
                 <button type="button" class="inline-flex min-h-(--size-control-sm) cursor-pointer items-center gap-1.5 rounded-control-sm border-0 bg-transparent px-2.5
                                text-small font-[560] text-accent-strong hover:bg-accent-muted focus-visible:outline-2 focus-visible:outline-offset-2
                                focus-visible:outline-focus pointer-coarse:min-h-11"
-                        data-scene-reset hidden>
+                        data-scene-reset<?= (int) $block->getData('overridden') > 0 ? '' : ' hidden' ?>>
                     <?= $icons->renderHtml('scope/rotate-ccw', 'size-3.5') ?><?= $escaper->escapeHtml(__('Reset all')) ?>
                 </button>
                 <button type="button" class="inline-flex min-h-(--size-control-sm) cursor-pointer items-center gap-1.5 rounded-control-sm border-0 bg-transparent px-2.5
@@ -175,7 +199,8 @@ $context = [
                 </button>
             <?php endif; ?>
         </div>
+        <?php endif; ?>
     </div>
-    <p class="m-0 border-t border-accent-muted pt-3 text-small text-secondary"><?= $escaper->escapeHtml($scene['say']) ?> <span data-scene-note></span></p>
+    <p class="m-0 border-t border-accent-muted pt-3 text-small text-secondary"><?= $escaper->escapeHtml($say) ?> <span data-scene-note></span></p>
     <p class="m-0 rounded-control bg-surface px-3 py-2.5 text-small text-muted" hidden data-scene-empty></p>
 </div>

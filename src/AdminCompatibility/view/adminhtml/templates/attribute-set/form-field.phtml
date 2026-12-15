@@ -5,12 +5,13 @@
  * See COPYING.txt for license details.
  */
 
-use Hyva\AdminShell\Ui\ControlClasses;
+use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+$styles = $viewModels->require(Styles::class);
 $field = $block->getData('field');
 ?>
 <?php if ($field['name'] !== 'attribute_set_name'): ?>
@@ -22,7 +23,7 @@ $helpId = $field['id'] . '-help';
 ?>
 <label class="grid min-w-0 gap-1.5 text-sm font-semibold text-ink">
     <?= $escaper->escapeHtml($field['label']) ?>
-    <input class="<?= $escaper->escapeHtmlAttr(ControlClasses::INPUT) ?> font-normal"
+    <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> font-normal"
            id="<?= $escaper->escapeHtmlAttr($field['id']) ?>" type="text" name="attribute_set_name"
            value="<?= $escaper->escapeHtmlAttr($field['value']) ?>" required
            maxlength="<?= (int) $field['validation']['max_text_length'] ?>" pattern="(?=.*\S)[^&lt;&gt;]+"

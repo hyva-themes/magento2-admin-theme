@@ -14,6 +14,8 @@ use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
 use Hyva\AdminCompatibility\Model\Form\FormSectionDraftInterface;
 use Hyva\AdminCompatibility\Model\Form\NativeSection;
 use Hyva\AdminCompatibility\Model\Form\OriginalToolbarActions;
+use Hyva\AdminCompatibility\Model\Form\ProviderRemainder;
+use Hyva\AdminCompatibility\Model\Form\UiFormSubmission;
 use Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Catalog\Api\Data\CategoryInterface;
@@ -33,8 +35,40 @@ use Magento\Ui\Config\DataFactory;
 
 class Form
 {
-    private const NAMESPACE = 'category_form';
+    private const FORM_NAMESPACE = 'category_form';
 
+    /**
+     * Category form data the editor posts in its own way: the record's ids, the inheritance flags (the fields post
+     * theirs; see UiFormSubmission for the others), the products in the category, and Adobe Commerce's staging ids.
+     * Everything else of the form data is posted as Magento's form posts it.
+     */
+    private const MAGENTO_DATA = [
+        'entity_id', 'store_id', 'use_default', 'category_products', 'row_id', 'created_in', 'updated_in',
+    ];
+
+    /**
+     * Wire the category_form UI component, its field translators and the draft restorer.
+     *
+     * @param LayoutFactory $layouts
+     * @param StructureFactory $structures
+     * @param ContextFactory $contexts
+     * @param UiComponentFactory $components
+     * @param DataFactory $uiConfig
+     * @param ScopeOverriddenValue $overriddenValues
+     * @param FormFields $fields
+     * @param ButtonProviderFactory $buttons
+     * @param OriginalToolbarActions $originalToolbar
+     * @param AuthorizationInterface $authorization
+     * @param Assignments $assignments
+     * @param ImageField $imageField
+     * @param FormDraft $drafts
+     * @param FallbackDiagnostics $diagnostics
+     * @param Compatibility $compatibility
+     * @param FieldExtensions $extensions
+     * @param PreparedAdminAction $actions
+     * @param ProviderRemainder $providerRemainder
+     * @param UiFormSubmission $submission
+     */
     public function __construct(
         private readonly LayoutFactory $layouts,
         private readonly StructureFactory $structures,
@@ -52,19 +86,29 @@ class Form
         private readonly FallbackDiagnostics $diagnostics,
         private readonly Compatibility $compatibility,
         private readonly FieldExtensions $extensions,
-        private readonly PreparedAdminAction $actions
+        private readonly PreparedAdminAction $actions,
+        private readonly ProviderRemainder $providerRemainder,
+        private readonly UiFormSubmission $submission
     ) {
     }
 
+    /**
+     * The native category editor read from category_form, or null when it holds something the editor cannot show.
+     *
+     * @param Category $category
+     * @param CategoryInterface|null $parent The parent of a new subcategory.
+     * @param array $draft The posted values of a rejected save, restored into the form.
+     * @return array|null
+     */
     public function prepare(Category $category, ?CategoryInterface $parent = null, array $draft = []): ?array
     {
         if ($category->isReadonly() || (!$category->getId() && !$parent)
             || ($draft && !$this->drafts->matches($category, $parent, $draft))
         ) {
-            $this->diagnostics->record('category-editor-unsupported-context', ['component' => self::NAMESPACE]);
+            $this->diagnostics->record('category-editor-unsupported-context', ['component' => self::FORM_NAMESPACE]);
             return null;
         }
-        $namespace = self::NAMESPACE;
+        $namespace = self::FORM_NAMESPACE;
         $declaration = $this->uiConfig->create(['componentName' => $namespace])->get($namespace);
         $declaredButtons = $declaration['arguments']['data']['buttons'] ?? [];
         $knownButtons = [
@@ -104,7 +148,9 @@ class Form
         }
 
         $sections = [];
-        if ($prepared['assignments'] !== null && !$this->assignments->supports($declaration['children']['assign_products'] ?? [])) {
+        if ($prepared['assignments'] !== null
+            && !$this->assignments->supports($declaration['children']['assign_products'] ?? [])
+        ) {
             // A module that replaces Products in Category registers a section for the fieldset.
             $section = $this->section($form, 'assign_products', $record, $prepared['names']);
             if ($section === null) {
@@ -117,7 +163,24 @@ class Form
             $prepared['names'] += array_fill_keys($section->recordKeys, true);
             $prepared['assignments'] = null;
         }
-        if ($prepared['assignments'] !== null && !$category->getProductsReadonly() && !$this->assignments->canRender()) {
+        // A fieldset listed as opening on Magento's page becomes a native section when a module registers one for it
+        // (Adobe Commerce's Category Permissions); when that section declines, the fieldset stays a link.
+        foreach ($prepared['legacySections'] as $key => $legacy) {
+            $id = (string) ($legacy['id'] ?? '');
+            if ($id === '' || isset($sections[$id]) || !$this->compatibility->section($namespace, $id)) {
+                continue;
+            }
+            $section = $this->section($form, $id, $record, $prepared['names']);
+            if ($section !== null) {
+                $sections[$id] = $section;
+                $prepared['names'] += array_fill_keys($section->recordKeys, true);
+                unset($prepared['legacySections'][$key]);
+            }
+        }
+        $prepared['legacySections'] = array_values($prepared['legacySections']);
+        if ($prepared['assignments'] !== null && !$category->getProductsReadonly()
+            && !$this->assignments->canRender()
+        ) {
             $this->diagnostics->record('form-group-unsupported', [
                 'component' => $namespace, 'group' => 'assign_products',
             ]);
@@ -134,8 +197,29 @@ class Form
         $hidden += ['store_id' => $record['store_id']];
         $hidden += $parent ? ['parent' => (int) $parent->getId()] : ['entity_id' => $record['entity_id']];
 
+        // Magento's form posts its whole data source with every save: the record, with each field's starting value
+        // and, on a store view, each field's "Use Default Value" flag. The editor posts the fields it shows; the rest
+        // goes as it is, so a field the editor does not show keeps its value and its inheritance.
+        $submission = $this->submission->record($form, $record);
+        $data = array_diff_key($submission['record'], array_flip(self::MAGENTO_DATA));
+        if ((int) $category->getStoreId()) {
+            $data['use_default'] = $submission['useDefault'];
+        }
+        $handled = $hidden + $prepared['names'] + ($image ? [$image['name'] => true] : []);
+        if (!$parent) {
+            // An existing category posts the form's parent field as Magento's page does (0: not a new subcategory).
+            unset($handled['parent']);
+        }
+        $providerValues = $this->providerRemainder->inputs($data, $handled, ['use_default']);
+        if ($providerValues === null) {
+            $this->diagnostics->record('form-provider-data-unsupported', ['component' => $namespace]);
+            return null;
+        }
+
         $inputLimit = (int) ini_get('max_input_vars');
-        if ($inputLimit > 0 && count($hidden) + $prepared['inputCount'] + ($image ? 5 : 0) + 5 > $inputLimit) {
+        if ($inputLimit > 0
+            && count($hidden) + count($providerValues) + $prepared['inputCount'] + ($image ? 5 : 0) + 5 > $inputLimit
+        ) {
             $this->diagnostics->record('form-input-limit-exceeded', ['component' => $namespace]);
             return null;
         }
@@ -165,7 +249,14 @@ class Form
             'store' => (int) $category->getStoreId(),
             'name' => (string) $category->getName(),
             'path' => (string) $category->getPath(),
-            'parent' => $parent ? ['id' => (int) $parent->getId(), 'name' => (string) $parent->getName()] : null,
+            'childrenCount' => (int) $category->getChildrenCount(),
+            'parent' => $parent ? [
+                'id' => (int) $parent->getId(), 'name' => (string) $parent->getName(),
+                'path' => (string) $parent->getPath(),
+                // Its direct subcategories (children_count counts every level below).
+                'children' => $parent instanceof Category
+                    ? count(array_filter(explode(',', (string) $parent->getChildren()))) : 0,
+            ] : null,
             'deleteUrl' => $deleteUrl,
             'assignments' => $prepared['assignments'],
             'assignmentsReadonly' => (bool) $category->getProductsReadonly(),
@@ -174,6 +265,7 @@ class Form
             'groups' => $prepared['groups'],
             'imageField' => $image,
             'hidden' => $hidden,
+            'providerValues' => $providerValues,
             'legacySections' => [
                 ...$prepared['legacySections'],
                 ...array_map(static fn (string $label): array => ['label' => $label], array_values($originalActions)),
@@ -206,20 +298,29 @@ class Form
             $result['assignmentsDraft'] = $assignmentsDraft;
             unset($draft['category_products']);
         }
-        $restored = $this->drafts->restore($category, $draft, $result['groups'], $image, $hidden);
+        $restored = $this->drafts->restore($category, $draft, $result['groups'], $image, $hidden, $providerValues);
         return $restored === null ? null : $restored + $result;
     }
 
     /**
-     * @param array<string, true> $names inputs the form already posts
+     * A module's native section for a fieldset, or null when it posts an input the form already posts.
+     *
+     * @param UiComponentInterface $form
+     * @param string $name The fieldset name.
+     * @param array $record The category's form data.
+     * @param array<string,true> $names inputs the form already posts
+     * @return NativeSection|null
      */
     private function section(UiComponentInterface $form, string $name, array $record, array $names): ?NativeSection
     {
-        $owner = $this->compatibility->section(self::NAMESPACE, $name);
+        $owner = $this->compatibility->section(self::FORM_NAMESPACE, $name);
         $fieldset = $form->getComponent($name);
-        $section = $owner && $fieldset ? $owner->translate($fieldset, $record, self::NAMESPACE) : null;
+        $section = $owner && $fieldset ? $owner->translate($fieldset, $record, self::FORM_NAMESPACE) : null;
         if ($section === null || $this->extensions->resolveTemplate($section->template, null) === null
-            || array_filter($section->recordKeys, static fn (mixed $key): bool => !is_string($key) || isset($names[$key]))
+            || array_filter(
+                $section->recordKeys,
+                static fn (mixed $key): bool => !is_string($key) || isset($names[$key])
+            )
         ) {
             return null;
         }
@@ -227,12 +328,19 @@ class Form
         return $section;
     }
 
-    /** @param array<string, NativeSection> $sections */
+    /**
+     * The template data of each native section, in order.
+     *
+     * @param array<string,NativeSection> $sections
+     * @return array
+     */
     private function sectionData(array $sections): array
     {
         $data = [];
         foreach ($sections as $id => $section) {
-            $data[] = ['id' => $id, 'label' => $section->label, 'template' => $section->template, 'data' => $section->data];
+            $data[] = [
+                'id' => $id, 'label' => $section->label, 'template' => $section->template, 'data' => $section->data
+            ];
         }
 
         return $data;
@@ -240,11 +348,16 @@ class Form
 
     /**
      * A toolbar button that only opens another admin page, such as Catalog Events' Add Event, becomes a link.
+     *
+     * @param string $provider The button provider class.
+     * @return array{label:string,url:string,sortOrder:int}|null
      */
     private function navigationLink(string $provider): ?array
     {
         $button = $this->buttons->create($provider)->getButtonData();
-        if (!is_array($button) || array_diff(array_keys($button), ['id', 'label', 'on_click', 'class', 'sort_order', 'aclResource'])) {
+        if (!is_array($button)
+            || array_diff(array_keys($button), ['id', 'label', 'on_click', 'class', 'sort_order', 'aclResource'])
+        ) {
             return null;
         }
         $url = $this->actions->getNavigationUrl($button['on_click'] ?? null);
@@ -254,34 +367,40 @@ class Form
             return null;
         }
 
-        return ['label' => (string) $button['label'], 'url' => $link['url'], 'sortOrder' => (int) ($button['sort_order'] ?? 0)];
+        return [
+            'label' => (string) $button['label'],
+            'url' => $link['url'],
+            'sortOrder' => (int) ($button['sort_order'] ?? 0)
+        ];
     }
 
+    /**
+     * Check the category's image attributes: each holds a file name or nothing.
+     *
+     * Magento's form posts a stored image with the rest of the record (the provider's image rows) and nothing for an
+     * empty one, which the save then clears; the editor's provider values do the same.
+     *
+     * @param Category $category
+     * @return array<string,string>|null Empty, or null when an image attribute holds a value other than a file name.
+     */
     private function preserveImages(Category $category): ?array
     {
-        $fields = [];
-        $store = (int) $category->getStoreId();
         foreach ($category->getAttributes() as $attribute) {
-            if (!$attribute->getBackend() instanceof Image) {
-                continue;
-            }
-            $name = $attribute->getAttributeCode();
-            $value = $category->getData($name);
+            $value = $attribute->getBackend() instanceof Image ? $category->getData($attribute->getAttributeCode()) : null;
             if ($value !== null && !is_string($value)) {
                 return null;
             }
-            // Magento clears category image attributes when omitted from the POST.
-            $fields[$name] = $value ?? '';
-            if ($store && !$attribute->isScopeGlobal()
-                && !$this->overriddenValues->containsValue(CategoryInterface::class, $category, $name, $store)
-            ) {
-                $fields['use_default[' . $name . ']'] = '1';
-            }
         }
 
-        return $fields;
+        return [];
     }
 
+    /**
+     * Prepare a UI component and all of its children, children first.
+     *
+     * @param UiComponentInterface $component
+     * @return void
+     */
     private function prepareComponent(UiComponentInterface $component): void
     {
         foreach ($component->getChildComponents() as $child) {

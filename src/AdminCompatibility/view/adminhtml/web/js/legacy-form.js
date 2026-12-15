@@ -34,12 +34,11 @@
             // Magento's admin AJAX setup marks the request with isAjax, which its controllers read.
             const url = new URL(form.dataset.legacyValidationUrl, location.href);
             url.searchParams.set('isAjax', 'true');
-            fetch(url, {
-                method: 'POST',
-                body,
-                credentials: 'same-origin',
-                headers: {'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json'}
-            }).then(response => response.ok ? response.json() : Promise.reject(response)).then(result => {
+            // An answer with `error: true` is the validation result, not a failure.
+            window.hyvaAdminUtils.post(url, body, { timeout: 0 }).catch(failure => {
+                if (failure.response?.ok) return failure.body;
+                throw failure;
+            }).then(result => {
                 if (result && !result.error) {
                     show('');
                     approved = {submitter};
@@ -134,7 +133,7 @@
         let dirty = false;
 
         const syncState = () => {
-            if (state) state.textContent = submitting ? state.dataset.saving : (dirty ? state.dataset.unsaved : '');
+            if (state) window.hyvaAdminUtils.setText(state, submitting ? state.dataset.saving : (dirty ? state.dataset.unsaved : ''));
         };
         const trackChange = event => {
             // The field search sits in the form; looking for a field is not an edit.
@@ -222,18 +221,11 @@
 })();
 
 (() => {
-    // The toolbar's More menu closes on a click elsewhere, after choosing an entry, or with Escape.
+    // The toolbar's More menu (a shared popover menu, menus.js) closes once an entry is chosen.
     document.addEventListener('click', event => {
-        for (const menu of document.querySelectorAll('details[data-toolbar-more][open]')) {
-            if (!menu.contains(event.target) || event.target.closest('[role="menuitem"]')) menu.open = false;
-        }
-    });
-    document.addEventListener('keydown', event => {
-        if (event.key !== 'Escape') return;
-        const menu = document.querySelector('details[data-toolbar-more][open]');
-        if (!menu) return;
-        menu.open = false;
-        menu.querySelector('summary').focus();
+        const item = event.target instanceof Element ? event.target.closest('[role="menuitem"]') : null;
+        const menu = item?.closest('#hyva-admin-toolbar-more');
+        if (menu?.matches(':popover-open')) menu.hidePopover();
     });
 })();
 

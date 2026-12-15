@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Category\DraftContext;
 use Hyva\AdminCompatibility\Model\Category\ImageDraft;
+use Hyva\AdminCompatibility\Model\Draft\DraftStore;
 use Hyva\AdminCompatibility\Model\RedirectTarget;
 use Magento\Backend\Model\Session;
 use Magento\Catalog\Controller\Adminhtml\Category\Save;
@@ -27,6 +28,7 @@ class CategoryDraftRecovery
     public function __construct(
         private readonly Http $request,
         private readonly Session $session,
+        private readonly DraftStore $drafts,
         private readonly Registry $registry,
         private readonly ImageDraft $images
     ) {
@@ -52,11 +54,11 @@ class CategoryDraftRecovery
         // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Keep the original encoded URI components for the redirect check.
         $path = (string) parse_url(RedirectTarget::url($result), PHP_URL_PATH);
         $route = DraftContext::route($target);
-        $key = DraftContext::key($target);
+        $slot = $this->drafts->slot(DraftContext::DRAFT, ...DraftContext::owner($target));
         $draft = $this->session->getCategoryData();
         if ($draft === $this->previous) {
             if (preg_match('~/catalog/category/edit(?:/|$)~i', $path)) {
-                $this->session->unsetData($key);
+                $slot->clear();
             }
             return $result;
         }
@@ -75,8 +77,7 @@ class CategoryDraftRecovery
             }
         }
 
-        $token = bin2hex(random_bytes(16));
-        $this->session->setData($key, ['token' => $token, 'data' => $draft]);
+        $token = $slot->stash(['data' => $draft]);
         $this->session->setCategoryData($this->previous);
         $result->setPath($route, $target + ['_query' => [DraftContext::RETRY => $token]]);
 

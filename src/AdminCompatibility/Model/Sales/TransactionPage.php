@@ -13,10 +13,13 @@ use Hyva\AdminCompatibility\Model\Grid\LegacyGrid;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
 use Hyva\AdminCompatibility\Model\Grid\SourceInterface;
+use Hyva\AdminFoundation\Model\Routing\PageHooksInterface;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
+use Hyva\AdminFoundation\Model\Value;
 use Magento\Backend\Block\Widget\Grid;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\App\Area;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\RequestInterface;
 use Magento\Framework\AuthorizationInterface;
@@ -36,12 +39,35 @@ use Magento\Sales\Model\Order;
 use Magento\Sales\Model\Order\Payment\Transaction;
 use Psr\Log\LoggerInterface;
 
-class TransactionPage implements ThemeRouteCapabilityInterface, ArgumentInterface, SourceInterface
+class TransactionPage implements ThemeRouteCapabilityInterface, ArgumentInterface, SourceInterface, PageHooksInterface
 {
     private const ACTION = 'sales_transactions_view';
 
+    /**
+     * @var array|null The transaction page data, once the theme route has prepared it.
+     */
     private ?array $prepared = null;
 
+    /**
+     * @var OrderDate
+     */
+    private OrderDate $orderDate;
+
+    /**
+     * Transaction view page on the Hyvä Admin theme.
+     *
+     * @param Registry $registry
+     * @param Http $request
+     * @param DesignInterface $design
+     * @param AuthorizationInterface $authorization
+     * @param UrlInterface $url
+     * @param ProcessorFactory $updates
+     * @param StockSalesLayout $salesLayout
+     * @param LegacyLayoutFactory $layouts
+     * @param LegacyGrid $grids
+     * @param LoggerInterface $logger
+     * @param OrderDate|null $orderDate the order pages' date format; optional for subclasses written before it
+     */
     public function __construct(
         private readonly Registry $registry,
         private readonly Http $request,
@@ -52,10 +78,20 @@ class TransactionPage implements ThemeRouteCapabilityInterface, ArgumentInterfac
         private readonly StockSalesLayout $salesLayout,
         private readonly LegacyLayoutFactory $layouts,
         private readonly LegacyGrid $grids,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        ?OrderDate $orderDate = null
     ) {
+        $this->orderDate = $orderDate ?? ObjectManager::getInstance()->get(OrderDate::class);
     }
 
+    /**
+     * Render the transaction page in the admin theme, isolated once it has been prepared.
+     *
+     * @param PageFactory $factory
+     * @param bool $isView
+     * @param array $arguments
+     * @return array|null
+     */
     public function beforeCreate(PageFactory $factory, $isView = false, array $arguments = []): ?array
     {
         if ($this->request->getFullActionName() === self::ACTION
@@ -70,12 +106,20 @@ class TransactionPage implements ThemeRouteCapabilityInterface, ArgumentInterfac
         return null;
     }
 
+    /**
+     * Whether the requested transaction page can be shown natively, preparing its data the first time.
+     *
+     * @param RequestInterface $request
+     * @param ThemeInterface $theme
+     * @return bool
+     */
     public function prepareForTheme(RequestInterface $request, ThemeInterface $theme): bool
     {
         $transaction = $this->registry->registry('current_transaction');
         if (!$request instanceof Http || $request->getFullActionName() !== self::ACTION || $request->isAjax()
             || !$this->authorization->isAllowed(View::ADMIN_RESOURCE)
-            || !$transaction instanceof Transaction || !$this->matchId($request->getParam('txn_id'), (int) $transaction->getId())
+            || !$transaction instanceof Transaction
+            || !$this->matchId($request->getParam('txn_id'), (int) $transaction->getId())
         ) {
             return false;
         }
@@ -88,7 +132,13 @@ class TransactionPage implements ThemeRouteCapabilityInterface, ArgumentInterfac
         }
 
         try {
-            $layout = $this->salesLayout->prepare($this->updates, $this->layouts, $theme, self::ACTION, 'admin-1column');
+            $layout = $this->salesLayout->prepare(
+                $this->updates,
+                $this->layouts,
+                $theme,
+                self::ACTION,
+                'admin-1column'
+            );
             $this->prepared = $layout ? $this->prepare($transaction, $layout, $request) : null;
         } catch (\Throwable $error) {
             $this->logger->debug('Cannot translate the Magento transaction.', ['exception' => $error]);
@@ -97,16 +147,34 @@ class TransactionPage implements ThemeRouteCapabilityInterface, ArgumentInterfac
         return $this->prepared !== null;
     }
 
+    /**
+     * The prepared transaction page data, or null when the page is not shown natively.
+     *
+     * @return array|null
+     */
     public function getPrepared(): ?array
     {
         return $this->prepared;
     }
 
+    /**
+     * The child transactions grid of the prepared page.
+     *
+     * @return array
+     */
     public function getGrid(): array
     {
         return $this->prepared['children'] ?? [];
     }
 
+    /**
+     * Transaction details, actions and child transactions, or null when the stock layout was customised.
+     *
+     * @param Transaction $transaction
+     * @param LegacyLayout $layout
+     * @param Http $request
+     * @return array|null
+     */
     private function prepare(Transaction $transaction, LegacyLayout $layout, Http $request): ?array
     {
         $detail = $layout->getBlock('sales_transactions.detail');
@@ -117,7 +185,8 @@ class TransactionPage implements ThemeRouteCapabilityInterface, ArgumentInterfac
             || $detail->getTemplate() !== 'Magento_Sales::transactions/detail.phtml'
             || !$child instanceof Grid || $this->className($child) !== Grid::class
             || !$detailsGrid instanceof DetailsGrid || $this->className($detailsGrid) !== DetailsGrid::class
-            || !$childContainer || $layout->getChildNames($childContainer->getNameInLayout()) !== [$child->getNameInLayout()]
+            || !$childContainer
+            || $layout->getChildNames($childContainer->getNameInLayout()) !== [$child->getNameInLayout()]
             || array_diff($layout->getChildNames($detail->getNameInLayout()), [
                 $detailsGrid->getNameInLayout(), $childContainer->getNameInLayout(),
             ])
@@ -178,7 +247,7 @@ class TransactionPage implements ThemeRouteCapabilityInterface, ArgumentInterfac
             $route['order_id'] = (int) $order->getId();
         }
 
-        $created = (string) $transaction->getCreatedAt();
+        $created = $this->orderDate->stamp($transaction->getCreatedAt());
         return [
             'number' => $transactionId,
             'numberUrl' => $transactionUrl,
@@ -192,13 +261,23 @@ class TransactionPage implements ThemeRouteCapabilityInterface, ArgumentInterfac
                 : '',
             'type' => __((string) $transaction->getTxnType()),
             'closed' => (bool) $transaction->getIsClosed(),
-            'created' => strtotime($created) ? $detail->formatDate($created, \IntlDateFormatter::MEDIUM, true) : __('N/A'),
+            // As the order pages show a date: no seconds, the full time in the title.
+            'created' => $created['iso'] !== '' ? $created['label'] : __('N/A'),
+            'createdTitle' => $created['title'],
+            'createdIso' => $created['iso'],
             'actions' => $actions,
             'details' => $raw,
             'children' => ['routeParams' => $route] + $children,
         ];
     }
 
+    /**
+     * PayPal link of the transaction ID, '' when it has none, or null when its link is not PayPal's.
+     *
+     * @param Transaction $transaction
+     * @param string $id
+     * @return string|null
+     */
     private function transactionUrl(Transaction $transaction, string $id): ?string
     {
         $html = $transaction->getHtmlTxnId();
@@ -222,11 +301,24 @@ class TransactionPage implements ThemeRouteCapabilityInterface, ArgumentInterfac
         return null;
     }
 
+    /**
+     * Whether a request parameter is the expected positive ID.
+     *
+     * @param mixed $id
+     * @param int $expected
+     * @return bool
+     */
     private function matchId(mixed $id, int $expected): bool
     {
-        return (is_int($id) || is_string($id)) && ctype_digit((string) $id) && (int) $id > 0 && (int) $id === $expected;
+        return Value::id($id) !== null && (int) $id === $expected;
     }
 
+    /**
+     * Class of the block, seen through a generated interceptor.
+     *
+     * @param object $block
+     * @return string
+     */
     private function className(object $block): string
     {
         return $block instanceof InterceptorInterface ? get_parent_class($block) : $block::class;

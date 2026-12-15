@@ -102,13 +102,8 @@
         status.textContent = '';
         button.disabled = true;
         try {
-            const response = await fetch(loader.dataset.emailTemplateLoad, {
-                method: 'POST',
-                headers: { Accept: 'application/json' },
-                body: new URLSearchParams({ code: select.value, form_key: fields.namedItem('form_key').value }),
-            });
-            if (!response.ok) throw new Error();
-            const template = await response.json();
+            const template = await window.hyvaAdminUtils.post(loader.dataset.emailTemplateLoad,
+                { code: select.value, form_key: fields.namedItem('form_key').value }, { ajax: false });
             if (typeof template.template_text !== 'string' || !template.orig_template_code) throw new Error();
             for (const name of ['template_code', 'template_subject', 'template_text', 'template_styles',
                 'orig_template_code', 'orig_template_variables', 'template_variables']) {

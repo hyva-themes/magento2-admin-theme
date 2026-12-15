@@ -5,6 +5,7 @@
  */
 
 (() => {
+    const { get } = window.hyvaAdminUtils;
     const form = document.querySelector('#hyva-admin-user-role, #hyva-admin-integration');
     const tree = form?.querySelector('[data-role-tree]');
     if (!tree) return;
@@ -136,11 +137,8 @@
         grid.setAttribute('aria-busy', 'true');
         error.hidden = true;
         try {
-            const response = await fetch(url, {
-                headers: { [header]: 'fragment' },
-                mode: 'same-origin',
-                redirect: 'error',
-                signal: AbortSignal.any([current.signal, AbortSignal.timeout(15000)]),
+            const response = await get(url, null, {
+                headers: { [header]: 'fragment' }, signal: current.signal, timeout: 15000, as: 'response', ajax: false,
             });
             if (!response.ok || response.headers.get(header) !== 'fragment') throw new Error('Missing role users');
             const template = document.createElement('template');

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid;
 
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Button;
 use Magento\Backend\Block\Widget\Grid;
 use Magento\Backend\Block\Widget\Grid\Column;
@@ -30,7 +31,7 @@ class NewsletterProblems extends LegacyListing
         $delete = $layout->getBlock('del.button');
         $unsubscribe = $layout->getBlock('unsubscribe.button');
         $url = $grid->getUrl('newsletter/problem/grid');
-        if (!$block instanceof Problem || !in_array($block::class, [Problem::class, Problem::class . '\\Interceptor'], true)
+        if (!StockClass::is($block, Problem::class)
             || $block->getTemplate() !== 'Magento_Newsletter::problem/list.phtml'
             || !$checkbox instanceof Column || $checkbox->getIndex() || $checkbox->getSortable()
             || $checkbox->getData('renderer') !== Checkbox::class || $checkbox->getData('filter') !== CheckboxFilter::class

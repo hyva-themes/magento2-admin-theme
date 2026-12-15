@@ -54,9 +54,8 @@
                 url.searchParams.set('search', query.value.trim());
                 url.searchParams.set('created_for', types.value);
                 url.searchParams.set('page', target);
-                const response = await fetch(url, {
-                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                    signal: controller.signal, redirect: 'error', cache: 'no-store',
+                const response = await window.hyvaAdminUtils.get(url, null, {
+                    as: 'response', signal: controller.signal, timeout: 0, headers: { Accept: 'application/json' },
                 });
                 if (controller.signal.aborted || !dialog.open) return;
                 if (response.status === 422) {
@@ -259,12 +258,7 @@
                     search, keywordUpdated: String(Boolean(search)), 'paging[pageSize]': pageSize, 'paging[current]': target,
                     isAjax: 'true',
                 })) url.searchParams.set(name, value);
-                const response = await fetch(url, {
-                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                    signal: controller.signal, cache: 'no-store', redirect: 'error',
-                });
-                if (!response.ok) throw new Error();
-                const { items, totalRecords } = await response.json();
+                const { items, totalRecords } = await window.hyvaAdminUtils.get(url, null, { signal: controller.signal, timeout: 0 });
                 if (controller.signal.aborted || !dialog.open) return;
                 const rows = items.map(({ block_id, title, identifier, is_active_label }) => {
                     const blockId = String(block_id);
@@ -499,12 +493,8 @@
                 async apply([id], signal) {
                     if (!validId(id)) return false;
                     candidate.searchParams.set('productId', id);
-                    const response = await fetch(candidate, {
-                        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                        cache: 'no-store', redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
-                    });
-                    if (!response.ok) return false;
-                    const product = await response.json();
+                    const product = await window.hyvaAdminUtils.get(candidate, null, { signal, timeout: 10000 })
+                        .catch(failure => { if (failure.response) return null; throw failure; });
                     if (signal.aborted || String(product?.value) !== id || typeof product.label !== 'string') return false;
                     return context.insert(product);
                 },
@@ -512,10 +502,102 @@
         });
     }
 
+    // The editor row (ui/editor-row.phtml): its meta line and Edit/Add content follow the value; ⋯ opens the HTML
+    // source or clears the value; another editor that takes the field over (Hyvä CMS) folds the row away, and a
+    // [data-editor-fallback-toggle] (aria-controls = the fallback's id) shows it again.
+    function editorRow(widget, input) {
+        const fallback = widget.querySelector('[data-editor-fallback]');
+        const source = widget.querySelector('[data-page-builder-source]');
+        const meta = fallback?.querySelector('[data-editor-row-meta]');
+        const open = fallback?.querySelector('[data-page-builder-open]');
+        const clear = fallback?.querySelector('[data-page-builder-clear]');
+        const more = fallback?.querySelector('[data-grid-actions-trigger]');
+        const badge = fallback?.querySelector('[data-editor-row-badge]');
+        let labels = {};
+        try { labels = JSON.parse(widget.dataset.rowLabels || '{}'); } catch { labels = {}; }
+        const saved = input.defaultValue.replace(/^\n/, '');
+
+        function describe() {
+            const value = input.value.trim();
+            const rows = (value.match(/data-content-type="row"/g) || []).length;
+            let text = !value ? labels.empty : rows === 0 ? labels.text : (rows === 1 ? labels.one : labels.many)?.replace('%1', rows);
+            if (input.value.replace(/^\n/, '') !== saved && labels.unsaved) text = value ? text + ' · ' + labels.unsaved : labels.unsaved;
+            if (meta && text) meta.textContent = text;
+            if (open && labels.add && labels.edit) {
+                open.textContent = value ? labels.edit : labels.add;
+            }
+            badge?.classList.toggle('hidden', !value);
+            if (clear) {
+                clear.hidden = !value;
+                const rule = clear.previousElementSibling;
+                if (rule?.tagName === 'HR') rule.hidden = !value;
+            }
+        }
+
+        function setToggles(expanded) {
+            if (!fallback?.id) return;
+            document.querySelectorAll('[data-editor-fallback-toggle][aria-controls="' + CSS.escape(fallback.id) + '"]').forEach(toggle => {
+                toggle.setAttribute('aria-expanded', String(expanded));
+                const text = expanded ? toggle.dataset.labelExpanded : toggle.dataset.labelCollapsed;
+                if (text) toggle.textContent = text;
+            });
+        }
+
+        function reveal() {
+            if (fallback?.hidden) {
+                fallback.hidden = false;
+                setToggles(true);
+            }
+        }
+
+        input.addEventListener('invalid', () => {
+            reveal();
+            source.hidden = false;
+            source.open = true;
+        });
+        input.addEventListener('input', describe);
+        input.form?.addEventListener('reset', () => setTimeout(describe));
+        source.addEventListener('toggle', () => {
+            if (source.open) return;
+            source.hidden = true;
+            if (source.contains(document.activeElement) || document.activeElement === document.body) more?.focus();
+        });
+        fallback?.querySelector('[data-page-builder-source-open]')?.addEventListener('click', event => {
+            event.currentTarget.closest('[popover]')?.hidePopover();
+            source.hidden = false;
+            source.open = true;
+            input.focus();
+        });
+        clear?.addEventListener('click', () => {
+            clear.closest('[popover]')?.hidePopover();
+            input.value = '';
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+            (open || more)?.focus();
+        });
+        widget.addEventListener('click', event => {
+            const toggle = event.target.closest('[data-editor-fallback-toggle]');
+            if (!toggle || !fallback || toggle.getAttribute('aria-controls') !== fallback.id) return;
+            fallback.hidden = !fallback.hidden;
+            setToggles(!fallback.hidden);
+        });
+        // Another editor took the field over or gave it back (detail.active).
+        widget.addEventListener('hyva:admin-editor-row:takeover', event => {
+            if (!fallback) return;
+            const active = Boolean(event.detail?.active);
+            fallback.hidden = active;
+            setToggles(!fallback.hidden);
+            if (badge && labels.live && labels.fallback) {
+                badge.textContent = active ? labels.fallback : labels.live;
+                badge.dataset.gridTone = active ? 'neutral' : 'success';
+            }
+        });
+    }
+
     function mount(widget) {
         const button = widget.querySelector('[data-page-builder-open]');
         const input = widget.querySelector('[data-page-builder-value]');
-        input.addEventListener('invalid', () => { input.closest('details').open = true; });
+        editorRow(widget, input);
         if (!button) return;
 
         const dialog = widget.querySelector('[data-page-builder-dialog]');
