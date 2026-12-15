@@ -7,6 +7,7 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminCompatibility\Block\Adminhtml\Config\Editor;
+use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
@@ -64,269 +65,625 @@ $messages = [
     'validate-google-map-style' => (string) __('Google Maps Style JSON is invalid. Please paste the valid JSON style.'),
     'validate-default-grid-size' => (string) __('Default grid size must be less than the maximum grid size.'),
 ];
-// A setting set at a wider scope (LockedRows): its label, the value in effect where it is safe to show, and a way to
-// the scope where it can be changed. No form element, so nothing of it is posted.
-$renderLocked = static function (array $row) use ($styles, $block, $escaper, $icons): void {
-    $where = $row['editAt'] === 'website' ? __('Website') : __('Default configuration');
+// The section body (design: Configuration, Quick wins S2 · F2). Each top-level group is an open Section frame: its
+// title in the grey band, its settings on white cards in a two-column field grid. A group it holds is a titled card in
+// that frame; a group deeper down a titled part of its card. In a big section (Payment Methods) the frames past the
+// first ten start closed and keep Magento's per-user open state; every other frame stays open and posts no state.
+$fieldGrid = $styles->get('section-frame.field-grid') . ' items-start';
+$help = $styles->get('control.help') . ' max-w-[64ch] leading-[1.55] wrap-anywhere [&_a]:underline [&_a]:underline-offset-2';
+// A setting set at a wider scope (LockedRows): in place, as its control, disabled, with a lock Aside that names where
+// it is set and goes there. The control has no name, so nothing of it is posted.
+$renderLocked = static function (array $row) use ($styles, $block, $escaper, $icons, $help): void {
+    $global = $row['editAt'] !== 'website';
+    $where = $global ? __('Global') : __('Website');
+    $tip = $global
+        ? __('%1 is set at Global level. One value for every website and store view. Change it in Default Config.', $row['label'])
+        : (($row['websiteName'] ?? '') !== ''
+            ? __('%1 is set at Website level. It can’t differ per store view. Change it on %2.', $row['label'], $row['websiteName'])
+            : __('%1 is set at Website level. It can’t differ per store view. Change it on the website.', $row['label']));
+    $control = (string) ($row['control'] ?? 'text');
+    $id = 'hyva-config-locked-' . $row['id'];
+    $wide = in_array($control, ['switch', 'multiselect', 'textarea'], true) || mb_strlen((string) $row['label']) > 34;
+    $value = $row['value'] ?? null;
+    $aside = static function () use ($row, $block, $escaper, $icons, $where, $tip): void {
+        if ($row['canOpen']) {
+            ?><a class="ha-aside is-locked no-underline hover:no-underline" href="<?= $escaper->escapeUrl($block->getLockedRowUrl($row)) ?>"
+                 aria-label="<?= $escaper->escapeHtmlAttr($tip) ?>" data-admin-tooltip data-scene-leave>
+                <span class="ha-aside-lock"><?= $icons->renderHtml('scope/lock', 'size-3') ?></span>
+                <span class="ha-aside-word"><?= $escaper->escapeHtml($where) ?></span>
+            </a><?php
+        } else {
+            // A scope this admin's role cannot open (Adobe Commerce): named, not linked.
+            ?><span class="ha-aside is-locked cursor-default hover:bg-muted-surface" tabindex="0" role="note"
+                    aria-label="<?= $escaper->escapeHtmlAttr($tip) ?>" data-admin-tooltip>
+                <span class="ha-aside-lock"><?= $icons->renderHtml('scope/lock', 'size-3') ?></span>
+                <span class="ha-aside-word"><?= $escaper->escapeHtml($where) ?></span>
+            </span><?php
+        }
+    };
     ?>
-    <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?> ha-config-field ha-config-locked gap-x-[1.375rem] gap-y-1 py-2.5"
-         data-config-locked-row
+    <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?> ha-config-field min-w-0 content-start<?= $wide ? ' col-span-full' : '' ?>"
+         data-config-locked-row data-scope-state="locked"
         <?php if ($row['depends']): ?>
             data-config-depends="<?= $escaper->escapeHtmlAttr(json_encode($row['depends'], JSON_THROW_ON_ERROR)) ?>"
             <?= $row['dependencyHidden'] ? 'hidden' : '' ?>
         <?php endif; ?>>
-        <div class="ha-config-field-label flex min-w-0 flex-wrap items-center gap-x-1.5">
-            <span class="text-sm text-secondary"><?= $escaper->escapeHtml($row['label']) ?></span>
-            <?php if ($row['canOpen']): ?>
-                <a class="ha-aside is-locked no-underline hover:no-underline" href="<?= $escaper->escapeUrl($block->getLockedRowUrl($row)) ?>"
-                   aria-label="<?= $escaper->escapeHtmlAttr(__('%1: set in %2. Change it there', $row['label'], $where)) ?>">
-                    <span class="ha-aside-lock"><?= $icons->renderHtml('scope/lock', 'size-3') ?></span>
-                    <span class="ha-aside-word"><?= $escaper->escapeHtml($where) ?></span>
-                </a>
-            <?php else: ?>
-                <?php // A scope this admin's role cannot open (Adobe Commerce): named, not linked. ?>
-                <span class="ha-aside is-locked cursor-default hover:bg-muted-surface">
-                    <span class="ha-aside-lock"><?= $icons->renderHtml('scope/lock', 'size-3') ?></span>
-                    <span class="ha-aside-word"><span class="sr-only"><?= $escaper->escapeHtml(__('Set in')) ?> </span><?= $escaper->escapeHtml($where) ?></span>
+        <?php if ($control === 'switch'): ?>
+            <div class="flex min-w-0 items-center gap-3">
+                <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-label')) ?> min-w-0 flex-1" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>">
+                    <?= $escaper->escapeHtml($row['label']) ?>
                 </span>
-            <?php endif; ?>
-        </div>
-        <?php if ($row['value'] !== null): ?>
-            <p class="m-0 min-w-0 self-center text-sm wrap-anywhere text-muted">
-                <?= $row['value'] === '' ? $escaper->escapeHtml(__('Not set')) : $escaper->escapeHtml($row['value']) ?>
-            </p>
+                <span class="ha-aside-wrap"><?php $aside(); ?></span>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('picker.switch-trigger')) ?> shrink-0" role="switch" disabled
+                        aria-checked="<?= !empty($row['on']) ? 'true' : 'false' ?>" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"><span
+                        class="<?= $escaper->escapeHtmlAttr($styles->get('control.switch-track')) ?>" aria-hidden="true"></span></button>
+            </div>
+        <?php else: ?>
+            <div class="flex min-w-0 items-center gap-1.5">
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-label')) ?> min-w-0" for="<?= $escaper->escapeHtmlAttr($id) ?>">
+                    <?= $escaper->escapeHtml($row['label']) ?>
+                </label>
+            </div>
+            <div class="relative grid min-w-0 [&_.ha-input]:pe-32 [&_.ha-aside]:max-w-30">
+                <?php if ($control === 'textarea'): ?>
+                    <textarea class="<?= $escaper->escapeHtmlAttr($styles->get('control.textarea')) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>" rows="3"
+                              disabled><?= $escaper->escapeHtml((string) $value) ?></textarea>
+                <?php else: ?>
+                    <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?>" id="<?= $escaper->escapeHtmlAttr($id) ?>" type="text"
+                           disabled value="<?= $escaper->escapeHtmlAttr((string) $value) ?>">
+                <?php endif; ?>
+                <span class="pointer-events-none absolute end-2 flex max-w-[calc(100%-1rem)] items-center [&>*]:pointer-events-auto <?= $control === 'textarea' ? 'top-2' : 'inset-y-0' ?>">
+                    <span class="ha-aside-wrap"><?php $aside(); ?></span>
+                </span>
+            </div>
         <?php endif; ?>
     </div>
     <?php
 };
-$renderGroup = static function (array $group) use ($styles,
+// Settings in the field grid; one that depends on another sits indented under it (shown only while it applies).
+$renderEntries = static function (array $nodes) use (&$renderEntries, $renderLocked, $fieldBlock, $block, $escaper, $fieldGrid): void {
+    foreach ($nodes as $node) {
+        if ($node['kind'] === 'locked') {
+            $renderLocked($node['item']);
+        } else {
+            $fieldBlock->setData('field', $node['item']);
+            echo $block->getChildHtml('field', false);
+        }
+        if ($node['children']) {
+            $hidden = !array_filter($node['children'], static fn (array $child): bool => empty($child['item']['dependencyHidden'])
+                && ($child['item']['type'] ?? '') !== 'hidden');
+            ?>
+            <div class="<?= $escaper->escapeHtmlAttr($fieldGrid) ?> col-span-full -mt-1 ms-1.5 border-s-2 border-line ps-4 data-empty:hidden"
+                 data-config-dependents<?= $hidden ? ' data-empty' : '' ?>><?php $renderEntries($node['children']); ?></div>
+            <?php
+        }
+    }
+};
+$renderGroup = static function (array $group, int $depth = 0, bool $closable = false) use ($styles,
     &$renderGroup,
-    $renderLocked,
+    $renderEntries,
     $locked,
     $block,
-    $fieldBlock,
     $escaper,
     $icons,
     $activationLinks,
-    $groupStateUrl
+    $groupStateUrl,
+    $fieldGrid,
+    $help
 ): void {
-    $isOpen = $block->isGroupOpen($group);
     $id = $group['id'];
-    $lockedHere = $locked[$id] ?? [];
-    $itemIds = array_column($group['items'], 'id');
-    // More than three settings set higher up stay in place but folded, behind one line at the group's end.
-    $lockedCount = count(array_filter($lockedHere, static fn (array $row): bool => !$row['dependencyHidden']));
-    $foldLocked = $lockedCount > 3;
-    ?>
-    <details class="ha-config-section" data-config-group id="<?= $escaper->escapeHtmlAttr($id) ?>"
-        <?php if ($group['depends']): ?>
-            data-config-depends="<?= $escaper->escapeHtmlAttr(json_encode($group['depends'], JSON_THROW_ON_ERROR)) ?>"
-            <?= !empty($group['dependencyHidden']) ? 'hidden' : '' ?>
-        <?php endif; ?>
-        <?= $isOpen ? ' open' : '' ?>>
-        <summary<?php if ($groupStateUrl !== '' && $block->canPersistGroupState($id)): ?> @click="groupDisclosure"<?php endif; ?>>
-            <?= $escaper->escapeHtml($group['label']) ?>
-            <?= $icons->renderHtml('controls/disclosure', 'ha-config-disclosure') ?>
-        </summary>
-        <input type="hidden" data-config-state name="config_state[<?= $escaper->escapeHtmlAttr($id) ?>]"
-               value="<?= $isOpen ? '1' : '0' ?>">
-        <div class="ha-config-fields px-4 pb-3.5"<?= $foldLocked ? ' data-config-locked-folded' : '' ?>>
-            <?php if ($group['comment'] !== ''): ?>
-                <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?> ha-config-group-help"><?= /* @noEscape */ $block->getHelpHtml($group['comment']) ?></div>
+    $tree = $block->arrangeItems($group['items'], $locked[$id] ?? []);
+    $description = (string) ($group['description'] ?? '');
+    $comment = (string) $group['comment'];
+    $attributes = ' id="' . $escaper->escapeHtmlAttr($id) . '" data-config-group data-config-level="' . $depth . '"'
+        . ' data-config-label="' . $escaper->escapeHtmlAttr($group['label']) . '"'
+        . ($group['depends'] ? ' data-config-depends="' . $escaper->escapeHtmlAttr(json_encode($group['depends'], JSON_THROW_ON_ERROR)) . '"'
+            . (!empty($group['dependencyHidden']) ? ' hidden' : '') : '');
+    // The group's own settings and the groups it holds, in Magento's order: runs of settings share a field grid.
+    $parts = [];
+    foreach ($tree as $node) {
+        if ($node['kind'] === 'group') {
+            $parts[] = $node['item'];
+        } elseif ($parts && is_array(end($parts)) && isset(end($parts)['run'])) {
+            $parts[array_key_last($parts)]['run'][] = $node;
+        } else {
+            $parts[] = ['run' => [$node]];
+        }
+    }
+    $activation = isset($activationLinks[$id]) ? $block->getPayflowActivationUrl($activationLinks[$id]) : '';
+    $printActivation = static function () use ($activation, $escaper, $styles): void {
+        if ($activation === '') {
+            return;
+        }
+        ?>
+        <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?> m-0">
+            <a class="text-accent underline" href="<?= $escaper->escapeUrl($activation) ?>"><?= $escaper->escapeHtml(__('Configure gateway activation')) ?></a>
+        </p>
+        <?php
+    };
+    if ($depth === 0) {
+        $tag = $closable ? 'details' : 'section';
+        $open = $closable && $block->isFrameOpen($group);
+        ?>
+        <<?= /* @noEscape */ $tag ?> class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.frame')) ?> ha-config-frame-group group/frame"<?= /* @noEscape */ $attributes ?>
+            aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"<?= $open ? ' open' : '' ?>>
+            <?php if ($closable): ?>
+                <summary class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.band')) ?> cursor-pointer list-none rounded-panel group-open/frame:rounded-b-none
+                                hover:bg-control-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden"
+                    <?php if ($groupStateUrl !== '' && $block->canPersistGroupState($id)): ?> @click="groupDisclosure"<?php endif; ?>>
+                    <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?> me-auto"><?= $escaper->escapeHtml($group['label']) ?></h2>
+                    <?= $icons->renderHtml('chevron-down', 'size-4 shrink-0 text-muted group-open/frame:rotate-180 motion-safe:transition-transform') ?>
+                    <?php if ($description !== ''): ?>
+                        <p class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.desc')) ?>"><?= $escaper->escapeHtml($description) ?></p>
+                    <?php endif; ?>
+                </summary>
+                <input type="hidden" data-config-state name="config_state[<?= $escaper->escapeHtmlAttr($id) ?>]" value="<?= $open ? '1' : '0' ?>">
+            <?php else: ?>
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.band')) ?>">
+                    <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?>"><?= $escaper->escapeHtml($group['label']) ?></h2>
+                    <?php if ($description !== ''): ?>
+                        <p class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.desc')) ?>"><?= $escaper->escapeHtml($description) ?></p>
+                    <?php endif; ?>
+                </div>
             <?php endif; ?>
-            <?php foreach ($group['items'] as $item): ?>
-                <?php foreach ($lockedHere as $row): ?>
-                    <?php if ($row['before'] === $item['id']): ?><?php $renderLocked($row); ?><?php endif; ?>
-                <?php endforeach; ?>
-                <?php if ($item['kind'] === 'group'): ?>
-                    <?php $renderGroup($item); ?>
+            <?php if ($parts || $comment !== '' || $activation !== ''): ?>
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.cards')) ?>">
+                    <?php if ($comment !== '' && (!$parts || !isset($parts[0]['run']))): ?>
+                        <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?>">
+                            <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-body')) ?>">
+                                <div class="<?= $escaper->escapeHtmlAttr($help) ?>"><?= /* @noEscape */ $block->getHelpHtml($comment) ?></div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                    <?php foreach ($parts as $index => $part): ?>
+                        <?php if (isset($part['run'])): ?>
+                            <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?>">
+                                <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-body')) ?>">
+                                    <?php if ($index === 0 && $comment !== ''): ?>
+                                        <div class="<?= $escaper->escapeHtmlAttr($help) ?>"><?= /* @noEscape */ $block->getHelpHtml($comment) ?></div>
+                                    <?php endif; ?>
+                                    <div class="<?= $escaper->escapeHtmlAttr($fieldGrid) ?>"><?php $renderEntries($part['run']); ?></div>
+                                    <?php if ($index === array_key_last($parts)): ?><?php $printActivation(); ?><?php endif; ?>
+                                </div>
+                            </div>
+                        <?php else: ?>
+                            <?php $renderGroup($part, 1); ?>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                    <?php if ($activation !== '' && (!$parts || !isset(end($parts)['run']))): ?>
+                        <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?>">
+                            <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-body')) ?>"><?php $printActivation(); ?></div>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+        </<?= /* @noEscape */ $tag ?>>
+        <?php
+        return;
+    }
+    $card = $depth === 1;
+    ?>
+    <?php if ($card): ?>
+        <section class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card')) ?>"<?= /* @noEscape */ $attributes ?>
+                 aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+            <header class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-head')) ?>">
+                <div class="min-w-0">
+                    <h3 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-title')) ?>"><?= $escaper->escapeHtml($group['label']) ?></h3>
+                    <?php if ($description !== ''): ?>
+                        <p class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-desc')) ?>"><?= $escaper->escapeHtml($description) ?></p>
+                    <?php endif; ?>
+                </div>
+            </header>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-body')) ?>">
+    <?php else: ?>
+        <?php // Deeper down (PayPal nests four levels): a titled part of the card, under a line. ?>
+        <div class="grid min-w-0 gap-4 border-t border-line pt-5"<?= /* @noEscape */ $attributes ?> role="group"
+             aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
+            <div class="min-w-0">
+                <h<?= (int) min(6, $depth + 2) ?> id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="m-0 text-small font-semibold text-ink"><?= $escaper->escapeHtml($group['label']) ?></h<?= (int) min(6, $depth + 2) ?>>
+                <?php if ($description !== ''): ?>
+                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-desc')) ?>"><?= $escaper->escapeHtml($description) ?></p>
+                <?php endif; ?>
+            </div>
+    <?php endif; ?>
+            <?php if ($comment !== ''): ?>
+                <div class="<?= $escaper->escapeHtmlAttr($help) ?>"><?= /* @noEscape */ $block->getHelpHtml($comment) ?></div>
+            <?php endif; ?>
+            <?php foreach ($parts as $part): ?>
+                <?php if (isset($part['run'])): ?>
+                    <div class="<?= $escaper->escapeHtmlAttr($fieldGrid) ?>"><?php $renderEntries($part['run']); ?></div>
                 <?php else: ?>
-                    <?php $fieldBlock->setData('field', $item); ?>
-                    <?= $block->getChildHtml('field', false) ?>
+                    <?php $renderGroup($part, $depth + 1); ?>
                 <?php endif; ?>
             <?php endforeach; ?>
-            <?php foreach ($lockedHere as $row): ?>
-                <?php if (!in_array($row['before'], $itemIds, true)): ?><?php $renderLocked($row); ?><?php endif; ?>
-            <?php endforeach; ?>
-            <?php if ($foldLocked): ?>
-                <p class="m-0 py-2.5" data-config-locked-toggle>
-                    <button type="button" class="inline-flex cursor-pointer items-center gap-1.5 rounded-control border-0 bg-transparent p-0
-                                   text-sm text-secondary hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2
-                                   focus-visible:outline-focus" aria-expanded="false" @click="toggleLocked">
-                        <?= $icons->renderHtml('scope/lock', 'size-3.5 flex-none text-muted') ?>
-                        <?php // config.js keeps the number right as dependencies show and hide rows. ?>
-                        <span><?= /* @noEscape */ str_replace(
-                            '%count',
-                            '<span data-config-locked-count>' . (int) $lockedCount . '</span>',
-                            $escaper->escapeHtml(__('%1 settings are set higher up', '%count'))
-                        ) ?></span>
-                        <span aria-hidden="true">·</span>
-                        <span class="font-medium text-accent" data-show="<?= $escaper->escapeHtmlAttr(__('Show')) ?>"
-                              data-hide="<?= $escaper->escapeHtmlAttr(__('Hide')) ?>"><?= $escaper->escapeHtml(__('Show')) ?></span>
-                    </button>
-                </p>
-            <?php endif; ?>
-            <?php if (isset($activationLinks[$id])): ?>
-                <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.help')) ?>">
-                    <a class="text-accent underline"
-                       href="<?= $escaper->escapeUrl($block->getPayflowActivationUrl($activationLinks[$id])) ?>">
-                        <?= $escaper->escapeHtml(__('Configure gateway activation')) ?>
-                    </a>
-                </p>
-            <?php endif; ?>
+            <?php $printActivation(); ?>
+    <?php if ($card): ?>
+            </div>
+        </section>
+    <?php else: ?>
         </div>
-    </details>
+    <?php endif; ?>
     <?php
 };
 ?>
+<?php
+// The page's own nav, header and "On this page" (design: Configuration, Quick wins N5). Every width gets the same
+// markup and module.css decides at the first paint: beside a page of 760px or more the Tree panel runs down the
+// page's left edge (narrower it waits behind All settings, as a drawer); from a 1176px page the section's groups
+// stand on the right as "On this page", narrower they fold into the Tree under the current section. config-nav.js
+// adds the behaviour (Recently viewed, the leave dialog, Save and the index's state), config-index.js the scroll.
+$groupList = $hasNativeForm ? array_values($section['groups']) : [];
+// Subsections: the groups a top-level group holds (one level; deeper ones are reached through their parent).
+$subgroupsOf = static fn (array $group): array => array_values(array_filter(
+    $group['items'],
+    static fn (array $item): bool => ($item['kind'] ?? '') === 'group'
+));
+$switchLabels = ['on' => __('On'), 'off' => __('Off')];
+$printSwitch = static function (?array $switch) use ($escaper, $switchLabels): void {
+    if ($switch === null) {
+        return;
+    }
+    ?>
+    <span class="ms-auto inline-flex h-5 flex-none items-center rounded-pill px-1.5 text-caption font-medium
+                 data-[on=true]:bg-success-subtle data-[on=true]:text-success data-[on=false]:bg-muted-surface
+                 data-[on=false]:text-muted"
+          data-config-switch-state="<?= $escaper->escapeHtmlAttr($switch['id']) ?>" data-on="<?= $switch['on'] ? 'true' : 'false' ?>"
+          data-label-on="<?= $escaper->escapeHtmlAttr($switchLabels['on']) ?>"
+          data-label-off="<?= $escaper->escapeHtmlAttr($switchLabels['off']) ?>"><?= $escaper->escapeHtml($switch['on'] ? $switchLabels['on'] : $switchLabels['off']) ?></span>
+    <?php
+};
+$dot = $styles->get('section-index.dot');
+$printDot = static function () use ($escaper, $dot): void {
+    ?><span class="<?= $escaper->escapeHtmlAttr($dot) ?>"><span class="sr-only"><?= $escaper->escapeHtml(__('Unsaved changes')) ?></span></span><?php
+};
+$quietIcon = $styles->button('small', 'quiet', true);
+$recentScope = $block->getRequest()->getParam('section');
+?>
 <?php // A recovered draft (a save Magento rejected) starts with unsaved changes. ?>
-<div class="ha-config" data-leave-guard<?= isset($section['discardQuery']) ? ' data-dirty' : '' ?>
+<div class="ha-config group/editor" data-leave-guard<?= isset($section['discardQuery']) ? ' data-dirty' : '' ?> data-slim-header
+     data-config-page="<?= $escaper->escapeHtmlAttr(is_string($recentScope) ? $recentScope : '') ?>"
      x-data="hyvaAdminConfig" @hashchange.window="openLinkedGroup" @pageshow.window="resetSaving"
-     @resize.window.debounce="syncDirectoryMode"
      @hyva-admin-config-control-replaced="refreshFields" @hyva-admin-config-field-state="refreshFields"
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
      data-picker-classes="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::classes($styles), JSON_THROW_ON_ERROR)) ?>"
-     data-validation-messages="<?= $escaper->escapeHtmlAttr(json_encode($messages, JSON_THROW_ON_ERROR)) ?>">
-    <?php if ($sectionLabel !== ''): ?>
-        <?php // The page header: the section is the page's title (its h1 replaces the shell's "Configuration"), the tab
-              // it is listed under leads, and the facts follow. Beside the list on wide pages, above it on narrow ones. ?>
-        <header class="ha-config-header <?= $escaper->escapeHtmlAttr($styles->get('record-header.header')) ?> gap-1" data-config-header>
-            <p class="m-0 min-w-0 truncate text-small text-secondary">
-                <?= $escaper->escapeHtml($tabLabel !== '' ? __('Configuration · %1', $tabLabel) : __('Configuration')) ?>
-            </p>
-            <h1 class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.title')) ?>"><?= $escaper->escapeHtml($sectionLabel) ?></h1>
-            <?php if ($hasNativeForm): ?>
-                <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.meta-small')) ?>" data-config-facts>
-                    <span class="<?= $escaper->escapeHtmlAttr($fact) ?>"><?= $escaper->escapeHtml($groupCount === 1
-                        ? __('1 group') : __('%1 groups', $groupCount)) ?></span>
-                    <span class="<?= $escaper->escapeHtmlAttr($fact) ?>"><?= $escaper->escapeHtml($settingCount === 1
-                        ? __('1 setting') : __('%1 settings', $settingCount)) ?></span>
-                    <?php // Shown while the editor has unsaved changes (module.css reads data-dirty on .ha-config). ?>
-                    <span class="inline-flex" role="status">
-                        <span class="<?= $escaper->escapeHtmlAttr($fact . ' ' . $styles->get('record-header.dirty')) ?> ha-config-dirty-only"
-                              data-config-dirty-note>
-                            <?= $icons->renderHtml('compatibility/circle-alert', 'size-3.5 flex-none') ?>
-                            <?= $escaper->escapeHtml(__('Unsaved changes')) ?>
+     data-validation-messages="<?= $escaper->escapeHtmlAttr(json_encode($messages, JSON_THROW_ON_ERROR)) ?>"
+     data-config-labels="<?= $escaper->escapeHtmlAttr(json_encode([
+         'discarded' => __('Changes discarded'),
+         'scopeDefault' => __('%1 · Every website and store view.'),
+         'scopeOther' => __('%1 · Settings set higher up are locked here.'),
+         'cleared' => __('History cleared'),
+         'recent' => __('Recently viewed'),
+         'undo' => __('Undo'),
+         'done' => __('Done'),
+     ], JSON_THROW_ON_ERROR)) ?>">
+    <?php // The Tree panel (P-01): title, Recently viewed, Find a setting, then the tabs as parents and the sections
+          // as rows. A popover, so below 760px of page it opens over the page as a drawer; beside the page it is
+          // simply shown in place. ?>
+    <aside id="hyva-admin-config-nav" popover="auto"
+           class="ha-config-nav m-0 h-dvh max-h-none w-[min(20rem,88vw)] min-w-0 flex-col overflow-hidden overscroll-contain
+                  border-0 border-e border-line bg-surface p-0 text-ink shadow-(--shadow-modal) backdrop:bg-(--color-overlay)
+                  inset-y-0 start-0 end-auto"
+           aria-labelledby="hyva-admin-config-nav-title" data-config-nav>
+        <div class="grid min-w-0 flex-none gap-3 px-6 pt-6 pb-3">
+            <div class="flex min-w-0 items-center gap-0.5">
+                <h2 id="hyva-admin-config-nav-title" class="m-0 me-auto min-w-0 truncate text-large font-semibold text-ink">
+                    <?= $escaper->escapeHtml(__('Configuration')) ?>
+                </h2>
+                <?php // Recently viewed (D-014): the sections opened last, kept per admin account in this browser. ?>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($quietIcon) ?>" popovertarget="hyva-admin-config-recent"
+                        aria-haspopup="menu" aria-expanded="false" aria-label="<?= $escaper->escapeHtmlAttr(__('Recently viewed')) ?>"
+                        data-menu-trigger data-admin-tooltip data-config-recent-trigger>
+                    <?= $icons->renderHtml('compatibility/history', 'size-4') ?>
+                </button>
+                <div id="hyva-admin-config-recent" popover="auto" role="menu" data-menu
+                     aria-label="<?= $escaper->escapeHtmlAttr(__('Recently viewed')) ?>"
+                     class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu')) ?> w-72" data-config-recent>
+                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-label')) ?> m-0" role="none" aria-hidden="true">
+                        <?= $escaper->escapeHtml(__('Recently viewed')) ?>
+                    </p>
+                    <div class="contents" role="none" data-config-recent-items></div>
+                    <template data-config-recent-item>
+                        <a role="menuitem" class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-item')) ?> group/item">
+                            <span class="min-w-0 flex-1 truncate" data-config-recent-name></span>
+                            <span class="shrink-0 text-caption text-muted" data-config-recent-tab></span>
+                        </a>
+                    </template>
+                    <template data-config-recent-clear>
+                        <hr class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-separator')) ?>">
+                        <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-item')) ?> group/item"
+                                data-config-recent-clear-button>
+                            <?= $icons->renderHtml('compatibility/eraser', $styles->get('control.menu-icon')) ?>
+                            <?= $escaper->escapeHtml(__('Clear history')) ?>
+                        </button>
+                    </template>
+                    <template data-config-recent-empty>
+                        <span role="menuitem" aria-disabled="true"
+                              class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-item') . ' ' . $styles->get('editor-row.menu-item-two-lines')) ?> cursor-default hover:bg-transparent">
+                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('editor-row.menu-item-text')) ?>">
+                                <span class="font-medium text-ink"><?= $escaper->escapeHtml(__('Nothing yet')) ?></span>
+                                <span class="<?= $escaper->escapeHtmlAttr($styles->get('editor-row.menu-item-note')) ?>"><?= $escaper->escapeHtml(__('Settings you open show up here.')) ?></span>
+                            </span>
                         </span>
-                    </span>
-                </p>
-            <?php endif; ?>
-        </header>
-    <?php endif; ?>
-    <?php // Closed, as on phones: beside the editor it shows anyway (module.css), so no width needs a script to settle. ?>
-    <details class="ha-config-directory min-w-0" x-ref="directory">
-        <summary>
-            <?= $escaper->escapeHtml(__('Configuration sections')) ?>
-            <?= $icons->renderHtml('controls/disclosure', 'ha-config-disclosure') ?>
-        </summary>
-        <nav class="ha-config-navigation"
-             aria-label="<?= $escaper->escapeHtmlAttr(__('Configuration sections')) ?>">
-            <?= $block->getChildHtml('search') ?>
-            <div class="grid gap-[.1875rem]" data-setting-search-directory>
-                <?php foreach ($tabs as $tab): ?>
-                    <details class="ha-config-tab"<?= $tab['current'] ? ' open' : '' ?>>
-                        <summary>
-                            <?= $escaper->escapeHtml($tab['label']) ?>
-                            <?= $icons->renderHtml('controls/disclosure', 'ha-config-disclosure') ?>
-                        </summary>
-                        <ul>
+                    </template>
+                </div>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($quietIcon) ?> ha-config-nav-close"
+                        popovertarget="hyva-admin-config-nav" popovertargetaction="hide"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Close')) ?>" data-admin-tooltip>
+                    <?= $icons->xHtml('size-4') ?>
+                </button>
+            </div>
+            <?= $block->getChildBlock('search')?->setData('part', 'input')->toHtml() ?? '' ?>
+        </div>
+        <div class="ha-config-nav-scroll min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6 [scrollbar-width:thin]">
+            <?= $block->getChildBlock('search')?->setData('part', 'results')->toHtml() ?? '' ?>
+            <ul role="tree" data-ui-tree aria-labelledby="hyva-admin-config-nav-title"
+                class="<?= $escaper->escapeHtmlAttr($styles->get('tree.tree')) ?> -ms-1" data-setting-search-directory>
+                <?php foreach ($tabs as $tabIndex => $tab): ?>
+                    <?php $branchId = 'hyva-admin-config-tab-' . $tabIndex; ?>
+                    <li role="none" class="group/branch min-w-0" data-config-tab="<?= $escaper->escapeHtmlAttr($tab['id']) ?>">
+                        <div class="<?= $escaper->escapeHtmlAttr($styles->get('tree.row')) ?>" data-ui-tree-row>
+                            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('tree.twisty')) ?> group/twisty" tabindex="-1"
+                                    aria-label="<?= $escaper->escapeHtmlAttr(__('Show or hide the sections of %1', $tab['label'])) ?>"
+                                    aria-expanded="<?= $tab['current'] ? 'true' : 'false' ?>"
+                                    aria-controls="<?= $escaper->escapeHtmlAttr($branchId) ?>" data-config-tab-toggle>
+                                <?= $icons->renderHtml(
+                                    'compatibility/chevron-right',
+                                    'size-3.5 shrink-0 group-aria-expanded/twisty:rotate-90 motion-safe:transition-transform rtl:rotate-180 rtl:group-aria-expanded/twisty:rotate-90'
+                                ) ?>
+                            </button>
+                            <button type="button" role="treeitem" tabindex="-1" aria-level="1"
+                                    aria-expanded="<?= $tab['current'] ? 'true' : 'false' ?>"
+                                    class="<?= $escaper->escapeHtmlAttr($styles->get('tree.name')) ?> cursor-pointer border-0 bg-transparent pe-0 text-start"
+                                    data-config-tab-name><?= $escaper->escapeHtml($tab['label']) ?></button>
+                            <?php if ($tab['brand'] === 'hyva'): ?>
+                                <span class="me-1 grid size-4 flex-none place-items-center text-accent-strong" aria-hidden="true">
+                                    <?= $icons->renderHtml('shell/hyva-mark', 'size-4') ?>
+                                </span>
+                            <?php elseif ($tab['brand'] === 'letter'): ?>
+                                <span class="me-1 grid size-4 flex-none place-items-center rounded-[.25rem] bg-muted-surface text-[.625rem]
+                                             leading-none font-semibold text-secondary" aria-hidden="true"><?= $escaper->escapeHtml(mb_substr(trim((string) $tab['label']), 0, 1)) ?></span>
+                            <?php endif; ?>
+                        </div>
+                        <ul role="group" id="<?= $escaper->escapeHtmlAttr($branchId) ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('tree.group')) ?>"
+                            <?= $tab['current'] ? '' : 'hidden' ?>>
                             <?php foreach ($tab['links'] as $link): ?>
-                                <li>
-                                    <a class="ha-nav-item after:content-none pointer-coarse:min-h-11" href="<?= $escaper->escapeUrl($link['url']) ?>"
-                                        <?= $link['current'] ? 'aria-current="page"' : '' ?>>
-                                        <span class="min-w-0 overflow-hidden text-ellipsis"><?= $escaper->escapeHtml($link['label']) ?></span>
-                                    </a>
+                                <?php $fold = $link['current'] && $groupList; ?>
+                                <li role="none" class="group/branch min-w-0">
+                                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('tree.row')) ?>" data-ui-tree-row<?= $link['current'] ? ' data-current' : '' ?>>
+                                        <?php if ($fold): ?>
+                                            <?php // Its groups fold under it where "On this page" has no room; hidden with them. ?>
+                                            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('tree.twisty')) ?> ha-config-fold-toggle group/twisty"
+                                                    tabindex="-1" aria-label="<?= $escaper->escapeHtmlAttr(__('Show or hide the groups of %1', $link['label'])) ?>"
+                                                    aria-expanded="true" aria-controls="hyva-admin-config-fold" data-config-fold-toggle>
+                                                <?= $icons->renderHtml(
+                                                    'compatibility/chevron-right',
+                                                    'size-3.5 shrink-0 group-aria-expanded/twisty:rotate-90 motion-safe:transition-transform rtl:rotate-180 rtl:group-aria-expanded/twisty:rotate-90'
+                                                ) ?>
+                                            </button>
+                                        <?php else: ?>
+                                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('tree.spacer')) ?>" aria-hidden="true"></span>
+                                        <?php endif; ?>
+                                        <a href="<?= $escaper->escapeUrl($link['url']) ?>" role="treeitem" tabindex="-1" aria-level="2"
+                                           class="<?= $escaper->escapeHtmlAttr($styles->get('tree.name')) ?>"
+                                           <?= $link['current'] ? 'aria-current="page" aria-selected="true"' : '' ?>
+                                           data-config-section="<?= $escaper->escapeHtmlAttr($link['id']) ?>"><?= $escaper->escapeHtml($link['label']) ?></a>
+                                    </div>
+                                    <?php if ($fold): ?>
+                                        <ul role="group" id="hyva-admin-config-fold"
+                                            class="<?= $escaper->escapeHtmlAttr($styles->get('tree.group')) ?> ha-config-fold" data-config-fold>
+                                            <?php foreach ($groupList as $index => $group): ?>
+                                                <li role="none" class="min-w-0"<?= !empty($group['dependencyHidden']) ? ' hidden' : '' ?>
+                                                    data-config-fold-entry="<?= $escaper->escapeHtmlAttr($group['id']) ?>">
+                                                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('tree.row')) ?> min-h-7 text-small" data-ui-tree-row>
+                                                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('tree.spacer')) ?> w-1!" aria-hidden="true"></span>
+                                                        <a href="#<?= $escaper->escapeHtmlAttr($group['id']) ?>" role="treeitem" tabindex="-1" aria-level="3"
+                                                           class="<?= $escaper->escapeHtmlAttr($styles->get('tree.name')) ?> py-1! text-secondary hover:text-ink
+                                                                  aria-[current=location]:font-medium aria-[current=location]:text-ink"
+                                                           <?= $index === 0 ? 'aria-current="location"' : '' ?> data-config-index-link><?= $escaper->escapeHtml($group['label']) ?></a>
+                                                        <?php $printSwitch($block->getGroupSwitch($group)); ?>
+                                                        <?php $printDot(); ?>
+                                                    </div>
+                                                    <?php // Its subsections too (Payment Methods' methods, with their On/Off). ?>
+                                                    <?php if ($subgroups = $subgroupsOf($group)): ?>
+                                                        <ul role="group" class="<?= $escaper->escapeHtmlAttr($styles->get('tree.group')) ?> ms-3!">
+                                                            <?php foreach ($subgroups as $subgroup): ?>
+                                                                <li role="none" class="min-w-0"<?= !empty($subgroup['dependencyHidden']) ? ' hidden' : '' ?>>
+                                                                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('tree.row')) ?> min-h-7 text-small" data-ui-tree-row>
+                                                                        <a href="#<?= $escaper->escapeHtmlAttr($subgroup['id']) ?>" role="treeitem" tabindex="-1" aria-level="4"
+                                                                           class="<?= $escaper->escapeHtmlAttr($styles->get('tree.name')) ?> py-1! text-secondary hover:text-ink"
+                                                                           data-config-fold-sub><?= $escaper->escapeHtml($subgroup['label']) ?></a>
+                                                                        <?php $printSwitch($block->getGroupSwitch($subgroup)); ?>
+                                                                        <?php $printDot(); ?>
+                                                                    </div>
+                                                                </li>
+                                                            <?php endforeach; ?>
+                                                        </ul>
+                                                    <?php endif; ?>
+                                                </li>
+                                            <?php endforeach; ?>
+                                        </ul>
+                                    <?php endif; ?>
                                 </li>
                             <?php endforeach; ?>
                         </ul>
-                    </details>
+                    </li>
                 <?php endforeach; ?>
-            </div>
-        </nav>
-        <?php // Beside the editor the list scrolls on its own: bring the current section into it before the first paint. ?>
+            </ul>
+        </div>
+        <?php // The current section in view in the list before the first paint (the list scrolls on its own). ?>
         <?= /* @noEscape */ $secureRenderer->renderTag('script', [], <<<'JS'
-(list => {
-    const link = list.querySelector('.ha-config-tab a[aria-current="page"]');
+(panel => {
+    const list = panel.querySelector('.ha-config-nav-scroll');
+    const link = list?.querySelector('[data-config-section][aria-current="page"]');
     if (!link || list.scrollHeight <= list.clientHeight) return;
     const box = list.getBoundingClientRect();
     const item = link.getBoundingClientRect();
     if (item.bottom > box.bottom - 72) list.scrollTop += item.top - box.top - box.height / 3;
 })(document.currentScript.parentElement);
 JS, false) ?>
-    </details>
-    <div class="ha-config-editor min-w-0 self-stretch">
-        <?php if ($scope !== '' || $hasNativeForm || $frameUrl !== ''): ?>
-            <div class="ha-config-toolbar sticky top-0 z-1 mb-6 flex flex-wrap items-center gap-x-[.8125rem] gap-y-2.5 border-b border-line bg-canvas px-3.5 py-2.5">
-                <?= /* @noEscape */ $scope ?>
-                <div class="ms-auto flex items-center gap-x-[.8125rem]">
-                    <?php if ($hasNativeForm): ?>
-                        <?php // Only while there are unsaved changes: the section opened again as saved, at this scope. A
-                              // recovered draft is cleared by its discard token; data-discard-changes lets the page go
-                              // without the leave prompt. ?>
-                        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?> ha-config-dirty-only"
-                           href="<?= $escaper->escapeUrl($block->getDraftDiscardUrl($section['discardQuery'] ?? [])) ?>" data-discard-changes>
-                            <?= $escaper->escapeHtml(__('Discard changes')) ?>
-                        </a>
-                        <button type="submit" form="config-edit-form" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>"
-                                id="save" x-bind:disabled="saving" data-admin-save aria-keyshortcuts="Meta+S Control+S">
-                            <?= $escaper->escapeHtml(__('Save Config')) ?>
-                        </button>
-                    <?php elseif ($frameUrl !== ''): ?>
-                        <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>" data-config-frame-save disabled
-                                data-admin-save aria-keyshortcuts="Meta+S Control+S">
-                            <?= $escaper->escapeHtml(__('Save Config')) ?>
-                        </button>
-                    <?php endif; ?>
+    </aside>
+    <div class="ha-config-page min-w-0">
+        <?php if ($sectionLabel !== ''): ?>
+            <?php // Once the header has scrolled away a slim bar slides in with the title, the unsaved note, the scope
+                  // and Save (slim-header.js moves the one set of actions between the two). ?>
+            <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slimbar')) ?> [--ha-product-bleed:var(--ha-config-gutter)]">
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slim')) ?> ha-config-slimbar">
+                    <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slim-title')) ?>" data-admin-tooltip-overflow>
+                        <?= $escaper->escapeHtml($sectionLabel) ?>
+                    </p>
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.slim-dirty')) ?> ha-config-dirty-only">
+                        <?= $icons->renderHtml('compatibility/circle-alert', 'size-3.5 flex-none') ?>
+                        <?= $escaper->escapeHtml(__('Unsaved changes')) ?>
+                    </span>
+                    <div class="ms-auto flex min-w-0 flex-1 items-center justify-end" data-slim-slot="slim"></div>
                 </div>
             </div>
-        <?php endif; ?>
-        <?php if ($hasNativeForm): ?>
-        <div class="ha-config-body">
-            <?php if ($groupCount >= 2): ?>
-                <?php // "On this page": the section's groups, printed in their final shape. module.css shows it beside the
-                      // form only where the editor has room; config-index.js follows the scroll and filters. First in
-                      // the source, so it comes before the fields in tab order. ?>
-                <nav class="ha-config-index <?= $escaper->escapeHtmlAttr($styles->get('section-index.root')) ?>"
-                     aria-labelledby="hyva-admin-config-index-title" data-config-index>
-                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.head')) ?>">
-                        <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.title')) ?>" id="hyva-admin-config-index-title">
-                            <?= $escaper->escapeHtml(__('On this page')) ?>
-                        </h2>
+            <?php // The page header (Editor preset): "Configuration · tab", the section as the page's title, its facts
+                  // and the unsaved note; the scope, Discard and Save in its action row. ?>
+            <header class="ha-config-header <?= $escaper->escapeHtmlAttr($styles->get('record-header.header')) ?>" data-config-header data-slim-watch>
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.top')) ?>">
+                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.left')) ?> gap-1!">
+                        <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.lead')) ?>">
+                            <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->button('small', 'secondary')) ?> ha-config-nav-open -ms-0.5 gap-1.5"
+                                    popovertarget="hyva-admin-config-nav" aria-haspopup="dialog">
+                                <?= $icons->renderHtml('shell/panel-left', 'size-4') ?>
+                                <?= $escaper->escapeHtml(__('All settings')) ?>
+                            </button>
+                            <p class="m-0 min-w-0 truncate text-small text-secondary">
+                                <?= $escaper->escapeHtml($tabLabel !== '' ? __('Configuration · %1', $tabLabel) : __('Configuration')) ?>
+                            </p>
+                        </div>
+                        <h1 class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.title')) ?>"><?= $escaper->escapeHtml($sectionLabel) ?></h1>
+                        <?php if ($hasNativeForm): ?>
+                            <p class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.meta-small')) ?>" data-config-facts>
+                                <span class="<?= $escaper->escapeHtmlAttr($fact) ?>"><?= $escaper->escapeHtml($groupCount === 1
+                                    ? __('1 group') : __('%1 groups', $groupCount)) ?></span>
+                                <span class="<?= $escaper->escapeHtmlAttr($fact) ?> inline-flex items-center gap-1.5">
+                                    <?= $escaper->escapeHtml($settingCount === 1 ? __('1 setting') : __('%1 settings', $settingCount)) ?>
+                                    <?php // The unsaved note ends the last fact without a dot of its own (module.css reads
+                                          // data-dirty on .ha-config). ?>
+                                    <span class="inline-flex" role="status">
+                                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.dirty')) ?> ha-config-dirty-only"
+                                              data-config-dirty-note>
+                                            <?= $icons->renderHtml('compatibility/circle-alert', 'size-3.5 flex-none') ?>
+                                            <?= $escaper->escapeHtml(__('Unsaved changes')) ?>
+                                        </span>
+                                    </span>
+                                </span>
+                            </p>
+                        <?php endif; ?>
                     </div>
-                    <?php if ($groupCount >= 12): ?>
-                        <label class="relative mb-1.5 block">
-                            <span class="sr-only"><?= $escaper->escapeHtml(__('Find a group or field')) ?></span>
-                            <?= $icons->renderHtml('records/search', 'pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted') ?>
-                            <input type="search" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> min-h-8! ps-8! text-small!"
-                                   placeholder="<?= $escaper->escapeHtmlAttr(__('Group or field')) ?>" autocomplete="off"
-                                   data-config-index-filter aria-describedby="hyva-admin-config-index-status">
-                        </label>
-                        <p id="hyva-admin-config-index-status" class="m-0 px-3 pb-1 text-caption text-muted empty:sr-only" role="status"
-                           data-none="<?= $escaper->escapeHtmlAttr(__('No group or field matches.')) ?>"></p>
+                    <?php if ($scope !== '' || $hasNativeForm || $frameUrl !== ''): ?>
+                        <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.actions-slot')) ?>" data-slim-slot="header">
+                            <div class="<?= $escaper->escapeHtmlAttr($styles->get('record-header.actions')) ?> ha-config-actions" data-slim-actions>
+                                <?= /* @noEscape */ $scope ?>
+                                <?php if ($hasNativeForm): ?>
+                                    <?php // Only while there are unsaved changes: the section again as saved, at this scope. A
+                                          // recovered draft is cleared by its discard token; data-discard-changes lets the page
+                                          // go without the leave prompt. ?>
+                                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?> ha-config-dirty-only"
+                                       href="<?= $escaper->escapeUrl($block->getDraftDiscardUrl($section['discardQuery'] ?? [])) ?>"
+                                       data-discard-changes data-config-discard>
+                                        <?= $escaper->escapeHtml(__('Discard')) ?>
+                                    </a>
+                                    <?php // Disabled (still focusable) until something changes; config-nav.js keeps it in step. ?>
+                                    <button type="submit" form="config-edit-form" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?> shrink-0"
+                                            id="save" x-bind:disabled="saving" data-admin-save aria-keyshortcuts="Meta+S Control+S"
+                                            <?= isset($section['discardQuery']) ? '' : 'aria-disabled="true"' ?> data-config-save>
+                                        <?= $escaper->escapeHtml(__('Save')) ?>
+                                    </button>
+                                <?php elseif ($frameUrl !== ''): ?>
+                                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?> shrink-0" data-config-frame-save disabled
+                                            data-admin-save aria-keyshortcuts="Meta+S Control+S">
+                                        <?= $escaper->escapeHtml(__('Save')) ?>
+                                    </button>
+                                <?php endif; ?>
+                            </div>
+                        </div>
                     <?php endif; ?>
-                    <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.list')) ?>">
-                        <?php foreach (array_values($section['groups']) as $index => $group): ?>
-                            <a class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.item')) ?>"
-                               href="#<?= $escaper->escapeHtmlAttr($group['id']) ?>" data-config-index-link
-                               <?= $index === 0 ? 'aria-current="location"' : '' ?>
-                               <?= !empty($group['dependencyHidden']) ? 'hidden' : '' ?>><?= $escaper->escapeHtml($group['label']) ?></a>
-                        <?php endforeach; ?>
-                    </div>
-                </nav>
-            <?php endif; ?>
-            <div class="ha-config-main min-w-0">
+                </div>
+            </header>
         <?php endif; ?>
         <?php if ($scope !== '' && $hasNativeForm): ?>
-            <div class="mb-6">
+            <?php // The Scene (design: Configuration, S2): at a website or store view, how far changes reach; at the
+                  // default configuration none, as nothing there is inherited (it is printed hidden, for the Asides).
+                  // Inherited fields are open for editing, so there are no filters or Allow overrides here. ?>
+            <div class="ha-config-scene"<?= $block->getScopeLevel() === 'default' ? ' hidden' : '' ?>>
                 <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
                     ->setTemplate('Hyva_AdminCompatibility::scope/scene.phtml')
                     ->setData([
                         'route' => 'adminhtml/system_config/edit',
                         'params' => ['section' => (string) $block->getRequest()->getParam('section')],
                         'website_level' => true,
+                        'say' => [
+                            'website' => (string) __('Changes here reach this website’s store views only. Anything you leave alone stays inherited; settings set higher up are locked, with where they’re set.'),
+                            'view' => (string) __('Changes here reach this store view only. Anything you leave alone stays inherited; settings set higher up are locked, with where they’re set.'),
+                        ],
+                        'filters' => false,
+                        'edit_in_place' => true,
+                        'context_only' => $block->getScopeLevel() === 'default',
                     ])
                     ->toHtml() ?>
             </div>
+        <?php endif; ?>
+        <?php if ($hasNativeForm): ?>
+        <div class="ha-config-body">
+            <?php // "On this page" (Section index, D-010, D-013, D-015): the section's groups with their subsections,
+                  // printed in their final shape; the subsections of the group in view show (config-index.js). First in
+                  // the source, so it comes before the fields in tab order. ?>
+            <nav class="ha-config-index <?= $escaper->escapeHtmlAttr($styles->get('section-index.root')) ?>"
+                 aria-labelledby="hyva-admin-config-index-title" data-config-index>
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.head')) ?>">
+                    <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.title')) ?>" id="hyva-admin-config-index-title">
+                        <?= $escaper->escapeHtml(__('On this page')) ?>
+                    </h2>
+                    <?php // The search is always there on Configuration (D-015), behind its button. ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.search-button')) ?>"
+                            aria-label="<?= $escaper->escapeHtmlAttr(__('Find a group or field')) ?>" aria-expanded="false"
+                            aria-controls="hyva-admin-config-index-find" data-admin-tooltip data-config-index-find-toggle>
+                        <?= $icons->renderHtml('records/search', 'size-3.5') ?>
+                    </button>
+                </div>
+                <div id="hyva-admin-config-index-find" hidden data-config-index-find>
+                    <label class="relative mb-1.5 block">
+                        <span class="sr-only"><?= $escaper->escapeHtml(__('Find a group or field')) ?></span>
+                        <?= $icons->renderHtml('records/search', 'pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted') ?>
+                        <input type="search" class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> min-h-8! w-full ps-8! text-small!"
+                               placeholder="<?= $escaper->escapeHtmlAttr(__('Group or field')) ?>" autocomplete="off"
+                               data-config-index-filter aria-describedby="hyva-admin-config-index-status">
+                    </label>
+                    <p id="hyva-admin-config-index-status" class="m-0 px-3 pb-1 text-small text-muted empty:sr-only" role="status"
+                       data-none="<?= $escaper->escapeHtmlAttr(__('No group or field matches “%1”.')) ?>"></p>
+                </div>
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.list')) ?>">
+                    <?php foreach ($groupList as $index => $group): ?>
+                        <?php $subgroups = $subgroupsOf($group); ?>
+                        <a class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.item')) ?>"
+                           href="#<?= $escaper->escapeHtmlAttr($group['id']) ?>" data-config-index-link
+                           <?= $index === 0 ? 'aria-current="location"' : '' ?>
+                           <?= !empty($group['dependencyHidden']) ? 'hidden' : '' ?>>
+                            <span class="min-w-0 flex-1"><?= $escaper->escapeHtml($group['label']) ?></span>
+                            <?php $printSwitch($block->getGroupSwitch($group)); ?>
+                            <?php $printDot(); ?>
+                        </a>
+                        <?php if ($subgroups): ?>
+                            <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.sub-list')) ?>"
+                                 data-config-index-subs="<?= $escaper->escapeHtmlAttr($group['id']) ?>"<?= $index === 0 && empty($group['dependencyHidden']) ? '' : ' hidden' ?>>
+                                <?php foreach ($subgroups as $subIndex => $subgroup): ?>
+                                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('section-index.sub-item')) ?>"
+                                       href="#<?= $escaper->escapeHtmlAttr($subgroup['id']) ?>" data-config-index-sub
+                                       <?= $subIndex === 0 ? 'data-on' : '' ?><?= !empty($subgroup['dependencyHidden']) ? ' hidden' : '' ?>>
+                                        <span class="min-w-0 flex-1"><?= $escaper->escapeHtml($subgroup['label']) ?></span>
+                                        <?php $printSwitch($block->getGroupSwitch($subgroup)); ?>
+                                        <?php $printDot(); ?>
+                                    </a>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                </div>
+            </nav>
+            <div class="ha-config-main min-w-0">
         <?php endif; ?>
         <?php if ($hasNativeForm): ?>
             <?php if (!empty($section['partial'])): ?>
@@ -347,9 +704,11 @@ JS, false) ?>
                   @input="fieldChanged" @change="fieldChanged" @click="rowAction" @toggle.capture="groupToggled"
                   @invalid.capture="openInvalidGroup" @submit="submitConfig">
                 <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
-                <?php foreach ($section['groups'] as $group): ?>
-                    <?php $renderGroup($group); ?>
-                <?php endforeach; ?>
+                <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.frames')) ?>">
+                    <?php foreach (array_values($section['groups']) as $index => $group): ?>
+                        <?php $renderGroup($group, 0, $block->isFrameClosable($index, $groupCount)); ?>
+                    <?php endforeach; ?>
+                </div>
             </form>
             </div>
         </div>
@@ -360,4 +719,33 @@ JS, false) ?>
                     title="<?= $escaper->escapeHtmlAttr(__('Configuration: %1', $sectionLabel)) ?>"></iframe>
         <?php endif; ?>
     </div>
+    <?php // Leaving with unsaved changes by a link, the Tree, a search result, the scope or Recently viewed asks here
+          // (config-nav.js); closing the tab keeps the browser's own prompt (leave-guard.js). ?>
+    <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm w-[min(28rem,calc(100vw-2rem))]" role="alertdialog"
+            aria-labelledby="hyva-admin-config-leave-title" aria-describedby="hyva-admin-config-leave-note" data-config-leave>
+        <form method="dialog" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>">
+            <?= /* @noEscape */ DialogHeader::render($block, [
+                'title' => __('Leave with unsaved changes?'),
+                'titleId' => 'hyva-admin-config-leave-title',
+                'description' => $frameUrl !== '' && !$hasNativeForm
+                    ? __('Your changes to %1 have not been saved. Save them in the section first, or discard them.', $sectionLabel)
+                    : __('Your changes to %1 have not been saved.', $sectionLabel),
+                'descriptionId' => 'hyva-admin-config-leave-note',
+                'close' => ['type' => 'submit', 'value' => 'stay'],
+            ]) ?>
+            <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
+                <button type="submit" value="discard" class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'quiet')) ?> me-auto">
+                    <?= $escaper->escapeHtml(__('Discard')) ?>
+                </button>
+                <button type="submit" value="stay" autofocus class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>">
+                    <?= $escaper->escapeHtml(__('Stay')) ?>
+                </button>
+                <?php if ($hasNativeForm): ?>
+                    <button type="submit" value="save" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>">
+                        <?= $escaper->escapeHtml(__('Save')) ?>
+                    </button>
+                <?php endif; ?>
+            </footer>
+        </form>
+    </dialog>
 </div>

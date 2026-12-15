@@ -9,8 +9,6 @@ document.addEventListener('alpine:init', () => {
     const mailbox = `[a-z0-9,!#$%&'*+/=?^_\`{|}~\\-${unicode}]+`;
     const domain = `[a-z0-9\\-${unicode}]+`;
     const email = new RegExp(`^${mailbox}(?:\\.${mailbox})*@${domain}(?:\\.${domain})*\\.[a-z${unicode}]{2,}$`, 'i');
-    // The page's width, not the window's: a docked second menu level narrows the page (shell.js).
-    const wideDirectory = (window.hyvaAdminPageQuery?.('52rem') ?? window.matchMedia('(min-width: 68rem)'));
     const requiredRules = new Set(['required-entry', 'required-number', 'validate-greater-than-one', 'validate-per-page-value']);
     const lengthRule = /^(minimum|maximum)-length-(\d+)$/;
     let groupStateRequests = Promise.resolve();
@@ -105,11 +103,51 @@ document.addEventListener('alpine:init', () => {
         if (element[property] !== value) element[property] = value;
     }
 
+    // Frames are open sections; only a big section's later frames are <details> that can be closed.
     function openGroups(element) {
         let group = element.closest('[data-config-group]');
         while (group) {
-            group.open = true;
+            if (group instanceof HTMLDetailsElement) group.open = true;
             group = group.parentElement.closest('[data-config-group]');
+        }
+    }
+
+    const inheritOf = field => field.querySelector('[data-config-inherit]');
+    // Inherits (Magento's "Use Website", "Use Default", "Use system value"): its value is not what is saved.
+    const inheriting = field => {
+        const inherit = inheritOf(field);
+        return Boolean(inherit?.checked && !inherit.disabled);
+    };
+
+    /* A setting's state as text: what each of its named controls holds, and its inherit flag. */
+    function fieldState(field) {
+        return JSON.stringify(Array.from(field.querySelectorAll('[name]'), element => {
+            if (element instanceof HTMLSelectElement) return Array.from(element.selectedOptions, option => option.value).join('\u0001');
+            return element.type === 'checkbox' || element.type === 'radio' ? String(element.checked) : element.value;
+        }));
+    }
+
+    /* Put a setting's controls back to the values the page was printed with (inheriting again shows the inherited
+       value, not the override typed before). Pickers follow the change event; it does not bubble, so it is no edit. */
+    function resetControls(field, inherit) {
+        for (const control of field.querySelectorAll('input, select, textarea')) {
+            if (control === inherit || control.type === 'file' || control.type === 'hidden') continue;
+            let changed = false;
+            if (control instanceof HTMLSelectElement) {
+                for (const option of control.options) {
+                    if (option.selected !== option.defaultSelected) {
+                        option.selected = option.defaultSelected;
+                        changed = true;
+                    }
+                }
+            } else if (control.type === 'checkbox' || control.type === 'radio') {
+                changed = control.checked !== control.defaultChecked;
+                control.checked = control.defaultChecked;
+            } else if (control.value !== control.defaultValue) {
+                control.value = control.defaultValue;
+                changed = true;
+            }
+            if (changed) control.dispatchEvent(new Event('change'));
         }
     }
 
@@ -250,20 +288,16 @@ document.addEventListener('alpine:init', () => {
     Alpine.data('hyvaAdminConfig', () => ({
         dirty: false,
         saving: false,
-        startingScope: '',
         validationMessages: {},
         dependentElements: [],
         fields: [],
+        fieldStates: new Map(),
         refreshPaypal: null,
-        directoryWide: null,
 
         init() {
             // A recovered draft is printed with unsaved changes.
             this.dirty = this.$root.hasAttribute('data-dirty');
-            wideDirectory.addEventListener('change', () => this.syncDirectoryMode());
             this.$nextTick(() => {
-                this.syncDirectoryMode();
-                this.startingScope = this.$refs.scope?.value || '';
                 const form = this.$refs.form;
                 if (!form) {
                     return;
@@ -275,17 +309,24 @@ document.addEventListener('alpine:init', () => {
                     rules: JSON.parse(element.dataset.configDepends),
                 }));
                 this.fields = Array.from(form.querySelectorAll('[data-config-field]'));
+                // Required while it has a value of its own: an inherited value is not checked, as it is not saved.
+                form.querySelectorAll('[data-config-input][required]').forEach(control => control.setAttribute('data-config-required', ''));
+                // An inherited setting stays editable but posts only its inherit flag, as Magento expects (its
+                // controls were disabled before). Registered before PayPal's, which sets values of its own.
+                form.addEventListener('formdata', ({ formData }) => {
+                    for (const field of this.fields) {
+                        if (!inheriting(field)) continue;
+                        const inherit = inheritOf(field);
+                        for (const element of field.querySelectorAll('[name]')) {
+                            if (element !== inherit && !element.hasAttribute('data-config-always-post')) formData.delete(element.name);
+                        }
+                    }
+                });
                 this.refreshPaypal = paypalActivation(form);
                 this.refreshFields();
+                this.fields.forEach(field => this.fieldStates.set(field, fieldState(field)));
                 this.openLinkedGroup();
             });
-        },
-
-        syncDirectoryMode() {
-            if (this.directoryWide !== wideDirectory.matches) {
-                this.directoryWide = wideDirectory.matches;
-                this.$refs.directory.open = this.directoryWide;
-            }
         },
 
         refreshDependencies() {
@@ -296,12 +337,10 @@ document.addEventListener('alpine:init', () => {
                         return !source || values.map(String).includes(source.value) !== Boolean(negative);
                     }));
             }
-            // "N settings are set higher up": the group's read-only rows its dependencies show now.
-            for (const toggle of this.$root.querySelectorAll('[data-config-locked-toggle]')) {
-                const shown = toggle.parentElement.querySelectorAll(':scope > [data-config-locked-row]:not([hidden])').length;
-                const count = toggle.querySelector('[data-config-locked-count]');
-                if (count && count.textContent !== String(shown)) count.textContent = String(shown);
-                setState(toggle, 'hidden', shown === 0);
+            // The settings that depend on one sit under it; with none of them shown, their indent goes too.
+            for (const group of this.$root.querySelectorAll('[data-config-dependents]')) {
+                const empty = !Array.from(group.children).some(child => !child.hidden && !child.hasAttribute('data-config-hidden-field'));
+                if (group.hasAttribute('data-empty') !== empty) group.toggleAttribute('data-empty', empty);
             }
         },
 
@@ -314,6 +353,7 @@ document.addEventListener('alpine:init', () => {
                     continue;
                 }
                 const inherit = field.querySelector('[data-config-inherit]');
+                const inherited = Boolean(inherit?.checked);
                 const empty = field.querySelector('[data-config-empty]');
                 // A module script that only hides a row still submits it; data-config-post-hidden keeps that.
                 const hidden = field.closest('[hidden]') !== null
@@ -322,9 +362,11 @@ document.addEventListener('alpine:init', () => {
                     setState(inherit, 'disabled', hidden || inherit.hasAttribute('data-config-locked'));
                 }
                 for (const control of controls) {
+                    // An inherited value stays open for editing: changing it makes it an override (fieldChanged).
                     setState(control, 'disabled', hidden || control.hasAttribute('data-config-locked')
-                        || control.hasAttribute('data-config-unavailable') || Boolean(inherit?.checked));
-                    this.validate(control);
+                        || control.hasAttribute('data-config-unavailable'));
+                    if (control.hasAttribute('data-config-required')) setState(control, 'required', !inherited);
+                    this.validate(control, inherited);
                     // sortable-list.js follows its order inputs only once a list is used, so Override enables the handles here.
                     if (control.hasAttribute('data-sortable-order')) {
                         const handle = control.closest('[data-sortable-item]')?.querySelector('[data-sortable-handle]');
@@ -332,19 +374,19 @@ document.addEventListener('alpine:init', () => {
                     }
                 }
                 for (const action of field.querySelectorAll('[data-config-row-action]')) {
-                    setState(action, 'disabled', hidden || action.hasAttribute('data-config-locked') || Boolean(inherit?.checked));
+                    setState(action, 'disabled', hidden || action.hasAttribute('data-config-locked'));
                 }
                 if (empty) {
                     setState(empty, 'disabled', controls[0].disabled && !(empty.hasAttribute('data-config-empty-when-unavailable')
-                        && !hidden && !inherit?.checked && !controls[0].hasAttribute('data-config-locked')));
+                        && !hidden && !inherited && !controls[0].hasAttribute('data-config-locked')));
                 }
             }
         },
 
-        validate(control) {
+        validate(control, inherited = false) {
             const value = control.value;
             const tokens = control.dataset.validation.split(' ');
-            const failed = control.willValidate && tokens.find(rule =>
+            const failed = control.willValidate && !inherited && tokens.find(rule =>
                 Object.hasOwn(rules, rule) && (value !== '' || requiredRules.has(rule)) && !rules[rule](value, tokens, control)
             );
             let message = failed ? this.validationMessages[failed] : '';
@@ -366,12 +408,37 @@ document.addEventListener('alpine:init', () => {
                     return;
                 }
             }
+            const target = event?.target;
+            const field = target?.closest?.('[data-config-field]');
+            if (field) {
+                const inherit = inheritOf(field);
+                if (inherit && target !== inherit && inheriting(field) && target.closest('input, select, textarea')) {
+                    // Changing an inherited value makes it this scope's own (scope.js does it first where it runs).
+                    inherit.checked = false;
+                    inherit.dispatchEvent(new Event('change', { bubbles: true }));
+                } else if (target === inherit && inherit.checked && inherit.defaultChecked) {
+                    resetControls(field, inherit);
+                }
+            }
             // leave-guard.js asks before the page is left with these changes; the header and Discard read it too.
             if (!this.dirty) {
                 this.dirty = true;
                 this.$root.toggleAttribute('data-dirty', true);
             }
             this.refreshFields();
+            this.markChanged(field ? [field] : this.fields);
+        },
+
+        /* A setting whose changed state flips gains or loses data-config-changed, and the form says so. */
+        markChanged(fields) {
+            const form = this.$refs.form;
+            for (const field of fields) {
+                if (!this.fieldStates.has(field)) continue;
+                const changed = fieldState(field) !== this.fieldStates.get(field);
+                if (field.hasAttribute('data-config-changed') === changed) continue;
+                field.toggleAttribute('data-config-changed', changed);
+                form?.dispatchEvent(new CustomEvent('hyva-admin-config-changed', { bubbles: true, detail: { field, changed } }));
+            }
         },
 
         previewMerchantCountry(control, widget) {
@@ -404,6 +471,13 @@ document.addEventListener('alpine:init', () => {
 
             const widget = action.closest('[data-config-rows]');
             const remove = action.dataset.configRowAction === 'remove';
+            // Adding or removing a row of an inherited list makes the list this scope's own.
+            const owner = action.closest('[data-config-field]');
+            const inherit = owner && inheriting(owner) ? inheritOf(owner) : null;
+            if (inherit) {
+                inherit.checked = false;
+                inherit.dispatchEvent(new Event('change', { bubbles: true }));
+            }
             let row;
             let focus;
             if (remove) {
@@ -437,17 +511,8 @@ document.addEventListener('alpine:init', () => {
             }
 
             this.$root.dispatchEvent(new CustomEvent('hyva-admin-config-rows-changed', { detail: { row, remove } }));
-            this.fieldChanged();
+            this.fieldChanged({ target: widget });
             focus?.focus();
-        },
-
-        // "N settings are set higher up · Show": unfold or fold a group's read-only rows.
-        toggleLocked(event) {
-            const button = event.currentTarget;
-            const folded = button.closest('.ha-config-fields').toggleAttribute('data-config-locked-folded');
-            const word = button.querySelector('[data-show]');
-            button.setAttribute('aria-expanded', String(!folded));
-            word.textContent = folded ? word.dataset.show : word.dataset.hide;
         },
 
         groupToggled(event) {
@@ -505,18 +570,6 @@ document.addEventListener('alpine:init', () => {
                 openGroups(element);
                 element.scrollIntoView({ block: 'nearest' });
             }
-        },
-
-        changeScope(event) {
-            const select = event.currentTarget;
-            const dirty = this.dirty || this.$root.querySelector('[data-config-frame][data-config-dirty]');
-            if (dirty && !window.confirm(select.dataset.confirm)) {
-                select.value = this.startingScope;
-                return;
-            }
-            // Asked here, so a refusal can put the select back; the page then leaves without asking again.
-            document.dispatchEvent(new Event('hyva:admin-editor:leave'));
-            window.location.assign(select.value);
         },
     }));
 });

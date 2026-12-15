@@ -7,7 +7,8 @@
 (() => {
     const frame = document.querySelector('[data-config-frame]');
     const save = document.querySelector('[data-config-frame-save]');
-    const toolbar = document.querySelector('.ha-config-toolbar');
+    // The slim header bar sticks over the top of the frame once the page header has scrolled away.
+    const toolbar = document.querySelector('.ha-config-slimbar');
     const messages = document.querySelector('[data-config-frame-messages]');
     if (!frame || !save) {
         return;
