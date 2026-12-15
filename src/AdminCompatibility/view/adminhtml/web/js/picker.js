@@ -262,6 +262,10 @@
             }
 
             this.control = control;
+            // While a modal dialog is open the rest of the page is inert, so a list anchored to a field in that dialog
+            // would show above it but take no press or focus. Such a list opens from inside the dialog instead.
+            const host = control.trigger.closest('dialog:modal') ?? document.body;
+            if (this.dialog.parentElement !== host) host.append(this.dialog);
             this.title.textContent = control.label;
             this.search.value = '';
             const many = [...control.select.options].filter(isSelectable).length > searchThreshold;

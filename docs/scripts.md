@@ -341,7 +341,7 @@ The option picker enhances `select[data-config-picker]` elements inside a picker
 | `hyva:admin-sortable:moved` | Listen | `[data-sortable-list]` | Bubbles | `item`, `from`, `to` |
 | `hyva:admin-table:mounted` | Dispatch | Container of new markup | Bubbles | None |
 
-- **picker:mounted** enhances the picker selects and choice cards inside the target. **picker:unmounting** releases the selects inside it; dispatch it before you remove or replace the markup.
+- **picker:mounted** enhances the picker selects and choice cards inside the target. **picker:unmounting** releases the selects inside it; dispatch it before you remove or replace the markup. A picker select may sit in a modal `<dialog>`: its list then opens inside that dialog, because the rest of the page is inert while the dialog is open.
 - **config-rows-changed** enhances the picker selects in `row`, or releases them when `remove` is `true`. The picker listens on the page's first picker root, so dispatch from an element inside it.
 - **config-control-replaced** moves the picker from `previous` to `control` after you replace one select with another. The target must be inside a picker root.
 - **category-selector:mount** attaches the category selector to every `[data-category-selector-field]` control inside the target, and to the target itself when it is one.
