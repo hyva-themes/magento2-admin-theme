@@ -115,6 +115,7 @@ $renderSection = static fn (array $section, string $column): string => Partial::
 <div class="<?= $escaper->escapeHtmlAttr($classes['wrapper'] ?? '') ?>" data-product-editor data-slim-header data-leave-guard
      <?php if ($native): ?>data-section-index="<?= $escaper->escapeHtmlAttr(json_encode($sectionIndex, JSON_THROW_ON_ERROR)) ?>"<?php endif; ?>
      <?= !empty($form['restoredDraft']) ? 'data-product-dirty' : '' ?>
+     <?php if (!empty($form['id']) && (string) $productName !== ''): ?>data-leave-subject="<?= $escaper->escapeHtmlAttr($productName) ?>"<?php endif; ?>
      <?= $native && !empty($form['id']) ? 'data-product-save-needs-changes' : '' ?>
      data-confirm-leave="<?= $escaper->escapeHtmlAttr(__('Leave this editor and discard unsaved changes?')) ?>"
      data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"

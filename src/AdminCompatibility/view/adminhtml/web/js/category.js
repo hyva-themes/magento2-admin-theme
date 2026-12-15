@@ -450,14 +450,18 @@
     }
 
     scope?.addEventListener('change', () => {
-        if (!scope.value || scope.value === initialScope) return;
-        // Asked here, so a refusal can put the select back; the page then leaves without asking again.
-        if (!preparing && (!dirty || window.confirm(editor.dataset.confirmLeave))) {
+        const url = scope.value;
+        if (!url || url === initialScope) return;
+        // With unsaved changes the select goes back and the shared dialog asks (leave-guard.js), which goes on to the
+        // store view from there; the page then leaves without asking again.
+        const guard = window.hyvaAdminLeaveGuard;
+        if (!preparing && (!dirty || (!guard && window.confirm(editor.dataset.confirmLeave)))) {
             document.dispatchEvent(new Event('hyva:admin-editor:leave'));
-            window.location.assign(scope.value);
+            window.location.assign(url);
         } else {
             scope.value = initialScope;
             scope.dispatchEvent(new Event('change'));
+            if (!preparing && guard) guard.ask(url);
         }
     });
 

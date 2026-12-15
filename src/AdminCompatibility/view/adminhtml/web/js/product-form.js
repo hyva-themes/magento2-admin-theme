@@ -20,14 +20,20 @@
     sections.open = wide.matches;
     wide.addEventListener('change', () => { sections.open = wide.matches; });
 
-    // Asked here, so a refusal can put the select back; the page then leaves without asking again.
+    // With unsaved changes the select goes back and the shared dialog asks (leave-guard.js), with Save; it goes on
+    // to the chosen store view or attribute set from there. Without changes the page simply goes.
     for (const select of editor.querySelectorAll('[data-product-context]')) {
         const initial = select.value;
         select.addEventListener('change', () => {
-            if (!select.value || select.value === initial) return;
-            if (!editor.hasAttribute('data-product-dirty') || window.confirm(editor.dataset.confirmLeave)) {
+            const url = select.value;
+            if (!url || url === initial) return;
+            const guard = window.hyvaAdminLeaveGuard;
+            if (editor.hasAttribute('data-product-dirty') && guard) {
+                select.value = initial;
+                guard.ask(url);
+            } else if (!editor.hasAttribute('data-product-dirty') || window.confirm(editor.dataset.confirmLeave)) {
                 document.dispatchEvent(new Event('hyva:admin-editor:leave'));
-                window.location.assign(select.value);
+                window.location.assign(url);
             } else {
                 select.value = initial;
             }
