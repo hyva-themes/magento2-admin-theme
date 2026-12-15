@@ -135,7 +135,7 @@ class OrderAddressPage implements ThemeRouteCapabilityInterface, ArgumentInterfa
                     'reset' => $editor->getUrl('sales/order/address', $reset),
                     'title' => $editor->getHeaderText(),
                     // Values of a refused save: the form starts with unsaved changes.
-                    'draft' => (bool) $token,
+                    'draft' => $token !== null && $this->draft->isShown(),
                 ];
             }
         } catch (\Throwable $error) {

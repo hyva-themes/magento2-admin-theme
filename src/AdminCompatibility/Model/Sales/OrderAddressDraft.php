@@ -29,6 +29,9 @@ class OrderAddressDraft
     public const RETRY = 'hyva_admin_order_address_retry';
     public const RESET = 'hyva_admin_order_address_reset';
 
+    // A refused save's value replaced one of the form's values in this request.
+    private bool $shown = false;
+
     public function __construct(
         private readonly Http $request,
         private readonly DraftStore $drafts,
@@ -87,11 +90,20 @@ class OrderAddressDraft
                 && (is_string($value) || ($list && is_array($value) && array_is_list($value)
                     && count(array_filter($value, 'is_string')) === count($value)))
             ) {
+                $this->shown = $this->shown || ($values[$name] ?? null) !== $value;
                 $values[$name] = $value;
             }
         }
 
         return $values;
+    }
+
+    /**
+     * Whether the form shows a refused save's values (a retry token alone may bring none the form can take).
+     */
+    public function isShown(): bool
+    {
+        return $this->shown;
     }
 
     public function retryToken(): ?string

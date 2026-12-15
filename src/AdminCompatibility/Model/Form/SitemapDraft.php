@@ -66,7 +66,8 @@ class SitemapDraft
             ['generate' => '1'] + $this->signedParameters($id, $flow, 'generate')
         );
         $editor['reset'] = $this->urls->getUrl(self::ROUTE . 'edit', $parameters);
-        if (!$draft) {
+        // Only refused values the form shows make it start with unsaved changes.
+        if (!$draft || empty($draft['values'])) {
             return $editor;
         }
         // Values of a refused save: the form starts with unsaved changes.
