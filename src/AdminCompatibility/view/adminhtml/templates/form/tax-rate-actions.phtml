@@ -14,7 +14,8 @@ use Magento\Framework\View\Element\Template;
 $styles = $viewModels->require(Styles::class);
 $data = $block->getParentBlock()->getData('view_model')->getPrepared();
 ?>
-<a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>" href="<?= $escaper->escapeUrl($data['resetUrl']) ?>">
+<a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>" href="<?= $escaper->escapeUrl($data['resetUrl']) ?>"
+   data-discard-changes>
     <?= $escaper->escapeHtml(__('Reset')) ?>
 </a>
 <?php if ($data['delete']): ?>

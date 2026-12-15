@@ -31,7 +31,9 @@ $creating = $form['id'] === 0;
             'title' => $form['title'],
             'stacked' => true,
             'back' => ['url' => $form['backUrl'], 'label' => __('Back to Customers'), 'text' => __('Customers')],
-            'discard' => '',
+            // The account draft of a refused save stays stored until Discard drops it through its Reset address.
+            'discard' => !empty($form['restoredDraft']) ? (string) $form['resetUrl'] : '',
+            'leaveDiscard' => !empty($form['restoredDraft']) ? (string) $form['resetUrl'] : '',
             'form' => $form,
             'creating' => $creating,
         ]); ?>

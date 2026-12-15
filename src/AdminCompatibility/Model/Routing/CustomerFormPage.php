@@ -72,8 +72,8 @@ class CustomerFormPage implements ThemeRouteCapabilityInterface, SourceInterface
             }
             if ($draft !== null) {
                 $this->session->unsCustomerFormData();
-                if (!$draft['id'] && (int) $id === 0 && $request->isGet()
-                    && $request->getFullActionName() === 'customer_index_new'
+                if ($draft['id'] === (int) $id && $request->isGet()
+                    && $request->getFullActionName() === ($draft['id'] ? 'customer_index_edit' : 'customer_index_new')
                     && $request->getQueryValue(FormDraft::DISCARD) === '1'
                 ) {
                     $draft = null;

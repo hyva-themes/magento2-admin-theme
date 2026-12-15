@@ -34,6 +34,45 @@ test('Update attributes is marked once a setting is to change, and clean again w
     await expect(marker(page)).toHaveCount(1);
     await change.uncheck();
     await expect(marker(page)).toHaveCount(0);
+
+    // Its Products link is an ordinary link now: the shared dialog asks, with Save, and Stay keeps the page.
+    const editUrl = page.url();
+    await change.check();
+    // A value the form accepts (the first setting may be required): only answered posts below, nothing is updated.
+    await change.locator('xpath=ancestor::*[@data-bulk-row][1]').locator('[data-bulk-control] input[type="text"], [data-bulk-control] textarea').first().fill('claude-tmp-leave');
+    const dialog = page.getByRole('alertdialog', { name: 'Leave with unsaved changes?' });
+    const products = page.locator('[data-bulk-back]');
+    await products.click();
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Stay', exact: true }).click();
+    await expect(page).toHaveURL(editUrl);
+    await expect(marker(page)).toHaveCount(1);
+
+    // Save validates by fetch, then submits the form; the grid it lands on shows Magento's success message, and the
+    // page goes on to the link. Both posts are answered here: nothing is updated.
+    const grid = await products.getAttribute('href');
+    const gridHtml = (await (await page.request.get(grid)).text()).replace(/<body[^>]*>/, body => body
+        + '<div class="ha-notices ha-page-messages"><div id="messages"><div class="messages"><div class="message message-success success">'
+        + '<div data-ui-id="messages-message-success">A total of 2 record(s) were updated.</div></div></div></div></div>');
+    let validated = false;
+    let saved = null;
+    await page.route(/\/catalog\/product_action_attribute\/validate\//, route => {
+        validated = true;
+        return route.fulfill({ status: 200, contentType: 'application/json', body: '{"error":false}' });
+    });
+    await page.route(/\/catalog\/product_action_attribute\/save\//, route => {
+        saved = route.request();
+        return route.fulfill({ status: 200, contentType: 'text/html; charset=UTF-8', body: gridHtml });
+    });
+    const dashboard = page.getByRole('navigation', { name: 'Admin navigation' }).locator('a[href*="/admin/dashboard/"]').filter({ visible: true }).first();
+    await dashboard.click();
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/dashboard\//);
+    await expect(page.getByRole('region', { name: 'Notifications' }).getByText('A total of 2 record(s) were updated.', { exact: true })).toBeVisible();
+    expect(validated).toBe(true);
+    expect(saved?.method()).toBe('POST');
+    await page.unrouteAll({ behavior: 'wait' });
 });
 
 test('an attribute set is marked by a changed name or a moved group, not by looking for an attribute', async ({ adminPage: page }) => {
@@ -73,7 +112,17 @@ test('My Account is marked once a field changes, and clean again after Reset', a
     await expectNative(page);
 
     await expect(marker(page)).toHaveCount(0);
-    await page.locator('input[name="firstname"]').fill('Claude');
+    // The current password only confirms a save (and is what a password manager fills in): it marks nothing.
+    await page.locator('input[name="current_password"]').fill('not-a-password');
+    await expect(marker(page)).toHaveCount(0);
+    const firstname = page.locator('input[name="firstname"]');
+    const saved = await firstname.inputValue();
+    await firstname.fill(saved + ' (leave test)');
+    await expect(marker(page)).toHaveCount(1);
+    // The value as loaded again: nothing is unsaved.
+    await firstname.fill(saved);
+    await expect(marker(page)).toHaveCount(0);
+    await firstname.fill(saved + ' (leave test)');
     await expect(marker(page)).toHaveCount(1);
     await page.getByRole('button', { name: 'Reset', exact: true }).click();
     await expect(marker(page)).toHaveCount(0);

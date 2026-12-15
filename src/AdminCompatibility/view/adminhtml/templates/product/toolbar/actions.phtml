@@ -147,7 +147,7 @@ $actionsClass = str_replace('@max-[35rem]/header:flex-nowrap', '@max-[35rem]/hea
     <?php endif; ?>
     <?php // A wrapper shows and hides Discard: the button's own display would win over hidden. ?>
     <span class="hidden editor-dirty:contents editor-saving:hidden">
-        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" href="" data-discard-changes><?= $escaper->escapeHtml(__('Discard')) ?></a>
+        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" href="<?= $escaper->escapeUrl($editor->getDiscardUrl($form)) ?>" data-discard-changes><?= $escaper->escapeHtml(__('Discard')) ?></a>
     </span>
     <span class="sr-only" role="status" id="hyva-admin-product-status" data-product-status
           data-unsaved="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>"

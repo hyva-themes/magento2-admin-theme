@@ -12,24 +12,28 @@
  * - a plain click on a link that takes this tab to another page of the admin (also Enter on a link and a script's
  *   link.click(): Quick Search, the Tree, grid rows) opens "Leave with unsaved changes?" (ui/leave-dialog.phtml),
  *   and so does a script through window.hyvaAdminLeaveGuard.ask() (a store view switch). Stay, Escape or × keeps
- *   the page and puts focus back. Discard goes, and the next page says "Changes discarded". Save, offered when one
+ *   the page and puts focus back. Discard goes, first dropping a stored draft the page shows (data-leave-discard),
+ *   and the next page says "Changes discarded". Save, offered when one
  *   shown Save saves everything unsaved (the dirty elements are one editor's; their data-leave-save names it or says
  *   "none", otherwise the first shown [data-admin-save] that is not disabled or busy; it posts the dirty form), clicks
  *   it, so the editor's own checks run; the page that comes back goes on to the link only when that save held: a
- *   normal page load, soon after, from the page that saved, with no error message and no unsaved changes. Its
- *   success message goes along as a toast;
- * - links that open elsewhere (a new tab, a modifier key, a download, another site, a fragment of this page) and
- *   reload, back and closing the tab keep the browser's own leave prompt;
- * - the page leaves without asking when a form is submitted, on Discard ([data-discard-changes]), after a link's own
- *   confirmation ([data-admin-confirm]), and when a script has already asked or saved the changes elsewhere: it fires
- *   hyva:admin-editor:leave on the document first (a script submitting with form.submit(), Go to Login).
+ *   normal page load, soon after, from the page that saved, with no error or warning message and no unsaved
+ *   changes. Its success message goes along as a toast;
+ * - links that open elsewhere (a new tab, a modifier key, a download, another site, a fragment of this page), links
+ *   that post (a[data-post]: data-post.js asks its own question) and reload, back and closing the tab keep the
+ *   browser's own leave prompt; a link with its own confirmation ([data-admin-confirm]) asks once that is accepted;
+ * - the page leaves without asking when a form is submitted, on Discard, Reset or Delete ([data-discard-changes]),
+ *   and when a script has already asked or saved the changes elsewhere: it fires hyva:admin-editor:leave on the
+ *   document first (a script submitting with form.submit(), Go to Login).
  */
 (() => {
     'use strict';
 
     const DIRTY = '[data-editor-toolbar][data-dirty], [data-leave-guard][data-dirty], [data-config-frame][data-config-dirty]';
-    const ERRORS = '.ha-notices .message-error, .messages .message-error';
-    const SUCCESS = '.ha-page-messages .message-success, .messages .message-success';
+    // The save's own messages (the session's, under the page title), not the standing notices of the attention
+    // panel: an error or a warning keeps the page that saved, so it is read before going on.
+    const STOPS = '.ha-page-messages .message-error, .ha-page-messages .message-warning';
+    const SUCCESS = '.ha-page-messages .message-success';
     const KEYS = { pending: 'hyva-admin:leave-pending', toast: 'hyva-admin:leave-toast' };
     const dialog = document.querySelector('dialog[data-leave-dialog]');
     const note = dialog && document.getElementById(dialog.getAttribute('aria-describedby') ?? '');
@@ -70,17 +74,28 @@
 
     /* After Save in the dialog: the first submission that really goes notes where to go once it has held. */
     let armed = null;
+    // The note is written and this page is still here (the submission became a download, or a script held it).
+    let noted = false;
     const disarm = () => { armed = null; };
     const departing = () => {
         if (!armed) return;
-        if (Date.now() < armed.until) session.put(KEYS.pending, { to: armed.to, from: here(), at: Date.now() });
+        if (Date.now() < armed.until) {
+            session.put(KEYS.pending, { to: armed.to, from: here(), at: Date.now() });
+            noted = true;
+        }
         armed = null;
     };
-    // The editor refused the save, or the person went back to work (a confirmation the save opens may be answered).
+    // The editor refused the save, or the person went back to work (a confirmation the save opens may be answered):
+    // before the note is written the save is no longer waited for, after it the note goes.
     window.addEventListener('invalid', disarm, true);
     for (const type of ['pointerdown', 'keydown']) {
         window.addEventListener(type, event => {
-            if (armed && event.isTrusted && !document.querySelector('dialog:modal')) disarm();
+            if (!event.isTrusted || document.querySelector('dialog:modal')) return;
+            disarm();
+            if (noted) {
+                noted = false;
+                session.take(KEYS.pending);
+            }
         }, true);
     }
 
@@ -134,8 +149,12 @@
     }
 
     let request = null;
-    /** Ask before going to `url`: the dialog opens even if nothing is dirty, so call it when dirty() is true. */
-    function ask(url, { from = document.activeElement, toast = '' } = {}) {
+    /*
+     * Ask before going to `url`: the dialog opens even if nothing is dirty, so call it when dirty() is true. With
+     * save: false it offers no Save (a switch that leaves a record not created yet: saving would create it and then
+     * open a blank form), and without a dirty element it never does.
+     */
+    function ask(url, { from = document.activeElement, toast = '', save: offerSave = true } = {}) {
         if (!dialog) return false;
         let to;
         try {
@@ -145,17 +164,46 @@
         }
         if (dialog.open) return true;
         const marker = dirtyMarker();
-        const save = saveControl();
+        const save = offerSave !== false && marker ? saveControl() : null;
         const subject = marker?.getAttribute('data-leave-subject')?.trim() ?? '';
-        const text = dialog.dataset[(save ? 'text' : 'textUnsaveable') + (subject ? 'Subject' : '')] ?? '';
+        // "Save them on the page first" only where the page could save them.
+        const plain = save || offerSave === false || !marker;
+        const text = dialog.dataset[(plain ? 'text' : 'textUnsaveable') + (subject ? 'Subject' : '')] ?? '';
         if (note) setText(note, fill(text, subject));
         if (saveChoice && saveChoice.hidden !== !save) saveChoice.hidden = !save;
-        request = { to: to.href, from, toast: String(toast || '') };
+        request = { to: to.href, from, toast: String(toast || ''), save: !!save };
         // A popover the link sat in (Configuration's Tree over the page) can step aside first.
         document.dispatchEvent(new CustomEvent('hyva:admin-leave:ask', { detail: { url: to.href } }));
         dialog.returnValue = '';
         dialog.showModal();
         return true;
+    }
+
+    /*
+     * A page that shows a stored draft (a refused save's values, kept after the page is left) names the address that
+     * drops it in data-leave-discard on its dirty element. Discard requests it before going, or gives up after a
+     * few seconds, so "Changes discarded" holds when the record is opened again.
+     */
+    function dropDrafts() {
+        const urls = new Set();
+        for (const marker of document.querySelectorAll(DIRTY)) {
+            const value = marker.getAttribute('data-leave-discard') ?? '';
+            if (value === '') continue;
+            try {
+                const url = new URL(value, location.href);
+                if (url.origin === location.origin) urls.add(url.href);
+            } catch {
+                // Not an address: nothing to drop.
+            }
+        }
+        if (!urls.size) return Promise.resolve();
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 4000);
+        return Promise.allSettled([...urls].map(url => fetch(url, {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            signal: controller.signal,
+        }))).finally(() => clearTimeout(timer));
     }
 
     dialog?.addEventListener('close', () => {
@@ -165,10 +213,11 @@
         const choice = dialog.returnValue;
         if (choice === 'discard') {
             session.put(KEYS.toast, { text: current.toast || dialog.dataset.discarded });
-            go(current.to);
+            leave();
+            dropDrafts().then(() => go(current.to));
             return;
         }
-        const save = choice === 'save' ? saveControl() : null;
+        const save = choice === 'save' && current.save ? saveControl() : null;
         if (save) {
             armed = { to: current.to, until: Date.now() + 30000 };
             save.click();
@@ -182,13 +231,15 @@
         if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
             || !(event.target instanceof Element)) return;
         const link = event.target.closest('a[href]');
-        if (!link) return;
-        if (link.hasAttribute('data-discard-changes') || link.hasAttribute('data-admin-confirm')) {
+        // A link that posts (data-post.js, which runs after this) asks its own question, then the browser's.
+        if (!link || link.hasAttribute('data-post')) return;
+        const target = (link.getAttribute('target') ?? '').toLowerCase();
+        if (link.hasAttribute('download') || (target !== '' && target !== '_self')) return;
+        if (link.hasAttribute('data-discard-changes')) {
             leave();
             return;
         }
-        const target = (link.getAttribute('target') ?? '').toLowerCase();
-        if (!dialog || !dirtyMarker() || link.hasAttribute('download') || (target !== '' && target !== '_self')) return;
+        if (!dialog || !dirtyMarker()) return;
         let url;
         try {
             url = new URL(link.getAttribute('href'), document.baseURI);
@@ -241,9 +292,9 @@
             if (referrer.origin !== from.origin || referrer.pathname !== from.pathname) return;
         }
         // Once every editor script has run (deferred scripts run before DOMContentLoaded): a refused save comes back
-        // with its error and as a recovered draft.
+        // with its error and as a recovered draft; a save that held with a warning stays to show it.
         const goOn = () => {
-            if (document.querySelector(ERRORS) || dirtyMarker()) return;
+            if (document.querySelector(STOPS) || dirtyMarker()) return;
             session.put(KEYS.toast, { text: saved || dialog?.dataset.saved || '' });
             go(to.href);
         };

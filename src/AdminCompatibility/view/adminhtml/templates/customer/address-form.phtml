@@ -23,6 +23,8 @@ $attachmentBlock = $block->getChildBlock('attachment');
 <form method="post" action="<?= $escaper->escapeUrl($address['save']) ?>"
       class="grid w-full max-w-4xl min-w-0 gap-5 pb-5" aria-labelledby="hyva-customer-address-title"
       data-customer-address-form data-leave-guard <?= !empty($address['draft']) ? 'data-dirty' : '' ?>
+      <?php // A refused save's draft stays stored after the page is left; the leave dialog's Discard drops it. ?>
+      <?php if (!empty($address['draft']) && $address['reset']): ?>data-leave-discard="<?= $escaper->escapeUrl($address['reset']) ?>"<?php endif; ?>
       data-validate-url="<?= $escaper->escapeUrl($address['validate']) ?>"
       data-return-url="<?= $escaper->escapeUrl($address['backUrl']) ?>"
       data-attachment-wait="<?= $escaper->escapeHtmlAttr(__('Wait until attachment uploads finish before saving.')) ?>"

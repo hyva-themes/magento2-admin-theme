@@ -27,6 +27,7 @@ use Magento\Downloadable\Model\Product\Type as DownloadableType;
 use Magento\Eav\Api\AttributeSetRepositoryInterface;
 use Magento\Eav\Model\Config as EavConfig;
 use Magento\Framework\App\RequestInterface;
+use Magento\Framework\App\Request\Http;
 use Magento\Framework\App\Request\DataPersistorInterface;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Exception\NoSuchEntityException;
@@ -40,6 +41,8 @@ class ProductFormPage implements RouteCapabilityInterface
     public const EDIT_ACTION = 'catalog_product_edit';
     public const CREATE_ACTION = 'catalog_product_new';
     public const ATTRIBUTE_SET_PREVIEW = 'hyva_admin_product_set_preview';
+    // Opens a new product without the refused save Magento keeps in the session (Discard on the new product form).
+    public const DISCARD = 'hyva_admin_product_discard';
     private const SOURCE_TYPES = [Type::TYPE_SIMPLE, Type::TYPE_VIRTUAL, DownloadableType::TYPE_DOWNLOADABLE];
     private const NATIVE_TYPES = [...self::SOURCE_TYPES, ...ScopedComposite::TYPES];
     // Grouped::TYPE_CODE and Bundle::TYPE_CODE, spelled out: reading the constants would load those optional modules.
@@ -223,6 +226,12 @@ class ProductFormPage implements RouteCapabilityInterface
     private function prepareCreate(RequestInterface $request, mixed $id, int $store, int $set, string $type): bool
     {
         $draft = $this->draft->get('catalog_product');
+        if ($draft && $this->rejectedSave->isMarked($draft) && $request instanceof Http && $request->isGet()
+            && $request->getQueryValue(self::DISCARD) === '1'
+        ) {
+            $this->draft->clear('catalog_product');
+            $draft = null;
+        }
         $fallback = match (true) {
             $id !== null || $store !== Store::DEFAULT_STORE_ID || $set <= 0
                 || $request->getParam('popup') => 'product-editor-unsupported-creation-context',

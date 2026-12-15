@@ -38,6 +38,8 @@ $sections = array_filter([
 <?php // data-leave-guard: leave-guard.js asks before the page is left with changes; a recovered draft starts with them. ?>
 <form method="post" action="<?= $escaper->escapeUrl($data['save']) ?>" class="grid min-w-0 gap-5" data-bulk-attribute-form
       data-leave-guard <?= $data['draftToken'] !== null ? 'data-dirty' : '' ?>
+      <?php // The draft stays stored after the page is left; the leave dialog's Discard drops it through Reset. ?>
+      <?php if ($data['draftToken'] !== null): ?>data-leave-discard="<?= $escaper->escapeUrl($data['reset']) ?>"<?php endif; ?>
       data-validate-url="<?= $escaper->escapeUrl($data['validate']) ?>"
       data-validation-error="<?= $escaper->escapeHtmlAttr(__('The update could not be validated. Please try again.')) ?>"
       data-changes-error="<?= $escaper->escapeHtmlAttr(__('Settings changed during validation. Review your changes and save again.')) ?>"
@@ -50,7 +52,7 @@ $sections = array_filter([
         <input name="<?= $escaper->escapeHtmlAttr(Draft::TOKEN) ?>" type="hidden" value="<?= $escaper->escapeHtmlAttr($data['draftToken']) ?>">
     <?php endif; ?>
     <div class="sticky top-0 z-4 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface/95 px-2 py-2 backdrop-blur-sm sm:px-3">
-        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>" href="<?= $escaper->escapeUrl($data['back']) ?>" data-bulk-discard data-discard-changes data-admin-back>
+        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>" href="<?= $escaper->escapeUrl($data['back']) ?>" data-bulk-back data-admin-back>
             <?= $icons->arrowLeftHtml('size-4 rtl:rotate-180') ?>
             <?= $escaper->escapeHtml(__('Products')) ?>
         </a>

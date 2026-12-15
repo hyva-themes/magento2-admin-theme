@@ -232,8 +232,13 @@ class Form
                 ? $this->url->getUrl('customer/index/save', [Activity::VIEW => $view]) : $saveUrl,
             'validateUrl' => $validateUrl,
             'backUrl' => $this->url->getUrl('customer/index/index'),
-            'resetUrl' => $creating ? $this->url->getUrl('customer/index/new', $draft
-                ? ['_query' => [FormDraft::DISCARD => '1']] : []) : '',
+            // Opens the form again without the edits; with a refused save's draft shown, it also drops that draft
+            // (kept in the session until a save holds). A saved customer has the address only then.
+            'resetUrl' => match (true) {
+                $creating => $this->url->getUrl('customer/index/new', $draft ? ['_query' => [FormDraft::DISCARD => '1']] : []),
+                $view === 'account' && $draft !== [] => $this->url->getUrl('customer/index/edit', ['id' => $id, '_query' => [FormDraft::DISCARD => '1']]),
+                default => '',
+            },
             'view' => $view,
             // Entered values Magento returned with a rejected save: the editor opens with unsaved changes.
             'restoredDraft' => $view === 'account' && $draft !== [],

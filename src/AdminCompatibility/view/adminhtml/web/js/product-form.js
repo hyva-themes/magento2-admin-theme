@@ -21,7 +21,9 @@
     wide.addEventListener('change', () => { sections.open = wide.matches; });
 
     // With unsaved changes the select goes back and the shared dialog asks (leave-guard.js), with Save; it goes on
-    // to the chosen store view or attribute set from there. Without changes the page simply goes.
+    // to the chosen store view or attribute set from there. Without changes the page simply goes. A product not
+    // created yet offers no Save: saving would create it and then open a blank form.
+    const created = editor.hasAttribute('data-product-created');
     for (const select of editor.querySelectorAll('[data-product-context]')) {
         const initial = select.value;
         select.addEventListener('change', () => {
@@ -30,7 +32,7 @@
             const guard = window.hyvaAdminLeaveGuard;
             if (editor.hasAttribute('data-product-dirty') && guard) {
                 select.value = initial;
-                guard.ask(url);
+                guard.ask(url, { save: created });
             } else if (!editor.hasAttribute('data-product-dirty') || window.confirm(editor.dataset.confirmLeave)) {
                 document.dispatchEvent(new Event('hyva:admin-editor:leave'));
                 window.location.assign(url);

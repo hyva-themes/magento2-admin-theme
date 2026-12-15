@@ -48,6 +48,9 @@ $dirtySource = (string) ($block->getData('dirty_source') ?? $presentation['dirty
 $discard = $presentation['discard'] ?? null;
 // A form that comes back with unsaved changes (a refused save's draft) prints its bar in that state.
 $dirty = $dirtySource !== '' && !empty($presentation['dirty']);
+// The address that drops a draft this page shows and that would outlast leaving it: leave-guard.js requests it on
+// the leave dialog's Discard.
+$leaveDiscard = is_string($presentation['leaveDiscard'] ?? null) ? $presentation['leaveDiscard'] : '';
 ?>
 <header class="<?= $escaper->escapeHtmlAttr($styles->get('editor-toolbar.header')) ?>" data-editor-header>
     <?php if ($back): ?>
@@ -100,7 +103,8 @@ $dirty = $dirtySource !== '' && !empty($presentation['dirty']);
             rounded-panel bg-surface py-1.5 ps-3.5 pe-1.5 shadow-(--shadow-float)" role="region"
      aria-label="<?= $escaper->escapeHtmlAttr($presentation['label']) ?>" data-editor-toolbar
      <?php if ($hook !== ''): ?>data-<?= $escaper->escapeHtmlAttr($hook) ?>-toolbar<?php endif; ?><?= !empty($presentation['hasContext']) ? ' data-has-context' : '' ?>
-     <?php if ($dirtySource !== ''): ?>data-dirty-source="<?= $escaper->escapeHtmlAttr($dirtySource) ?>"<?php endif; ?><?= $dirty ? ' data-dirty' : '' ?>>
+     <?php if ($dirtySource !== ''): ?>data-dirty-source="<?= $escaper->escapeHtmlAttr($dirtySource) ?>"<?php endif; ?><?= $dirty ? ' data-dirty' : '' ?>
+     <?php if ($leaveDiscard !== ''): ?>data-leave-discard="<?= $escaper->escapeUrl($leaveDiscard) ?>"<?php endif; ?>>
     <?php if (trim($navigation) !== ''): ?>
         <div class="min-w-0 page-lg:hidden"><?= /* @noEscape */ $navigation ?></div>
     <?php endif; ?>

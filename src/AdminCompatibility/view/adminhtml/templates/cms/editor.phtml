@@ -86,6 +86,8 @@ foreach ($form['groups'] as $group) {
             'firstSection' => $firstSection,
             'sectionsLabel' => $sectionsLabel,
             'isEnabled' => $isEnabled,
+            // A refused save's draft stays stored after the page is left; the leave dialog's Discard drops it here.
+            'leaveDiscard' => $form['draft'] ? (string) ($form['resetUrl'] ?? '') : '',
         ]); ?>
         <?= $block->getChildHtml('toolbar') ?>
     <?php endif; ?>

@@ -26,21 +26,26 @@ async function editProduct(page) {
     return value;
 }
 
+/** Magento's session messages as the shell prints them under the page title. */
+const pageMessages = messages => '<div class="ha-notices ha-page-messages"><div id="messages"><div class="messages">'
+    + messages.map(([type, text]) => `<div class="message message-${type} ${type}"><div data-ui-id="messages-message-${type}">${text}</div></div>`).join('')
+    + '</div></div></div>';
+
 /**
  * Answers the next save posted to `pattern` as Magento would, without sending it: `accept` redirects to `landing`
- * (the save held), otherwise `landing` comes back with Magento's error message (the save was refused).
+ * (the save held), otherwise `landing` comes back with Magento's error message (the save was refused). With
+ * `messages`, `landing` comes back with those messages instead (a save that held with a warning).
  */
-async function answerSave(page, pattern, accept, landing) {
+async function answerSave(page, pattern, accept, landing, messages = null) {
     let posted = null;
     await page.route(pattern, async route => {
         posted = route.request();
-        if (accept) {
+        if (accept && !messages) {
             await route.fulfill({ status: 302, headers: { location: landing } });
             return;
         }
         const html = (await (await page.request.get(landing)).text()).replace(/<body[^>]*>/, body => body
-            + '<div class="messages"><div class="message message-error error"><div data-ui-id="messages-message-error">'
-            + 'Something went wrong while saving.</div></div></div>');
+            + pageMessages(messages ?? [['error', 'Something went wrong while saving.']]));
         await route.fulfill({ status: 200, contentType: 'text/html; charset=UTF-8', body: html });
     });
     return () => posted;
@@ -115,6 +120,173 @@ test('the product page saves first and goes on only once the save held', async (
     await expect(page.getByText('Changes saved', { exact: true })).toBeVisible();
     expect(posted()?.method()).toBe('POST');
     await page.unrouteAll({ behavior: 'wait' });
+});
+
+test('a save that held with a warning stays to show it; standing notices do not keep it', async ({ adminPage: page }) => {
+    const productUrl = await openFirstProduct(page);
+    const save = /\/catalog\/product\/save\//;
+
+    // Held, with a success message only: the page goes on, with that message as its toast. The attention panel's
+    // standing warnings (the demo store notice on this site) are on that page too and do not keep it.
+    await editProduct(page);
+    await answerSave(page, save, true, productUrl, [['success', 'You saved the product.']]);
+    await dashboardLink(page).click();
+    await choice(page, 'Save').click();
+    await expect(page).toHaveURL(/\/admin\/dashboard\//);
+    await expect(page.getByRole('region', { name: 'Notifications' }).getByText('You saved the product.', { exact: true })).toBeVisible();
+    await page.unrouteAll({ behavior: 'wait' });
+
+    // Held, with a warning beside it: the page stays where the save landed, showing both.
+    await gotoLink(page, productUrl);
+    await editProduct(page);
+    await answerSave(page, save, true, productUrl, [['success', 'You saved the product.'], ['warning', 'Leave test warning.']]);
+    await dashboardLink(page).click();
+    await choice(page, 'Save').click();
+    await expect(page.locator('.ha-page-messages .message-warning')).toContainText('Leave test warning.');
+    await page.waitForTimeout(1_000);
+    await expect(page).toHaveURL(save);
+    await page.unrouteAll({ behavior: 'wait' });
+});
+
+test('the attribute set switch of a new product offers no Save', async ({ adminPage: page }) => {
+    await openFromMenu(page, 'catalog/product/');
+    await gotoLink(page, await page.locator('a[href*="/catalog/product/new/"]').first().getAttribute('href'));
+    await expectNative(page);
+    const set = page.locator('select[data-product-context]').filter({ has: page.locator('option[value*="/set/"]') }).first();
+    test.skip(!(await set.count()), 'No attribute set switch on a new product');
+    const other = await set.evaluate(select => [...select.options].find(option => !option.selected && option.value)?.value ?? '');
+    test.skip(!other, 'Only one attribute set');
+    const initial = await set.inputValue();
+    await productName(page).fill('claude-tmp-leave');
+    await expect(page.locator('[data-product-editor][data-dirty]')).toBeAttached();
+
+    await set.evaluate((select, value) => {
+        select.value = value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+    }, other);
+    await expect(leaveDialog(page)).toBeVisible();
+    // Saving would create the product in the old set and then open a blank form: only Discard and Stay.
+    await expect(choice(page, 'Save')).toBeHidden();
+    await expect(leaveDialog(page)).toContainText('Your changes have not been saved.');
+    await expect(leaveDialog(page)).not.toContainText('Save them on the page first');
+    await choice(page, 'Stay').click();
+    await expect(set).toHaveValue(initial);
+    await expect(page).toHaveURL(/\/catalog\/product\/new\//);
+});
+
+test('Discard on a page showing the draft of a refused save drops the draft', async ({ adminPage: page }) => {
+    // A new search term with the query of an existing one: Magento refuses it ("identical search term query"), and
+    // the form comes back with the refused values as a draft. Nothing is stored.
+    await openFromMenu(page, 'search/term/');
+    const existing = page.locator('a[href*="/search/term/edit/id/"]').first();
+    test.skip(!(await existing.count()), 'No search term to copy');
+    await gotoLink(page, await existing.getAttribute('href'));
+    await expectNative(page);
+    const query = page.locator('form[data-legacy-form] [name="query_text"]');
+    const store = page.locator('form[data-legacy-form] [name="store_id"]');
+    const queryText = await query.inputValue();
+    const storeId = await store.count() ? await store.inputValue() : null;
+    const newUrl = await page.locator('a[href*="/search/term/new/"], a[href*="/search/term/index/"]').evaluateAll(links => links
+        .map(link => link.href).find(href => href.includes('/search/term/new/')) ?? null);
+    await openFromMenu(page, 'search/term/');
+    await gotoLink(page, newUrl ?? await page.getByRole('link', { name: /Add New Search Term/ }).first().getAttribute('href'));
+    await expectNative(page);
+    await query.fill(queryText);
+    if (storeId !== null && await store.isEditable()) await store.selectOption(storeId);
+
+    allowWrites(page, request => /\/search\/term\/save\//.test(request.url())
+        && parseFormBody(request).find(([name]) => name === 'query_text')?.[1] === queryText);
+    await page.locator('[data-legacy-save]').first().click();
+    await expect(page.locator('.ha-page-messages .message-error')).toBeVisible();
+    const toolbar = page.locator('[data-editor-toolbar][data-dirty][data-leave-discard]');
+    await expect(toolbar).toBeAttached();
+    const draftUrl = page.url();
+    const discardUrl = new URL(await toolbar.getAttribute('data-leave-discard'), draftUrl).href;
+    await expect(query).toHaveValue(queryText);
+
+    const dropped = page.waitForRequest(request => request.method() === 'GET' && request.url() === discardUrl);
+    await dashboardLink(page).click();
+    await expect(leaveDialog(page)).toBeVisible();
+    await choice(page, 'Discard').click();
+    await dropped;
+    await expect(page).toHaveURL(/\/admin\/dashboard\//);
+    await expect(page.getByText('Changes discarded', { exact: true })).toBeVisible();
+
+    // The form's own address shows no draft any more.
+    await gotoLink(page, draftUrl);
+    await expectNative(page);
+    await expect(page.locator('[data-editor-toolbar][data-dirty]')).toHaveCount(0);
+    await expect(page.locator('[data-leave-discard]')).toHaveCount(0);
+    await expect(query).not.toHaveValue(queryText);
+});
+
+test('the Configuration scope switch asks in the shared dialog: Stay keeps the scope, Discard goes and names it', async ({ adminPage: page }) => {
+    await openFromMenu(page, 'admin/system_config/');
+    const general = page.getByRole('complementary', { name: 'Configuration', exact: true }).locator('a[href*="/section/general/"]');
+    await gotoLink(page, await general.getAttribute('href'));
+    await expectNative(page);
+    const url = page.url();
+    const field = page.getByRole('textbox', { name: 'Store Hours of Operation', exact: true });
+    await field.fill('claude-tmp-leave');
+    const scope = page.getByRole('button', { name: /^Scope:/ });
+    await expect(scope).toHaveAccessibleName('Scope: Default configuration');
+    const scopes = page.getByRole('dialog', { name: 'Scope' }).getByRole('listbox', { name: 'Scope' });
+
+    await scope.click();
+    await scopes.getByRole('option', { name: / Website · / }).first().click();
+    await expect(leaveDialog(page)).toBeVisible();
+    await expect(leaveDialog(page)).toContainText('Your changes to General have not been saved.');
+    await choice(page, 'Stay').click();
+    await expect(leaveDialog(page)).toBeHidden();
+    await expect(page).toHaveURL(url);
+    await expect(scope).toHaveAccessibleName('Scope: Default configuration');
+    await expect(page.locator('[data-config-scope-select]')).toHaveValue(
+        await page.locator('[data-config-scope-select]').evaluate(select => [...select.options].find(option => option.defaultSelected)?.value ?? ''));
+    await expect(field).toHaveValue('claude-tmp-leave');
+
+    await scope.click();
+    const website = scopes.getByRole('option', { name: / Website · / }).first();
+    const websiteName = (await website.innerText()).split('\n')[0].replace(/ Website · .*$/, '').trim();
+    await website.click();
+    await choice(page, 'Discard').click();
+    await expect(page).toHaveURL(/\/section\/general\/website\/\d+\//);
+    await expect(page.getByText(`${websiteName} · Settings set higher up are locked here.`, { exact: true })).toBeVisible();
+});
+
+test('a link with its own question asks to leave once that is accepted', async ({ adminPage: page }) => {
+    // No editor on this site has a confirmSetLocation() button ("Run Now"), so the toolbar's link is added here the
+    // way form/toolbar/actions.phtml prints it, with confirm-link.js, which discovered forms load for it.
+    await openFromMenu(page, 'customer/group/');
+    await gotoLink(page, await page.locator('a[href*="/customer/group/edit/"]:not([href*="/id/0/"])').first().getAttribute('href'));
+    await expectNative(page);
+    const editUrl = page.url();
+    const code = page.getByRole('textbox', { name: /^Group Name/ });
+    await code.fill((await code.inputValue()) + ' x');
+    if (!(await page.locator('script[src*="/confirm-link.js"]').count())) {
+        const guard = await page.locator('script[src*="/leave-guard.js"]').getAttribute('src');
+        await page.addScriptTag({ url: new URL(guard.replace('/leave-guard.js', '/confirm-link.js'), editUrl).href });
+    }
+    const dashboard = await dashboardLink(page).getAttribute('href');
+    await page.locator('[data-editor-toolbar]').first().evaluate((toolbar, href) => {
+        const link = document.createElement('a');
+        link.href = href;
+        link.textContent = 'Run Now';
+        link.dataset.adminConfirm = 'Run it now?';
+        link.dataset.testConfirm = '';
+        toolbar.append(link);
+    }, dashboard);
+    const run = page.locator('[data-test-confirm]');
+
+    page.once('dialog', dialog => dialog.dismiss());
+    await run.click();
+    await expect(leaveDialog(page)).toBeHidden();
+    await expect(page).toHaveURL(editUrl);
+
+    page.once('dialog', dialog => dialog.accept());
+    await run.click();
+    await expect(leaveDialog(page)).toBeVisible();
+    await choice(page, 'Stay').click();
+    await expect(page).toHaveURL(editUrl);
 });
 
 test('the product store view switch and Quick Search ask in the dialog', async ({ adminPage: page }) => {

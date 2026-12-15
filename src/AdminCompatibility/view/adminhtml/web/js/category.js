@@ -461,7 +461,8 @@
         } else {
             scope.value = initialScope;
             scope.dispatchEvent(new Event('change'));
-            if (!preparing && guard) guard.ask(url);
+            // A category not created yet offers no Save: saving would create it and then open a blank form.
+            if (!preparing && guard) guard.ask(url, { save: !save?.hasAttribute('data-category-save-always') });
         }
     });
 

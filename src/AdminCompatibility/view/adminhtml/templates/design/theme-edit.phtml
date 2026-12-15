@@ -36,7 +36,9 @@ $dirty = !empty($theme['draft']);
         <div class="ha-product-savebar ha-editor-savebar sticky top-2 z-4 flex min-h-11 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5
                     rounded-panel bg-surface py-1.5 ps-3.5 pe-1.5 shadow-(--shadow-float)" role="region"
              aria-label="<?= $escaper->escapeHtmlAttr(__('Theme editor controls')) ?>" data-editor-toolbar data-legacy-form-toolbar
-             data-dirty-source="[data-legacy-edit-state]" <?= $dirty ? 'data-dirty' : '' ?>>
+             data-dirty-source="[data-legacy-edit-state]" <?= $dirty ? 'data-dirty' : '' ?>
+             <?php // The draft stays stored after the page is left; the leave dialog's Discard drops it through Reset. ?>
+             <?php if ($dirty): ?>data-leave-discard="<?= $escaper->escapeUrl($theme['reset']) ?>"<?php endif; ?>>
             <p class="ha-product-savebar-state" aria-hidden="true" data-editor-state>
                 <span class="ha-product-savebar-dot"></span>
                 <span data-editor-state-clean <?= $dirty ? 'hidden' : '' ?>><?= $escaper->escapeHtml(__('No unsaved changes')) ?></span>
