@@ -103,6 +103,9 @@ document.addEventListener('alpine:init', () => {
         if (element[property] !== value) element[property] = value;
     }
 
+    // True while the invalid events of one form check arrive (openInvalidGroup).
+    let invalidPass = false;
+
     // Frames are open sections; only a big section's later frames are <details> that can be closed.
     function openGroups(element) {
         let group = element.closest('[data-config-group]');
@@ -556,8 +559,20 @@ document.addEventListener('alpine:init', () => {
         },
 
         openInvalidGroup(event) {
-            event.target.setAttribute('aria-invalid', 'true');
-            openGroups(event.target);
+            const control = event.target;
+            control.setAttribute('aria-invalid', 'true');
+            openGroups(control);
+            // The browser focuses the first invalid control only if it was shown when the form was checked; one in a
+            // closed frame was not (the frame opens just now). Once the check is over, focus the first one there.
+            if (invalidPass) return;
+            invalidPass = true;
+            setTimeout(() => {
+                invalidPass = false;
+                if (control.isConnected && document.activeElement !== control && !control.validity.valid) {
+                    control.focus({ preventScroll: true });
+                    control.scrollIntoView({ block: 'center' });
+                }
+            });
         },
 
         openLinkedGroup() {
