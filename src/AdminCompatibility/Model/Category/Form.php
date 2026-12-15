@@ -35,7 +35,7 @@ use Magento\Ui\Config\DataFactory;
 
 class Form
 {
-    private const NAMESPACE = 'category_form';
+    private const FORM_NAMESPACE = 'category_form';
 
     /**
      * Category form data the editor posts in its own way: the record's ids, the inheritance flags (the fields post
@@ -105,10 +105,10 @@ class Form
         if ($category->isReadonly() || (!$category->getId() && !$parent)
             || ($draft && !$this->drafts->matches($category, $parent, $draft))
         ) {
-            $this->diagnostics->record('category-editor-unsupported-context', ['component' => self::NAMESPACE]);
+            $this->diagnostics->record('category-editor-unsupported-context', ['component' => self::FORM_NAMESPACE]);
             return null;
         }
-        $namespace = self::NAMESPACE;
+        $namespace = self::FORM_NAMESPACE;
         $declaration = $this->uiConfig->create(['componentName' => $namespace])->get($namespace);
         $declaredButtons = $declaration['arguments']['data']['buttons'] ?? [];
         $knownButtons = [
@@ -313,9 +313,9 @@ class Form
      */
     private function section(UiComponentInterface $form, string $name, array $record, array $names): ?NativeSection
     {
-        $owner = $this->compatibility->section(self::NAMESPACE, $name);
+        $owner = $this->compatibility->section(self::FORM_NAMESPACE, $name);
         $fieldset = $form->getComponent($name);
-        $section = $owner && $fieldset ? $owner->translate($fieldset, $record, self::NAMESPACE) : null;
+        $section = $owner && $fieldset ? $owner->translate($fieldset, $record, self::FORM_NAMESPACE) : null;
         if ($section === null || $this->extensions->resolveTemplate($section->template, null) === null
             || array_filter(
                 $section->recordKeys,

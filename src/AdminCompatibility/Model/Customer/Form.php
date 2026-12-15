@@ -38,7 +38,7 @@ class Form
 {
     public const OVERVIEW = 'overview';
 
-    private const NAMESPACE = 'customer_form';
+    private const FORM_NAMESPACE = 'customer_form';
     private const TABS = [
         'customer_form_data_source', 'customer', 'address', 'customer_edit_tab_view_content',
         'orders_content', 'cart_content', 'newsletter_content', 'customer_edit_tab_agreements_content',
@@ -64,7 +64,7 @@ class Form
 
     public function declaration(): array
     {
-        return $this->uiConfig->create(['componentName' => self::NAMESPACE])->get(self::NAMESPACE);
+        return $this->uiConfig->create(['componentName' => self::FORM_NAMESPACE])->get(self::FORM_NAMESPACE);
     }
 
     public function prepare(
@@ -74,7 +74,7 @@ class Form
         mixed $scopeProof = null,
         ?ThemeInterface $theme = null
     ): ?array {
-        $namespace = self::NAMESPACE;
+        $namespace = self::FORM_NAMESPACE;
         $declaration = $this->declaration();
         if (!$this->supportsDeclaration($declaration)) {
             return null;

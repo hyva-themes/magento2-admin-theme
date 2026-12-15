@@ -119,7 +119,6 @@ class RejectedSaveTest extends TestCase
         $field ??= $this->weightField();
         $expected = [];
         $method = new \ReflectionMethod(RejectedSave::class, 'restoreField');
-        $method->setAccessible(true);
 
         return $method->invokeArgs($this->rejectedSave(), [&$posted, &$expected, &$field, []]);
     }
@@ -130,7 +129,6 @@ class RejectedSaveTest extends TestCase
         $product = $this->createStub(Product::class);
         $product->method('getData')->willReturnCallback(static fn (string $key): mixed => self::ROLES[$key] ?? null);
         $method = new \ReflectionMethod($rejected, 'dropRetainedMedia');
-        $method->setAccessible(true);
 
         return $method->invokeArgs($rejected, [$product, ['hidden' => $hidden], &$draft]);
     }

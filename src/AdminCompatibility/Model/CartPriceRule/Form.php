@@ -34,7 +34,7 @@ use Magento\Ui\Config\DataFactory;
 
 class Form
 {
-    private const NAMESPACE = 'sales_rule_form';
+    private const FORM_NAMESPACE = 'sales_rule_form';
     private const ROUTE = 'sales_rule/promo_quote/';
     private const BLOCKS = [
         'conditions' => ['conditions_apply_to', Tab\Conditions::class],
@@ -86,7 +86,7 @@ class Form
             $this->registry->register(RegistryConstants::CURRENT_SALES_RULE, $rule);
         }
         try {
-            $declaration = $this->uiConfig->create(['componentName' => self::NAMESPACE])->get(self::NAMESPACE);
+            $declaration = $this->uiConfig->create(['componentName' => self::FORM_NAMESPACE])->get(self::FORM_NAMESPACE);
             $buttons = $declaration['arguments']['data']['buttons'] ?? [];
             $banners = $this->banners->find($declaration['children'] ?? []);
             if ($banners === false || !$this->supportsButtons($buttons) || !$this->supportsBlocks($declaration['children'] ?? [])) {
@@ -133,8 +133,8 @@ class Form
 
     private function prepareForm(Rule $rule, int $id, array $posted, array $draftFields, array $sections): ?array
     {
-        $context = $this->contexts->create(['namespace' => self::NAMESPACE, 'pageLayout' => $this->layouts->create()]);
-        $form = $this->components->create(self::NAMESPACE, null, [
+        $context = $this->contexts->create(['namespace' => self::FORM_NAMESPACE, 'pageLayout' => $this->layouts->create()]);
+        $form = $this->components->create(self::FORM_NAMESPACE, null, [
             'context' => $context,
             'structure' => $this->structures->create(),
         ]);

@@ -181,7 +181,6 @@ class FormFieldsTest extends TestCase
         $category->method('isLockedAttribute')->willReturn(false);
         $category->method('getStoreId')->willReturn(0);
         $method = new \ReflectionMethod($fields, 'field');
-        $method->setAccessible(true);
         $field = $method->invoke(
             $fields,
             $config + ['component' => 'Magento_Ui/js/form/element/select', 'label' => 'Display mode'],

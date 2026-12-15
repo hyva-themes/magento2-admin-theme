@@ -94,7 +94,7 @@ class SaveGeneratedVariationsTogetherTest extends TestCase
             }
             $this->log[] = 'commit';
             if (--$this->level === 0) {
-                foreach (CallbackPool::get(spl_object_hash($this->connection)) as $callback) {
+                foreach (CallbackPool::get($this->poolKey()) as $callback) {
                     $callback();
                 }
             }
@@ -104,10 +104,10 @@ class SaveGeneratedVariationsTogetherTest extends TestCase
             $this->log[] = 'rollBack';
             $this->level--;
             $this->innerRolledBack = false;
-            CallbackPool::clear(spl_object_hash($this->connection));
+            CallbackPool::clear($this->poolKey());
             return $this->connection;
         });
-        CallbackPool::clear(spl_object_hash($this->connection));
+        CallbackPool::clear($this->poolKey());
     }
 
     /**
@@ -123,7 +123,7 @@ class SaveGeneratedVariationsTogetherTest extends TestCase
 
         self::assertSame('saved', $result);
         self::assertSame(['begin', 'commit', 'reindex'], $this->log);
-        self::assertSame([], CallbackPool::get(spl_object_hash($this->connection)));
+        self::assertSame([], CallbackPool::get($this->poolKey()));
     }
 
     public static function successfulSaves(): array
@@ -145,7 +145,7 @@ class SaveGeneratedVariationsTogetherTest extends TestCase
         self::assertSame('rejected', $result);
         self::assertSame(['begin', 'rollBack'], $this->log);
         self::assertSame(['product' => ['name' => 'Chair']], $this->draft);
-        self::assertSame([], CallbackPool::get(spl_object_hash($this->connection)));
+        self::assertSame([], CallbackPool::get($this->poolKey()));
     }
 
     public function testADraftOfAnEarlierSaveDoesNotTurnASuccessIntoARollback(): void
@@ -175,7 +175,7 @@ class SaveGeneratedVariationsTogetherTest extends TestCase
         }
         self::assertSame(['begin', 'rollBack'], $this->log);
         self::assertSame(['product' => ['name' => 'Another product']], $this->draft);
-        self::assertSame([], CallbackPool::get(spl_object_hash($this->connection)));
+        self::assertSame([], CallbackPool::get($this->poolKey()));
     }
 
     public function testASaveWithAPartRolledBackIsRejectedInsteadOfReportedAsSaved(): void
@@ -196,7 +196,7 @@ class SaveGeneratedVariationsTogetherTest extends TestCase
         self::assertSame(['product' => ['name' => 'Chair'], EditRevision::FIELD => 'revision'], $this->draft);
         self::assertSame([$earlier], $this->messages->getItemsByType(MessageInterface::TYPE_SUCCESS));
         self::assertCount(1, $this->messages->getErrors());
-        self::assertSame([], CallbackPool::get(spl_object_hash($this->connection)));
+        self::assertSame([], CallbackPool::get($this->poolKey()));
     }
 
     public function testLeavesOtherSavesToMagento(): void
@@ -248,9 +248,17 @@ class SaveGeneratedVariationsTogetherTest extends TestCase
         ];
     }
 
+    /**
+     * Magento keys the pool by spl_object_hash(), which PHP 8.6 deprecates; the plugin never reads the key itself.
+     */
+    private function poolKey(): string
+    {
+        return 'connection-' . spl_object_id($this->connection);
+    }
+
     private function afterCommit(string $entry): void
     {
-        CallbackPool::attach(spl_object_hash($this->connection), function () use ($entry): void {
+        CallbackPool::attach($this->poolKey(), function () use ($entry): void {
             $this->log[] = $entry;
         });
     }

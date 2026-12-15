@@ -28,7 +28,7 @@ use Psr\Log\LoggerInterface;
 
 class SourceForm implements RouteCapabilityInterface, ArgumentInterface
 {
-    private const NAMESPACE = 'inventory_source_form';
+    private const FORM_NAMESPACE = 'inventory_source_form';
     private const PICKUP = '${ $.provider }:data.general.extension_attributes.is_pickup_location_active';
     private const PICKUP_JS = 'Magento_InventoryInStorePickupAdminUi/js/form/';
     private ?array $prepared = null;
@@ -82,7 +82,7 @@ class SourceForm implements RouteCapabilityInterface, ArgumentInterface
 
     private function prepareForm(Http $request, ?string $code): ?array
     {
-        $buttons = $this->fields->config(self::NAMESPACE)['arguments']['data']['buttons'] ?? [];
+        $buttons = $this->fields->config(self::FORM_NAMESPACE)['arguments']['data']['buttons'] ?? [];
         $back = $this->urls->getUrl('inventory/source/index');
         $action = $this->urls->getUrl('inventory/source/save');
         if (array_diff(array_keys($buttons), ['back', 'reset', 'save'])
@@ -91,7 +91,7 @@ class SourceForm implements RouteCapabilityInterface, ArgumentInterface
         ) {
             return null;
         }
-        $form = $this->fields->create(self::NAMESPACE);
+        $form = $this->fields->create(self::FORM_NAMESPACE);
         $provider = $form?->getContext()->getDataProvider();
         if (!$provider instanceof SourceDataProvider || $provider->getPrimaryFieldName() !== 'source_code'
             || $provider->getRequestFieldName() !== 'source_code'

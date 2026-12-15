@@ -169,6 +169,7 @@ class RecordSchedule implements ArgumentInterface
      */
     private function key(AbstractBlock $block): string
     {
-        return (string) $block->getNameInLayout() ?: spl_object_hash($block);
+        // spl_object_hash() is deprecated in PHP 8.6; the prefix keeps an object ID apart from a layout name.
+        return (string) $block->getNameInLayout() ?: 'object#' . spl_object_id($block);
     }
 }

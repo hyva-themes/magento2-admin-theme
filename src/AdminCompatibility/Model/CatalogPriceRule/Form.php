@@ -33,7 +33,7 @@ use Magento\Ui\Config\DataFactory;
 
 class Form
 {
-    private const NAMESPACE = 'catalog_rule_form';
+    private const FORM_NAMESPACE = 'catalog_rule_form';
     private const ROUTE = 'catalog_rule/promo_catalog/';
     private const CONDITIONS = 'block_promo_catalog_edit_tab_conditions';
     private const PREFIX = 'ha-catalog-price-rule-';
@@ -69,7 +69,7 @@ class Form
         if (!is_array($postedConditions)) {
             return null;
         }
-        $declaration = $this->uiConfig->create(['componentName' => self::NAMESPACE])->get(self::NAMESPACE);
+        $declaration = $this->uiConfig->create(['componentName' => self::FORM_NAMESPACE])->get(self::FORM_NAMESPACE);
         $buttons = $declaration['arguments']['data']['buttons'] ?? [];
         $conditions = $declaration['children'][self::CONDITIONS] ?? [];
         $conditionLabel = $this->conditionLabel($conditions);
@@ -78,8 +78,8 @@ class Form
             return null;
         }
 
-        $context = $this->contexts->create(['namespace' => self::NAMESPACE, 'pageLayout' => $this->layouts->create()]);
-        $form = $this->components->create(self::NAMESPACE, null, [
+        $context = $this->contexts->create(['namespace' => self::FORM_NAMESPACE, 'pageLayout' => $this->layouts->create()]);
+        $form = $this->components->create(self::FORM_NAMESPACE, null, [
             'context' => $context,
             'structure' => $this->structures->create(),
         ]);

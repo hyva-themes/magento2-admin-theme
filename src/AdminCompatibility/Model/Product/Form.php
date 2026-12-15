@@ -26,7 +26,7 @@ use Magento\Ui\Config\DataFactory;
 
 class Form
 {
-    private const NAMESPACE = 'product_form';
+    private const FORM_NAMESPACE = 'product_form';
 
     /**
      * Provider data Magento's own product form components post in another shape, or not at all, and data the editor
@@ -108,7 +108,7 @@ class Form
      */
     public function prepare(Product $product): ?array
     {
-        $namespace = self::NAMESPACE;
+        $namespace = self::FORM_NAMESPACE;
         $form = $this->component($namespace);
         $source = $form->getDataSourceData()['data'] ?? [];
         $record = $source['product'] ?? [];
@@ -394,7 +394,7 @@ class Form
      */
     public function magentoSubmission(Product $product): ?array
     {
-        $form = $this->component(self::NAMESPACE);
+        $form = $this->component(self::FORM_NAMESPACE);
         $source = $form->getDataSourceData()['data'] ?? [];
         if (!isset($source['product'])) {
             return null;
@@ -468,7 +468,7 @@ class Form
                 if ($allowed !== true) {
                     return $allowed === false ? [] : null;
                 }
-                $category = $this->categoryCreation->prepare($this->component(CategoryCreation::NAMESPACE));
+                $category = $this->categoryCreation->prepare($this->component(CategoryCreation::FORM_NAMESPACE));
                 if ($category) {
                     $field['categoryCreation'] = true;
                     $category['target'] = $field['id'];

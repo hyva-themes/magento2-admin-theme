@@ -31,7 +31,7 @@ class CustomerAddressBulkActions extends UiBulkActions
         $id = $contract['id'];
         $customer = (int) ($component?->getContext()->getRequestParam('parent_id') ?? 0);
         if (!$component instanceof MassAction || !$customer || !$this->supports($component, $columns, $id)
-            || $namespace !== Addresses::NAMESPACE
+            || $namespace !== Addresses::LISTING_NAMESPACE
         ) {
             return null;
         }

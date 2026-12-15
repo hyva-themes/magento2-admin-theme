@@ -85,7 +85,7 @@ class DesignConfigurationPage implements ThemeRouteCapabilityInterface, Argument
                 ['admin-1column', 'default', self::ACTION]
             );
             $block = $layout->getBlock('design.config.edit.scope');
-            if ($layout->getChildNames('content') !== [Configuration::NAMESPACE]
+            if ($layout->getChildNames('content') !== [Configuration::FORM_NAMESPACE]
                 || !StockClass::is($block, Scope::class)
                 || $block->getTemplate() !== 'Magento_Theme::design/config/edit/scope.phtml'
                 || $layout->getChildNames('design.config.edit.scope')
