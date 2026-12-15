@@ -30,6 +30,12 @@ if ($scene === null) {
     return;
 }
 $level = $scene['level'];
+// A page can put its own words to the Scene (per level), leave out the field filters and overrides, or keep the
+// Scene for its context only (Configuration's default scope: no banner, the Asides still read it).
+$say = $block->getData('say');
+$say = is_array($say) ? (string) ($say[$level] ?? $scene['say']) : $scene['say'];
+$filters = $block->getData('filters') !== false;
+$contextOnly = (bool) $block->getData('context_only');
 $iconFor = static fn (string $level): string => match ($level) {
     ScopeContext::WEBSITE => 'scope/app-window',
     ScopeContext::VIEW => 'scope/store',
@@ -40,6 +46,8 @@ $context = [
     'parent' => $scene['parent'],
     'websiteLevel' => $scene['websiteLevel'],
     'chain' => $scene['chain'],
+    // Inherited fields stay open: changing one makes it an override (Configuration).
+    'editInPlace' => (bool) $block->getData('edit_in_place'),
     'words' => [
         'default' => (string) __('Default'),
         'website' => (string) __('Website'),
@@ -47,6 +55,8 @@ $context = [
         'global' => (string) __('Global'),
         'system' => (string) __('System value'),
         'overridden' => (string) __('Overridden'),
+        'custom' => (string) __('Custom'),
+        'customTitle' => (string) __('Set here instead of the system value built into Magento'),
         'here' => (string) __('you are here'),
         'inEffect' => (string) __('in effect'),
         'follows' => (string) __('follows %1'),
@@ -100,7 +110,7 @@ $context = [
 ];
 ?>
 <div class="@container/ha-scene grid min-w-0 gap-3 rounded-panel bg-accent-subtle px-5 py-4 text-ink max-sm:px-4"
-     role="status" data-scope-scene data-level="<?= $escaper->escapeHtmlAttr($level) ?>"
+     role="status" data-scope-scene<?= $contextOnly ? ' hidden' : '' ?> data-level="<?= $escaper->escapeHtmlAttr($level) ?>"
      data-scope-context="<?= $escaper->escapeHtmlAttr(json_encode($context, JSON_THROW_ON_ERROR)) ?>">
     <div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3">
         <div class="flex shrink-0 items-center">
@@ -141,6 +151,7 @@ $context = [
             </span>
             <b class="truncate text-large font-semibold tracking-[-.005em]"><?= $escaper->escapeHtml($scene['name']) ?></b>
         </div>
+        <?php if ($filters): ?>
         <div class="flex max-w-full shrink-0 flex-wrap items-center gap-2 @max-[32.5rem]/ha-scene:w-full
                     @max-[32.5rem]/ha-scene:justify-between">
             <?php // On a phone's Scene the segments tighten and "Active changes" says "Changes"; narrower still, they wrap. ?>
@@ -188,7 +199,8 @@ $context = [
                 </button>
             <?php endif; ?>
         </div>
+        <?php endif; ?>
     </div>
-    <p class="m-0 border-t border-accent-muted pt-3 text-small text-secondary"><?= $escaper->escapeHtml($scene['say']) ?> <span data-scene-note></span></p>
+    <p class="m-0 border-t border-accent-muted pt-3 text-small text-secondary"><?= $escaper->escapeHtml($say) ?> <span data-scene-note></span></p>
     <p class="m-0 rounded-control bg-surface px-3 py-2.5 text-small text-muted" hidden data-scene-empty></p>
 </div>

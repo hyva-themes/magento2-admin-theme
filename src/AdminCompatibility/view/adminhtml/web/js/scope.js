@@ -117,7 +117,10 @@
         const words = context.words;
         const here = context.level;
         if (checkbox && !checkbox.disabled) {
-            return checkbox.checked ? { state: 'inherited', from: parentKind(checkbox, words) } : { state: 'own' };
+            const from = parentKind(checkbox, words);
+            if (checkbox.checked) return { state: 'inherited', from };
+            // At the default configuration a value of its own replaces only Magento's system value: custom, quietly.
+            return context.editInPlace && here === 'default' && from === 'system' ? { state: 'custom', from } : { state: 'own' };
         }
         if (checkbox?.disabled) {
             return { state: 'locked', at: parentKind(checkbox, words) };
@@ -176,6 +179,9 @@
             // "Use Config Settings" follows Stores › Configuration: the tag says Configuration, Magento's name for that place (design system Aside, 10 Dec).
             text = (fromConfig(aside.checkbox, words) ? words.config : null) ?? words[info.from] ?? words.default;
             title = format(words.inheritedTitle, levelSentence(info.from));
+        } else if (info.state === 'custom') {
+            text = words.custom;
+            title = words.customTitle;
         } else if (info.state === 'locked') {
             text = words[info.at] ?? words.default;
             title = format(words.lockedTitle, aside.label || words[aside.fieldScope] || '', text);
@@ -185,7 +191,10 @@
         }
         // Runs after every keystroke: touch the tag only where its state changed, since each class or attribute
         // write here restyles the field's ancestors.
-        const iconOnly = !['own', 'inherited', 'locked'].includes(info.state);
+        const iconOnly = !['own', 'inherited', 'locked', 'custom'].includes(info.state);
+        // At the default configuration a field on Magento's system value has no Aside; it appears once it has its own.
+        const quiet = context.editInPlace && context.level === 'default' && info.state === 'inherited' && info.from === 'system';
+        if (context.editInPlace && aside.root.hidden !== quiet) aside.root.hidden = quiet;
         trigger.classList.toggle('is-own', info.state === 'own');
         trigger.classList.toggle('is-locked', info.state === 'locked');
         trigger.classList.toggle('is-icon', iconOnly);
@@ -309,7 +318,7 @@
         const before = (valueOf(aside.wrapper ?? aside.root, aside.checkbox, words) ?? '').replace(/^“|”$/g, '');
         setInherit(aside, true);
         closeCue();
-        aside.trigger.focus();
+        (aside.root.hidden ? controlsOf(aside.wrapper ?? aside.root, aside.checkbox)[0] : aside.trigger)?.focus();
         window.hyvaAdminToasts?.change({
             icon: replaceIcon(),
             eyebrow: aside.label || '',
@@ -353,7 +362,7 @@
         const hereIndex = chain.findIndex(level => level.level === context.level);
         // While the field is overridden, the level it would inherit from offers Inherit on hover or focus.
         let inheritLevel = null;
-        if (info.state === 'own' && aside.checkbox) {
+        if ((info.state === 'own' || info.state === 'custom') && aside.checkbox) {
             const from = parentKind(aside.checkbox, words);
             inheritLevel = from === 'system' || from === 'global' ? 'default' : from;
         }
@@ -600,7 +609,7 @@
                 const target = event.target;
                 if (target !== checkbox && !target.closest?.('input, select, textarea')) return;
                 // With overrides allowed, the first change to an inherited field makes it an override.
-                if (target !== checkbox && !applying && unlocked && aside.info?.state === 'inherited' && aside.checkbox
+                if (target !== checkbox && !applying && (unlocked || context.editInPlace) && aside.info?.state === 'inherited' && aside.checkbox
                     && !aside.checkbox.disabled) {
                     const values = snapshot(aside);
                     setInherit(aside, false);

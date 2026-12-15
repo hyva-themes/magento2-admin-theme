@@ -63,12 +63,15 @@ if ($state === null && $block->getData('rank_state')) {
 }
 $triggerClass = match ($state['state'] ?? null) {
     'own' => 'ha-aside is-own',
+    // A value of its own at the default configuration (Configuration): quiet, as it overrides nothing but the
+    // system value.
+    'custom' => 'ha-aside',
     'locked' => 'ha-aside is-locked',
     'inherited' => 'ha-aside',
     default => 'ha-aside is-icon',
 };
 ?>
-<span class="ha-aside-wrap" data-scope-aside data-field-scope="<?= $escaper->escapeHtmlAttr($kind) ?>"
+<span class="ha-aside-wrap" data-scope-aside<?= $block->getData('hidden') ? ' hidden' : '' ?> data-field-scope="<?= $escaper->escapeHtmlAttr($kind) ?>"
       data-cue-id="<?= $escaper->escapeHtmlAttr($id) ?>" data-cue-title="<?= $escaper->escapeHtmlAttr(__('%1 scope', $word)) ?>"
       <?php if ($explain !== ''): ?>data-cue-explain="<?= $escaper->escapeHtmlAttr($explain) ?>"<?php endif; ?>
       <?php if ($path !== ''): ?>data-cue-path="<?= $escaper->escapeHtmlAttr($path) ?>"<?php endif; ?>>
