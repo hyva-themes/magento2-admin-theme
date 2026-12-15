@@ -75,11 +75,13 @@ class CustomerDraftTest extends DraftTestCase
 
         $form = $draft->apply($this->request(), 4, $this->groupForm());
         self::assertSame('Wholesale', $form['groups'][0]['fields'][0]['value']);
+        self::assertTrue($form['draft']);
         $reset = $this->query($form['reset']);
         self::assertArrayHasKey('hyva_admin_group_discard', $reset);
 
         $form = $draft->apply($this->request($reset), 4, $this->groupForm());
         self::assertSame('', $form['groups'][0]['fields'][0]['value']);
+        self::assertArrayNotHasKey('draft', $form);
         self::assertFalse($draft->has(4));
     }
 

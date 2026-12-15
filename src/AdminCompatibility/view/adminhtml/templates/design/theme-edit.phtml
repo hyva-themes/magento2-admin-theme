@@ -16,10 +16,12 @@ $styles = $viewModels->require(Styles::class);
 $details = $block->getData('details');
 $theme = $details['editor'];
 $labels = $theme['labels'];
+// A refused save's draft comes back with unsaved changes, and its bar prints in that state.
+$dirty = !empty($theme['draft']);
 ?>
 <section class="w-full grid min-w-0 gap-5" aria-label="<?= $escaper->escapeHtmlAttr($details['title']) ?>" data-virtual-theme>
     <form method="post" enctype="multipart/form-data" action="<?= $escaper->escapeUrl($theme['action']) ?>"
-          class="grid min-w-0 gap-5" data-legacy-form>
+          class="grid min-w-0 gap-5" data-legacy-form <?= $dirty ? 'data-legacy-draft' : '' ?>>
         <?= $block->getLayout()->createBlock(\Magento\Framework\View\Element\Template::class)
         ->setTemplate('Hyva_AdminCompatibility::editor/header.phtml')
         ->setData([
@@ -28,17 +30,17 @@ $labels = $theme['labels'];
             'title' => $details['title'],
             'meta_html' => '<span class="sr-only" role="status" data-legacy-edit-state data-unsaved="'
                 . $escaper->escapeHtmlAttr(__('Unsaved changes')) . '" data-saving="'
-                . $escaper->escapeHtmlAttr(__('Saving…')) . '"></span>',
+                . $escaper->escapeHtmlAttr(__('Saving…')) . '">' . ($dirty ? $escaper->escapeHtml(__('Unsaved changes')) : '') . '</span>',
         ])
         ->toHtml() ?>
         <div class="ha-product-savebar ha-editor-savebar sticky top-2 z-4 flex min-h-11 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5
                     rounded-panel bg-surface py-1.5 ps-3.5 pe-1.5 shadow-(--shadow-float)" role="region"
              aria-label="<?= $escaper->escapeHtmlAttr(__('Theme editor controls')) ?>" data-editor-toolbar data-legacy-form-toolbar
-             data-dirty-source="[data-legacy-edit-state]">
+             data-dirty-source="[data-legacy-edit-state]" <?= $dirty ? 'data-dirty' : '' ?>>
             <p class="ha-product-savebar-state" aria-hidden="true" data-editor-state>
                 <span class="ha-product-savebar-dot"></span>
-                <span data-editor-state-clean><?= $escaper->escapeHtml(__('No unsaved changes')) ?></span>
-                <b class="font-semibold" data-editor-state-dirty hidden><?= $escaper->escapeHtml(__('Unsaved changes')) ?></b>
+                <span data-editor-state-clean <?= $dirty ? 'hidden' : '' ?>><?= $escaper->escapeHtml(__('No unsaved changes')) ?></span>
+                <b class="font-semibold" data-editor-state-dirty <?= $dirty ? '' : 'hidden' ?>><?= $escaper->escapeHtml(__('Unsaved changes')) ?></b>
             </p>
             <div class="ms-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5">
             <?php if ($theme['delete']): ?>
@@ -47,7 +49,8 @@ $labels = $theme['labels'];
                     <?= $escaper->escapeHtml($labels['delete_button']) ?>
                 </button>
             <?php endif; ?>
-            <a href="<?= $escaper->escapeUrl($theme['reset']) ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>">
+            <a href="<?= $escaper->escapeUrl($theme['reset']) ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>"
+               data-discard-changes>
                 <?= $escaper->escapeHtml($labels['reset_button']) ?>
             </a>
             <button type="submit" formaction="<?= $escaper->escapeUrl($theme['continue']) ?>"

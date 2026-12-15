@@ -106,6 +106,8 @@ class TaxRulePage implements ThemeRouteCapabilityInterface, ArgumentInterface
             if ($data === null) {
                 return false;
             }
+            // Values of a refused save: the form starts with unsaved changes.
+            $draft['draft'] = (bool) $draft['values'];
             unset($draft['values']);
 
             $rateEditor = null;

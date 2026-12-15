@@ -49,7 +49,8 @@ class VirtualThemeDraft
         $editor['continue'] = $this->urls->getUrl(self::SAVE, $save + ['back' => 'edit']);
         $editor['reset'] = $this->urls->getUrl(self::EDIT, $reset);
 
-        return $draft ? $this->restore($editor, $draft['values']) : $editor;
+        // Values of a refused save: the form starts with unsaved changes.
+        return $draft ? $this->restore($editor, $draft['values']) + ['draft' => true] : $editor;
     }
 
     public function remember(int $id, string $flow, array $post, bool $reselectPreview): void

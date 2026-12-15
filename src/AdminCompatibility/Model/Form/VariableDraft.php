@@ -53,6 +53,8 @@ class VariableDraft
         }
         $editor['reset'] = $this->urls->getUrl(self::EDIT, $reset);
         if ($draft) {
+            // Values of a refused save: the form starts with unsaved changes.
+            $editor['draft'] = true;
             $this->restore($editor, $draft['values'], $canInherit);
         }
 

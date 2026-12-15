@@ -18,6 +18,6 @@ $data = $toolbar->getPresentation()['form'];
 <?php if (empty($data['readOnly'])): ?>
     <span role="status" class="<?= $escaper->escapeHtmlAttr($styles->get('editor-toolbar.meta')) ?> text-accent">
         <span data-legacy-edit-state data-unsaved="<?= $escaper->escapeHtmlAttr(__('Unsaved changes')) ?>"
-              data-saving="<?= $escaper->escapeHtmlAttr(__('Saving…')) ?>"></span>
+              data-saving="<?= $escaper->escapeHtmlAttr(__('Saving…')) ?>"><?= !empty($data['draft']) ? $escaper->escapeHtml(__('Unsaved changes')) : '' ?></span>
     </span>
 <?php endif; ?>

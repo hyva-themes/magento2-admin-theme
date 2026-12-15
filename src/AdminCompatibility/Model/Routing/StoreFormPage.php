@@ -147,6 +147,8 @@ class StoreFormPage implements RouteCapabilityInterface, ArgumentInterface, Page
                 'deleteUrl' => $action === 'edit' && $model->isCanDelete()
                     ? $block->getUrl('adminhtml/system_store/' . $deleteAction, ['item_id' => $model->getId()]) : null,
                 'confirmation' => $this->confirmation($type, $action, $model),
+                // Values of a refused save: the form starts with unsaved changes.
+                'draft' => (bool) $draft,
             ];
         } catch (\Throwable $error) {
             $this->logger->warning('Hyvä Admin could not prepare the store form.', ['exception' => $error]);

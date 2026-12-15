@@ -146,6 +146,8 @@ class ReviewFormPage implements SourceInterface, ThemeRouteCapabilityInterface, 
             }
             $this->prepared = array_intersect_key($draft, ['action' => true, 'reset' => true])
                 + $editor + $this->actions($container, $context, $creating);
+            // Values of a refused save: the form starts with unsaved changes.
+            $this->prepared['draft'] = !empty($draft['values']);
         } catch (\Throwable $error) {
             $this->logger->debug('Cannot translate the product review editor.', ['exception' => $error]);
         } finally {

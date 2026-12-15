@@ -112,6 +112,8 @@ class ProductAttributePage implements ThemeRouteCapabilityInterface, ArgumentInt
                 'continueUrl' => $this->urls->getUrl(self::ROUTE . 'save', $saveParams + ['back' => 'edit']),
                 'validate' => $this->urls->getUrl(self::ROUTE . 'validate', $params),
                 'reset' => $this->urls->getUrl(self::ROUTE . ($id ? 'edit' : 'new'), $params + [FormDraft::RESET => '1']),
+                // Values of a refused save: the form starts with unsaved changes.
+                'draft' => $draft !== null,
                 'deletePost' => $id && $attribute->getIsUserDefined() ? [
                     'url' => $this->urls->getUrl(self::ROUTE . 'delete', $params),
                     'label' => __('Delete Attribute'),

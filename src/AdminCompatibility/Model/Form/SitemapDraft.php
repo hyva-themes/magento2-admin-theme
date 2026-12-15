@@ -69,6 +69,8 @@ class SitemapDraft
         if (!$draft) {
             return $editor;
         }
+        // Values of a refused save: the form starts with unsaved changes.
+        $editor['draft'] = true;
         foreach ($editor['groups'] as &$group) {
             foreach ($group['fields'] as &$field) {
                 $value = $draft['values'][$field['name']] ?? null;

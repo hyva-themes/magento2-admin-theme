@@ -108,6 +108,8 @@ class UserRoleDraft
         if ($draft === null) {
             return $editor;
         }
+        // Values of a refused save: the form starts with unsaved changes.
+        $editor['draft'] = true;
 
         $selected = [];
         if ($editor['members'] !== null) {

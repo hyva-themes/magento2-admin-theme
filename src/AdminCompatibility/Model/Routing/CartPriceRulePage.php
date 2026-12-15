@@ -68,6 +68,8 @@ class CartPriceRulePage implements RouteCapabilityInterface, ArgumentInterface
                 $form = $this->form->prepare((int) $id, $attempt ?? ($draft ?: []), $attempt !== null);
                 if ($form !== null) {
                     $this->prepared = $this->formDraft->decorate((int) $id, $form, $context);
+                    // Values of a refused save: the form starts with unsaved changes.
+                    $this->prepared['draft'] = (bool) ($attempt ?? $draft);
                 }
                 if ($couponDraft !== null && $this->prepared !== null) {
                     $this->couponDraft->clear();

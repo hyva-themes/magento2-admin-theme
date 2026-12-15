@@ -109,6 +109,8 @@ class DesignSchedulePage implements ThemeRouteCapabilityInterface, ArgumentInter
                 return false;
             }
             $values = $draft['values'];
+            // Values of a refused save: the form starts with unsaved changes.
+            $draft['draft'] = (bool) $values;
             unset($draft['values'], $draft['bound']);
             $layout = $this->probe->build(
                 $theme,

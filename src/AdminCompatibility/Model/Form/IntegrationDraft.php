@@ -62,6 +62,8 @@ class IntegrationDraft
         $draft = $slot->discardIfRequested($request, self::DISCARD) ? [] : $slot->values();
         if ($draft) {
             $query[self::DISCARD] = $slot->discardProof(self::DISCARD);
+            // Values of a refused save: the form starts with unsaved changes.
+            $editor['draft'] = true;
         }
         $editor['reset'] = $this->editUrl($owner, $query);
 
