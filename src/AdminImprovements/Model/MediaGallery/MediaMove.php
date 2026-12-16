@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminImprovements\Model\MediaGallery;
 
+use Hyva\AdminCompatibility\Model\MediaGallery\EnhancedGallery;
 use Magento\Cms\Model\Wysiwyg\Images\Storage;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\App\ResourceConnection;
@@ -16,8 +17,6 @@ use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Filesystem;
 use Magento\Framework\Filesystem\Directory\WriteInterface;
 use Magento\Framework\Lock\LockManagerInterface;
-use Magento\MediaGalleryApi\Api\IsPathExcludedInterface;
-use Magento\MediaGalleryUi\Model\Directories\GetDirectoryTree;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -37,8 +36,7 @@ class MediaMove
     public function __construct(
         private readonly ResourceConnection $resources,
         private readonly Filesystem $filesystem,
-        private readonly GetDirectoryTree $tree,
-        private readonly IsPathExcludedInterface $excluded,
+        private readonly EnhancedGallery $gallery,
         private readonly LockManagerInterface $locks,
         private readonly LoggerInterface $logger
     ) {
@@ -78,7 +76,7 @@ class MediaMove
                 if ($old === $new) {
                     continue;
                 }
-                if (!$this->validPath($old, $roots) || $this->excluded->execute($old) || !$this->ownsPath($old, false)) {
+                if (!$this->validPath($old, $roots) || $this->gallery->isExcluded($old) || !$this->ownsPath($old, false)) {
                     $skipped[] = $name;
                     continue;
                 }
@@ -132,7 +130,7 @@ class MediaMove
                 throw new LocalizedException(__('A folder cannot be moved into itself or one of its sub-folders.'));
             }
             $media = $this->media();
-            if ($media->isExist($target) || $this->excluded->execute($target)) {
+            if ($media->isExist($target) || $this->gallery->isExcluded($target)) {
                 throw new LocalizedException(__('A folder named "%1" already exists there, or the destination is protected.', $name));
             }
 
@@ -174,7 +172,7 @@ class MediaMove
      */
     public function roots(): array
     {
-        return array_column($this->tree->execute(null, false), 'path');
+        return array_column($this->gallery->directories(null), 'path');
     }
 
     private function locked(callable $operation): mixed
@@ -191,7 +189,7 @@ class MediaMove
 
     private function assertFolder(string $path, array $roots): void
     {
-        if (!$this->validPath($path, $roots) || $this->excluded->execute($path) || !$this->media()->isDirectory($path)
+        if (!$this->validPath($path, $roots) || $this->gallery->isExcluded($path) || !$this->media()->isDirectory($path)
             || !$this->ownsPath($path, true)
         ) {
             throw new LocalizedException(__('The folder "%1" is unavailable or protected.', $path));

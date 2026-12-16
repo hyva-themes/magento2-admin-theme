@@ -9,14 +9,13 @@ declare(strict_types=1);
 
 namespace Hyva\AdminImprovements\Controller\Adminhtml\Media;
 
+use Hyva\AdminCompatibility\Model\MediaGallery\EnhancedGallery;
 use Hyva\AdminImprovements\Model\MediaGallery\MediaMove;
 use Magento\Backend\App\Action;
 use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
 use Magento\Framework\Exception\LocalizedException;
-use Magento\MediaContentApi\Model\Config;
-use Magento\MediaGalleryUi\Controller\Adminhtml\Image\Delete;
 use Magento\MediaGalleryUi\Controller\Adminhtml\Image\Upload;
 use Magento\MediaGalleryUi\Controller\Adminhtml\Media\Index;
 use Psr\Log\LoggerInterface;
@@ -27,13 +26,13 @@ use Psr\Log\LoggerInterface;
  */
 class MoveAssets extends Action implements HttpPostActionInterface
 {
-    public const ADMIN_RESOURCE = Delete::ADMIN_RESOURCE;
+    public const ADMIN_RESOURCE = 'Magento_MediaGalleryUiApi::delete_assets';
 
     public function __construct(
         Action\Context $context,
         private readonly JsonFactory $json,
         private readonly MediaMove $move,
-        private readonly Config $gallery,
+        private readonly EnhancedGallery $gallery,
         private readonly LoggerInterface $logger
     ) {
         parent::__construct($context);
@@ -41,7 +40,7 @@ class MoveAssets extends Action implements HttpPostActionInterface
 
     protected function _isAllowed(): bool
     {
-        return parent::_isAllowed() && $this->gallery->isEnabled()
+        return $this->gallery->isEnabled() && parent::_isAllowed()
             && $this->_authorization->isAllowed(Index::ADMIN_RESOURCE)
             && $this->_authorization->isAllowed(Upload::ADMIN_RESOURCE);
     }
