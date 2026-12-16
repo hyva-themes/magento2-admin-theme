@@ -113,7 +113,11 @@ $openHref = static function (array $row) use ($actions, $openLabels): ?string {
 
     return null;
 };
-// Cell attributes repeat on every row, so they are escaped once per column.
+// Resolve each renderer once. The layout still applies display flags and observers for every cell.
+$cells = [];
+foreach (array_unique(array_column($columns, 'cell')) as $type) {
+    $cells[$type] = $block->getChildBlock($type);
+}
 $cellAttributes = [];
 foreach ($ordered as $key => $column) {
     $cellClasses = $escaper->escapeHtmlAttr(($classes['cell'] ?? '') . match (true) {
@@ -227,7 +231,7 @@ foreach ($ordered as $key => $column) {
                 $menuLabel = $menuLabelsNameNoRow ? '' : $menuLabel;
                 $menuName = $rowLabelsNameNoRow ? $menuLabel : $rowLabel;
                 $photoHtml = '';
-                if ($photo !== null && !empty($row[$photo . '_src']) && ($photoCell = $block->getChildBlock('image'))) {
+                if ($photo !== null && !empty($row[$photo . '_src']) && ($photoCell = $cells['image'] ?? null)) {
                     $photoCell->setData('column', $columns[$photo])->setData('row', $row)->setData('cell_id', $rowId . '-' . $photo);
                     $photoHtml = $block->getChildHtml('image', false);
                 }
@@ -239,7 +243,7 @@ foreach ($ordered as $key => $column) {
                     role="row" data-grid-row>
                     <?php foreach ($ordered as $key => $column): ?>
                         <?php
-                        $cell = $block->getChildBlock($column['cell']);
+                        $cell = $cells[$column['cell']] ?? null;
                         if ($cell) {
                             if ($column['cell'] === 'custom') {
                                 $cell->setTemplate($column['cellTemplate']);

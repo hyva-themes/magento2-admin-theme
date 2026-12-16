@@ -64,6 +64,15 @@ class ViewsRow implements ArgumentInterface
             if (isset($snapshot['columns'])) {
                 $snapshot['columns'] = $this->columns($snapshot['columns'], $primary);
             }
+            $provider = $view['countProvider'];
+            $count = null;
+            if ($provider) {
+                $useGridTotal = $namespace === 'sales_order_grid' && $view['ref'] === ViewPool::ALL
+                    && $provider::class === OrderViewCounts::class && !isset($context['storeId'])
+                    && isset($grid['total']) && empty($grid['query']['filters']) && ($grid['query']['search'] ?? '') === '';
+                $count = $useGridTotal ? (int) $grid['total']
+                    : $this->count($provider, $namespace, $snapshot, $context['storeId'] ?? null);
+            }
             $row = [
                 'ref' => $view['ref'],
                 'kind' => $view['kind'],
@@ -74,7 +83,7 @@ class ViewsRow implements ArgumentInterface
                 'default' => $view['default'],
                 'snapshot' => $snapshot,
                 'params' => $this->snapshots->toParams($snapshot, $defaults),
-                'count' => $view['countProvider'] ? $this->count($view['countProvider'], $namespace, $snapshot, $context['storeId'] ?? null) : null,
+                'count' => $count,
                 'actions' => $this->views->actions($view),
             ];
             if ($view['hidden'] && $view['ref'] !== $ref) {
