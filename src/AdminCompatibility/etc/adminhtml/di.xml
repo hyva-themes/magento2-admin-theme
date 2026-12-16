@@ -99,6 +99,7 @@
                 <item name="Magento\OfflineShipping\Block\Adminhtml\Form\Field\Import" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\TableRates</item>
             </argument>
             <argument name="frontendModels" xsi:type="array">
+                <item name="Hyva\Theme\Block\Adminhtml\Form\Field\DeferredAlpineComponents" xsi:type="object">Hyva\AdminCompatibility\Model\Config\Renderer\Rows</item>
                 <item name="Magento\Config\Block\System\Config\Form\Field\Heading" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Heading</item>
                 <item name="Magento\Paypal\Block\Adminhtml\System\Config\Field\Country" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\MerchantCountry</item>
                 <item name="Magento\Paypal\Block\Adminhtml\System\Config\Field\Depends\ButtonStylesLabel" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\PaypalButtonLabel</item>
