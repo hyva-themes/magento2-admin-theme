@@ -64,6 +64,7 @@ class DocumentDetails
      * @param OrderTabs $orderTabs
      * @param OrderDocumentLinks $documentLinks
      * @param OrderDate $dates
+     * @param OrderInfoRows $infoRows
      */
     public function __construct(
         private readonly OrderDetails $orders,
@@ -76,7 +77,8 @@ class DocumentDetails
         private readonly StockSalesItem $salesItem,
         private readonly OrderTabs $orderTabs,
         private readonly OrderDocumentLinks $documentLinks,
-        private readonly OrderDate $dates
+        private readonly OrderDate $dates,
+        private readonly OrderInfoRows $infoRows
     ) {
     }
 
@@ -174,6 +176,10 @@ class DocumentDetails
         }
         $canAddTrack = $shipment && $this->authorization->isAllowed(AddTrack::ADMIN_RESOURCE);
         $tracks = $shipment ? $this->tracks($entity, $tracking) : [];
+        $infoRows = $this->infoRows->prepare($info, $order);
+        if ($infoRows === null) {
+            return null;
+        }
 
         return $this->orders->context($order, $info) + [
             'type' => $type,
@@ -185,6 +191,7 @@ class DocumentDetails
             ...$this->dates->fields($entity->getCreatedAt()),
             'emailSent' => (bool) $entity->getEmailSent(),
             'paymentDetails' => $paymentDetails,
+            'infoRows' => $infoRows,
             'shippingCharges' => $shippingCharges,
             'transaction' => $entity instanceof Invoice ? (string) $entity->getTransactionId() : '',
             'source' => $sourceCode ? $inventory->getSourceName($sourceCode) : '',

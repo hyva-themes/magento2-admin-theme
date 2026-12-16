@@ -108,6 +108,7 @@ class DocumentPage implements ThemeRouteCapabilityInterface, ArgumentInterface, 
                 $theme,
                 $handle,
                 'admin-1column',
+                deferredBlockSlots: ['order_info'],
                 toolbarButtons: true
             );
             $this->prepared = $layout ? $this->details->prepare($entity, $layout, $type, $request->getParam('come_from')) : null;

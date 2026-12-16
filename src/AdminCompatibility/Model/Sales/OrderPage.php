@@ -208,6 +208,7 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
                 [self::ACTION, 'hyva_admin_order_transactions_source'],
                 'admin-2columns-left',
                 ['sales_order_view_invoice_grid', 'sales_order_view_creditmemo_grid', 'sales_order_view_shipment_grid'],
+                deferredBlockSlots: ['order_info'],
                 tabSlots: ['sales_order_tabs' => ['order_tab_info']],
                 toolbarButtons: true
             );
