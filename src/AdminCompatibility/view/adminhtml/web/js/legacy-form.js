@@ -118,6 +118,36 @@
                 for (const value of initial) formData.append(select.name, value);
             });
         }
+        // A UI form checkbox set posts its list as Knockout's checked binding builds it: the stored order, each
+        // newly ticked value added at the end and an unticked one taken out. Required, it needs one ticked box.
+        for (const group of form.querySelectorAll('[data-ui-checkbox-order]')) {
+            const boxes = [...group.querySelectorAll('input[type=checkbox][name]')];
+            if (!boxes.length) continue;
+            const name = boxes[0].name;
+            const initial = JSON.parse(group.dataset.uiCheckboxOrder);
+            const message = group.dataset.uiRequiredGroup;
+            let order = [...initial];
+            const validate = () => {
+                if (message !== undefined) boxes[0].setCustomValidity(boxes.some(box => box.checked) ? '' : message);
+            };
+            group.addEventListener('change', ({ target }) => {
+                if (!boxes.includes(target)) return;
+                order = order.filter(value => value !== target.value);
+                if (target.checked) order.push(target.value);
+                validate();
+            });
+            afterReset(form, () => {
+                order = [...initial];
+                validate();
+            });
+            form.addEventListener('formdata', ({ formData }) => {
+                const posted = formData.getAll(name);
+                formData.delete(name);
+                const sorted = [...order.filter(value => posted.includes(value)), ...posted.filter(value => !order.includes(value))];
+                for (const value of sorted) formData.append(name, value);
+            });
+            validate();
+        }
 
         const save = form.querySelector('[data-legacy-save]');
         if (!save) continue;

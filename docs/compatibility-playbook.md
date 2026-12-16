@@ -40,7 +40,7 @@ Nothing has to be written for these.
 | Area | What the translation layer derives from Magento |
 | --- | --- |
 | Grids | Columns, labels, sort order, filters, search, paging, bookmarks, row actions, mass actions, toolbar buttons, ACL |
-| Form fields | `input`, `hidden`, `textarea`, `select`, `multiselect`, `checkbox`, date and time, with labels, notices, options, sort order, `required-entry` and text length rules |
+| Form fields | `input`, `hidden`, `textarea`, `select`, `multiselect`, `checkbox`, `checkboxset`, date and time, with labels, notices, options, sort order, `required-entry` and text length rules |
 | Fields added by other modules | Any supported field merged into the same UI component XML |
 | Toolbar | Back, Save, Save and Continue, Delete, from the form's button providers |
 | Provider values with no field | Carried as hidden inputs so the save controller receives what Magento's form would send |

@@ -27,6 +27,8 @@ class UiFields
         'select' => ['select', 'select'],
         'multiselect' => ['multiselect', 'multiselect'],
         'checkbox' => ['checkbox', 'single-checkbox'],
+        // Checkboxes, or radios when `multiple` is off; checkboxSet() works out which.
+        'checkboxset' => ['checkboxes', 'checkbox-set'],
     ];
     private const VALIDATION = ['required-entry', 'min_text_length', 'max_text_length'];
     // Stock Magento_Ui rules the shared text input (product/field.phtml) enforces itself: number type, min and step,
@@ -289,7 +291,7 @@ class UiFields
         }
         $value = $adapted?->value ?? $this->recordValue($record, $name) ?? $config['value'] ?? $config['default'] ?? '';
         if (!is_string($element) || !isset(self::ELEMENTS[$element])
-            || ($element !== 'multiselect' && !is_scalar($value))
+            || (!in_array($element, ['multiselect', 'checkboxset'], true) && !is_scalar($value))
             || $this->behavior->has($config) || (!empty($config['disabled']) && empty($effects['enabled'])
                 && !in_array($element, ['input', 'textarea'], true))
             || (!empty($config['readonly']) && empty($config['nativePresentation']))
@@ -300,7 +302,12 @@ class UiFields
             return null;
         }
         [$type] = self::ELEMENTS[$element];
-        if (($config['template'] ?? 'ui/form/field') !== ($type === 'hidden' ? 'ui/form/element/hidden' : 'ui/form/field')
+        $template = match ($element) {
+            'hidden' => 'ui/form/element/hidden',
+            'checkboxset' => 'ui/form/element/checkbox-set',
+            default => 'ui/form/field',
+        };
+        if (($config['template'] ?? 'ui/form/field') !== $template
             || ($adapted === null && $type !== 'hidden' && $this->hasUntranslatedFieldContent($config))
             || ($nativeTemplate === null && !in_array($config['elementTmpl'] ?? '', ['', 'ui/form/element/' . $element], true))
         ) {
@@ -350,6 +357,13 @@ class UiFields
                 }
             }
         }
+        if ($element === 'checkboxset') {
+            $set = $effects ? null : $this->checkboxSet($config, $this->recordValue($record, $name), $record !== null);
+            if ($set === null) {
+                return null;
+            }
+            [$type, $options, $value] = $set;
+        }
         $field = [
             'type' => $renderControl ? $type : 'hidden',
             'id' => $prefix . '-' . str_replace('.', '-', $name),
@@ -358,7 +372,7 @@ class UiFields
             'scopeLabel' => '',
             'label' => $label,
             'notice' => $notice,
-            'value' => $type === 'multiselect' ? $value : (string) $value,
+            'value' => in_array($type, ['multiselect', 'checkboxes'], true) ? $value : (string) $value,
             'options' => $options,
             'required' => !empty($validation['required-entry']),
             'disabled' => !empty($config['disabled']),
@@ -505,6 +519,70 @@ class UiFields
         }
         $values = array_map('strval', $value);
         return count(array_unique($values)) === count($values) ? $values : null;
+    }
+
+    /**
+     * A stock checkbox set as [type, options, starting value], or null when the native group cannot match it.
+     *
+     * The native group must show and post what Magento's checkbox-set element does. Its template ticks an input
+     * through Knockout's checked binding, which compares the input's text value strictly: a stored 1 ticks nothing
+     * while "1" ticks the option. With `multiple` the value is a list Magento takes from the record when it is a list,
+     * else from `default`, else from `value`, else empty; any other stored value is dropped for an empty list, so such
+     * a record keeps the original form. Without `multiple` the value is one string, empty while no radio is chosen.
+     *
+     * @param array $config
+     * @param mixed $recorded The record's value, null when it has none.
+     * @param bool $hasRecord Whether a record is being shown, so the value must match an option.
+     * @return array{0:string,1:list<array{value:string,label:string}>,2:string|list<string>}|null
+     */
+    private function checkboxSet(array $config, mixed $recorded, bool $hasRecord): ?array
+    {
+        $multiple = $config['multiple'] ?? null;
+        $options = $config['options'] ?? null;
+        if (!is_bool($multiple) || !is_array($options) || !array_is_list($options)) {
+            return null;
+        }
+        $choices = [];
+        foreach ($options as $option) {
+            // An option group's value is a list of options, which the element does not show.
+            $value = is_array($option) ? $option['value'] ?? null : null;
+            $label = is_array($option) ? $option['label'] ?? '' : null;
+            $label = is_int($label) || is_float($label) ? (string) $label : $this->text($label);
+            if ((!is_string($value) && !is_int($value)) || $label === null || isset($choices[(string) $value])) {
+                return null;
+            }
+            $choices[(string) $value] = ['value' => (string) $value, 'label' => $label];
+        }
+        if ($multiple) {
+            if (!in_array($recorded, [null, ''], true) && !is_array($recorded)) {
+                return null;
+            }
+            $value = [];
+            foreach ([$recorded, $config['default'] ?? null, $recorded ?? $config['value'] ?? null] as $candidate) {
+                if (is_array($candidate)) {
+                    $value = $candidate;
+                    break;
+                }
+            }
+            if (!array_is_list($value) || array_filter($value, static fn (mixed $item): bool => !is_string($item))
+                || count(array_unique($value)) !== count($value)
+            ) {
+                return null;
+            }
+        } else {
+            $value = $recorded ?? $config['value'] ?? $config['default'] ?? '';
+            if (!is_string($value)) {
+                return null;
+            }
+        }
+        // A stored value without its option would post without showing.
+        foreach ($hasRecord ? (array) $value : [] as $selected) {
+            if (!isset($choices[$selected]) && ($multiple || $selected !== '')) {
+                return null;
+            }
+        }
+
+        return [$multiple ? 'checkboxes' : 'radios', array_values($choices), $value];
     }
 
     private function hasOption(array $options, string $value): bool

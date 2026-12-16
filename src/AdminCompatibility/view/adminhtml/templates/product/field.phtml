@@ -68,7 +68,8 @@ $attrs .= isset($field['placeholder']) ? ' placeholder="' . $escaper->escapeHtml
 // A unit, currency or storefront address joined to a text input (input group); it is part of the description, so
 // "Weight, 5, kg" is read in full.
 $addons = ['before' => '', 'after' => ''];
-if (!in_array($type, ['select', 'multiselect', 'checkbox', 'textarea', 'wysiwyg', 'password'], true)
+$choiceTypes = ['select', 'multiselect', 'checkbox', 'checkboxes', 'radios'];
+if (!in_array($type, [...$choiceTypes, 'textarea', 'wysiwyg', 'password'], true)
     && empty($field['displayText']) && !isset($field['nativeTemplate'])) {
     $addons = $viewModels->require(FieldAddons::class)->addons($field);
 }
@@ -170,7 +171,7 @@ if ($aside !== '' && empty($field['displayText']) && !isset($field['nativeTempla
             $inline = count($chips) >= 2 && count($chips) <= 5;
         }
         $asideIn = $inline ? false : 'select';
-    } elseif (!in_array($type, ['checkbox', 'wysiwyg', 'multiselect', 'password'], true)) {
+    } elseif (!in_array($type, ['checkbox', 'checkboxes', 'radios', 'wysiwyg', 'multiselect', 'password'], true)) {
         $asideIn = 'input';
     }
 }
@@ -245,7 +246,8 @@ if ($dateRange) {
     $dateRange[1] = $field['dateRangeLabel'] ?? $dateRange[1];
     $dateRange[2] = $field['dateRangeHint'] ?? $dateRange[2];
 }
-$wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($field['nativeTemplate'])
+$wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect', 'checkboxes', 'radios'], true)
+    || isset($field['nativeTemplate'])
     || !empty($field['displayText']) || $redirect || ($field['scope'] === 'url_key' && $addons['before'] !== '')
     || $countTo > 0 || !empty($field['wide']);
 ?>
@@ -288,9 +290,13 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
         . ($asideUp ? ' @max-[20rem]/field:min-h-5 @max-[20rem]/field:pe-7' . $asideWordRoom : '')
         . ($asideBeside ? ' @max-[20rem]/field:relative' : '')
         . ($asideLone ? ' absolute end-0 top-0 h-(--size-field)' : '')) ?>">
-        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-label') . (empty($field['labelHidden'])
-            ? '' : ' sr-only') . ($asideBeside ? ($asideWord ? ' @max-[20rem]/field:pe-22' : ' @max-[20rem]/field:pe-7') : '')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"
-               for="<?= $escaper->escapeHtmlAttr($id) ?>">
+        <?php // A group of checkboxes or radios is named by this text (aria-labelledby); each option is labelled. ?>
+        <?php $labelTag = in_array($type, ['checkboxes', 'radios'], true) ? 'span' : 'label'; ?>
+        <<?= /* @noEscape */ $labelTag ?> class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-label')
+            . (empty($field['labelHidden']) ? '' : ' sr-only')
+            . ($asideBeside ? ($asideWord ? ' @max-[20rem]/field:pe-22' : ' @max-[20rem]/field:pe-7') : '')) ?>"
+               id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"
+               <?= $labelTag === 'label' ? 'for="' . $escaper->escapeHtmlAttr($id) . '"' : '' ?>>
             <?= $escaper->escapeHtml($field['label']) ?>
             <?php if ($optional): ?>
                 <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.optional-mark')) ?>"><?= $escaper->escapeHtml(__('(optional)')) ?></span>
@@ -298,7 +304,7 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
             <?php if (!empty($field['sublabel'])): ?>
                 <span class="block text-caption font-normal text-muted<?= $asideBeside ? ' @max-[20rem]/field:-me-7' : '' ?>"><?= $escaper->escapeHtml($field['sublabel']) ?></span>
             <?php endif; ?>
-        </label>
+        </<?= /* @noEscape */ $labelTag ?>>
         <?php if (($aside !== '' && !$asideIn) || !empty($field['categoryCreation'])): ?>
             <span class="<?= $escaper->escapeHtmlAttr('ms-auto flex shrink-0 items-center gap-2 ' . $asideIcon
                 . ($asideBeside ? ' @max-[20rem]/field:absolute @max-[20rem]/field:top-0 @max-[20rem]/field:end-0' : '')) ?>">
@@ -339,6 +345,49 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
         ?>
         <?= /* @noEscape */ $block->fetchView($block->getTemplateFile($field['nativeTemplate'])) ?>
         <?php $block->unsetData('input_attributes'); ?>
+    <?php elseif ($type === 'checkboxes' || $type === 'radios'): ?>
+        <?php
+        // Magento_Ui's checkbox set: a checkbox per option posting name[] (none ticked posts nothing, as Magento's
+        // form leaves an empty list out), or a radio per option posting one value.
+        $radio = $type === 'radios';
+        $ticked = array_flip(array_map('strval', (array) $value));
+        $order = json_encode(array_values((array) $value), JSON_THROW_ON_ERROR);
+        ?>
+        <?php if ($radio): ?>
+            <?php // Magento posts an empty value while no radio is chosen; a chosen radio, posted after it, wins. ?>
+            <input type="hidden" name="<?= $escaper->escapeHtmlAttr($name) ?>" value=""
+                <?= /* @noEscape */ $disabled ?>>
+        <?php endif; ?>
+        <div class="grid gap-1.5" id="<?= $escaper->escapeHtmlAttr($id) ?>"
+             role="<?= $radio ? 'radiogroup' : 'group' ?>"
+             aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"
+            <?php if ($describedBy): ?>
+                aria-describedby="<?= $escaper->escapeHtmlAttr(implode(' ', $describedBy)) ?>"
+            <?php endif; ?>
+            <?php if ($radio && $field['required']): ?>
+                aria-required="true"
+            <?php endif; ?>
+            <?php if (!$radio): ?>
+                <?php // legacy-form.js posts the list in Magento's order: as stored, then as boxes are ticked. ?>
+                data-ui-checkbox-order="<?= $escaper->escapeHtmlAttr($order) ?>"
+                <?php if ($field['required']): ?>
+                    data-ui-required-group="<?= $escaper->escapeHtmlAttr(__('This is a required field.')) ?>"
+                <?php endif; ?>
+            <?php endif; ?>>
+            <?php foreach ($field['options'] as $index => $option): ?>
+                <?php $optionId = $id . '-' . $index; ?>
+                <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>"
+                       for="<?= $escaper->escapeHtmlAttr($optionId) ?>">
+                    <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>"
+                           type="<?= $radio ? 'radio' : 'checkbox' ?>" id="<?= $escaper->escapeHtmlAttr($optionId) ?>"
+                           name="<?= $escaper->escapeHtmlAttr($radio ? $name : $name . '[]') ?>"
+                           value="<?= $escaper->escapeHtmlAttr($option['value']) ?>"
+                        <?= isset($ticked[$option['value']]) ? 'checked' : '' ?>
+                        <?= /* @noEscape */ $disabled . ($radio && $field['required'] ? ' required' : '') ?>>
+                    <span><?= $escaper->escapeHtml($option['label']) ?></span>
+                </label>
+            <?php endforeach; ?>
+        </div>
     <?php elseif ($type === 'select' || $type === 'multiselect'): ?>
         <?php $selected = array_map('strval', is_array($value) ? $value : ($type === 'multiselect' ? explode(',', (string) $value) : [$value])); ?>
         <?php
