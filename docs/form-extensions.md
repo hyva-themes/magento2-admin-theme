@@ -502,7 +502,7 @@ Rows the merchant puts in order, dragged by a grip or moved from the keyboard. [
 - In each row, a `<button type="button" data-sortable-handle>` is the grip. Give it `aria-describedby` pointing at a visible or hidden instruction.
 - Optional: `[data-sortable-position]` shows the position, and an input with `data-sortable-order` posts it. Both are renumbered from 1 after every move, and the moved row's order input fires `input` and `change`, so the form knows it changed. The list also fires `hyva:admin-sortable:moved` with `detail: { item, from, to }`.
 
-Drag the grip: the row follows the pointer and the rows it passes slide aside (they jump with reduced motion), and Escape puts it back. From the keyboard: Space or Enter picks the row up, the arrow keys, Home and End move it, Space or Enter drops it, and Escape puts it back. A polite live region, added after the list, says what happened ("Postcode, position 9 of 18"). A row whose grip or order input is disabled does not move. The grip follows its order input, so a Configuration field that inherits its value cannot be reordered until it stops inheriting.
+Drag the grip: the row follows the pointer and the rows it passes slide aside (they jump with reduced motion), and Escape puts it back. From the keyboard: Space or Enter picks the row up, the arrow keys, Home and End move it, Space or Enter drops it, and Escape puts it back. A polite live region, added after the list, says what happened ("Postcode, position 9 of 18"). A row whose grip or order input is disabled does not move. The grip follows its order input, so in Configuration (where the order input carries `data-config-input`) it is disabled exactly when the row's other controls are: always for a locked field, and like any value of an inherited field, moving a row makes it this scope's own.
 
 ```php
 <?php
@@ -526,7 +526,7 @@ $styles = $viewModels->require(\Hyva\AdminShell\Ui\Styles::class);
 </ol>
 ```
 
-`SortableList::attribute()` and `handleLabel()` print no classes, so they take no `$styles`. Wrap the list in an element with `sortable-list.frame` and put a `sortable-list.head` row of column headings above it to get the data grid's frame. A list added after the page loaded works as soon as it is in the page; dispatch `hyva:admin-sortable:mount` on its container to number it and add its live region before the first use. Hyvä Checkout's address form fields in Configuration use both components.
+`SortableList::attribute()` and `handleLabel()` print no classes, so they take no `$styles`. Wrap the list in an element with `sortable-list.frame` and put a `sortable-list.head` row of column headings above it to get the data grid's frame. A list added after the page loaded works as soon as it is in the page; dispatch `hyva:admin-sortable:mount` on its container to number it and add its live region before the first use. Dispatch it again after adding or removing rows to renumber them. Hyvä Checkout's address form fields in Configuration use both components, and so does a field array with `hyva_admin_sortable` ([Extend Configuration](#extend-configuration)).
 
 ## Own one fieldset of a discovered form
 
@@ -735,6 +735,33 @@ Use [PickerConfig](../src/AdminCompatibility/Ui/PickerConfig.php) for page-level
 Extensions can register [PreparedDisplayList](../src/AdminCompatibility/Model/Config/Renderer/PreparedDisplayList.php) for read-only note renderers that output a plain list.
 
 [JsonRows](../src/AdminCompatibility/Model/Config/Renderer/JsonRows.php) accepts prepared arrays stored as JSON and reuses the same field-array controls; register it for a field array whose `render()` decodes a JSON value the backend model leaves as a string. For the Hyvä CMS configuration tables, daemon controls, and Media Optimisation, see the CMS, Tailwind Compiler, and Media Optimization modules in `hyva-themes/commerce-admin-theme-compat`.
+
+### Reorderable field array rows
+
+When the order of a field array's rows is the setting (a header menu, a curated list of posts, pages or products), add `<attribute type="hyva_admin_sortable">1</attribute>` to the field. The rows control then prints each row with a grip, as in [Reorder rows](#reorder-rows): drag it, or press Space on it and use the arrow keys. Magento saves a field array's rows in the order they are posted, and the form posts them in page order, so moving a row is what changes the value; the order input the list uses has no name and posts nothing. A move marks the field changed like editing a cell does, rows added with Add or Add after get a grip too, and the grips are disabled whenever the row's other controls are. `0` or no attribute leaves the control as it was.
+
+```xml
+<field id="links" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+    <label>Header Menu</label>
+    <frontend_model>Vendor\Menu\Block\Adminhtml\Form\Field\Links</frontend_model>
+    <backend_model>Magento\Config\Model\Config\Backend\Serialized\ArraySerialized</backend_model>
+    <attribute type="hyva_admin_sortable">1</attribute>
+</field>
+```
+
+The flag works wherever the field renders through [Rows](../src/AdminCompatibility/Model/Config/Renderer/Rows.php) or a subclass such as JsonRows: a field array found by its parent class, a `frontendModels` entry, or `hyva_admin_renderer`. On any other field it is reported as `config-unsupported-field-metadata` and the section keeps Magento's form. A field array that adds Magento's jQuery sortable by overriding `_getElementHtml()` is not taken by parent detection (it changes the output), so map its frontend model to Rows as well, either in adminhtml DI:
+
+```xml
+<type name="Hyva\AdminCompatibility\Model\Config\RendererRegistry">
+    <arguments>
+        <argument name="frontendModels" xsi:type="array">
+            <item name="Vendor\Menu\Block\Adminhtml\Form\Field\Links" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Rows</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+or in the field itself with `<attribute type="hyva_admin_renderer">Hyva\AdminCompatibility\Model\Config\Renderer\Rows</attribute>`. Rows still reads the columns and rows from the frontend model and declines cells it cannot reproduce; the override's own script does not run in the native editor.
 
 ## Adapt one control
 

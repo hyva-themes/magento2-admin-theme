@@ -191,3 +191,52 @@ test('the Tree panel and its search work from the keyboard', async ({ adminPage:
     await search.press('Escape');
     await expect(search).toHaveValue('');
 });
+
+// A field array with <attribute type="hyva_admin_sortable">1</attribute>. No stock Magento field declares it, so this
+// runs only with HYVA_SORTABLE_ROWS_SECTION, the id of a section that has one with at least two saved rows (at the
+// default scope, so the field is not locked).
+const SORTABLE_SECTION = process.env.HYVA_SORTABLE_ROWS_SECTION;
+
+test('reorderable field array rows: a row moved from the keyboard posts first, and an added row gets a grip', async ({ adminPage: page }) => {
+    test.skip(!SORTABLE_SECTION, 'Set HYVA_SORTABLE_ROWS_SECTION to a section with a hyva_admin_sortable field array');
+    await openFromMenu(page, 'admin/system_config/');
+    const link = configurationTree(page).locator(`a[href*="/section/${SORTABLE_SECTION}/"]`).first();
+    await gotoLink(page, new URL(await link.getAttribute('href'), page.url()).href);
+    await expectNative(page);
+
+    const widget = page.locator('[data-config-rows]').filter({ has: page.locator('[data-sortable-list]') }).first();
+    const list = widget.locator(':scope > [data-config-row-list]');
+    // Each row's Magento row id, read from its first posted name, in page order.
+    const rowIds = () => list.locator(':scope > [data-config-row]').evaluateAll(rows => rows.map(row =>
+        /\[([^\][]+)\]\[[^\][]+\]$/.exec(row.querySelector('[name]').name)[1]));
+    const before = await rowIds();
+    expect(before.length, 'The field needs at least two saved rows').toBeGreaterThan(1);
+    const names = await widget.locator('[name]').evaluateAll(controls => controls.map(control => control.name).sort());
+
+    const grip = list.locator(':scope > [data-config-row]').first().locator('[data-sortable-handle]');
+    await expect(grip).toBeEnabled();
+    await expect(grip).toHaveAccessibleName(/position 1$/);
+    await grip.focus();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Space');
+    await expect.poll(rowIds).toEqual([before[1], before[0], ...before.slice(2)]);
+    await expect(grip).toBeFocused();
+    await expect(grip).toHaveAccessibleName(/position 2$/);
+    // A move is an edit: the header offers to save it.
+    await expect(page.locator('[data-config-header]').getByText('Unsaved changes')).toBeVisible();
+
+    await widget.locator('[data-config-row-action="add"]').click();
+    const added = list.locator(':scope > [data-config-row]').last().locator('[data-sortable-handle]');
+    await expect(added).toBeEnabled();
+    await expect(added).toHaveAccessibleName(new RegExp(`position ${before.length + 1}$`));
+    await list.locator(':scope > [data-config-row]').last().getByRole('button', { name: 'Remove', exact: true }).click();
+
+    const field = (await widget.locator('input[name$="[__empty]"]').getAttribute('name')).slice(0, -'[__empty]'.length);
+    const posted = await postedSection(page);
+    const postedIds = [...new Set(posted.names(field + '[').map(name => name.slice(field.length + 1).split(']')[0]))]
+        .filter(id => id !== '__empty');
+    expect(postedIds).toEqual([before[1], before[0], ...before.slice(2)]);
+    expect(posted.names(field).sort(), 'Reordering posts no new names').toEqual(names);
+    expect(posted.repeated()).toEqual([]);
+});

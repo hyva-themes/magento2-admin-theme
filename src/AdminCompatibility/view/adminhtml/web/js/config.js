@@ -525,6 +525,10 @@ document.addEventListener('alpine:init', () => {
 
             this.$root.dispatchEvent(new CustomEvent('hyva-admin-config-rows-changed', { detail: { row, remove } }));
             this.fieldChanged({ target: widget });
+            // Reorderable rows (hyva_admin_sortable): number the grips again, the added row's included.
+            if (widget.querySelector('[data-sortable-list]')) {
+                widget.dispatchEvent(new CustomEvent('hyva:admin-sortable:mount', { bubbles: true }));
+            }
             focus?.focus();
         },
 

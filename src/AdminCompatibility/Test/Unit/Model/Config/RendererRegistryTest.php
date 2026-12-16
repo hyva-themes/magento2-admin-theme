@@ -11,7 +11,9 @@ namespace Hyva\AdminCompatibility\Test\Unit\Model\Config;
 
 use Hyva\AdminCompatibility\Model\Config\PreparedForm;
 use Hyva\AdminCompatibility\Model\Config\Renderer\FieldRendererInterface;
+use Hyva\AdminCompatibility\Model\Config\Renderer\JsonRows;
 use Hyva\AdminCompatibility\Model\Config\Renderer\PrivateFile;
+use Hyva\AdminCompatibility\Model\Config\Renderer\Rows;
 use Hyva\AdminCompatibility\Model\Config\RendererRegistry;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Config\Block\System\Config\Form\Field\FieldArray\AbstractFieldArray;
@@ -257,6 +259,56 @@ class RendererRegistryTest extends TestCase
         $registry = $this->registry([], $diagnostics, types: ['text' => $control]);
 
         self::assertNull($registry->resolve(['id' => 'host', 'path' => 'vendor/group', 'validate' => 'ipv4 ipv6']));
+    }
+
+    public function testSortableRowsAreAcceptedOnEveryPathThatRendersRows(): void
+    {
+        $rows = new Rows();
+        $json = $this->createStub(JsonRows::class);
+        $registry = $this->registry(
+            [Rows::class => $rows],
+            frontendModels: ['Vendor\\Menu\\Block\\Links' => $json],
+            frontendModelParents: [AbstractFieldArray::class => $rows]
+        );
+        $sortable = ['id' => 'links', 'path' => 'vendor/menu', 'hyva_admin_sortable' => '1'];
+
+        // A field array found by its parent class, a frontendModels entry, and hyva_admin_renderer.
+        self::assertSame($rows, $registry->resolve($sortable + ['frontend_model' => TestFieldArray::class]));
+        self::assertSame($json, $registry->resolve($sortable + ['frontend_model' => 'Vendor\\Menu\\Block\\Links']));
+        self::assertSame($rows, $registry->resolve($sortable + ['hyva_admin_renderer' => Rows::class]));
+    }
+
+    public function testSortableOnAFieldThatIsNotRowsKeepsTheOriginalFormAndSaysWhy(): void
+    {
+        $control = $this->createStub(FieldRendererInterface::class);
+        $diagnostics = $this->createMock(FallbackDiagnostics::class);
+        $diagnostics->expects(self::exactly(2))->method('record')->with('config-unsupported-field-metadata', [
+            'path' => 'vendor/menu/title', 'metadata' => 'hyva_admin_sortable',
+        ]);
+        $registry = new RendererRegistry(
+            $diagnostics,
+            $this->createStub(ObjectManagerInterface::class),
+            types: ['text' => $control],
+            frontendModels: ['Vendor\\Menu\\Block\\Button' => $control]
+        );
+        $field = ['id' => 'title', 'path' => 'vendor/menu', 'hyva_admin_sortable' => '1'];
+
+        self::assertNull($registry->resolve($field));
+        self::assertNull($registry->resolve($field + ['frontend_model' => 'Vendor\\Menu\\Block\\Button']));
+    }
+
+    public function testAnOffSortableFlagChangesNothing(): void
+    {
+        $control = $this->createStub(FieldRendererInterface::class);
+        $registry = $this->registry([], types: ['text' => $control]);
+
+        $field = ['id' => 'a', 'path' => 'vendor/menu', 'hyva_admin_sortable' => '0'];
+        self::assertSame($control, $registry->resolve($field));
+        self::assertTrue(RendererRegistry::isSortable(['hyva_admin_sortable' => '1']));
+        self::assertTrue(RendererRegistry::isSortable(['hyva_admin_sortable' => 'true']));
+        self::assertFalse(RendererRegistry::isSortable(['hyva_admin_sortable' => '0']));
+        self::assertFalse(RendererRegistry::isSortable(['hyva_admin_sortable' => '']));
+        self::assertFalse(RendererRegistry::isSortable([]));
     }
 
     /**

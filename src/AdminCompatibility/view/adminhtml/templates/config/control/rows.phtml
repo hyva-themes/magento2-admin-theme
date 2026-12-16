@@ -5,20 +5,62 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\Ui\SortableList;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
 $styles = $viewModels->require(Styles::class);
 $field = $block->getData('field');
 $locked = $field['disabled'] || $field['readonly'];
 $disabled = $locked || $field['inherit'];
-$renderRow = static function ($key, array $row) use ($styles, $block, $field, $escaper, $locked, $disabled): void {
+// <attribute type="hyva_admin_sortable">1</attribute> (Renderer\Rows): the rows are an ordered list with a grip each.
+// Magento saves the rows in the order they post, so moving a row is the change. The order input posts nothing: it lets
+// config.js enable the grip with the row's controls and hear a move. Without the flag the markup is as before.
+$sortable = !empty($field['sortable']);
+$rowName = (string) __('Row');
+$rowClass = 'flex flex-wrap items-end gap-2' . ($sortable ? ' ' . $styles->get('sortable-list.item') : '');
+$rowAttributes = $sortable ? ' data-sortable-item="' . $escaper->escapeHtmlAttr($rowName) . '"' : '';
+$listClass = $sortable ? $styles->get('sortable-list.list') : 'grid gap-2';
+$listAttributes = $sortable ? SortableList::attribute($escaper) : '';
+$state = ($locked ? ' data-config-locked' : '') . ($disabled ? ' disabled' : '');
+$grip = static fn (int $position): string => '';
+$order = static fn (int $position): string => '';
+if ($sortable) {
+    $icon = $viewModels->require(Icons::class)->renderHtml('compatibility/grip-vertical-solid', 'size-4');
+    $grip = static fn (int $position): string => '<span class="flex min-h-(--size-field) items-center">'
+        . '<button type="button" class="' . $escaper->escapeHtmlAttr($styles->get('sortable-list.handle')) . '"'
+        . ' data-sortable-handle aria-label="'
+        . $escaper->escapeHtmlAttr(SortableList::handleLabel($rowName, $position)) . '"'
+        . ' aria-describedby="' . $escaper->escapeHtmlAttr($field['id'] . '-order-help') . '"'
+        . ($disabled ? ' disabled' : '') . '>' . $icon . '</button></span>';
+    $order = static fn (int $position): string => '<input type="hidden" value="' . $position . '"'
+        . ' data-sortable-order data-config-input data-validation=""' . $state . '>';
+}
+$renderRow = static function (
+    $key,
+    array $row,
+    int $position = 0
+) use (
+    $styles,
+    $block,
+    $field,
+    $escaper,
+    $locked,
+    $disabled,
+    $rowClass,
+    $rowAttributes,
+    $grip,
+    $order
+): void {
     ?>
-    <div class="flex flex-wrap items-end gap-2" data-config-row>
-        <?php foreach ($field['columns'] as $name => $column): ?>
+    <div class="<?= $escaper->escapeHtmlAttr($rowClass) ?>" data-config-row<?= /* @noEscape */ $rowAttributes ?>>
+        <?= /* @noEscape */ $grip($position) ?><?php foreach ($field['columns'] as $name => $column): ?>
             <?php
             $id = $field['id'] . '_' . $key . '_' . $name;
             $inputName = $field['name'] . '[' . $key . '][' . $name . ']';
@@ -67,9 +109,10 @@ $renderRow = static function ($key, array $row) use ($styles, $block, $field, $e
                 data-config-row-action="remove" <?= $locked ? ' data-config-locked' : '' ?><?= $disabled ? ' disabled' : '' ?>>
             <?= $escaper->escapeHtml(__('Remove')) ?>
         </button>
-    </div>
+    <?= /* @noEscape */ $order($position) ?></div>
     <?php
 };
+$position = 0;
 ?>
 <div class="grid min-w-0 flex-1 gap-3" data-config-rows
      role="group" aria-labelledby="<?= $escaper->escapeHtmlAttr($field['id'] . '-label') ?>"
@@ -77,13 +120,17 @@ $renderRow = static function ($key, array $row) use ($styles, $block, $field, $e
     <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field['name'] . '[__empty]') ?>" value=""
            data-config-input data-validation=""
            <?= $locked ? ' data-config-locked' : '' ?><?= $disabled ? ' disabled' : '' ?>>
-    <div class="grid gap-2" data-config-row-list>
+    <?php if ($sortable): ?>
+        <p class="sr-only" id="<?= $escaper->escapeHtmlAttr($field['id'] . '-order-help') ?>">
+            <?= $escaper->escapeHtml(__('Drag a row by its grip, or press Space on it and use the arrow keys.')) ?>
+        </p>
+    <?php endif; ?><div class="<?= $escaper->escapeHtmlAttr($listClass) ?>" data-config-row-list<?= /* @noEscape */ $listAttributes ?>>
         <?php foreach ($field['rows'] as $key => $row): ?>
-            <?php $renderRow($key, $row); ?>
+            <?php $renderRow($key, $row, ++$position); ?>
         <?php endforeach; ?>
     </div>
     <template>
-        <?php $renderRow('__row__', []); ?>
+        <?php $renderRow('__row__', [], $position + 1); ?>
     </template>
     <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button') . ' justify-self-start') ?>"
             data-config-row-action="add" <?= $locked ? ' data-config-locked' : '' ?><?= $disabled ? ' disabled' : '' ?>>

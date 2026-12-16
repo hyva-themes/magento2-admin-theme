@@ -139,6 +139,19 @@ class RowsTest extends TestCase
         $this->assertSame(['ipv4'], $field['columns']['host']['validation']);
     }
 
+    public function testTheSortableFlagOfTheFieldReachesTheRowsControl(): void
+    {
+        $array = fn () => $this->objects->getObject(DeferredAlpineComponents::class);
+        $saved = ['_1_1' => ['selector' => '#menu', 'defer_until' => 'interact']];
+
+        self::assertFalse($this->translate($array(), $saved)['sortable']);
+        self::assertFalse($this->translate($array(), $saved, ['hyva_admin_sortable' => '0'])['sortable']);
+        $field = $this->translate($array(), $saved, ['hyva_admin_sortable' => '1']);
+        self::assertTrue($field['sortable']);
+        // Nothing else changes: the same columns and rows, in the saved order.
+        self::assertSame($saved, $field['rows']);
+    }
+
     #[DataProvider('unrepresentableFieldArrays')]
     public function testAFieldArrayTheRowsCannotReproduceKeepsTheOriginalForm(string $case): void
     {
@@ -185,9 +198,10 @@ class RowsTest extends TestCase
         return array_combine($cases, array_map(static fn (string $case): array => [$case], $cases));
     }
 
-    private function translate(AbstractFieldArray $array, mixed $value): ?array
+    private function translate(AbstractFieldArray $array, mixed $value, array $config = []): ?array
     {
         $element = $this->objects->getObject(Text::class);
+        $element->setFieldConfig($config + ['id' => 'deferred_components', 'path' => 'js']);
         $element->setForm($this->createStub(\Magento\Framework\Data\Form::class));
         $element->setName(self::NAME)->setHtmlId('js_deferred_components')->setValue($value)->setRenderer($array);
 

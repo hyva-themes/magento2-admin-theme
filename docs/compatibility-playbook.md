@@ -159,7 +159,7 @@ Support for someone else's extension ships as a separate, independently installa
 | `config-unsupported-field-renderer` | A `hyva_admin_renderer` class that does not implement the config `FieldRendererInterface` | Fix the class |
 | `config-renderer-declined` | A registered renderer returned `null` for this field | Extend the renderer or accept the embedded section |
 | `config-unsupported-field-type` | A field `type` the shared controls do not render | A renderer registered by field type |
-| `config-unsupported-field-metadata` | A field declares `system.xml` metadata the translator does not read, named in `metadata` | A renderer that handles it |
+| `config-unsupported-field-metadata` | A field declares `system.xml` metadata the translator does not read, named in `metadata`; also `hyva_admin_sortable` on a field that does not render as rows | A renderer that handles it, or map the field array to `Rows` ([Reorderable field array rows](form-extensions.md#reorderable-field-array-rows)) |
 | `config-unsupported-validator` | A frontend validation class with no native rule, named in `validator` | A renderer, or stays embedded |
 | `config-unsupported-clone-model` | A group clones its fields through an unknown clone model | Stays embedded |
 | `config-missing-dependency` | A `depends` rule names a field that is not in the prepared form | Stays embedded |

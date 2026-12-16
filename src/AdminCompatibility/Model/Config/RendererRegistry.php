@@ -25,7 +25,7 @@ class RendererRegistry
         'showInStore', 'canRestore', 'advanced', 'extends', 'label', 'comment', 'tooltip', 'hint',
         'frontend_class', 'frontend_model', 'backend_model', 'source_model', 'config_path', 'validate',
         'can_be_empty', 'if_module_enabled', 'hide_in_single_store_mode', 'options', 'depends', 'path_hint',
-        'hyva_admin_steps',
+        'hyva_admin_steps', 'hyva_admin_sortable',
     ];
 
     private const VALIDATORS = [
@@ -109,6 +109,35 @@ class RendererRegistry
     }
 
     public function resolve(array $configuration): ?FieldRendererInterface
+    {
+        $renderer = $this->find($configuration);
+        if ($renderer !== null && self::isSortable($configuration) && !$renderer instanceof Renderer\Rows) {
+            // Only the rows control can be reordered; on any other field the flag would promise what it cannot do.
+            $this->diagnostics->record('config-unsupported-field-metadata', [
+                'path' => $this->getPath($configuration), 'metadata' => 'hyva_admin_sortable',
+            ]);
+            return null;
+        }
+
+        return $renderer;
+    }
+
+    /**
+     * Whether a field array opts in to reorderable rows: `<attribute type="hyva_admin_sortable">1</attribute>`.
+     */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Shared stateless helper.
+    public static function isSortable(array $configuration): bool
+    {
+        return filter_var($configuration['hyva_admin_sortable'] ?? false, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /**
+     * The renderer the field's frontend model, renderer attribute, class, path or type selects.
+     *
+     * @param array $configuration
+     * @return FieldRendererInterface|null
+     */
+    private function find(array $configuration): ?FieldRendererInterface
     {
         $model = ltrim($configuration['frontend_model'] ?? '', '\\');
         $type = $configuration['type'] ?? 'text';
