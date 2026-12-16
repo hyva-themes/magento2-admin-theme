@@ -94,6 +94,7 @@
                 <item name="obscure" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
                 <item name="time" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Time</item>
                 <item name="image" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Image</item>
+                <item name="file" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\PrivateFile</item>
                 <item name="paypal_certificate" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\PrivateFile</item>
                 <item name="Magento\OfflineShipping\Block\Adminhtml\Form\Field\Export" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\TableRates</item>
                 <item name="Magento\OfflineShipping\Block\Adminhtml\Form\Field\Import" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\TableRates</item>

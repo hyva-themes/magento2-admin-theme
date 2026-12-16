@@ -10,7 +10,7 @@ This page says what each area of the admin covers, and when a page keeps Magento
 
 **Stores → Configuration** reads Magento’s merged `system.xml` and prepared configuration form. The Configuration menu opens the first section available at the current scope. Magento’s section ACL controls access and its store switcher controls the scopes offered.
 
-The adapter supports text, textarea, select, multiselect, time, password, masked secret, hidden fields, standard read-only labels, and image upload and removal. It uses Magento’s prepared labels, options, values, dependencies, and scope inheritance. The native form submits the original `groups[...]` fields to Magento’s configuration save controller.
+The adapter supports text, textarea, select, multiselect, time, password, masked secret, hidden fields, standard read-only labels, image upload and removal, and file upload and removal (a plain `type="file"` field, including one that declares `upload_dir` or `base_url` for its backend model; a file field with a validation class keeps the original form). It uses Magento’s prepared labels, options, values, dependencies, and scope inheritance. The native form submits the original `groups[...]` fields to Magento’s configuration save controller.
 
 Use **Search configuration** in the section sidebar to find section names and fields by their labels and help text. The toolbar keeps Scope and Save in reach while scrolling. Selectors show a search box above six selectable options and preserve unselectable headings. Standard Yes/No fields appear as switches. Supported configuration groups remember when you open or close them through Magento’s signed preference action. Payment Methods uses the prepared group IDs for the selected Merchant Country.
 

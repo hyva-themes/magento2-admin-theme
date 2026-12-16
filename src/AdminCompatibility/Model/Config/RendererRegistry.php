@@ -148,7 +148,10 @@ class RendererRegistry
             $this->diagnostics->record('config-unsupported-frontend-model', ['path' => $path, 'frontendModel' => $model]);
             return null;
         }
-        $keys = $type === 'image' ? [...self::FIELD_KEYS, 'base_url', 'upload_dir'] : self::FIELD_KEYS;
+        // Where Magento's file backend saves an upload (upload_dir) and, for an image, where it is shown (base_url).
+        // Only the backend model reads them; a file field may declare base_url too, which Magento does not link.
+        $keys = in_array($type, ['image', 'file'], true)
+            ? [...self::FIELD_KEYS, 'base_url', 'upload_dir'] : self::FIELD_KEYS;
         $credential = PaymentSection::supportsSharedCredentialField($configuration);
         if ($credential || PayflowCredentials::supports($configuration)
             || PaymentSection::supportsSharedExpressField($configuration) || PaymentSection::supportsSharedGatewayField($configuration)
