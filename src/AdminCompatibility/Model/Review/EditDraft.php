@@ -18,12 +18,12 @@ use Magento\Framework\App\Request\Http;
 use Magento\Framework\Controller\Result\Redirect;
 use Magento\Framework\Data\Form\FormKey\Validator;
 use Magento\Framework\Model\AbstractModel;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\Review\Controller\Adminhtml\Product\Post;
 use Magento\Review\Controller\Adminhtml\Product\Save;
 use Magento\Review\Model\ResourceModel\Review as ReviewResource;
 use Magento\Review\Model\Review;
-use Magento\Review\Model\ReviewFactory;
 
 class EditDraft
 {
@@ -40,7 +40,7 @@ class EditDraft
         private readonly DraftStore $drafts,
         private readonly SaveGuard $guard,
         private readonly ReviewAccess $access,
-        private readonly ReviewFactory $reviews,
+        private readonly ObjectManagerInterface $objects,
         private readonly UrlInterface $urls,
         private readonly Validator $validator,
         private readonly Serialize $serializer,
@@ -122,7 +122,7 @@ class EditDraft
         if ($creating) {
             return $this->access->canManageAll();
         }
-        $review = $this->reviews->create()->load($context['id']);
+        $review = $this->objects->create(Review::class)->load($context['id']);
 
         return $review->getId() && $this->access->canEdit($review);
     }
