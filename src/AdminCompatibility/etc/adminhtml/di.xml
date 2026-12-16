@@ -575,6 +575,7 @@
     <!-- Sales listing bulk actions; download marks the document downloads. -->
     <type name="Hyva\AdminCompatibility\Model\Grid\SalesBulkActions">
         <arguments>
+            <argument name="preparedAction" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction\Proxy</argument>
             <argument name="actions" xsi:type="array">
                 <item name="sales_order_grid" xsi:type="array">
                     <item name="cancel" xsi:type="array">

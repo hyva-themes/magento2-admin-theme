@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Grid;
 
 use Hyva\AdminFoundation\Model\Value;
+use Magento\Backend\Model\UrlInterface;
+use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Ui\Component\Listing\Columns;
 use Magento\Ui\Component\MassAction;
@@ -19,6 +21,14 @@ use Magento\Ui\Component\MassAction;
  */
 class SalesBulkActions extends UiBulkActions
 {
+    public function __construct(
+        AuthorizationInterface $authorization,
+        UrlInterface $urls,
+        array $actions = [],
+        private readonly ?PreparedAdminAction $preparedAction = null
+    ) {
+        parent::__construct($authorization, $urls, $actions);
+    }
 
     public function ownsAction(string $namespace, string $name, array $contract): bool
     {
@@ -47,7 +57,7 @@ class SalesBulkActions extends UiBulkActions
             ) {
                 continue;
             }
-            if (!$definition || ($config['url'] ?? null) !== $this->urls->getUrl($definition['route'], $scope)
+            if (!$definition || !is_string($config['url'] ?? null)
                 || ($scope && ($config['pdfAction'] ?? null) !== $definition['route'])
                 || ($config['component'] ?? null) !== 'uiComponent' || !Value::isText($config['label'] ?? null)
                 || array_diff_key($config, array_flip([
@@ -55,6 +65,19 @@ class SalesBulkActions extends UiBulkActions
                 ]))
             ) {
                 return null;
+            }
+            // Extensions can replace a download's POST target without changing the selection or action type.
+            if ($config['url'] !== $this->urls->getUrl($definition['route'], $scope)) {
+                if ($scope || empty($definition['download'])) {
+                    return null;
+                }
+                $target = $this->preparedAction?->adminTarget($config['url'], 'POST');
+                if ($target === null) {
+                    return null;
+                }
+                if (isset($target['resource']) && !$this->authorization->isAllowed($target['resource'])) {
+                    continue;
+                }
             }
             $message = $config['confirm']['message'] ?? match ($name) {
                 'cancel' => __('Cancel the selected orders?'),
