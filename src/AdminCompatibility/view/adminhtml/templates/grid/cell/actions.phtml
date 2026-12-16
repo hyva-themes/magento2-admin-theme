@@ -60,7 +60,28 @@ if (trim($inlineHtml) !== '') {
     $at = $items && !$items[0]['destructive'] ? 1 : 0;
     array_splice($items, $at, 0, [['inline' => true, 'destructive' => false, 'action' => [], 'label' => '', 'icon' => '']]);
 }
+// A row whose only action is a plain link (a theme's View) gets that link in place of the "⋯": one click, no menu.
+// A destructive or confirmed one stays behind the menu.
+$direct = count($items) === 1 && empty($items[0]['inline']) && !$items[0]['destructive']
+    && empty($items[0]['action']['post']) && empty($items[0]['action']['confirm']) ? $items[0] : null;
 ?>
+<?php if ($direct): ?>
+    <?php
+    $action = $direct['action'];
+    $directLabel = (string) ($action['ariaLabel'] ?? '')
+        ?: ($menuName === '' ? $direct['label'] : (string) __('%1 %2', $direct['label'], $menuName));
+    ?>
+    <div class="flex min-w-0 items-center lg:absolute lg:inset-y-0 lg:end-2 lg:pointer-coarse:static lg:pointer-coarse:justify-center"
+         data-grid-row-actions>
+        <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.row-more')) ?> relative max-lg:opacity-100"
+           href="<?= $escaper->escapeUrl($action['href']) ?>" aria-label="<?= $escaper->escapeHtmlAttr($directLabel) ?>"
+           data-admin-tooltip
+            <?= ($action['target'] ?? '') === '_blank' ? 'target="_blank" rel="noopener noreferrer"' : '' ?>>
+            <?= $icons->renderHtml($direct['icon'], 'size-4') ?>
+        </a>
+    </div>
+    <?php return; ?>
+<?php endif; ?>
 <div class="flex min-w-0 items-center lg:absolute lg:inset-y-0 lg:end-2 lg:pointer-coarse:static lg:pointer-coarse:justify-center"
      data-grid-row-actions>
     <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.row-more')) ?> max-lg:opacity-100"
