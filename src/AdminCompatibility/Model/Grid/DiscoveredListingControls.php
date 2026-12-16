@@ -305,6 +305,17 @@ class DiscoveredListingControls
                 continue;
             }
             $type = $action['type'] ?? null;
+            $action = TemplateFlag::strip($action);
+            if ($action !== null && is_array($action['confirm'] ?? null) && $action['confirm']) {
+                $confirm = TemplateFlag::strip($action['confirm']);
+                $action = $confirm ? ['confirm' => $confirm] + $action : null;
+            }
+            if ($action === null) {
+                $this->rejectControl('grid.controls.mass_action', $namespace, $component, [
+                    'action' => is_string($type) ? $type : '',
+                ]);
+                return null;
+            }
             $url = $action['url'] ?? null;
             $confirm = $action['confirm'] ?? null;
             $acl = $action['aclResource'] ?? null;

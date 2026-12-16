@@ -686,9 +686,6 @@
     </type>
     <type name="Hyva\AdminCompatibility\Model\Grid\ListingExtensions">
         <arguments>
-            <argument name="rowActions" xsi:type="array">
-                <item name="pagebuilder_template_delete" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\PageBuilderTemplateRowActions</item>
-            </argument>
             <argument name="filters" xsi:type="array">
                 <item name="media_gallery_asset" xsi:type="array">
                     <item name="field" xsi:type="string">asset_id</item>

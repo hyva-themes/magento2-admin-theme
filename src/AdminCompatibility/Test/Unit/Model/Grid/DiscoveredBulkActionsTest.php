@@ -78,6 +78,31 @@ class DiscoveredBulkActionsTest extends TestCase
         self::assertSame('/admin/sales/archive/massAdd/', $bulk['actions']['add_order_to_archive']['url']);
     }
 
+    public function testDropsMagentosTemplateFlagWhereItLeavesNoTemplateToEvaluate(): void
+    {
+        [$massAction, $columns, $controls] = $this->listing(
+            ProductMassAction::class,
+            'Magento_Ui/js/grid/columns/multiselect'
+        );
+        $flagged = ['label' => 'Vendor: ${ mark }', '__disableTmpl' => true, 'confirm' => [
+            'title' => 'Vendor', 'message' => 'Mark ${ all }?', '__disableTmpl' => ['message' => true],
+        ]] + self::ACTION;
+
+        $bulk = $controls->bulkActions($massAction, $columns, 'product_listing', [], false, [$flagged], []);
+
+        self::assertSame('Vendor: ${ mark }', $bulk['actions']['vendor_mark']['label']);
+        self::assertSame('Mark ${ all }?', $bulk['actions']['vendor_mark']['message']);
+
+        // Magento still evaluates a templated string the flag leaves out, so the original grid stays.
+        foreach ([['__disableTmpl' => false], ['confirm' => ['__disableTmpl' => true]]] as $override) {
+            $action = $override + $flagged;
+            self::assertNull(
+                $controls->bulkActions($massAction, $columns, 'product_listing', [], false, [$action], []),
+                json_encode($override)
+            );
+        }
+    }
+
     private function listing(string $massActionClass, string $selector, array $selectionComponents = []): array
     {
         $context = $this->createStub(ContextInterface::class);
