@@ -367,12 +367,13 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect', 'checkboxes', 'ra
             <?php if ($radio && $field['required']): ?>
                 aria-required="true"
             <?php endif; ?>
+            <?php if ($field['required']): ?>
+                <?php // ui-fields.js shows it under the set; legacy-form.js also checks a checkbox set with it. ?>
+                data-ui-required-group="<?= $escaper->escapeHtmlAttr(__('This is a required field.')) ?>"
+            <?php endif; ?>
             <?php if (!$radio): ?>
                 <?php // legacy-form.js posts the list in Magento's order: as stored, then as boxes are ticked. ?>
                 data-ui-checkbox-order="<?= $escaper->escapeHtmlAttr($order) ?>"
-                <?php if ($field['required']): ?>
-                    data-ui-required-group="<?= $escaper->escapeHtmlAttr(__('This is a required field.')) ?>"
-                <?php endif; ?>
             <?php endif; ?>>
             <?php foreach ($field['options'] as $index => $option): ?>
                 <?php $optionId = $id . '-' . $index; ?>
