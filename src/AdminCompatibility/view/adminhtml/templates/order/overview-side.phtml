@@ -162,9 +162,9 @@ foreach ($order['overviewDocuments'] ?? [] as $document) {
                                    aria-label="<?= $escaper->escapeHtmlAttr($editLabel) ?>"><?= $escaper->escapeHtml(__('Edit')) ?></a>
                             <?php endif; ?>
                         </div>
-                        <address class="wrap-anywhere whitespace-pre-line text-secondary not-italic" data-order-address="<?= $escaper->escapeHtmlAttr($kind) ?>"><?= $escaper->escapeHtml(
-                            $kind === 'billing' && $billingSame ? __('Same as shipping') : ($text ?: __('Unavailable'))
-                        ) ?></address>
+                        <?php $addressText = $kind === 'billing' && $billingSame ? __('Same as shipping') : ($text ?: __('Unavailable')); ?>
+                        <address class="wrap-anywhere whitespace-pre-line text-secondary not-italic"
+                                 data-order-address="<?= $escaper->escapeHtmlAttr($kind) ?>"><?= $escaper->escapeHtml($addressText) ?></address>
                     </div>
                 <?php endforeach; ?>
             </div>

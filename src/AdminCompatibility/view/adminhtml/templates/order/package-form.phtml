@@ -158,7 +158,8 @@ if ($sizes) {
                             </div>
                             <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field')) ?> text-xs">
                                 <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.label')) ?>"><?= $escaper->escapeHtml(__('Quantity to pack')) ?></span>
-                                <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> sm:w-28" type="number" min="0" max="<?= $escaper->escapeHtmlAttr($item['qty']) ?>" value="0"
+                                <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input')) ?> sm:w-28"
+                                    type="number" min="0" max="<?= $escaper->escapeHtmlAttr($item['qty']) ?>" value="0"
                                        step="<?= $item['decimal'] ? 'any' : '1' ?>" inputmode="<?= $item['decimal'] ? 'decimal' : 'numeric' ?>" data-package-qty>
                             </label>
                             <?php $price = sprintf('%.2F', (float) $item['price']); ?>

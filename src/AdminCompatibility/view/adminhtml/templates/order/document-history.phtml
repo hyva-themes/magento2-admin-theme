@@ -54,7 +54,8 @@ $order = $block->getData('order');
                                     <p class="m-0 rounded-control bg-subtle px-3 py-2 wrap-anywhere whitespace-pre-line text-ink"><?= $escaper->escapeHtml($entry['note']) ?></p>
                                 <?php endif; ?>
                                 <div class="flex flex-wrap items-center gap-1.5 text-small text-muted">
-                                    <time datetime="<?= $escaper->escapeHtmlAttr($entry['dateIso'] ?? '') ?>" title="<?= $escaper->escapeHtmlAttr($entry['dateTitle'] ?? '') ?>"><?= $escaper->escapeHtml($entry['date']) ?></time>
+                                    <time datetime="<?= $escaper->escapeHtmlAttr($entry['dateIso'] ?? '') ?>"
+                                        title="<?= $escaper->escapeHtmlAttr($entry['dateTitle'] ?? '') ?>"><?= $escaper->escapeHtml($entry['date']) ?></time>
                                     <?php if ($entry['notified'] !== null): ?>
                                         <?= /* @noEscape */ StatusPill::render(
                                             $block,

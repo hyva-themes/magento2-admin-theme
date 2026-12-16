@@ -50,7 +50,7 @@ $unsupported = $dialogs->fallback(
 );
 if ($unsupported) {
     // The order page opens the full page for this document; the attribute names what the dialog cannot carry.
-    echo '<div data-sales-dialog="' . $prefix . '" data-sales-dialog-fallback="'
+    echo '<div data-sales-dialog="' . $escaper->escapeHtmlAttr($prefix) . '" data-sales-dialog-fallback="'
         . $escaper->escapeHtmlAttr(implode(' ', $unsupported)) . '"></div>';
     return;
 }
@@ -216,7 +216,8 @@ $switch = function (string $id, string $name, string $label, string $hint, bool 
                                                    name="<?= $escaper->escapeHtmlAttr($key . ($creditmemo ? '[qty]' : '')) ?>"
                                                    aria-label="<?= $escaper->escapeHtmlAttr(__($qtyLabel, $item['name'])) ?>"
                                                    value="<?= $escaper->escapeHtmlAttr($item['qty']) ?>" data-draft-qty data-draft-amount>
-                                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('order-dialog.qty-addon')) ?>" aria-hidden="true"><?= $escaper->escapeHtml(__('of %1', $of)) ?></span>
+                                            <span class="<?= $escaper->escapeHtmlAttr($styles->get('order-dialog.qty-addon')) ?>"
+                                                aria-hidden="true"><?= $escaper->escapeHtml(__('of %1', $of)) ?></span>
                                         </label>
                                     <?php elseif ($showQty && $shipment): ?>
                                         <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?>">
@@ -234,7 +235,8 @@ $switch = function (string $id, string $name, string $label, string $hint, bool 
                                         </span>
                                     <?php endif; ?>
                                     <?php if (!$shipment && isset($item['total'])): ?>
-                                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('order-dialog.row-amount')) ?>" data-draft-cell="total"><?= $escaper->escapeHtml($item['total']) ?></span>
+                                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('order-dialog.row-amount')) ?>"
+                                            data-draft-cell="total"><?= $escaper->escapeHtml($item['total']) ?></span>
                                     <?php endif; ?>
                                     <?php if ($creditmemo && $item['canReturn']): ?>
                                         <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> text-small">
@@ -387,7 +389,8 @@ $switch = function (string $id, string $name, string $label, string $hint, bool 
             <?php if ($shipment): ?>
                 <span class="<?= $escaper->escapeHtmlAttr($styles->get('order-dialog.foot-summary')) ?>" data-order-dialog-summary
                       data-label="<?= $escaper->escapeHtmlAttr(__('One shipment · %1 items')) ?>"
-                      data-label-one="<?= $escaper->escapeHtmlAttr(__('One shipment · 1 item')) ?>"><?= $escaper->escapeHtml((float) $count === 1.0 ? __('One shipment · 1 item') : __('One shipment · %1 items', $count)) ?></span>
+                      data-label-one="<?= $escaper->escapeHtmlAttr(__('One shipment · 1 item')) ?>"><?= $escaper->escapeHtml((float) $count === 1.0
+                          ? __('One shipment · 1 item') : __('One shipment · %1 items', $count)) ?></span>
             <?php endif; ?>
             <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" type="button" data-order-dialog-close>
                 <?= $escaper->escapeHtml(__('Cancel')) ?>
@@ -406,7 +409,8 @@ $switch = function (string $id, string $name, string $label, string $hint, bool 
                     <?php elseif ($draft['forcedShipment']): ?>
                         <?= $escaper->escapeHtml(__('Invoice and ship')) ?>
                     <?php else: ?>
-                        <span data-order-dialog-amount-label="<?= $escaper->escapeHtmlAttr(__('Invoice %1')) ?>"><?= $escaper->escapeHtml($amount !== '' ? __('Invoice %1', $amount) : __('Invoice')) ?></span>
+                        <span data-order-dialog-amount-label="<?= $escaper->escapeHtmlAttr(__('Invoice %1')) ?>"><?= $escaper->escapeHtml($amount !== ''
+                            ? __('Invoice %1', $amount) : __('Invoice')) ?></span>
                     <?php endif; ?>
                 </button>
             <?php else: ?>

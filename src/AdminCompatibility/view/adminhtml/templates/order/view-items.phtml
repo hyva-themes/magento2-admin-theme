@@ -144,13 +144,15 @@ foreach ($order['totals'] ?? [] as $total) {
                                     <?= $total['tone'] === 'total' ? 'my-1 border-t border-line pt-2 font-semibold text-ink' : '' ?>
                                     <?= $total['tone'] === 'due' ? 'font-semibold text-ink' : '' ?>
                                     <?= $total['tone'] === 'quiet' ? 'text-muted' : '' ?>">
-                            <dt class="wrap-anywhere whitespace-pre-line <?= $total['tone'] === '' ? 'text-secondary' : '' ?>"><?= $escaper->escapeHtml($total['label']) ?><?php if ($total['note'] !== ''): ?>
+                            <dt class="wrap-anywhere whitespace-pre-line <?= $total['tone'] === ''
+                                ? 'text-secondary' : '' ?>"><?= $escaper->escapeHtml($total['label']) ?><?php if ($total['note'] !== ''): ?>
                                 <span class="ms-1 text-small font-normal text-muted"><?= $escaper->escapeHtml($total['note']) ?></span><?php endif; ?></dt>
                             <dd class="m-0 text-end whitespace-pre-line tabular-nums"><?= $escaper->escapeHtml($total['value']) ?></dd>
                             <?php if (!empty($total['details'])): ?>
                                 <dd class="col-span-full m-0 mt-1 text-small text-secondary">
                                     <details>
-                                        <summary class="<?= $escaper->escapeHtmlAttr($styles->get('control.disclosure')) ?> w-fit rounded-control hover:text-ink focus-visible:outline-2 focus-visible:outline-focus">
+                                        <summary class="<?= $escaper->escapeHtmlAttr($styles->get('control.disclosure')) ?> w-fit
+                                            rounded-control hover:text-ink focus-visible:outline-2 focus-visible:outline-focus">
                                             <?= $icons->renderHtml('chevron-down', $styles->get('control.disclosure-chevron')) ?>
                                             <?= $escaper->escapeHtml(__('Tax breakdown')) ?>
                                         </summary>

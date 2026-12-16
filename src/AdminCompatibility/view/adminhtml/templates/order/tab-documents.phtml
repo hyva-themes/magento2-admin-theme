@@ -74,7 +74,8 @@ $titleId = 'hyva-order-' . $tab['slug'] . '-title';
                             <a class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.name-link')) ?> w-fit"
                                href="<?= $escaper->escapeUrl($document['url']) ?>"><?= $escaper->escapeHtml($document['label']) ?></a>
                             <span class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.sub')) ?>">
-                                <time datetime="<?= $escaper->escapeHtmlAttr($document['dateIso']) ?>" title="<?= $escaper->escapeHtmlAttr($document['dateTitle']) ?>"><?= $escaper->escapeHtml($document['date']) ?></time>
+                                <time datetime="<?= $escaper->escapeHtmlAttr($document['dateIso']) ?>"
+                                    title="<?= $escaper->escapeHtmlAttr($document['dateTitle']) ?>"><?= $escaper->escapeHtml($document['date']) ?></time>
                                 <?php if ($document['tracking']): ?>
                                     <span aria-hidden="true">·</span>
                                     <span class="wrap-anywhere"><?= $escaper->escapeHtml(implode(', ', $document['tracking'])) ?></span>

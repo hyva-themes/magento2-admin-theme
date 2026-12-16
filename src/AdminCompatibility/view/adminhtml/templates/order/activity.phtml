@@ -116,7 +116,8 @@ $switch = static fn (string $name, string $label) => '<label class="inline-flex 
                                     <p class="m-0 rounded-control bg-subtle px-3 py-2 wrap-anywhere whitespace-pre-line text-ink"><?= $escaper->escapeHtml($entry['note']) ?></p>
                                 <?php endif; ?>
                                 <p class="m-0 flex flex-wrap items-center gap-1.5 text-small text-muted">
-                                    <time datetime="<?= $escaper->escapeHtmlAttr($entry['dateIso']) ?>" title="<?= $escaper->escapeHtmlAttr($entry['dateTitle']) ?>"><?= $escaper->escapeHtml($entry['date']) ?></time>
+                                    <time datetime="<?= $escaper->escapeHtmlAttr($entry['dateIso']) ?>"
+                                        title="<?= $escaper->escapeHtmlAttr($entry['dateTitle']) ?>"><?= $escaper->escapeHtml($entry['date']) ?></time>
                                     <?php foreach ($entry['meta'] as $meta): ?>
                                         <span>· <?= $escaper->escapeHtml($meta) ?></span>
                                     <?php endforeach; ?>
