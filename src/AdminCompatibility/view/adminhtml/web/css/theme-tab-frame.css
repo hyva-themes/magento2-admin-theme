@@ -1,0 +1,46 @@
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+html:has(body.ha-theme-tab-frame),
+body.ha-theme-tab-frame {
+    min-width: 0;
+    overflow-y: hidden;
+}
+
+/* The native editor around the frame has the title, toolbar, messages and every other tab. */
+.ha-theme-tab-frame :is(.menu-wrapper, .page-header, .page-title-wrapper, .page-main-actions, .side-col, .page-footer),
+.ha-theme-tab-frame :is(.message-demo-mode, .notices-wrapper, #messages, .admin__old-msie) {
+    display: none !important;
+}
+
+.ha-theme-tab-frame .page-wrapper {
+    margin: 0 !important;
+    min-height: 0;
+    width: 100% !important;
+}
+
+.ha-theme-tab-frame .page-content {
+    min-width: 0;
+    padding: 0 !important;
+}
+
+.ha-theme-tab-frame .page-columns {
+    display: block;
+    margin-inline: 0 !important;
+}
+
+.ha-theme-tab-frame .page-columns .main-col {
+    width: 100% !important;
+    max-width: none;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.ha-theme-tab-frame .page-columns .main-col .fieldset-wrapper,
+.ha-theme-tab-frame .page-columns .main-col .fieldset {
+    margin-block-end: 1rem;
+}

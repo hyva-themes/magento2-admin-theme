@@ -95,7 +95,7 @@ class GridPresentation implements ArgumentInterface
     private function checkShapes(array $options, string $where): void
     {
         foreach ((array) ($options['icon_columns'] ?? []) as $column => $icons) {
-            foreach (is_array($icons) ? $icons : [null => $icons] as $value => $icon) {
+            foreach (is_array($icons) ? $icons : ['' => $icons] as $value => $icon) {
                 if (!is_string($icon) && !(is_array($icon) && is_string($icon['icon'] ?? null))) {
                     $this->check->report(sprintf(
                         'icon_columns.%s in %s: give each option value an icon name, or an array with "icon" and'

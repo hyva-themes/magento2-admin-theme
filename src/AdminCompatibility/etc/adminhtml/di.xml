@@ -2901,31 +2901,18 @@
         <plugin name="hyva_admin_theme_custom_css_filename" type="Hyva\AdminCompatibility\Plugin\ThemeCustomCssFilename"/>
     </type>
     <preference for="Magento\Theme\Controller\Adminhtml\System\Design\Theme\UploadJs"
-                type="Hyva\AdminCompatibility\Controller\Adminhtml\Theme\UploadJs"/>
+                type="Hyva\AdminCompatibility\Controller\Adminhtml\Theme\RetiredAssetUpload"/>
+    <preference for="Magento\Theme\Controller\Adminhtml\System\Design\Theme\UploadCss"
+                type="Hyva\AdminCompatibility\Controller\Adminhtml\Theme\RetiredAssetUpload"/>
+    <type name="Magento\Theme\Model\Theme\SingleFile">
+        <plugin name="hyva_admin_keep_theme_custom_css" type="Hyva\AdminCompatibility\Plugin\KeepThemeCustomCss"/>
+    </type>
     <type name="Magento\Theme\Controller\Adminhtml\System\Design\Theme\Save">
-        <plugin name="hyva_admin_virtual_theme_save_draft" type="Hyva\AdminCompatibility\Plugin\VirtualThemeSaveDraft"/>
-    </type>
-    <type name="Magento\Theme\Controller\Adminhtml\System\Design\Wysiwyg\Files">
-        <arguments>
-            <argument name="storage" xsi:type="object">Magento\Theme\Helper\Storage\Proxy</argument>
-        </arguments>
-        <plugin name="hyva_admin_theme_assets" type="Hyva\AdminCompatibility\Plugin\ThemeAssetRoutes"/>
-    </type>
-    <type name="Magento\Theme\Helper\Storage">
-        <plugin name="hyva_admin_theme_assets" type="Hyva\AdminCompatibility\Plugin\ThemeAssetRoutes"/>
+        <!-- Outermost, so it sees the redirect and messages of every other save plugin, such as a tab that rejects its values -->
+        <plugin name="hyva_admin_virtual_theme_save_draft" type="Hyva\AdminCompatibility\Plugin\VirtualThemeSaveDraft" sortOrder="-100"/>
     </type>
     <type name="Magento\Theme\Controller\Adminhtml\Design\Config\Save">
         <plugin name="hyva_admin_design_configuration_draft" type="Hyva\AdminCompatibility\Model\Design\ConfigurationDraft"/>
-    </type>
-    <type name="Magento\Theme\Model\Wysiwyg\Storage">
-        <arguments>
-            <argument name="filesystemDriver" xsi:type="object">Magento\Framework\Filesystem\Driver\File</argument>
-        </arguments>
-    </type>
-    <type name="Hyva\AdminCompatibility\Plugin\ThemeAssetRoutes">
-        <arguments>
-            <argument name="helper" xsi:type="object">Magento\Theme\Helper\Storage\Proxy</argument>
-        </arguments>
     </type>
     <type name="Magento\Framework\App\View">
         <plugin name="hyva_admin_discover_legacy_page" type="Hyva\AdminCompatibility\Plugin\DiscoverUiPage"/>

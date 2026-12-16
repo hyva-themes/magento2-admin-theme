@@ -16,6 +16,8 @@ $styles = $viewModels->require(Styles::class);
 $details = $block->getData('details');
 $theme = $details['editor'];
 $labels = $theme['labels'];
+$sections = count($theme['order']) > 1;
+$legacy = $block->getParentBlock()->getChildBlock('legacy');
 // A refused save's draft comes back with unsaved changes, and its bar prints in that state.
 $dirty = !empty($theme['draft']);
 ?>
@@ -37,24 +39,29 @@ $dirty = !empty($theme['draft']);
                     rounded-panel bg-surface py-1.5 ps-3.5 pe-1.5 shadow-(--shadow-float)" role="region"
              aria-label="<?= $escaper->escapeHtmlAttr(__('Theme editor controls')) ?>" data-editor-toolbar data-legacy-form-toolbar
              data-dirty-source="[data-legacy-edit-state]" <?= $dirty ? 'data-dirty' : '' ?>
-             <?php // The draft stays stored after the page is left; the leave dialog's Discard drops it through Reset. ?>
-             <?php if ($dirty): ?>data-leave-discard="<?= $escaper->escapeUrl($theme['reset']) ?>"<?php endif; ?>>
+             <?php if ($dirty): ?>data-leave-discard="<?= $escaper->escapeUrl($theme['discard']) ?>"<?php endif; ?>>
             <p class="ha-product-savebar-state" aria-hidden="true" data-editor-state>
                 <span class="ha-product-savebar-dot"></span>
                 <span data-editor-state-clean <?= $dirty ? 'hidden' : '' ?>><?= $escaper->escapeHtml(__('No unsaved changes')) ?></span>
                 <b class="font-semibold" data-editor-state-dirty <?= $dirty ? '' : 'hidden' ?>><?= $escaper->escapeHtml(__('Unsaved changes')) ?></b>
             </p>
             <div class="ms-auto flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+            <?php foreach ($theme['buttons'] as $control): ?>
+                <?= $block->getLayout()->createBlock(\Magento\Backend\Block\Template::class)->setTemplate($control['template'])
+                    ->setData('button', $control['data'])->toHtml() ?>
+            <?php endforeach; ?>
             <?php if ($theme['delete']): ?>
                 <button type="button" aria-haspopup="dialog" aria-controls="hyva-theme-delete" data-legacy-open-delete
                         class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?> text-danger">
                     <?= $escaper->escapeHtml($labels['delete_button']) ?>
                 </button>
             <?php endif; ?>
-            <a href="<?= $escaper->escapeUrl($theme['reset']) ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>"
-               data-discard-changes>
-                <?= $escaper->escapeHtml($labels['reset_button']) ?>
-            </a>
+            <?php if ($theme['reset']): ?>
+                <a href="<?= $escaper->escapeUrl($theme['reset']) ?>" data-discard-changes
+                   class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>">
+                    <?= $escaper->escapeHtml($labels['reset_button']) ?>
+                </a>
+            <?php endif; ?>
             <button type="submit" formaction="<?= $escaper->escapeUrl($theme['continue']) ?>"
                     class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>">
                 <?= $escaper->escapeHtml($labels['save_and_continue_button']) ?>
@@ -66,16 +73,38 @@ $dirty = !empty($theme['draft']);
         </div>
         <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
         <input type="hidden" name="theme[theme_id]" value="<?= $escaper->escapeHtmlAttr($theme['id']) ?>">
-        <?= $block->getChildBlock('general')->setData('fields', $theme['general'])->toHtml() ?>
-        <?= $block->getChildBlock('css')->setData('fields', $theme['css'])->toHtml() ?>
-        <?= $block->getChildBlock('scripts')->setData('fields', $theme['scripts'])->toHtml() ?>
+        <div class="<?= $sections ? 'ha-editor-layout' : 'grid min-w-0 gap-5' ?>">
+        <?php if ($sections): ?>
+            <?= $block->getLayout()->createBlock(Template::class)
+                ->setTemplate('Hyva_AdminCompatibility::editor/sections.phtml')
+                ->setData(['target' => '[data-virtual-theme] form[data-legacy-form]', 'id' => 'hyva-theme-sections'])
+                ->toHtml() ?>
+            <div class="grid min-w-0 gap-5">
+        <?php endif; ?>
+        <?php foreach ($theme['order'] as $entry): ?>
+            <?php if ($entry['type'] === 'section'): ?>
+                <?= $block->getChildBlock('tab')->setData('section', $entry)->toHtml() ?>
+            <?php elseif ($entry['type'] === 'general'): ?>
+                <?= $block->getChildBlock('general')->setData('fields', $theme['general'])->toHtml() ?>
+            <?php else: ?>
+                <?= $legacy->setData('tab', $entry)->toHtml() ?>
+            <?php endif; ?>
+        <?php endforeach; ?>
+        <?php if ($sections): ?>
+            </div>
+        <?php endif; ?>
+        </div>
     </form>
-    <?= $block->getChildHtml('assets') ?>
+    <?= $block->getChildHtml('after') ?>
     <?php if ($theme['delete']): ?>
         <dialog id="hyva-theme-delete" role="alertdialog" aria-labelledby="hyva-theme-delete-title"
                 aria-describedby="hyva-theme-delete-message"
                 class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm">
-            <form method="get" action="<?= $escaper->escapeUrl($theme['delete']) ?>" class="flex min-h-0 flex-1 flex-col">
+            <form method="<?= $theme['deletePost'] ? 'post' : 'get' ?>" action="<?= $escaper->escapeUrl($theme['delete']) ?>"
+                  class="flex min-h-0 flex-1 flex-col">
+                <?php if ($theme['deletePost']): ?>
+                    <input type="hidden" name="form_key" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+                <?php endif; ?>
                 <?= /* @noEscape */ DialogHeader::render($block, [
                     'title' => __('Delete Theme'),
                     'titleId' => 'hyva-theme-delete-title',

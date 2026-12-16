@@ -58,7 +58,7 @@ class BundleDraft
             if ($optionId !== null && (!is_string($optionId) || !isset($savedOptions[$optionId]))) {
                 return null;
             }
-            $saved = $savedOptions[$optionId] ?? [];
+            $saved = $optionId === null ? [] : $savedOptions[$optionId];
             $optionKeys = $saved ? ['bundle_selections', 'option_id', 'default_title'] : ['bundle_selections'];
             if (!$this->acceptsRow($option, $optionFields, $position, $optionKeys, $saved)
                 || !is_array($option['bundle_selections']) || !$option['bundle_selections']
@@ -76,7 +76,7 @@ class BundleDraft
                 if ($selectionId !== null && (!is_string($selectionId) || !isset($savedSelections[$selectionId]))) {
                     return null;
                 }
-                $original = $savedSelections[$selectionId] ?? [];
+                $original = $selectionId === null ? [] : $savedSelections[$selectionId];
                 $keys = $original ? ['product_id', 'sku', 'selection_id', 'option_id'] : ['product_id', 'sku'];
                 if (!$this->acceptsRow($selection, $selectionFields, $index, $keys, $original)) {
                     return null;

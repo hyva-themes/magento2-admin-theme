@@ -47,10 +47,13 @@ class VirtualThemeDraft
         $save = ['_query' => [self::FLOW => $flow, self::PROOF => $slot->sign(self::PROOF)]];
         $editor['action'] = $this->urls->getUrl(self::SAVE, $save);
         $editor['continue'] = $this->urls->getUrl(self::SAVE, $save + ['back' => 'edit']);
-        $editor['reset'] = $this->urls->getUrl(self::EDIT, $reset);
+        $resetUrl = $this->urls->getUrl(self::EDIT, $reset);
+        if ($editor['reset'] !== '') {
+            $editor['reset'] = $resetUrl;
+        }
 
         // Values of a refused save: the form starts with unsaved changes.
-        return $draft ? $this->restore($editor, $draft['values']) + ['draft' => true] : $editor;
+        return $draft ? $this->restore($editor, $draft['values']) + ['draft' => true, 'discard' => $resetUrl] : $editor;
     }
 
     public function remember(int $id, string $flow, array $post, bool $reselectPreview): void
@@ -58,11 +61,8 @@ class VirtualThemeDraft
         $theme = $post['theme'];
         $this->slot($id, $flow)->save([
             'title' => is_string($theme['theme_title'] ?? null) ? $theme['theme_title'] : null,
-            'css' => is_string($post['custom_css_content'] ?? null) ? $post['custom_css_content'] : null,
             'removePreview' => ($theme['preview']['delete'] ?? null) === '1',
             'reselectPreview' => $reselectPreview,
-            'jsOrder' => $this->ids(array_keys((array) ($post['js_order'] ?? []))),
-            'removeScripts' => $this->ids((array) ($post['js_removed_files'] ?? [])),
         ]);
     }
 
@@ -78,33 +78,14 @@ class VirtualThemeDraft
 
     private function restore(array $editor, array $draft): array
     {
-        $editor['general']['title']['value'] = $draft['title'] ?? $editor['general']['title']['value'];
-        $editor['general']['preview']['remove'] = $draft['removePreview'];
-        $editor['general']['preview']['reselect'] = $draft['reselectPreview'];
-        $editor['css']['content'] = $draft['css'] ?? $editor['css']['content'];
-
-        $files = array_column($editor['scripts']['files'], null, 'id');
-        $editor['scripts']['files'] = [];
-        foreach (array_unique(array_merge($draft['jsOrder'], array_keys($files))) as $id) {
-            if (isset($files[$id])) {
-                $editor['scripts']['files'][] = $files[$id] + ['remove' => in_array($id, $draft['removeScripts'], true)];
-            }
+        if (isset($editor['general']['title'])) {
+            $editor['general']['title']['value'] = $draft['title'] ?? $editor['general']['title']['value'];
         }
-
+        if (isset($editor['general']['preview']['value'])) {
+            $editor['general']['preview']['remove'] = $draft['removePreview'];
+            $editor['general']['preview']['reselect'] = $draft['reselectPreview'];
+        }
         return $editor;
-    }
-
-    private function ids(array $input): array
-    {
-        $ids = [];
-        foreach ($input as $value) {
-            $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-            if ($id !== false) {
-                $ids[] = $id;
-            }
-        }
-
-        return array_values(array_unique($ids));
     }
 
     private function parameters(int $id, string $flow): array
