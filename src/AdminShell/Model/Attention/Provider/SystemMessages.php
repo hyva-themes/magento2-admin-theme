@@ -17,10 +17,11 @@ use Hyva\AdminShell\Model\Attention\ActionableMessageInterface;
 use Hyva\AdminShell\Model\Attention\HtmlSanitizer;
 use Hyva\AdminShell\Model\Attention\Item;
 use Hyva\AdminShell\Model\Attention\ProviderInterface;
-use Magento\AdminNotification\Model\ResourceModel\System\Message\Collection\SynchronizedFactory;
+use Magento\AdminNotification\Model\ResourceModel\System\Message\Collection\Synchronized;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Notification\MessageList;
+use Magento\Framework\ObjectManagerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -39,7 +40,7 @@ class SystemMessages implements ProviderInterface
      * @param array<string, string> $replaces MessageInterface class name => id of the item that covers it.
      */
     public function __construct(
-        private readonly SynchronizedFactory $collection,
+        private readonly ObjectManagerInterface $objects,
         private readonly MessageList $messageList,
         private readonly AuthorizationInterface $authorization,
         private readonly HtmlSanitizer $sanitizer,
@@ -51,12 +52,14 @@ class SystemMessages implements ProviderInterface
 
     public function getItems(): array
     {
-        if (!$this->authorization->isAllowed('Magento_AdminNotification::show_list')) {
+        if (!$this->authorization->isAllowed('Magento_AdminNotification::show_list')
+            || !class_exists(Synchronized::class)
+        ) {
             return [];
         }
 
         $items = [];
-        foreach ($this->collection->create()->getItems() as $row) {
+        foreach ($this->objects->create(Synchronized::class)->getItems() as $row) {
             $identity = (string) $row->getIdentity();
             try {
                 $message = $this->messageList->getMessageByIdentity($identity);

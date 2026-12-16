@@ -9,12 +9,13 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Bulk;
 
-use Magento\AdminNotification\Model\ResourceModel\System\Message\Collection\SynchronizedFactory;
+use Magento\AdminNotification\Model\ResourceModel\System\Message\Collection\Synchronized;
 use Magento\AsynchronousOperations\Model\ResourceModel\Bulk\CollectionFactory;
 use Magento\Authorization\Model\UserContextInterface;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Bulk\BulkSummaryInterface;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 
 class NotificationTasks implements ArgumentInterface
@@ -24,7 +25,7 @@ class NotificationTasks implements ArgumentInterface
     public function __construct(
         private readonly AuthorizationInterface $authorization,
         private readonly UserContextInterface $user,
-        private readonly SynchronizedFactory $notifications,
+        private readonly ObjectManagerInterface $objects,
         private readonly CollectionFactory $bulks,
         private readonly UrlInterface $urls
     ) {
@@ -36,11 +37,12 @@ class NotificationTasks implements ArgumentInterface
         if (!$userId || $this->user->getUserType() !== UserContextInterface::USER_TYPE_ADMIN
             || !$this->authorization->isAllowed(OperationAccess::RESOURCE)
             || !$this->authorization->isAllowed('Magento_AdminNotification::show_list')
+            || !class_exists(Synchronized::class)
         ) {
             return [];
         }
 
-        $messages = $this->notifications->create()->toArray()['items'] ?? [];
+        $messages = $this->objects->create(Synchronized::class)->toArray()['items'] ?? [];
         $uuids = array_column($messages, 'uuid');
         if (!$uuids) {
             return [];
