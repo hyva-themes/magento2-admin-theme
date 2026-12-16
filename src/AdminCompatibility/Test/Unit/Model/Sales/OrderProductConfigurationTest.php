@@ -18,9 +18,8 @@ use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Helper\Product\Configuration\ConfigurationInterface;
 use Magento\Catalog\Helper\Product\ConfigurationPool;
 use Magento\Catalog\Model\Product;
-use Magento\ConfigurableProduct\Helper\Data as ConfigurableData;
-use Magento\ConfigurableProduct\Model\ConfigurableAttributeData;
 use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Quote\Model\Quote;
@@ -33,6 +32,9 @@ class OrderProductConfigurationTest extends TestCase
 {
     public function testConfigurableAttributesAreListedOnceWhenMagentosPluginAlreadyAddedThem(): void
     {
+        if (!class_exists(Configurable::class)) {
+            self::markTestSkipped('Configurable products are not installed.');
+        }
         $fabric = ['label' => 'Fabric', 'value' => 'Bouclé'];
         $engraving = ['label' => 'Engraving', 'value' => 'A &amp; B'];
         $helper = $this->createStub(ConfigurationInterface::class);
@@ -59,8 +61,7 @@ class OrderProductConfigurationTest extends TestCase
         $configuration = new OrderProductConfiguration(
             $this->createStub(ProductRepositoryInterface::class),
             new LayoutProbe($this->createStub(ProcessorFactory::class), $this->createStub(LegacyLayoutFactory::class)),
-            $this->createStub(ConfigurableData::class),
-            $this->createStub(ConfigurableAttributeData::class),
+            $this->createStub(ObjectManagerInterface::class),
             $pool,
             $stores,
             $this->createStub(PriceCurrencyInterface::class),
