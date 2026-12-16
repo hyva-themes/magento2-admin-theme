@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Serialize\Serializer\Json;
 use Magento\InventoryApi\Api\GetSourcesAssignedToStockOrderedByPriorityInterface;
@@ -26,15 +27,9 @@ use Magento\Sales\Model\Order\ShipmentFactory;
 class BundleShipmentSourceSelection
 {
     public function __construct(
-        private readonly StockByWebsiteIdResolverInterface $stocks,
-        private readonly GetSourcesAssignedToStockOrderedByPriorityInterface $sources,
-        private readonly GetInStockSourceItemsBySkusAndSortedSource $sourceItems,
-        private readonly GetSourceItemQtyAvailableInterface $availableQuantity,
-        private readonly GetStockItemConfigurationInterface $configuration,
-        private readonly GetSkuFromOrderItemInterface $skus,
+        private readonly InventorySources $inventory,
         private readonly Json $serializer,
-        private readonly ShipmentFactory $shipments,
-        private readonly GetItemsToDeductFromShipment $deductions
+        private readonly ShipmentFactory $shipments
     ) {
     }
 
@@ -99,7 +94,9 @@ class BundleShipmentSourceSelection
 
     public function permits(Order $order, string $sourceCode, array $quantities): bool
     {
-        if (!$order->canShip() || !$this->hasTogetherBundles($order)) {
+        if (!$order->canShip() || !$this->hasTogetherBundles($order)
+            || !$this->inventory->has(GetItemsToDeductFromShipment::class)
+        ) {
             return false;
         }
 
@@ -141,9 +138,10 @@ class BundleShipmentSourceSelection
             }
 
             $demand = [];
-            foreach ($this->deductions->execute($shipment) as $item) {
+            $configuration = $this->inventory->get(GetStockItemConfigurationInterface::class);
+            foreach ($this->inventory->get(GetItemsToDeductFromShipment::class)->execute($shipment) as $item) {
                 $sku = $item->getSku();
-                if ($this->configuration->execute($sku, $stockId)->isManageStock()) {
+                if ($configuration->execute($sku, $stockId)->isManageStock()) {
                     $key = $this->normalizeSku($sku);
                     $demand[$key] ??= ['sku' => $sku, 'qty' => 0.0];
                     $demand[$key]['qty'] += $item->getQty();
@@ -176,13 +174,15 @@ class BundleShipmentSourceSelection
 
     private function stockId(Order $order): int
     {
-        return (int) $this->stocks->execute((int) $order->getStore()->getWebsiteId())->getStockId();
+        $resolver = $this->inventory->get(StockByWebsiteIdResolverInterface::class);
+        return (int) $resolver->execute((int) $order->getStore()->getWebsiteId())->getStockId();
     }
 
     private function enabledSources(int $stockId): array
     {
         $sources = [];
-        foreach ($this->sources->execute($stockId) as $source) {
+        $assigned = $this->inventory->get(GetSourcesAssignedToStockOrderedByPriorityInterface::class);
+        foreach ($assigned->execute($stockId) as $source) {
             if ($source->isEnabled()) {
                 $sources[$source->getSourceCode()] = $source;
             }
@@ -194,6 +194,8 @@ class BundleShipmentSourceSelection
     private function components(Item $parent, int $stockId): ?array
     {
         $managed = [];
+        $skus = $this->inventory->get(GetSkuFromOrderItemInterface::class);
+        $configuration = $this->inventory->get(GetStockItemConfigurationInterface::class);
         $physical = false;
         foreach ($parent->getChildrenItems() as $child) {
             if ($child->getIsVirtual() || $child->getLockedDoShip()) {
@@ -213,8 +215,8 @@ class BundleShipmentSourceSelection
             ) {
                 return null;
             }
-            $sku = $this->skus->execute($child);
-            if (!$this->configuration->execute($sku, $stockId)->isManageStock()) {
+            $sku = $skus->execute($child);
+            if (!$configuration->execute($sku, $stockId)->isManageStock()) {
                 continue;
             }
             $key = $this->normalizeSku($sku);
@@ -256,10 +258,12 @@ class BundleShipmentSourceSelection
     {
         $stock = [];
         if ($components && $sources) {
-            foreach ($this->sourceItems->execute(array_column($components, 'sku'), $sources) as $item) {
+            $sourceItems = $this->inventory->get(GetInStockSourceItemsBySkusAndSortedSource::class);
+            $availableQuantity = $this->inventory->get(GetSourceItemQtyAvailableInterface::class);
+            foreach ($sourceItems->execute(array_column($components, 'sku'), $sources) as $item) {
                 $stock[$item->getSourceCode()][$this->normalizeSku($item->getSku())] = max(
                     0.0,
-                    min($item->getQuantity(), $this->availableQuantity->execute($item))
+                    min($item->getQuantity(), $availableQuantity->execute($item))
                 );
             }
         }
