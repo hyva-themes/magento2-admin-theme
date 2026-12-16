@@ -158,6 +158,8 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
 
         $layout = $result->getLayout();
         if ($layout->getBlock('hyva.admin.order.view')) {
+            // The order actions show the buttons of other modules' toolbar blocks.
+            $this->salesLayout->removeButtonContributors($layout);
             $layout->initMessages();
             $block = $layout->getMessagesBlock();
             foreach ($this->messagesBeforeView as $message) {
@@ -206,7 +208,8 @@ class OrderPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Sou
                 [self::ACTION, 'hyva_admin_order_transactions_source'],
                 'admin-2columns-left',
                 ['sales_order_view_invoice_grid', 'sales_order_view_creditmemo_grid', 'sales_order_view_shipment_grid'],
-                tabSlots: ['sales_order_tabs' => ['order_tab_info']]
+                tabSlots: ['sales_order_tabs' => ['order_tab_info']],
+                toolbarButtons: true
             );
             $documents = $layout ? $this->documents->prepare($layout, $order, $request) : null;
             if ($documents !== null && $documents['documentTab'] === '') {

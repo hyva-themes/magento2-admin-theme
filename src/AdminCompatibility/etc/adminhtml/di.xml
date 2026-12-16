@@ -2583,6 +2583,9 @@
     <type name="Hyva\AdminCompatibility\Model\Sales\StockSalesLayout">
         <arguments>
             <argument name="diagnostics" xsi:type="object">Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics</argument>
+            <!-- Translate the toolbar buttons other modules add (StockSalesLayout::buttonAction()). -->
+            <argument name="preparedActions" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction</argument>
+            <argument name="authorization" xsi:type="object">Magento\Framework\AuthorizationInterface</argument>
             <argument name="nativeBlocks" xsi:type="array">
                 <!-- Braintree's transaction link beside the order payment: plain markup, empty for other methods. -->
                 <item name="braintree_payment_link" xsi:type="array">

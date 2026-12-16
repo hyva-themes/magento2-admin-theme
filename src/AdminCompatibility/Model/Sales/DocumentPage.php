@@ -102,7 +102,14 @@ class DocumentPage implements ThemeRouteCapabilityInterface, ArgumentInterface, 
             if (!$this->details->supports($entity, includeBundle: true)) {
                 return false;
             }
-            $layout = $this->salesLayout->prepare($this->updates, $this->layouts, $theme, $handle, 'admin-1column');
+            $layout = $this->salesLayout->prepare(
+                $this->updates,
+                $this->layouts,
+                $theme,
+                $handle,
+                'admin-1column',
+                toolbarButtons: true
+            );
             $this->prepared = $layout ? $this->details->prepare($entity, $layout, $type, $request->getParam('come_from')) : null;
         } catch (\Throwable $error) {
             $this->logger->debug('Cannot translate Magento sales document.', ['exception' => $error]);
@@ -131,6 +138,8 @@ class DocumentPage implements ThemeRouteCapabilityInterface, ArgumentInterface, 
                     }
                 }
             }
+            // The document actions show the buttons of other modules' toolbar blocks.
+            $this->salesLayout->removeButtonContributors($layout);
             if ($this->messagesBeforeView && $layout->getBlock('hyva.admin.sales.document.view')) {
                 $layout->initMessages();
                 $messages = $layout->getMessagesBlock();

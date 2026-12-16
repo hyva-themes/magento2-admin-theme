@@ -49,6 +49,7 @@ Nothing has to be written for these.
 | Picker request parameters | The `imports` and `exports` pairs on the `insertListing`, read live from the form |
 | JavaScript changes | Mixins and `map` replacements in every `requirejs-config.js` are detected. An unknown one that touches the form keeps it on Magento |
 | Neighbouring blocks | Plain text blocks around the component keep their Magento position |
+| Sales view toolbar buttons | On the order, invoice, shipment and credit memo views, a button another module adds that only opens a page (`setLocation()` in either quote style, `location.href`), or confirms and then opens it (`confirmSetLocation()`), becomes an action, whether it is added to Magento's view block (`addButton()` or a plugin) or by a button contributor: a `Magento\Backend\Block\Widget\Container` subclass without template, children or rendering methods of its own, placed in `page.actions.toolbar`, that only calls `addButton()` |
 
 A form is only translated when it has the stock shape: the `Magento\Ui\Component\Form` class, the `templates/form/default` or `collapsible` template, the stock form and provider JavaScript, a numeric record id in the request, and a save controller with an ACL resource the user holds.
 
@@ -150,6 +151,8 @@ Support for someone else's extension ships as a separate, independently installa
 | `rma.new.item` / `rma.items.cell` | An order item or Return item cell printed in a shape the translation does not read, such as a bundle shipped separately | Stays on fallback |
 | `rma.chooseorder.parameters` / `rma.chooseorder.grid` | The order picker has extra request parameters, or its grid cannot be translated | Stays on fallback |
 | `rma.preparation_failed` | Preparing the Returns blocks threw; the exception is in the debug log | Fix the error or stay on fallback |
+| `sales-block-unsupported` | A sales page layout has a block, named in `block`, `class` and `template`, the page does not read. For a block of another module in `page.actions.toolbar`, `reason` says why it is not a button contributor: `renders-markup` (it overrides how a block renders), `template`, `block-children`, `not-a-button-container`, or `toolbar-buttons-not-translated` (the page does not show toolbar buttons) | `nativeBlocks` or `hyva_admin_native_template` for plain markup; otherwise stays on fallback |
+| `sales-toolbar-button-unsupported` | A toolbar button of a sales view, named in `button` with the block (`block`, `class`) that added it, does something the native actions cannot: `onclick` (neither a navigation nor `confirmSetLocation()`), `url` (neither a public link nor a signed admin action whose controller exists, or not the address a stock button should have), `button-data` (settings such as `data_attribute`, `disabled` or `class_name`), `label`, `template`, `renders-markup` or `region` (pushed to a block other than the toolbar) | Make the button a plain `setLocation('<admin URL>')` or `confirmSetLocation('<message>', '<admin URL>')`, or stays on fallback |
 
 ### Configuration
 
@@ -176,10 +179,10 @@ Support for someone else's extension ships as a separate, independently installa
 | `grid.controls.button_action` / `grid.controls.button_configuration` / `grid.controls.legacy_actions` | A toolbar button whose action or configuration cannot be translated, or a listing with old-style `actions` or `html_blocks` |
 | `grid.companions.block` / `grid.companions.structure` / `grid.companions.interactive_markup` / `grid.companions.toolbar_action` | A block beside the listing that is missing, out of place, interactive or an unreadable toolbar link |
 | `grid.legacy.wrapper` / `grid.legacy.layout_companions` / `grid.legacy.unsupported` | A PHP grid block with its own wrapper, extra blocks in `content`, or columns, filters or actions the translator rejects |
+| `grid.upstream.block` / `grid.upstream.layout` | A page of upstream Hyvä Admin grids has a block beside the grid, named in `block`, `template`, `class`, `container` and `handle`, or a layout instruction (`node`, `layout`) that discovery does not read. [Upstream Hyvä Admin grids](../src/AdminHyvaGrid/README.md#native-pages-without-a-replacement-layout) |
 
 Adapt the reported column, filter, action or button through `ListingColumns`, `ListingExtensions` or `DiscoveredListingControls` ([Extend other listing controls](grid-extensions.md#extend-other-listing-controls)).
 
-| `grid.upstream.block` / `grid.upstream.layout` | A page of upstream Hyvä Admin grids has a block beside the grid, named in `block`, `template`, `class`, `container` and `handle`, or a layout instruction (`node`, `layout`) that discovery does not read. [Upstream Hyvä Admin grids](../src/AdminHyvaGrid/README.md#native-pages-without-a-replacement-layout) |
 ### Route, theme and shell
 
 | Code | Meaning |
