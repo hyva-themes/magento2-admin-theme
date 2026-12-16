@@ -267,7 +267,8 @@ $label = static function (string $extra = '') use ($escaper, $styles, $field, $i
             <?php elseif ($type === 'select' || $isMultiselect): ?>
                 <?php if ($chips): ?><div class="<?= $escaper->escapeHtmlAttr($styles->get('picker.field')) ?>" data-picker-field><?php endif; ?>
                 <?php /* picker.js turns a multiselect into a one-line trigger: take its height before then, not eight rows. */ ?>
-                <select class="<?= $escaper->escapeHtmlAttr(($isMultiselect ? $styles->get('control.multiselect') . ' h-(--size-field)! min-h-(--size-field)!' : $styles->get('control.input')) . ($chips ? ' ha-picker-source' : '')) ?>"
+                <select class="<?= $escaper->escapeHtmlAttr(($isMultiselect ? $styles->get('control.multiselect')
+                    . ' h-(--size-field)! min-h-(--size-field)!' : $styles->get('control.input')) . ($chips ? ' ha-picker-source' : '')) ?>"
                         <?= /* @noEscape */ $chips ? PickerConfig::sourceAttributes() : '' ?>
                         data-config-picker <?= /* @noEscape */ $control . $multiple ?>
                         <?= !$isMultiselect ? 'data-config-choices' : '' ?>
@@ -327,7 +328,8 @@ $label = static function (string $extra = '') use ($escaper, $styles, $field, $i
     <?php if ($canInherit): ?>
         <?php // Magento's own inherit flag ("Use Website", "Use system value"): what is saved. The Aside and its Cue Card
               // change it; changing the value clears it (config.js). Shown only where the page has no scope context. ?>
-        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> ha-config-inherit ha-scope-inherit min-h-(--size-control) items-center text-[.8125rem] text-muted<?= $scopeContext->scenePrinted() ? ' hidden!' : '' ?>">
+        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> ha-config-inherit
+            ha-scope-inherit min-h-(--size-control) items-center text-[.8125rem] text-muted<?= $scopeContext->scenePrinted() ? ' hidden!' : '' ?>">
             <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0" type="checkbox" data-config-inherit value="1"
                    name="<?= $escaper->escapeHtmlAttr($field['inheritName']) ?>"
                 <?= $field['inherit'] ? 'checked' : '' ?><?= $field['inheritDisabled'] ? ' disabled data-config-locked' : '' ?>>

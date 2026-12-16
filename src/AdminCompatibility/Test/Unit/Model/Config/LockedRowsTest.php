@@ -167,8 +167,7 @@ class LockedRowsTest extends TestCase
         array $sensitive = [],
         string $scope = 'stores',
         ?array $allowed = null
-    ): array
-    {
+    ): array {
         $children = [];
         $order = 0;
         foreach ($fields as $id => $field) {
@@ -209,31 +208,31 @@ class LockedRowsTest extends TestCase
     /** A structure field that is visible where its data says so, as Field::isVisible() decides by scope. */
     private function field(): Field
     {
-        $state = new \ArrayObject(['data' => [], 'scope' => '']);
+        $state = (object) ['data' => [], 'scope' => ''];
         $field = $this->createStub(Field::class);
         $field->method('setData')->willReturnCallback(static function (array $data, string $scope) use ($state): void {
-            $state['data'] = $data;
-            $state['scope'] = $scope;
+            $state->data = $data;
+            $state->scope = $scope;
         });
-        $field->method('isVisible')->willReturnCallback(static fn (): bool => !empty($state['data'][match ($state['scope']) {
+        $field->method('isVisible')->willReturnCallback(static fn (): bool => !empty($state->data[match ($state->scope) {
             'store' => 'showInStore',
             'website' => 'showInWebsite',
             default => 'showInDefault',
         }] ?? null));
-        $field->method('getLabel')->willReturnCallback(static fn (): string => (string) $state['data']['label']);
+        $field->method('getLabel')->willReturnCallback(static fn (): string => (string) $state->data['label']);
         $field->method('getOptions')->willReturnCallback(static function () use ($state): array {
             $options = [];
-            foreach ($state['data']['options'] ?? [] as $value => $label) {
+            foreach ($state->data['options'] ?? [] as $value => $label) {
                 $options[] = ['value' => (string) $value, 'label' => $label];
             }
             return $options;
         });
         $field->method('getDependencies')->willReturn([]);
-        $field->method('getPath')->willReturnCallback(static fn (): string => $state['data']['path'] . '/' . $state['data']['id']);
+        $field->method('getPath')->willReturnCallback(static fn (): string => $state->data['path'] . '/' . $state->data['id']);
         // As PayPal's plugin maps a merchant country's payment section back to the stored path.
-        $field->method('getConfigPath')->willReturnCallback(static fn (): ?string => ($state['data']['config_path'] ?? null)
-            ?: (str_starts_with($state['data']['path'], 'payment_us/')
-                ? 'payment/' . substr($state['data']['path'], 11) . '/' . $state['data']['id'] : null));
+        $field->method('getConfigPath')->willReturnCallback(static fn (): ?string => ($state->data['config_path'] ?? null)
+            ?: (str_starts_with($state->data['path'], 'payment_us/')
+                ? 'payment/' . substr($state->data['path'], 11) . '/' . $state->data['id'] : null));
 
         return $field;
     }

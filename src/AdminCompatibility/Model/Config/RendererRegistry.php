@@ -209,6 +209,7 @@ class RendererRegistry
     /**
      * Whether the editor's client validation implements a Magento validation class (after aliasing).
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Shared stateless helper.
     public static function isSupportedRule(string $rule): bool
     {
         return in_array(self::VALIDATOR_ALIASES[$rule] ?? $rule, self::VALIDATORS, true)
@@ -219,6 +220,7 @@ class RendererRegistry
     /**
      * The client name of a Magento validation class.
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Shared stateless helper.
     public static function normaliseRule(string $rule): string
     {
         return self::VALIDATOR_ALIASES[$rule] ?? $rule;

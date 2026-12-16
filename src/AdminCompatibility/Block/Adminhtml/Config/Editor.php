@@ -134,6 +134,7 @@ class Editor extends Template
      *
      * @return string|null 'hyva', 'letter' or null for no mark.
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Shared stateless helper.
     public static function getTabBrand(string $id, string $class): ?string
     {
         if (trim($class) === '') {
@@ -149,6 +150,7 @@ class Editor extends Template
      *
      * @return array{id: string, on: bool}|null
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Shared stateless helper.
     public static function getGroupSwitch(array $group): ?array
     {
         foreach ($group['items'] ?? [] as $item) {
