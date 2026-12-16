@@ -51,7 +51,8 @@ $cards = ($group['columns'] ?? 0) === 2 ? $styles->get('choice-cards.cards-2') :
                 <span class="<?= $escaper->escapeHtmlAttr($styles->get('choice-cards.text')) ?>">
                     <span class="<?= $escaper->escapeHtmlAttr($styles->get('choice-cards.title')) ?>"><?= $escaper->escapeHtml($card['label']) ?></span>
                     <?php if ($card['description'] !== ''): ?>
-                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('choice-cards.desc')) ?>" id="<?= $escaper->escapeHtmlAttr($cardId . '-desc') ?>"><?= $escaper->escapeHtml($card['description']) ?></span>
+                        <span class="<?= $escaper->escapeHtmlAttr($styles->get('choice-cards.desc')) ?>"
+                            id="<?= $escaper->escapeHtmlAttr($cardId . '-desc') ?>"><?= $escaper->escapeHtml($card['description']) ?></span>
                     <?php endif; ?>
                 </span>
                 <span class="<?= $escaper->escapeHtmlAttr($styles->get('choice-cards.mark')) ?>" aria-hidden="true">

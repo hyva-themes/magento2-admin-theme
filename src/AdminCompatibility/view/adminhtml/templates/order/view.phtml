@@ -244,7 +244,8 @@ $statusLine = $order['statusLine'] ?? null;
                                 <b class="font-semibold text-ink"><?= $escaper->escapeHtml(implode(' › ', $storeLines)) ?></b>
                                 <span><?= $escaper->escapeHtml(__('Where the order was placed. Its prices, tax and emails follow this store view.')) ?></span>
                                 <?php if (($order['storeUrl'] ?? '') !== ''): ?>
-                                    <a class="inline-flex w-fit items-center gap-1 rounded-control font-medium text-accent-strong underline-offset-3 hover:underline focus-visible:outline-2 focus-visible:outline-focus"
+                                    <a class="inline-flex w-fit items-center gap-1 rounded-control font-medium
+                                        text-accent-strong underline-offset-3 hover:underline focus-visible:outline-2 focus-visible:outline-focus"
                                        href="<?= $escaper->escapeUrl($order['storeUrl']) ?>">
                                         <?= $escaper->escapeHtml(__('Go to store view')) ?>
                                         <?= $icons->renderHtml('menu/arrow-right', 'size-3.5 rtl:rotate-180') ?>

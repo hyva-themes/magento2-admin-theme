@@ -99,6 +99,10 @@ class WidgetPage implements ThemeRouteCapabilityInterface, ArgumentInterface, Pa
             $layout = $this->probe->build($theme, 'hyva_admin_widget_form', ['admin-2columns-left', self::ACTION]);
             $proof = $entry ? $this->drafts->proof($entry) : null;
             $this->prepared = $this->prepare($layout, $widget, $proof, $draft['placements'] ?? null);
+            if ($this->prepared !== null && $draft !== null) {
+                // Values of a refused save: the form starts with unsaved changes.
+                $this->prepared['draft'] = true;
+            }
         } catch (\Throwable $error) {
             $this->logger->debug('Cannot translate the Magento widget editor.', ['exception' => $error]);
         } finally {

@@ -29,7 +29,8 @@ $control = $timestamp ? array_replace($field, ['name' => '']) : $field;
         </fieldset>
         <?php if ($useConfig): ?>
             <label class="inline-flex w-fit items-center gap-2 text-sm text-muted">
-                <input type="checkbox" name="<?= $escaper->escapeHtmlAttr($useConfig) ?>" value="1" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0!" data-bulk-use-config checked>
+                <input type="checkbox" name="<?= $escaper->escapeHtmlAttr($useConfig) ?>" value="1"
+                    class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?> mt-0!" data-bulk-use-config checked>
                 <?= $escaper->escapeHtml(__('Use Config Settings')) ?>
             </label>
         <?php endif; ?>

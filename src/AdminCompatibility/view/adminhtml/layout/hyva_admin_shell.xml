@@ -13,7 +13,7 @@
         <script src="Hyva_AdminCompatibility::js/store-switcher-loader.js" defer="defer"/>
         <!-- Back links return to the grid as it was left in this tab. -->
         <script src="Hyva_AdminCompatibility::js/back-links.js" defer="defer"/>
-        <!-- Any editor with unsaved changes asks before the page is left. -->
+        <!-- Any editor with unsaved changes asks before the page is left (its dialog: hyva.admin.leave-dialog). -->
         <script src="Hyva_AdminCompatibility::js/leave-guard.js" defer="defer"/>
         <!-- Ctrl S / ⌘ S clicks the page's primary Save ([data-admin-save]). -->
         <script src="Hyva_AdminCompatibility::js/save-shortcut.js" defer="defer"/>
@@ -68,6 +68,9 @@
                     </argument>
                 </arguments>
             </block>
+            <!-- "Leave with unsaved changes?": Discard, Stay or Save, asked by leave-guard.js. -->
+            <block class="Magento\Backend\Block\Template" name="hyva.admin.leave-dialog"
+                   template="Hyva_AdminCompatibility::ui/leave-dialog.phtml"/>
             <block class="Magento\Backend\Block\Template" name="hyva.admin.date-picker"
                    template="Hyva_AdminCompatibility::ui/date-picker.phtml"/>
             <block class="Magento\Backend\Block\Template" name="hyva.admin.colour-field"

@@ -41,7 +41,8 @@ $canBrowse = false;
         <div class="grid min-w-0 gap-1.5">
             <?php $pageTitle = $block->getLayout()->getBlock('page.title'); ?>
             <?php $name = $pageTitle instanceof \Magento\Theme\Block\Html\Title ? (string) $pageTitle->getPageHeading() : ''; ?>
-            <h1 class="<?= $escaper->escapeHtmlAttr($styles->get('control.heading')) ?> truncate" data-admin-tooltip-overflow><?= $escaper->escapeHtml($name !== '' ? $name : $data['scopeTitle']) ?></h1>
+            <h1 class="<?= $escaper->escapeHtmlAttr($styles->get('control.heading')) ?> truncate"
+                data-admin-tooltip-overflow><?= $escaper->escapeHtml($name !== '' ? $name : $data['scopeTitle']) ?></h1>
             <p class="<?= $escaper->escapeHtmlAttr($styles->get('editor-toolbar.header-meta')) ?>">
                 <?= $escaper->escapeHtml($data['scopeTitle']) ?> · <?= $escaper->escapeHtml(__('Theme and page defaults')) ?></p>
         </div>
@@ -49,7 +50,8 @@ $canBrowse = false;
     <div class="ha-product-savebar ha-editor-savebar sticky top-2 z-4 flex min-h-11 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5
                 rounded-panel bg-surface py-1.5 ps-3.5 pe-1.5 shadow-(--shadow-float)" role="region"
          aria-label="<?= $escaper->escapeHtmlAttr(__('Design configuration controls')) ?>" data-editor-toolbar data-dirty-source="track"
-         <?= !empty($data['discard']) ? 'data-dirty-initial' : '' ?>>
+         <?php // A recovered draft stays stored after the page is left; the leave dialog's Discard drops it here. ?>
+         <?php if (!empty($data['discard'])): ?>data-dirty-initial data-leave-discard="<?= $escaper->escapeUrl($data['discard']) ?>"<?php endif; ?>>
         <p class="ha-product-savebar-state" aria-hidden="true" data-editor-state>
             <span class="ha-product-savebar-dot"></span>
             <span data-editor-state-clean><?= $escaper->escapeHtml(__('No unsaved changes')) ?></span>

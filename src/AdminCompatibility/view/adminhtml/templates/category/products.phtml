@@ -86,7 +86,9 @@ $thumb = 'grid size-12 shrink-0 place-items-center overflow-hidden rounded-[.625
                             <button type="button" class="<?= $escaper->escapeHtmlAttr($statValue) ?>" data-category-products-open
                                     aria-haspopup="dialog" aria-controls="<?= $escaper->escapeHtmlAttr($dialogId) ?>"
                                     aria-label="<?= $escaper->escapeHtmlAttr($stat['aria']) ?>"
-                                    <?php if (!empty($stat['order'])): ?>data-category-products-order="<?= $escaper->escapeHtmlAttr(json_encode($stat['order'], JSON_THROW_ON_ERROR)) ?>"<?php endif; ?>><?= $escaper->escapeHtml($stat['value']) ?></button>
+                                    <?php if (!empty($stat['order'])): ?>
+                                        data-category-products-order="<?= $escaper->escapeHtmlAttr(json_encode($stat['order'], JSON_THROW_ON_ERROR)) ?>"
+                                    <?php endif; ?>><?= $escaper->escapeHtml($stat['value']) ?></button>
                         </dd>
                     </div>
                 <?php endforeach; ?>

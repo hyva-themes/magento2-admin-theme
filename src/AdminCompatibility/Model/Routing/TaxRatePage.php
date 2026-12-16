@@ -70,12 +70,15 @@ class TaxRatePage implements RouteCapabilityInterface, ArgumentInterface
             $values = $draft['values'];
             unset($draft['values']);
             $context = $values ? $this->drafts->formContext($values) : [];
+            // Values of a refused save: the form starts with unsaved changes.
+            $draft['draft'] = (bool) $values;
             if (!$values && !$editing) {
                 $legacy = $this->session->getFormData();
                 if (is_array($legacy) && !isset($legacy['tax_calculation_rate_id'])
                     && isset($legacy['code'], $legacy['tax_country_id'], $legacy['rate'])
                 ) {
                     $context = $legacy;
+                    $draft['draft'] = true;
                 }
             }
             foreach ([

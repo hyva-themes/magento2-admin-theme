@@ -88,6 +88,7 @@ class FieldAddons implements ArgumentInterface
         if ($url === null) {
             try {
                 $store = $this->store();
+                // phpcs:ignore Magento2.Functions.DiscouragedFunction -- Read components of the configured store URL.
                 $host = (string) (parse_url((string) $store?->getBaseUrl(UrlInterface::URL_TYPE_LINK), PHP_URL_HOST) ?? '');
             } catch (Throwable) {
                 $host = '';
@@ -111,6 +112,7 @@ class FieldAddons implements ArgumentInterface
                 return null;
             }
             $base = (string) $store->getBaseUrl(UrlInterface::URL_TYPE_LINK);
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction -- Read components of the configured store URL.
             $parts = parse_url($base) ?: [];
             $address = ($parts['host'] ?? '') . (isset($parts['port']) ? ':' . $parts['port'] : '')
                 . rtrim($parts['path'] ?? '', '/') . '/';

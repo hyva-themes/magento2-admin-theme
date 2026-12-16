@@ -39,8 +39,8 @@ class PermissionsSection implements FormSectionInterface, FormSectionDraftInterf
     private const FIELDSET = 'category_permissions';
     private const MODULE = 'Magento_CatalogPermissions';
     private const RESOURCE = 'Magento_CatalogPermissions::catalog_magento_catalogpermissions';
-    private const CONFIG = 'Magento\CatalogPermissions\App\ConfigInterface';
-    private const BLOCK = 'Magento\CatalogPermissions\Block\Adminhtml\Catalog\Category\Tab\Permissions';
+    private const CONFIG = \Magento\CatalogPermissions\App\ConfigInterface::class;
+    private const BLOCK = \Magento\CatalogPermissions\Block\Adminhtml\Catalog\Category\Tab\Permissions::class;
     private const GRID = 'Magento_CatalogPermissions/js/dynamic-rows/permissions';
 
     public function __construct(

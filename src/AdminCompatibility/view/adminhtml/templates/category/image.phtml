@@ -203,7 +203,8 @@ $thumbButton = 'grid aspect-square w-full max-w-20 cursor-pointer place-items-ce
         </div>
     </fieldset>
     <?php if ($field['scoped']): ?>
-        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> text-[.8125rem] text-muted ha-scope-inherit<?= $viewModels->require(ScopeContext::class)->scenePrinted() ? ' hidden!' : '' ?>">
+        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> text-[.8125rem] text-muted
+            ha-scope-inherit<?= $viewModels->require(ScopeContext::class)->scenePrinted() ? ' hidden!' : '' ?>">
             <input type="checkbox" class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>"
                    name="use_default[<?= $escaper->escapeHtmlAttr($field['name']) ?>]" value="1"
                    aria-describedby="category-image-label" aria-controls="category-image-controls"

@@ -48,6 +48,8 @@ class SearchTermDraft
         if (!$values) {
             return $editor;
         }
+        // Values of a refused save: the form starts with unsaved changes.
+        $editor['draft'] = true;
 
         if ($editor['reset']) {
             $reset = $this->parameters($id, $flow, 'edit');

@@ -209,7 +209,7 @@ class CategorySelector implements ArgumentInterface
             $this->check->report(sprintf(
                 '%s "%s" in %s is not one the selector has: %s.',
                 $key,
-                is_scalar($options[$key]) ? (string) $options[$key] : gettype($options[$key]),
+                is_scalar($options[$key]) ? (string) $options[$key] : get_debug_type($options[$key]),
                 $where,
                 implode(', ', $values[$key])
             ));

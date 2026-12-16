@@ -66,12 +66,20 @@ class RowsTest extends TestCase
         $diagnostics = $this->createStub(FallbackDiagnostics::class);
         $model = ['frontend_model' => DeferredAlpineComponents::class];
 
-        $registry = new RendererRegistry($diagnostics, $objects, frontendModels: [$model['frontend_model'] => $own],
-            frontendModelParents: $parents);
+        $registry = new RendererRegistry(
+            $diagnostics,
+            $objects,
+            frontendModels: [$model['frontend_model'] => $own],
+            frontendModelParents: $parents
+        );
         $this->assertSame($own, $registry->resolve($model));
 
-        $registry = new RendererRegistry($diagnostics, $objects, frontendModels: [$model['frontend_model'] => false],
-            frontendModelParents: $parents);
+        $registry = new RendererRegistry(
+            $diagnostics,
+            $objects,
+            frontendModels: [$model['frontend_model'] => false],
+            frontendModelParents: $parents
+        );
         $this->assertNull($registry->resolve($model));
     }
 
@@ -86,8 +94,10 @@ class RowsTest extends TestCase
 
         $this->assertSame('rows', $field['type']);
         $this->assertSame(['selector', 'defer_until'], array_keys($field['columns']));
-        $this->assertSame(['label' => 'Selector', 'options' => null, 'validation' => ['required-entry']],
-            $field['columns']['selector']);
+        $this->assertSame(
+            ['label' => 'Selector', 'options' => null, 'validation' => ['required-entry']],
+            $field['columns']['selector']
+        );
         $this->assertSame($saved, $field['rows']);
         $this->assertSame('Add', $field['addLabel']);
         $this->assertFalse($field['addAfter']);
@@ -103,8 +113,10 @@ class RowsTest extends TestCase
 
         $field = $this->translate($array, ['_1_1' => ['mode' => 'idle']]);
 
-        $this->assertSame([['value' => 'interact', 'label' => 'On interaction'], ['value' => 'idle', 'label' => 'When idle']],
-            $field['columns']['mode']['options']);
+        $this->assertSame(
+            [['value' => 'interact', 'label' => 'On interaction'], ['value' => 'idle', 'label' => 'When idle']],
+            $field['columns']['mode']['options']
+        );
         $this->assertSame(['_1_1' => ['mode' => 'idle']], $field['rows']);
     }
 

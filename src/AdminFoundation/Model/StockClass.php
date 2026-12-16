@@ -15,6 +15,7 @@ namespace Hyva\AdminFoundation\Model;
  */
 class StockClass
 {
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Shared stateless helper.
     public static function is(mixed $object, string $class): bool
     {
         if (!is_object($object)) {
@@ -27,6 +28,7 @@ class StockClass
     /**
      * The class an object was configured as: its own class, or the intercepted class for a generated interceptor.
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Shared stateless helper.
     public static function of(object $object): string
     {
         return str_ends_with($object::class, '\\Interceptor')

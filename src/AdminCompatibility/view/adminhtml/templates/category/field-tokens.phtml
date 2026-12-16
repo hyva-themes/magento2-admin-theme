@@ -42,13 +42,13 @@ $disabled = !empty($data['disabled']);
                     has-[[data-category-field-choose]:disabled]:border-line has-[[data-category-field-choose]:disabled]:bg-muted-surface
                     has-[[data-category-field-choose]:disabled]:shadow-none" data-category-field-box>
             <ul class="m-0 flex max-w-full min-w-0 list-none flex-wrap items-center gap-1.5 p-0" data-category-field-chips<?= $chips ? '' : ' hidden' ?>><?php
-                foreach ($chips as $chip): ?><?= /* @noEscape */ Partial::render(
-                    $block,
-                    'Hyva_AdminCompatibility::category/field-token.phtml',
-                    'hyvaCategoryToken',
-                    $chip + ['disabled' => $disabled, 'labels' => $data['labels'] ?? []]
-                ) ?><?php endforeach;
-                if ((string) ($data['more'] ?? '') !== ''): ?><li class="inline-flex">
+            foreach ($chips as $chip): ?><?= /* @noEscape */ Partial::render(
+                $block,
+                'Hyva_AdminCompatibility::category/field-token.phtml',
+                'hyvaCategoryToken',
+                $chip + ['disabled' => $disabled, 'labels' => $data['labels'] ?? []]
+            ) ?><?php endforeach;
+            if ((string) ($data['more'] ?? '') !== ''): ?><li class="inline-flex">
                     <button type="button" class="min-h-6 cursor-pointer rounded-pill px-2 text-caption font-medium text-accent-strong
                                    hover:bg-accent-subtle focus-visible:outline-2 focus-visible:outline-focus"
                             aria-expanded="false" aria-controls="<?= $escaper->escapeHtmlAttr($uid) ?>"

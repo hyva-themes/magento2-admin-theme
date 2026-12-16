@@ -56,8 +56,14 @@ class LegacyColumnsTest extends TestCase
 
     private function legacyColumns(): LegacyColumns
     {
-        // Magento's Store model returns a value from its constructor, which PHP 8.6 deprecates when the file compiles.
-        @class_exists(SystemStore::class);
+        // PHP 8.6 deprecates the return statement in Magento's store constructor at compile time.
+        set_error_handler(static fn (int $level, string $message): bool =>
+            $message === 'Returning a value from a constructor is deprecated', E_DEPRECATED);
+        try {
+            class_exists(SystemStore::class);
+        } finally {
+            restore_error_handler();
+        }
 
         return new LegacyColumns(
             $this->createStub(SystemStore::class),

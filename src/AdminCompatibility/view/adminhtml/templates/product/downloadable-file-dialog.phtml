@@ -11,6 +11,7 @@ use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
 use Magento\Framework\Escaper;
+
 $styles = $viewModels->require(Styles::class);
 
 /*
@@ -31,7 +32,7 @@ $setting = 'grid min-w-0 gap-2';
 $settingHead = 'flex min-h-8 min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5';
 $current = 'flex min-w-0 items-center gap-3 rounded-control border border-line bg-surface py-2 ps-2 pe-2';
 $currentText = 'grid min-w-0 flex-1 gap-0.5';
-$currentName = 'truncate text-body font-medium text-ink';
+$currentName = 'text-body truncate font-medium text-ink';
 $currentSize = 'text-small text-muted';
 $status = 'text-small text-secondary empty:hidden';
 $fileHint = __('Use letters, numbers, - and _ in file names; other characters become _.');

@@ -290,6 +290,7 @@ class SectionForm
         $plain = static fn (string $html): string => trim((string) preg_replace(
             '/\s+/u',
             ' ',
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction -- Decode rendered labels for plain text.
             str_replace("\u{00A0}", ' ', html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8'))
         ));
         $tag = strpos($legend, '<');

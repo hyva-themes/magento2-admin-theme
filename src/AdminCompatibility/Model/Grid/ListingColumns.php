@@ -41,9 +41,9 @@ class ListingColumns
 
     // Magento's price columns (catalog prices, order totals and purchased prices); a module's subclass counts too.
     private const MONEY_COLUMNS = [
-        'Magento\\Catalog\\Ui\\Component\\Listing\\Columns\\Price',
-        'Magento\\Sales\\Ui\\Component\\Listing\\Column\\Price',
-        'Magento\\Sales\\Ui\\Component\\Listing\\Column\\PurchasedPrice',
+        \Magento\Catalog\Ui\Component\Listing\Columns\Price::class,
+        \Magento\Sales\Ui\Component\Listing\Column\Price::class,
+        \Magento\Sales\Ui\Component\Listing\Column\PurchasedPrice::class,
     ];
 
     private const BODY_TEMPLATES = [

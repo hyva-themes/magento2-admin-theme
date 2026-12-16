@@ -443,7 +443,7 @@ class ProductSections implements ArgumentInterface
         $this->check()->report(sprintf(
             '%s places it in "%s", which is no section or "section/card".%s',
             $where,
-            is_scalar($place) ? (string) $place : gettype($place),
+            is_scalar($place) ? (string) $place : get_debug_type($place),
             $this->check()->suggestion(is_scalar($place) ? (string) $place : '', $places)
         ));
     }

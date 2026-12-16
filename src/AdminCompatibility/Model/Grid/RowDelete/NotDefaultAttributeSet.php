@@ -28,9 +28,6 @@ class NotDefaultAttributeSet implements RowGuardInterface
     {
     }
 
-    /**
-     * @inheritdoc
-     */
     public function allows(array $row, array $rows): bool
     {
         try {

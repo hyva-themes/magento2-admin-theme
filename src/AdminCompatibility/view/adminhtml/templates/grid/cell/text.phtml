@@ -73,7 +73,8 @@ $href = $tone === null && $valueIcon === null && $text !== '' ? $block->getData(
 // A cell showing the customer links to them (CustomerLinks), unless it already opens the row.
 $customerHref = !$href && $tone === null && trim($text) !== '' ? ($row[CustomerLinks::ROW_KEY][$column['key']] ?? null) : null;
 ?>
-<div class="flex min-w-0 max-w-full items-center gap-1<?= empty($column['numeric']) ? '' : ' tabular-nums lg:justify-end' ?><?php if (!empty($column['textClasses'])): ?> <?= $escaper->escapeHtmlAttr($column['textClasses']) ?><?php endif; ?>">
+<div class="flex min-w-0 max-w-full items-center gap-1<?= empty($column['numeric'])
+    ? '' : ' tabular-nums lg:justify-end' ?><?php if (!empty($column['textClasses'])): ?> <?= $escaper->escapeHtmlAttr($column['textClasses']) ?><?php endif; ?>">
     <?php if ($href): ?>
         <a class="min-w-0 wrap-anywhere rounded-control underline-offset-3 hover:text-accent hover:underline
                   focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
@@ -83,7 +84,8 @@ $customerHref = !$href && $tone === null && trim($text) !== '' ? ($row[CustomerL
                   focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
            href="<?= $escaper->escapeUrl($customerHref) ?>" data-grid-clip data-admin-tooltip-text data-grid-customer><?= $escaper->escapeHtml($text) ?></a>
     <?php elseif ($valueIcon !== null): ?>
-        <span class="<?= $valueIcon['muted'] ? 'text-hint' : 'text-secondary' ?> inline-grid size-(--size-control-sm) flex-none place-items-center rounded-control-sm hover:bg-control-hover hover:text-ink"
+        <span class="<?= $valueIcon['muted'] ? 'text-hint' : 'text-secondary' ?> inline-grid size-(--size-control-sm) flex-none
+            place-items-center rounded-control-sm hover:bg-control-hover hover:text-ink"
               role="img" aria-label="<?= $escaper->escapeHtmlAttr($text) ?>" data-admin-tooltip><?= /* @noEscape */ $valueIcon['svg'] ?></span>
         <span class="min-w-0 wrap-anywhere lg:hidden" aria-hidden="true"><?= $escaper->escapeHtml($text) ?></span>
     <?php elseif ($tone): ?>

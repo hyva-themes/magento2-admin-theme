@@ -38,7 +38,7 @@ class ColourField
 {
     /** Config fields whose backend model stores a colour without the hash (RRGGBB). */
     private const BARE_BACKEND_MODELS = [
-        'Magento\GoogleAdwords\Model\Config\Backend\Color',
+        \Magento\GoogleAdwords\Model\Config\Backend\Color::class,
     ];
 
     /** Validators of a config text field that holds one colour, #RGB or #RRGGBB. */

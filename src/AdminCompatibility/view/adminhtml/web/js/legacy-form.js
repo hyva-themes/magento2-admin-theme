@@ -130,10 +130,13 @@
         const confirmation = dialog ? JSON.parse(form.dataset.legacyConfirmation) : null;
         let approved = false;
         let submitting = false;
-        let dirty = false;
+        // Values of a refused save come back as unsaved changes.
+        let dirty = form.hasAttribute('data-legacy-draft');
 
         const syncState = () => {
             if (state) window.hyvaAdminUtils.setText(state, submitting ? state.dataset.saving : (dirty ? state.dataset.unsaved : ''));
+            // A form without the editor's save bar carries the marker leave-guard.js reads itself.
+            if (form.hasAttribute('data-leave-guard') && form.hasAttribute('data-dirty') !== dirty) form.toggleAttribute('data-dirty', dirty);
         };
         const trackChange = event => {
             // The field search sits in the form; looking for a field is not an edit.

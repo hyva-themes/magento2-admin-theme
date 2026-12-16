@@ -55,6 +55,8 @@ class NewsletterQueueDraft
         $editor['action'] = $this->urls->getUrl(self::ROUTE . 'save', $this->parameters($entry, $flow, 'save'));
         $editor['reset'] = $this->urls->getUrl(self::ROUTE . 'edit', $reset);
         if ($draft) {
+            // Values of a refused save: the form starts with unsaved changes.
+            $editor['draft'] = true;
             foreach ($editor['groups'] as &$group) {
                 foreach ($group['fields'] as &$field) {
                     $field = $this->restore($field, $draft);

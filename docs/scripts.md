@@ -289,6 +289,36 @@ An editor whose header should leave a slim bar at the top once it scrolls away n
 
 A record editor's "On this page" index and its field search need no script of their own: put `data-section-index` on the editor's root with a JSON object of selectors (`form`, `section`, `title`, `nav`, `link`, and optionally cards, the search, a folded picker for narrow pages and the other options listed at the top of `Hyva_AdminCompatibility::js/section-index.js`). `section-index.js` is loaded by the `hyva_admin_record_editor` layout handle. `editor/sections.phtml` prints a ready-made index beside a long form whose sections carry `data-editor-find-section`. What the search hides gets the class `ha-find-miss`.
 
+### Leaving with unsaved changes
+
+`Hyva_AdminCompatibility::js/leave-guard.js`, on every page, asks before a page with unsaved changes is left. A page has unsaved changes while one of these is on it: a save bar `[data-editor-toolbar]` with `data-dirty` (`editor-savebar.js` keeps it in step with `data-dirty-source`), any element with `data-leave-guard` and `data-dirty`, or Configuration's framed section with `data-config-dirty`. Set and remove `data-dirty` on your editor's element; add a recovered draft's `data-dirty` on the server. When that draft stays stored after the page is left (it would show again on the next visit, or on Back), also print `data-leave-discard="<address>"` on the same element, with the address that drops it (the form's Reset). Print it only while the page shows such a draft.
+
+A plain click on a link that takes the tab to another admin page opens the shared "Leave with unsaved changes?" dialog (`hyva.admin.leave-dialog` in `hyva_admin_shell.xml`). Keyboard activation and a script's `link.click()` count as clicks. A link your own click handler took over (`preventDefault()`) is left alone. The dialog offers three choices:
+
+- **Stay**, Escape or × keeps the page and puts focus back.
+- **Discard** goes, and the next page shows "Changes discarded". When a dirty element has `data-leave-discard`, the guard requests that address first (a same-origin GET with the session's cookies, given up after four seconds), so the draft is gone when the record is opened again.
+- **Save** clicks the page's Save, so your validation and double-submit protection run as for any save. The page that comes back goes on to the link only when the save held: it loaded normally within two minutes, from the page that saved, without an error or warning message among the save's own messages (`.ha-page-messages .message-error`, `.message-warning`; the attention panel's standing notices do not count) and without unsaved changes. Its success message goes along as a toast. A refused save stays where it landed, with its error. The guard stops waiting for the save on an `invalid` event, on a click or key press outside a dialog, and after 30 seconds. Once the save has gone, the next click or key press on the same page (a submission that turned into a download) drops the note too.
+
+Save is offered only when one click saves everything unsaved on the page. By default that is the first shown `[data-admin-save]`. The dirty element can name another with `data-leave-save="<selector>"`, or none with `data-leave-save="none"`; keep the value current when the page has several forms (the customer editor names the one tab form with changes, and says `none` while two have changes). Save is left out when the control is hidden (a Save in a closed tab could not show its errors), `disabled`, `aria-disabled="true"` or inside `[aria-busy="true"]`; when dirty elements of different editors are on the page at once (one is not inside the other), or they name different Saves; and when the control posts another form than the one a dirty element is or sits in. Without Save the dialog asks to save on the page first or discard; with no dirty element, or when the script asked with `save: false`, it says only that the changes have not been saved. `data-leave-subject` on the dirty element names what is unsaved ("Your changes to General have not been saved."). Without it the dialog says "Your changes have not been saved."
+
+The browser's own prompt stays for reload, back and forward, closing the tab, and links that open elsewhere: a new tab or window (`target`, Ctrl, ⌘, Shift or Alt), a download, another site, or a fragment of the same page. A link that posts (`a[data-post]`) is left to `data-post.js`: its own confirmation, then the browser's prompt. A form submission, a link with `data-discard-changes` (Discard, Reset, a form's Delete) and `hyva:admin-editor:leave` let the page go without asking. A link with its own question (`data-admin-confirm`, Magento's "Run Now") opens the dialog once that question is accepted.
+
+A script that leaves another way (a store view select) uses `window.hyvaAdminLeaveGuard`. `dirty()` tells whether the page has unsaved changes. `ask(url, { from, toast, save })` opens the dialog for `url` whether or not it is dirty, so check `dirty()` first. `from` gets the focus back on Stay (default: the focused element), and `toast` replaces "Changes discarded" on the next page. Pass `save: false` to leave Save out when saving would not take the person where they asked: a switch on a record not created yet (a new product's attribute set or store view, a new category's store view) would create it and then open a blank form. Put your control back to its saved value before you ask: the dialog goes on to `url` itself.
+
+```js
+select.addEventListener('change', () => {
+    const guard = window.hyvaAdminLeaveGuard;
+    if (guard?.dirty()) {
+        const url = select.value;
+        select.value = initial;
+        guard.ask(url);
+        return;
+    }
+    document.dispatchEvent(new Event('hyva:admin-editor:leave'));
+    location.assign(select.value);
+});
+```
+
 ### Class names in scripts
 
 A script that builds markup reads class names from `window.hyvaAdminStyles` (`Hyva_AdminShell::js/style-classes.js`), rather than hard-coding classes. It has `get(name, fallback)`, `has(name)`, `button(size, variant, icon, fallback)` and `from(element, attribute)`. The page prints only the names listed in the `names` argument of the `hyva.admin.style.classes` block, so add yours there. See [Change the admin's look with layout XML](theme-styles.md#in-scripts).
@@ -442,12 +472,14 @@ A keyboard shortcut whose action is `event:<name>` dispatches `<name>` on `docum
 | `hyva:admin-cms:prepare-save` | Listen | `[data-cms-form]` | No | `duplicate`, `waitUntil(promise)` |
 | `hyva:admin-customer-section:mounted` | Listen | The section panel | Bubbles | None |
 | `hyva:admin-editor:leave` | Dispatch | `document` | No | None |
+| `hyva:admin-leave:ask` | Listen | `document` | No | `url` |
 | `hyva:admin-session:before-login` | Listen | `document` | No | `waitUntil(promise)` |
 | `hyva:admin-session:ended` | Listen | `document` | No | None |
 
 - **cms-form prepare-save** works as on the product page. `duplicate` is `true` when the submit button's value is `duplicate`.
 - **customer-section:mounted** fires when a customer edit section has loaded on demand.
-- **editor:leave** tells the unsaved-changes guard that your script has already asked or saved, so the page can leave without the browser's prompt. Dispatch it just before you navigate.
+- **editor:leave** tells the unsaved-changes guard that your script has already asked or saved, so the page can leave without asking. Dispatch it just before you navigate. After Save in the leave dialog it also counts as the save going out, like a submitted form (for a script that submits with `form.submit()`).
+- **leave:ask** fires just before the leave dialog opens, for `url`. Close a popover of your own that the link sat in.
 - **session:before-login** fires when the admin follows Go to Login after the session ended. Pass a promise to `waitUntil()` and the login page opens once every promise resolves. If one rejects, the page stays and the login link opens in a new tab instead.
 - **session:ended** fires when the admin session has ended.
 
@@ -460,6 +492,7 @@ These globals are part of what you can rely on. Each lists the keys of the objec
 | `hyvaAdminUtils` | `json`, `parse`, `formKey`, `post`, `get`, `announce`, `place`, `follow`, `debounce`, `throttle`, `element`, `styled`, `fill`, `formatNumber`, `formatSize`, `webUrl`, `loadScript`, `importModule`, `reducedMotion`, `setStatus`, `treeKey` | [Shared helpers](#shared-helpers) |
 | `hyvaAdminMenus` | `items`, `navigate`, `place`, `openAt`, `close`, `current` | [Menus](#menus) |
 | `hyvaAdminStyles` | `get`, `has`, `button`, `from` | [In scripts](theme-styles.md#in-scripts) |
+| `hyvaAdminLeaveGuard` | `dirty`, `ask` | [Leaving with unsaved changes](#leaving-with-unsaved-changes) |
 | `hyvaAdminToasts` | `show(text)` for a success toast, `change(options)` for a reversible change with Undo | |
 | `hyvaAdminMotion` | `reduced`, `enter`, `leave`, `settle`: enter and leave motion that respects reduced motion | |
 | `hyvaAdminAppearance` | `define`, `get`, `set`, `defaultOf`, `scheme`, `activeScheme`, `navigation`, `stock`, `compatibilityStyles`, `palette`, `palettes`, `customAccent`, `reducedMotion`, `contrast`, `readableInk`, `getColour`, `isColour`, `setScheme`, `setNavigation`, `setCompatibilityStyles`, `setColour`, `setPalette`, `setStock`, `reset` | [Adding to Appearance](../src/AdminShell/README.md#adding-to-appearance) |

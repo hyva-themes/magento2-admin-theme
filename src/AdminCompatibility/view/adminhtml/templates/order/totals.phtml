@@ -39,7 +39,8 @@ $headingId = (string) ($block->getData('heading_id') ?: 'hyva-order-totals');
                 <?php if (!empty($total['details'])): ?>
                     <dd class="col-span-full mt-1.5 text-xs">
                         <details>
-                            <summary class="<?= $escaper->escapeHtmlAttr($styles->get('control.disclosure')) ?> w-fit rounded-control hover:text-ink focus-visible:outline-2 focus-visible:outline-focus">
+                            <summary class="<?= $escaper->escapeHtmlAttr($styles->get('control.disclosure')) ?> w-fit
+                                rounded-control hover:text-ink focus-visible:outline-2 focus-visible:outline-focus">
                                 <?= $icons->renderHtml('chevron-down', $styles->get('control.disclosure-chevron')) ?>
                                 <?= $escaper->escapeHtml(__('Tax breakdown')) ?>
                             </summary>

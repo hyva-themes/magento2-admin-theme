@@ -55,11 +55,11 @@ class SettingSearch
      * one is not searched by value; a select with options listed in system.xml is.
      */
     private const VALUE_SOURCE_MODELS = [
-        'Magento\\Config\\Model\\Config\\Source\\Yesno',
-        'Magento\\Config\\Model\\Config\\Source\\Yesnocustom',
-        'Magento\\Config\\Model\\Config\\Source\\Enabledisable',
-        'Magento\\Config\\Model\\Config\\Source\\Nooptreq',
-        'Magento\\Catalog\\Model\\Config\\Source\\ListMode',
+        \Magento\Config\Model\Config\Source\Yesno::class,
+        \Magento\Config\Model\Config\Source\Yesnocustom::class,
+        \Magento\Config\Model\Config\Source\Enabledisable::class,
+        \Magento\Config\Model\Config\Source\Nooptreq::class,
+        \Magento\Catalog\Model\Config\Source\ListMode::class,
     ];
     private const VALUE_LENGTH = 80;
     private const UNCACHED_SECTIONS = ['payment'];

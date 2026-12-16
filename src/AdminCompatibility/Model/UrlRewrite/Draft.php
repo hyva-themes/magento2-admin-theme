@@ -61,6 +61,8 @@ class Draft
             $reset = $scope + $this->proof($scope, $flow, 'edit');
             $reset['_query'][self::DISCARD] = $discard;
             $form['reset'] = $this->urls->getUrl(self::ROUTE . 'edit', $reset);
+            // Values of a refused save: the form starts with unsaved changes.
+            $form['draft'] = true;
         }
 
         return $form;

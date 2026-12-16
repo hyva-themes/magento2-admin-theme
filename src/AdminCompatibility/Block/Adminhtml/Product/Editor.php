@@ -90,6 +90,20 @@ class Editor extends Template
      * @param array $form
      * @return array
      */
+    /**
+     * Where Discard goes: the same page, except on a new product that shows a refused save. Magento keeps that draft
+     * in the session until a save holds, so its Discard opens the new product form with the draft dropped.
+     *
+     * @param array $form
+     * @return string
+     */
+    public function getDiscardUrl(array $form): string
+    {
+        return !$form['id'] && !empty($form['restoredDraft'])
+            ? $this->getUrl('catalog/product/new', $this->getActionParams($form) + ['_query' => [ProductFormPage::DISCARD => '1']])
+            : '';
+    }
+
     private function getActionParams(array $form): array
     {
         return ($form['id'] ? ['id' => $form['id']] : []) + [

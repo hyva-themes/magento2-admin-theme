@@ -81,8 +81,11 @@ class SettingSearchTest extends TestCase
         array $values = [],
         array &$read = []
     ): SettingSearch {
-        $normalise = static fn (string $value): string => trim((string) preg_replace('/[^\pL\pN]+/u', ' ',
-            mb_strtolower(strip_tags(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8')))));
+        $normalise = static fn (string $value): string => trim((string) preg_replace(
+            '/[^\pL\pN]+/u',
+            ' ',
+            mb_strtolower(strip_tags(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8')))
+        ));
         $records = [];
         foreach ($titles as $index => $title) {
             $records[] = [$title, $normalise($title), 'group/field' . $index, 1, 0, '',

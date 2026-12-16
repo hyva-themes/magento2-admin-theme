@@ -73,6 +73,8 @@ class GroupDraft
         if (!$draft) {
             return $form;
         }
+        // Values of a refused save: the form starts with unsaved changes.
+        $form['draft'] = true;
         foreach ($form['groups'] as &$group) {
             foreach ($group['fields'] as &$field) {
                 $this->restore($field, $draft);

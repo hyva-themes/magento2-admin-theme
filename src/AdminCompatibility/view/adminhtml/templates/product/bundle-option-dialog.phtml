@@ -42,12 +42,20 @@ $labels = [
     'addApply' => __('Add option'),
     'other' => __('Other'),
 ];
-$tile = static function (string $value, string $icon, string $title, string $description, string $group) use ($styles, 
+$tile = static function (
+    string $value,
+    string $icon,
+    string $title,
+    string $description,
+    string $group
+) use (
+    $styles,
     $escaper,
     $icons,
     $id
 ): string {
     $tileId = $id . '-type-' . $value;
+    // phpcs:ignore Magento2.Functions.DiscouragedFunction -- Capture the rendered markup for the enclosing template.
     ob_start(); ?>
     <label class="<?= $escaper->escapeHtmlAttr($styles->get('choice-cards.card')) ?>" for="<?= $escaper->escapeHtmlAttr($tileId) ?>">
         <input type="radio" class="<?= $escaper->escapeHtmlAttr($styles->get('choice-cards.input')) ?>" name="hyva_bundle_option_type"

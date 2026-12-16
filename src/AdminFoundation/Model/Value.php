@@ -19,6 +19,7 @@ class Value
     /**
      * A record id given as an integer or a string of digits; zero only when $allowZero is set. Null for anything else.
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Shared stateless helper.
     public static function id(mixed $value, bool $allowZero = false): ?int
     {
         if ((!is_int($value) && !is_string($value)) || !ctype_digit((string) $value)) {
@@ -31,6 +32,7 @@ class Value
     /**
      * A label or text value: a string or a translatable phrase.
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Shared stateless helper.
     public static function isText(mixed $value): bool
     {
         return is_string($value) || $value instanceof Phrase;

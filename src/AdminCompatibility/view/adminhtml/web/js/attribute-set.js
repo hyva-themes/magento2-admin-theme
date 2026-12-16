@@ -38,6 +38,10 @@
             element.title = message;
         };
         if (groups[0]) open.add(groups[0].id);
+        // Any change to the set marks the editor's data-leave-guard, so leave-guard.js asks before the page is left.
+        const edited = () => {
+            if (!editor.hasAttribute('data-dirty')) editor.setAttribute('data-dirty', '');
+        };
         if (!save) commands(tree, 'add').remove();
 
         function renderAttributes(list, attributes, group) {
@@ -122,6 +126,7 @@
 
         function move(list, from, to, item, command) {
             if (to < 0 || to >= list.length) return;
+            edited();
             list.splice(from, 1);
             list.splice(to, 0, item);
             status.textContent = format(labels.moved, item.name);
@@ -130,6 +135,7 @@
 
         function moveAttribute(attribute, group, destination, beforeId = null) {
             if (!destination && !attribute.removable) return;
+            edited();
             const source = group?.attributes ?? unassigned;
             const target = destination?.attributes ?? unassigned;
             source.splice(source.indexOf(attribute), 1);
@@ -207,6 +213,7 @@
             event.preventDefault();
             const { command, group } = groupAction;
             if (command === 'remove') {
+                edited();
                 if (!group.id.startsWith('new-')) removed.push(group.id);
                 unassigned.push(...group.attributes);
                 groups.splice(groups.indexOf(group), 1);
@@ -224,6 +231,7 @@
                 message.hidden = false;
                 return;
             }
+            edited();
             const target = group ?? { id: 'new-' + (++nextGroup), attributes: [] };
             target.name = name;
             if (!group) groups.push(target);
@@ -331,6 +339,10 @@
             markTarget(null);
         });
         filter.addEventListener('input', renderUnassigned);
+        // The set's name is the form's field; looking for an attribute is not an edit.
+        form.addEventListener('input', event => {
+            if (!filter.contains(event.target)) edited();
+        });
 
         function showError(message) {
             error.textContent = message;
@@ -344,6 +356,8 @@
             if (destination.origin !== location.origin || !['https:', 'http:'].includes(destination.protocol)) {
                 throw new Error(labels.requestFailed);
             }
+            // Saved (or signed out): leave-guard.js lets the page go without asking.
+            document.dispatchEvent(new Event('hyva:admin-editor:leave'));
             location.assign(destination.href);
         }
 

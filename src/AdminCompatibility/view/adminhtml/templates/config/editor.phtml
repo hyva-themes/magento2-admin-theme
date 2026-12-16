@@ -7,7 +7,6 @@
 
 use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Hyva\AdminCompatibility\Block\Adminhtml\Config\Editor;
-use Hyva\AdminCompatibility\Ui\DialogHeader;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Hyva\AdminFoundation\ViewModel\Icons;
 use Hyva\AdminShell\Ui\Styles;
@@ -159,7 +158,12 @@ $renderEntries = static function (array $nodes) use (&$renderEntries, $renderLoc
         }
     }
 };
-$renderGroup = static function (array $group, int $depth = 0, bool $closable = false) use ($styles,
+$renderGroup = static function (
+    array $group,
+    int $depth = 0,
+    bool $closable = false
+) use (
+    $styles,
     &$renderGroup,
     $renderEntries,
     $locked,
@@ -211,7 +215,8 @@ $renderGroup = static function (array $group, int $depth = 0, bool $closable = f
                 <summary class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.band')) ?> cursor-pointer list-none rounded-panel group-open/frame:rounded-b-none
                                 hover:bg-control-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus [&::-webkit-details-marker]:hidden"
                     <?php if ($groupStateUrl !== '' && $block->canPersistGroupState($id)): ?> @click="groupDisclosure"<?php endif; ?>>
-                    <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?> me-auto"><?= $escaper->escapeHtml($group['label']) ?></h2>
+                    <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
+                        class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?> me-auto"><?= $escaper->escapeHtml($group['label']) ?></h2>
                     <?= $icons->renderHtml('chevron-down', 'size-4 shrink-0 text-muted group-open/frame:rotate-180 motion-safe:transition-transform') ?>
                     <?php if ($description !== ''): ?>
                         <p class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.desc')) ?>"><?= $escaper->escapeHtml($description) ?></p>
@@ -220,7 +225,8 @@ $renderGroup = static function (array $group, int $depth = 0, bool $closable = f
                 <input type="hidden" data-config-state name="config_state[<?= $escaper->escapeHtmlAttr($id) ?>]" value="<?= $open ? '1' : '0' ?>">
             <?php else: ?>
                 <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.band')) ?>">
-                    <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?>"><?= $escaper->escapeHtml($group['label']) ?></h2>
+                    <h2 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
+                        class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.title')) ?>"><?= $escaper->escapeHtml($group['label']) ?></h2>
                     <?php if ($description !== ''): ?>
                         <p class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.desc')) ?>"><?= $escaper->escapeHtml($description) ?></p>
                     <?php endif; ?>
@@ -268,7 +274,8 @@ $renderGroup = static function (array $group, int $depth = 0, bool $closable = f
                  aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
             <header class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-head')) ?>">
                 <div class="min-w-0">
-                    <h3 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-title')) ?>"><?= $escaper->escapeHtml($group['label']) ?></h3>
+                    <h3 id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>"
+                        class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-title')) ?>"><?= $escaper->escapeHtml($group['label']) ?></h3>
                     <?php if ($description !== ''): ?>
                         <p class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-desc')) ?>"><?= $escaper->escapeHtml($description) ?></p>
                     <?php endif; ?>
@@ -280,7 +287,8 @@ $renderGroup = static function (array $group, int $depth = 0, bool $closable = f
         <div class="grid min-w-0 gap-4 border-t border-line pt-5"<?= /* @noEscape */ $attributes ?> role="group"
              aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-title') ?>">
             <div class="min-w-0">
-                <h<?= (int) min(6, $depth + 2) ?> id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="m-0 text-small font-semibold text-ink"><?= $escaper->escapeHtml($group['label']) ?></h<?= (int) min(6, $depth + 2) ?>>
+                <h<?= (int) min(6, $depth + 2) ?> id="<?= $escaper->escapeHtmlAttr($id . '-title') ?>" class="m-0
+                    text-small font-semibold text-ink"><?= $escaper->escapeHtml($group['label']) ?></h<?= (int) min(6, $depth + 2) ?>>
                 <?php if ($description !== ''): ?>
                     <p class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card-desc')) ?>"><?= $escaper->escapeHtml($description) ?></p>
                 <?php endif; ?>
@@ -340,7 +348,11 @@ $quietIcon = $styles->button('small', 'quiet', true);
 $recentScope = $block->getRequest()->getParam('section');
 ?>
 <?php // A recovered draft (a save Magento rejected) starts with unsaved changes. ?>
+<?php // Leaving with unsaved changes asks in the shared dialog (leave-guard.js), naming the section. ?>
+<?php // It stays stored after the page is left; the leave dialog's Discard drops it through its discard address. ?>
 <div class="ha-config group/editor" data-leave-guard<?= isset($section['discardQuery']) ? ' data-dirty' : '' ?> data-slim-header
+     <?php if (isset($section['discardQuery'])): ?>data-leave-discard="<?= $escaper->escapeUrl($block->getDraftDiscardUrl($section['discardQuery'])) ?>"<?php endif; ?>
+     data-leave-subject="<?= $escaper->escapeHtmlAttr($sectionLabel) ?>"
      data-config-page="<?= $escaper->escapeHtmlAttr(is_string($recentScope) ? $recentScope : '') ?>"
      x-data="hyvaAdminConfig" @hashchange.window="openLinkedGroup" @pageshow.window="resetSaving"
      @hyva-admin-config-control-replaced="refreshFields" @hyva-admin-config-field-state="refreshFields"
@@ -398,7 +410,8 @@ $recentScope = $block->getRequest()->getParam('section');
                     </template>
                     <template data-config-recent-empty>
                         <span role="menuitem" aria-disabled="true"
-                              class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-item') . ' ' . $styles->get('editor-row.menu-item-two-lines')) ?> cursor-default hover:bg-transparent">
+                              class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu-item') . ' '
+                                  . $styles->get('editor-row.menu-item-two-lines')) ?> cursor-default hover:bg-transparent">
                             <span class="<?= $escaper->escapeHtmlAttr($styles->get('editor-row.menu-item-text')) ?>">
                                 <span class="font-medium text-ink"><?= $escaper->escapeHtml(__('Nothing yet')) ?></span>
                                 <span class="<?= $escaper->escapeHtmlAttr($styles->get('editor-row.menu-item-note')) ?>"><?= $escaper->escapeHtml(__('Settings you open show up here.')) ?></span>
@@ -616,7 +629,9 @@ JS, false) ?>
                         'params' => ['section' => (string) $block->getRequest()->getParam('section')],
                         'website_level' => true,
                         'say' => [
-                            'website' => (string) __('Changes here reach this website’s store views only. Anything you leave alone stays inherited; settings set higher up are locked, with where they’re set.'),
+                            'website' => (string) __(
+                                'Changes here reach this website’s store views only. Anything you leave alone stays inherited; settings set higher up are locked, with where they’re set.'
+                            ),
                             'view' => (string) __('Changes here reach this store view only. Anything you leave alone stays inherited; settings set higher up are locked, with where they’re set.'),
                         ],
                         'filters' => false,
@@ -714,38 +729,11 @@ JS, false) ?>
         </div>
         <?php elseif ($frameUrl !== ''): ?>
             <div class="ha-notices" data-config-frame-messages role="status"></div>
-            <iframe class="ha-config-frame block w-full bg-canvas" data-config-frame
+            <?php // Its changes are saved inside the frame, so the leave dialog offers no Save (data-leave-save). ?>
+            <iframe class="ha-config-frame block w-full bg-canvas" data-config-frame data-leave-save="none"
+                    data-leave-subject="<?= $escaper->escapeHtmlAttr($sectionLabel) ?>"
                     src="<?= $escaper->escapeUrl($frameUrl) ?>"
                     title="<?= $escaper->escapeHtmlAttr(__('Configuration: %1', $sectionLabel)) ?>"></iframe>
         <?php endif; ?>
     </div>
-    <?php // Leaving with unsaved changes by a link, the Tree, a search result, the scope or Recently viewed asks here
-          // (config-nav.js); closing the tab keeps the browser's own prompt (leave-guard.js). ?>
-    <dialog class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog')) ?> ha-dialog-confirm w-[min(28rem,calc(100vw-2rem))]" role="alertdialog"
-            aria-labelledby="hyva-admin-config-leave-title" aria-describedby="hyva-admin-config-leave-note" data-config-leave>
-        <form method="dialog" class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-form')) ?>">
-            <?= /* @noEscape */ DialogHeader::render($block, [
-                'title' => __('Leave with unsaved changes?'),
-                'titleId' => 'hyva-admin-config-leave-title',
-                'description' => $frameUrl !== '' && !$hasNativeForm
-                    ? __('Your changes to %1 have not been saved. Save them in the section first, or discard them.', $sectionLabel)
-                    : __('Your changes to %1 have not been saved.', $sectionLabel),
-                'descriptionId' => 'hyva-admin-config-leave-note',
-                'close' => ['type' => 'submit', 'value' => 'stay'],
-            ]) ?>
-            <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
-                <button type="submit" value="discard" class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'quiet')) ?> me-auto">
-                    <?= $escaper->escapeHtml(__('Discard')) ?>
-                </button>
-                <button type="submit" value="stay" autofocus class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>">
-                    <?= $escaper->escapeHtml(__('Stay')) ?>
-                </button>
-                <?php if ($hasNativeForm): ?>
-                    <button type="submit" value="save" class="<?= $escaper->escapeHtmlAttr($styles->get('control.primary-button')) ?>">
-                        <?= $escaper->escapeHtml(__('Save')) ?>
-                    </button>
-                <?php endif; ?>
-            </footer>
-        </form>
-    </dialog>
 </div>

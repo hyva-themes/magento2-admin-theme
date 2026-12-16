@@ -29,9 +29,15 @@ $autocomplete = [
     'current_password' => 'current-password',
 ];
 $minimum = $block->getMinimumPasswordLength();
+// A Reset link means the form shows a draft of a refused save, which starts with unsaved changes.
+$resetUrl = $block->getResetUrl();
 ?>
+<?php // account-form.js marks data-leave-guard once a field changes; leave-guard.js asks before the page is left then. ?>
 <form id="edit_form" class="w-full grid gap-6" action="<?= $escaper->escapeUrl($form->getAction()) ?>" method="post"
-      data-admin-account data-password-minimum="<?= $escaper->escapeHtmlAttr((string) $minimum) ?>"
+      data-admin-account data-leave-guard <?= $resetUrl ? 'data-dirty' : '' ?>
+      <?php // The draft stays stored after the page is left; the leave dialog's Discard drops it through Reset. ?>
+      <?php if ($resetUrl): ?>data-leave-discard="<?= $escaper->escapeUrl($resetUrl) ?>"<?php endif; ?>
+      data-password-minimum="<?= $escaper->escapeHtmlAttr((string) $minimum) ?>"
       data-password-message="<?= $escaper->escapeHtmlAttr(__('Please enter %1 or more characters, using both numeric and alphabetic.', $minimum)) ?>"
       data-confirmation-message="<?= $escaper->escapeHtmlAttr(__('Please make sure your passwords match.')) ?>"
       data-picker-labels="<?= $escaper->escapeHtmlAttr(json_encode(PickerConfig::labels(), JSON_THROW_ON_ERROR)) ?>"
@@ -42,8 +48,9 @@ $minimum = $block->getMinimumPasswordLength();
     <?php // The page header already names the page; this row only holds its actions. ?>
     <div class="flex flex-wrap items-center justify-end gap-3 border-b border-line pb-4">
         <div class="flex flex-wrap gap-2">
-            <?php if ($resetUrl = $block->getResetUrl()): ?>
-                <a href="<?= $escaper->escapeUrl($resetUrl) ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></a>
+            <?php if ($resetUrl): ?>
+                <a href="<?= $escaper->escapeUrl($resetUrl) ?>" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>"
+                   data-discard-changes><?= $escaper->escapeHtml(__('Reset')) ?></a>
             <?php else: ?>
                 <button type="reset" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></button>
             <?php endif; ?>

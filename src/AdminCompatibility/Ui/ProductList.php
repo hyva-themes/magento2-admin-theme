@@ -141,10 +141,10 @@ class ProductList
 
     public const ADD_OPTION_TEXT = 'grid min-w-0 flex-1 gap-0.5';
 
-    public const ADD_OPTION_NAME = 'truncate font-medium text-ink [&_mark]:bg-transparent [&_mark]:font-semibold'
+    public const ADD_OPTION_NAME = 'font-medium truncate text-ink [&_mark]:bg-transparent [&_mark]:font-semibold'
         . ' [&_mark]:text-accent-strong';
 
-    public const ADD_OPTION_SUB = 'truncate text-caption text-muted [&_mark]:bg-transparent [&_mark]:font-semibold'
+    public const ADD_OPTION_SUB = 'text-caption truncate text-muted [&_mark]:bg-transparent [&_mark]:font-semibold'
         . ' [&_mark]:text-accent-strong';
 
     public const ADD_OPTION_ADD = 'inline-flex flex-none items-center gap-1 text-small font-medium text-accent-strong'

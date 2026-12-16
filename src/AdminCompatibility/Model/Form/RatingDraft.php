@@ -58,6 +58,8 @@ class RatingDraft
         }
 
         $editor['reset'] = $this->url($id, $flow, 'edit', [self::DISCARD => $slot->discardProof(self::DISCARD)]);
+        // Values of a refused save: the form starts with unsaved changes.
+        $editor['draft'] = true;
         foreach ($editor['groups'] as &$group) {
             foreach ($group['fields'] as &$field) {
                 $this->restore($field, $values);

@@ -54,7 +54,7 @@ $hasMore = $additionalSave !== '' || $hasReset || !empty($data['deleteUrl']) || 
             </button>
         <?php elseif ($hasReset): ?>
             <a class="<?= $escaper->escapeHtmlAttr($menuItem) ?>" role="menuitem"
-               href="<?= $escaper->escapeUrl($data['reset']) ?>"><?= $escaper->escapeHtml(__('Reset')) ?></a>
+               href="<?= $escaper->escapeUrl($data['reset']) ?>" data-discard-changes><?= $escaper->escapeHtml(__('Reset')) ?></a>
         <?php endif; ?>
         <?php if (!empty($data['deleteUrl']) || $delete): ?>
             <?php if ($additionalSave !== '' || $hasReset): ?>
@@ -62,7 +62,9 @@ $hasMore = $additionalSave !== '' || $hasReset || !empty($data['deleteUrl']) || 
             <?php endif; ?>
         <?php endif; ?>
         <?php if (!empty($data['deleteUrl'])): ?>
-            <a href="<?= $escaper->escapeUrl($data['deleteUrl']) ?>" role="menuitem" class="<?= $escaper->escapeHtmlAttr($destructive) ?>">
+            <?php // Deleting the record leaves its unsaved changes behind without the leave dialog. ?>
+            <a href="<?= $escaper->escapeUrl($data['deleteUrl']) ?>" role="menuitem" class="<?= $escaper->escapeHtmlAttr($destructive) ?>"
+               data-discard-changes>
                 <?= $escaper->escapeHtml($data['deleteLabel']) ?>
             </a>
         <?php endif; ?>

@@ -16,10 +16,10 @@
  * - Save stays aria-disabled (still focusable) until something changes, then follows the editor's data-dirty;
  * - "On this page": each entry's unsaved dot (its group holds a changed field: data-config-changed, or a field whose
  *   value differs from the one printed) and its On/Off state, kept in step with the field;
- * - leaving with unsaved changes by a link, the Tree, a search result, Recently viewed or the scope asks in a dialog:
- *   Save (the form's own submit, as Save; the page then goes on only once Magento has taken the save, that is when
- *   the section comes back without errors and without a recovered draft), Discard (go without saving) or Stay.
- *   Closing the tab keeps the browser's own prompt (leave-guard.js);
+ * - leaving with unsaved changes by a link, the Tree, a search result or Recently viewed asks in the shared dialog
+ *   (leave-guard.js, which offers Save here through the section's Save, or no Save for a framed section); the scope
+ *   asks there too, before the switcher changes the page's select, and its Discard toast names the scope. The Tree
+ *   over the page steps aside before the dialog opens;
  * - toasts for what happened before the page loaded: Changes discarded, the scope switched to.
  */
 (() => {
@@ -32,7 +32,6 @@
     const form = document.getElementById('config-edit-form');
     const frame = root.querySelector('[data-config-frame]');
     const save = root.querySelector('[data-config-save]');
-    const dialog = root.querySelector('[data-config-leave]');
     const labels = JSON.parse(root.dataset.configLabels || '{}');
     const section = root.dataset.configPage;
     const fill = (text, ...values) => window.hyvaAdminUtils?.fill?.(text, ...values)
@@ -55,7 +54,7 @@
             }
         },
     };
-    const KEYS = { leave: 'hyva-admin:config-leave', toast: 'hyva-admin:config-toast' };
+    const KEYS = { toast: 'hyva-admin:config-toast' };
     const toast = text => text && window.hyvaAdminToasts?.show(text);
     const isDirty = () => root.hasAttribute('data-dirty') || !!frame?.hasAttribute('data-config-dirty');
 
@@ -235,64 +234,15 @@
     // A recovered draft starts with its changes.
     if (root.hasAttribute('data-dirty')) scheduleMarks();
 
-    /* Leaving with unsaved changes. */
-    let destination = null;
-    let returnFocus = null;
+    /* Leaving with unsaved changes: links ask through the shared dialog (leave-guard.js), which closes the Tree
+       over the page first; the scope asks here, before the switcher changes the page's select. */
     const leaveTo = url => {
         document.dispatchEvent(new Event('hyva:admin-editor:leave'));
         location.assign(url);
     };
     let pendingScopeToast = '';
-    function ask(url, from) {
-        if (!dialog) return;
-        destination = url;
-        returnFocus = from ?? document.activeElement;
+    document.addEventListener('hyva:admin-leave:ask', () => {
         if (nav?.matches(':popover-open')) nav.hidePopover();
-        dialog.returnValue = '';
-        dialog.showModal();
-    }
-    dialog?.addEventListener('close', () => {
-        const to = destination;
-        destination = null;
-        const choice = dialog.returnValue;
-        if (!to || choice === 'stay' || choice === '') {
-            pendingScopeToast = '';
-            returnFocus?.isConnected && returnFocus.focus({ preventScroll: true });
-            return;
-        }
-        if (choice === 'discard') {
-            session.put(KEYS.toast, { text: pendingScopeToast || labels.discarded });
-            leaveTo(to);
-            return;
-        }
-        if (choice === 'save' && save && form) {
-            // Saved through the form as Save does; the page that comes back goes on to `to` once the save held.
-            let submitted = false;
-            const mark = event => { submitted = !event.defaultPrevented; };
-            window.addEventListener('submit', mark, { once: true });
-            session.put(KEYS.leave, { to, section, at: Date.now() });
-            save.removeAttribute('aria-disabled');
-            save.click();
-            window.removeEventListener('submit', mark);
-            if (!submitted) {
-                session.take(KEYS.leave);
-                syncSave();
-            }
-        }
-    });
-
-    const sameDocument = url => url.origin === location.origin && url.pathname === location.pathname
-        && url.search === location.search;
-    document.addEventListener('click', event => {
-        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
-            || !isDirty() || !(event.target instanceof Element)) return;
-        const link = event.target.closest('a[href]');
-        if (!link || link.closest('[data-config-frame]') || link.hasAttribute('data-discard-changes') || link.hasAttribute('download')
-            || (link.target && link.target !== '_self')) return;
-        const url = new URL(link.href, location.href);
-        if (url.origin !== location.origin || !/^https?:$/.test(url.protocol) || (sameDocument(url) && url.hash)) return;
-        event.preventDefault();
-        ask(url.href, link);
     });
 
     // The scope: the switcher asks before it changes the page's select.
@@ -303,10 +253,10 @@
         if (!value) return;
         const isDefault = scopeSelect.options[0]?.value === value && !scopeSelect.options[0].parentElement.matches('optgroup');
         const text = fill(isDefault ? labels.scopeDefault : labels.scopeOther, event.detail.label || '');
-        if (isDirty()) {
+        const guard = window.hyvaAdminLeaveGuard;
+        if (isDirty() && guard) {
             event.preventDefault();
-            pendingScopeToast = text;
-            ask(value, root.querySelector('.ha-config-scope [data-sv-trigger]'));
+            guard.ask(value, { from: root.querySelector('.ha-config-scope [data-sv-trigger]'), toast: text });
             return;
         }
         pendingScopeToast = text;
@@ -323,15 +273,6 @@
     });
 
     /* What happened before this page loaded. */
-    const pending = session.take(KEYS.leave);
-    if (pending && pending.section === section && Date.now() - pending.at < 120000 && typeof pending.to === 'string') {
-        const failed = root.hasAttribute('data-dirty') || document.querySelector('.ha-notices .message-error, .messages .message-error');
-        const url = new URL(pending.to, location.href);
-        if (!failed && url.origin === location.origin) {
-            leaveTo(url.href);
-            return;
-        }
-    }
     const note = session.take(KEYS.toast);
     if (note?.text) {
         const showNote = () => toast(note.text);

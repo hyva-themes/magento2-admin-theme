@@ -126,6 +126,8 @@ class SourceForm implements RouteCapabilityInterface, ArgumentInterface
             'action' => $draft['action'],
             'reset' => $draft['reset'],
             'saveOptions' => $draft['saveOptions'],
+            // Values of a refused save: the form starts with unsaved changes.
+            'draft' => (bool) $draft['values'],
         ];
     }
 

@@ -130,8 +130,7 @@ class FormFieldsTest extends TestCase
         FallbackDiagnostics $diagnostics,
         array $legacyGroups = [],
         array $legacyNotes = []
-    ): FormFields
-    {
+    ): FormFields {
         $extensions = $this->createMock(FieldExtensions::class);
         $extensions->method('configuration')->willReturnCallback(
             static fn (UiComponentInterface $child): array => (array) $child->getData('config')

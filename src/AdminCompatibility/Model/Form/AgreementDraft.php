@@ -51,6 +51,8 @@ class AgreementDraft
         ]]);
         $editor['reset'] = $this->urls->getUrl('checkout/agreement/edit', $reset);
         if ($draft) {
+            // Values of a refused save: the form starts with unsaved changes.
+            $editor['draft'] = true;
             foreach ($editor['groups'] as &$group) {
                 foreach ($group['fields'] as &$field) {
                     $this->restore($field, $draft['values']);

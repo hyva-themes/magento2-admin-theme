@@ -161,6 +161,8 @@ class AddressForm
             'validate' => $draft ? $this->urls->getUrl('customer/address/validate', $draft['query']) : $validate,
             'reset' => $draft['reset'] ?? '',
             'error' => $draft['error'] ?? '',
+            // Values of a refused save: the form starts with unsaved changes.
+            'draft' => !empty($draft['values']),
             'attachmentProof' => $paths ? $this->attachments->proof((int) $customer->getId(), $id, $paths) : '',
         ];
     }

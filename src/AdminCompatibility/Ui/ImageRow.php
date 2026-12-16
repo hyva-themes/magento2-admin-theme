@@ -39,10 +39,10 @@ class ImageRow
 
     public const TEXT = 'grid min-w-0 flex-1 basis-40';
 
-    public const NAME = 'truncate font-medium text-ink';
+    public const NAME = 'font-medium truncate text-ink';
 
     /** "2400 × 1800 · 640 KB · alt text: “…”" or "No alt text". */
-    public const META = 'truncate text-small text-muted tabular-nums';
+    public const META = 'text-small truncate text-muted tabular-nums';
 
     public const ACTIONS = 'ms-auto flex flex-none items-center gap-1';
 

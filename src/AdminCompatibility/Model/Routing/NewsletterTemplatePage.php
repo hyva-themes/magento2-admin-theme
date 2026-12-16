@@ -220,6 +220,8 @@ class NewsletterTemplatePage implements ThemeRouteCapabilityInterface, ArgumentI
             'contentEditor' => $contentEditor,
             'newsletterTemplate' => true,
             'rejectedDraft' => (bool) $draft,
+            // Values of a refused save: the form starts with unsaved changes.
+            'draft' => (bool) $draft,
             'changeTypeFlag' => $draft['_change_type_flag'] ?? '',
             'saveAsFlag' => $draft['_save_as_flag'] ?? $editor->getSaveAsFlag(),
             'saveLabel' => $copy ? __('Save Copy') : __('Save Template'),

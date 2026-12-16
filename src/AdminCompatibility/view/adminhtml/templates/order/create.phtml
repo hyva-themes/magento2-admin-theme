@@ -21,7 +21,7 @@ if ($draft === null) {
 }
 // Asked for by the order page's dialog (order-actions.js): the same form in the dialog's shape.
 if ($block->getData('view_model')->isDialog()) {
-    echo /* @noEscape */ $block->fetchView($block->getTemplateFile('Hyva_AdminCompatibility::order/create-dialog.phtml'));
+    /* @noEscape */ echo $block->fetchView($block->getTemplateFile('Hyva_AdminCompatibility::order/create-dialog.phtml'));
     return;
 }
 
@@ -165,7 +165,8 @@ $requirePreview = !empty($draft['requirePreview']);
                 <?= $fields->setData('draft', $draft)->toHtml() ?>
             <?php endif; ?>
             <?php foreach ($draft['submitBlocks']['submit_before'] ?? [] as $name => $html): ?>
-                <div class="<?= $escaper->escapeHtmlAttr($panel) ?> text-sm text-ink<?= stripos($html, '<script') !== false ? ' ' . $escaper->escapeHtmlAttr($scriptedBlock) : '' ?>" data-draft-submit-block="<?= $escaper->escapeHtmlAttr($name) ?>">
+                <div class="<?= $escaper->escapeHtmlAttr($panel) ?> text-sm text-ink<?= stripos($html, '<script') !== false
+                    ? ' ' . $escaper->escapeHtmlAttr($scriptedBlock) : '' ?>" data-draft-submit-block="<?= $escaper->escapeHtmlAttr($name) ?>">
                     <?= /* @noEscape */ $html ?>
                 </div>
             <?php endforeach; ?>
@@ -206,7 +207,8 @@ $requirePreview = !empty($draft['requirePreview']);
                 <p class="text-sm text-danger" role="alert" tabindex="-1" data-draft-error hidden></p>
                 <div class="flex flex-wrap justify-end gap-2">
                     <?php if (!$shipment): ?>
-                        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?> update-button<?= $type === 'creditmemo' ? ' update-totals-button' : '' ?>" type="button" data-draft-update disabled>
+                        <button class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?> update-button<?= $type === 'creditmemo'
+                            ? ' update-totals-button' : '' ?>" type="button" data-draft-update disabled>
                             <?= $escaper->escapeHtml(__('Update totals')) ?>
                         </button>
                     <?php endif; ?>
@@ -230,7 +232,8 @@ $requirePreview = !empty($draft['requirePreview']);
                     <?php endif; ?>
                 </div>
                 <?php foreach ($draft['submitBlocks']['submit_after'] ?? [] as $name => $html): ?>
-                    <div class="<?= $escaper->escapeHtmlAttr($panel) ?> text-sm text-ink<?= stripos($html, '<script') !== false ? ' ' . $escaper->escapeHtmlAttr($scriptedBlock) : '' ?>" data-draft-submit-block="<?= $escaper->escapeHtmlAttr($name) ?>">
+                    <div class="<?= $escaper->escapeHtmlAttr($panel) ?> text-sm text-ink<?= stripos($html, '<script') !== false
+                        ? ' ' . $escaper->escapeHtmlAttr($scriptedBlock) : '' ?>" data-draft-submit-block="<?= $escaper->escapeHtmlAttr($name) ?>">
                         <?= /* @noEscape */ $html ?>
                     </div>
                 <?php endforeach; ?>

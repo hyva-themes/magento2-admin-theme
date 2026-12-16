@@ -61,6 +61,8 @@ class CatalogPriceRulePage implements RouteCapabilityInterface, ArgumentInterfac
                 $form = $this->form->prepare((int) $id, $context['owned'] ? $context['values'] : ($draft ?: []), $context['owned']);
                 if ($form !== null) {
                     $this->prepared = $this->formDraft->decorate((int) $id, $form, $context);
+                    // Values of a refused save: the form starts with unsaved changes.
+                    $this->prepared['draft'] = (bool) ($context['owned'] ? $context['values'] : $draft);
                 }
             } catch (NoSuchEntityException) {
                 return false;

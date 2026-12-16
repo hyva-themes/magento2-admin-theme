@@ -29,7 +29,8 @@ $colours = [
             <?php $rowId = $id . '-' . $value; ?>
             <div class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.colour-row')) ?>">
                 <span class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.row-text')) ?>">
-                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.row-label')) ?>" id="<?= $escaper->escapeHtmlAttr($rowId . '-label') ?>"><?= $escaper->escapeHtml($label) ?></span>
+                    <span class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.row-label')) ?>"
+                        id="<?= $escaper->escapeHtmlAttr($rowId . '-label') ?>"><?= $escaper->escapeHtml($label) ?></span>
                     <span class="<?= $escaper->escapeHtmlAttr($styles->get('appearance.row-help')) ?>" id="<?= $escaper->escapeHtmlAttr($rowId . '-help') ?>"><?= $escaper->escapeHtml($help) ?></span>
                 </span>
                 <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.color-input')) ?>" type="color"

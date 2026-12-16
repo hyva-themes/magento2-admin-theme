@@ -27,7 +27,8 @@ $titleId = (string) ($card['titleId'] ?? '');
 $label = $card['label'] ?? '';
 ?>
 <details class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.card') . ' ' . $styles->get('advanced-card.details')) ?>"
-         <?= $id !== '' ? 'id="' . $escaper->escapeHtmlAttr($id) . '"' : '' ?><?= /* @noEscape */ Partial::attributesHtml($escaper, $card['attributes'] ?? []) ?><?= !empty($card['open']) ? ' open' : '' ?>>
+         <?= $id !== '' ? 'id="' . $escaper->escapeHtmlAttr($id)
+             . '"' : '' ?><?= /* @noEscape */ Partial::attributesHtml($escaper, $card['attributes'] ?? []) ?><?= !empty($card['open']) ? ' open' : '' ?>>
     <summary class="<?= $escaper->escapeHtmlAttr($styles->get('advanced-card.summary')) ?>"<?= /* @noEscape */ Partial::attributesHtml($escaper, $card['summaryAttributes'] ?? []) ?>>
         <span<?= $titleId !== '' ? ' id="' . $escaper->escapeHtmlAttr($titleId) . '"' : '' ?>><?= $escaper->escapeHtml((string) $label !== '' ? $label : __('Advanced')) ?></span>
         <span class="<?= $escaper->escapeHtmlAttr($styles->get('advanced-card.count')) ?>">

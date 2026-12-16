@@ -29,7 +29,6 @@ class Rows implements FieldRendererInterface
 {
     private const ROW = '__hyva_row__';
 
-
     /** Validators that read other fields of a whole form, which a cell does not have. */
     private const FORM_RULES = ['validate-per-page-value', 'validate-default-grid-size'];
 

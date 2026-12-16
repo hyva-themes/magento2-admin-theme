@@ -147,24 +147,13 @@ class SelectorFields
         if (!$connection->isTableExists($collection->getTable(self::STOCK_TABLE))) {
             return;
         }
-        try {
-            // Manage products shows what is out of stock.
-            $collection->joinField(
-                'is_in_stock',
-                self::STOCK_TABLE,
-                'is_in_stock',
-                'product_id=entity_id',
-                '{{table}}.stock_id=1',
-                'left'
-            );
-        } catch (LocalizedException) {
-            // A listing that joins the stock status itself keeps its own.
-        }
-        try {
-            $collection->joinField('qty', self::STOCK_TABLE, 'qty', 'product_id=entity_id', '{{table}}.stock_id=1', 'left');
-        } catch (LocalizedException) {
-            // Grouped and bundle listings join the quantity themselves.
-            return;
+        foreach (['is_in_stock', 'qty'] as $field) {
+            try {
+                $collection->joinField($field, self::STOCK_TABLE, $field, 'product_id=entity_id', '{{table}}.stock_id=1', 'left');
+            } catch (LocalizedException) {
+                // Some listings already join this field.
+                continue;
+            }
         }
     }
 }

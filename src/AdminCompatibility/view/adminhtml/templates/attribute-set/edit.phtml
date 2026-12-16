@@ -42,10 +42,11 @@ $labels = [
     'requestFailed' => (string) __('Magento could not save this attribute set.'),
 ];
 ?>
+<?php // attribute-set.js marks data-leave-guard once the set changes; leave-guard.js asks before the page is left then. ?>
 <div class="grid w-full min-w-0 gap-5" data-attribute-set
      data-labels="<?= $escaper->escapeHtmlAttr(json_encode($labels, JSON_THROW_ON_ERROR)) ?>"
      data-tree="<?= $escaper->escapeHtmlAttr(json_encode($data['tree'], JSON_THROW_ON_ERROR)) ?>"
-     <?= $readOnly ? 'data-readonly' : '' ?>>
+     <?= $readOnly ? 'data-readonly' : 'data-leave-guard' ?>>
     <form method="post" action="<?= $escaper->escapeUrl($data['action']) ?>" data-set-form
           class="grid min-w-0 gap-5">
         <div class="sticky top-0 z-4 flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-line
@@ -56,7 +57,8 @@ $labels = [
             </a>
             <?php if (!$readOnly): ?>
                 <div class="flex flex-wrap items-center gap-2">
-                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>" href="<?= $escaper->escapeUrl($data['reset']) ?>">
+                    <a class="<?= $escaper->escapeHtmlAttr($styles->get('control.quiet-button')) ?>" href="<?= $escaper->escapeUrl($data['reset']) ?>"
+                       data-discard-changes>
                         <?= $escaper->escapeHtml(__('Reset')) ?>
                     </a>
                     <?php if ($data['deleteUrl']): ?>

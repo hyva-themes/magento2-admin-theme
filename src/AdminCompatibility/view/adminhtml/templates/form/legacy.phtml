@@ -28,6 +28,8 @@ $confirmation = $data['confirmation'] ?? null;
 $confirmationTitle = str_replace('.', '-', $block->getNameInLayout()) . '-confirm-title';
 $delete = $data['deletePost'] ?? null;
 $deleteId = str_replace('.', '-', $block->getNameInLayout()) . '-delete';
+// The form's Reset address (resetUrl on the tax rate page), which also drops a recovered draft.
+$discardUrl = is_string($data['reset'] ?? null) ? $data['reset'] : (is_string($data['resetUrl'] ?? null) ? $data['resetUrl'] : '');
 $pageTitle = $block->getLayout()->getBlock('page.title');
 $heading = $pageTitle instanceof Title ? $pageTitle->getPageHeading() : '';
 $optional = $block->getData('optional_content');
@@ -59,6 +61,7 @@ foreach ($data['groups'] as $index => $group) {
 <form action="<?= $escaper->escapeUrl($data['action']) ?>" method="post" data-legacy-form
     <?php if (!empty($data['multipart'])): ?>enctype="multipart/form-data"<?php endif; ?>
       data-legacy-sections="<?= $escaper->escapeHtmlAttr($sectionsId) ?>"
+      <?= !empty($data['draft']) ? 'data-legacy-draft' : '' ?>
     <?php if ($block->getData('form_id')): ?>id="<?= $escaper->escapeHtmlAttr($block->getData('form_id')) ?>"<?php endif; ?>
     <?php foreach ((array) $block->getData('form_flags') as $flag => $on): ?>
         <?php if ($on && preg_match('/\A[a-z][a-z-]*\z/', (string) $flag)): ?>data-<?= $escaper->escapeHtmlAttr($flag) ?><?php endif; ?>
@@ -92,7 +95,12 @@ foreach ($data['groups'] as $index => $group) {
             'url' => $back,
             'label' => $data['backLabel'] ?? __($block->getData('back_label') ?: 'Back'),
         ] : null,
-        'discard' => empty($data['readOnly']) ? '' : null,
+        // Discard opens the form again without the edits: its Reset address, which also drops a recovered draft.
+        'discard' => empty($data['readOnly']) ? $discardUrl : null,
+        // Values of a refused save come back as unsaved changes.
+        'dirty' => empty($data['readOnly']) && !empty($data['draft']),
+        // The draft stays stored after the page is left; Discard in the leave dialog drops it through this address.
+        'leaveDiscard' => empty($data['readOnly']) && !empty($data['draft']) ? $discardUrl : '',
         'form' => $data,
         'deleteId' => $deleteId,
     ]); ?>
