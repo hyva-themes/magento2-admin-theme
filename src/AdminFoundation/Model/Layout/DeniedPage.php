@@ -25,6 +25,7 @@ class DeniedPage
     /**
      * Whether the given layout handles, or a layout update's handles, render Magento's access denied page.
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared, stateless layout handle check.
     public static function is(mixed $handles): bool
     {
         if ($handles instanceof ProcessorInterface) {

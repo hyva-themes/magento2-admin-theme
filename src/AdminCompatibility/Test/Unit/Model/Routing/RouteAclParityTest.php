@@ -231,11 +231,12 @@ class RouteAclParityTest extends TestCase
     private function isAllowedArguments(string $code): array
     {
         $arguments = [];
+        $length = strlen($code);
         $offset = 0;
         while (($start = strpos($code, 'isAllowed(', $offset)) !== false) {
             $start += strlen('isAllowed(');
             $depth = 1;
-            for ($end = $start; $end < strlen($code) && $depth > 0; $end++) {
+            for ($end = $start; $end < $length && $depth > 0; $end++) {
                 $depth += match ($code[$end]) {
                     '(' => 1,
                     ')' => -1,
@@ -301,7 +302,8 @@ class RouteAclParityTest extends TestCase
     private function controller(string $action, array $routes): ?string
     {
         $parts = explode('_', $action);
-        for ($i = 1; $i < count($parts) - 1; $i++) {
+        $actionIndex = count($parts) - 1;
+        for ($i = 1; $i < $actionIndex; $i++) {
             $id = implode('_', array_slice($parts, 0, $i));
             foreach ($routes[$id] ?? [] as $module => $path) {
                 $segments = [...array_slice($parts, $i, -1), end($parts)];
