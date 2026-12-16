@@ -46,7 +46,8 @@ class ViewsRow implements ArgumentInterface
         $defaults = $grid['defaults'];
         $defaults['columns'] = $this->columns($defaults['columns'] ?? [], $primary);
         $shape = [
-            'filters' => array_map(static fn (array $filter): string => (string) ($filter['type'] ?? 'text'), $grid['filters'] ?? []),
+            'filters' => array_map(static fn (array $filter): string => !empty($filter['multiple'])
+                ? 'select-multiple' : (string) ($filter['type'] ?? 'text'), $grid['filters'] ?? []),
             'sortable' => array_map(static fn (array $column): bool => (bool) ($column['sortable'] ?? false), $grid['columns'] ?? []),
             'columns' => array_map(static fn (array $column): bool => (bool) ($column['controllable'] ?? false), $grid['columns'] ?? []),
             'searchable' => (bool) ($grid['searchable'] ?? false),
@@ -140,7 +141,13 @@ class ViewsRow implements ArgumentInterface
                 return;
             }
             $adapters = $this->bookmarks->listingRequest($namespace)['adapters'] ?? [];
-            $defaults = $grid['defaults'] + ['allColumns' => array_keys($grid['columns'] ?? [])];
+            $defaults = $grid['defaults'] + [
+                'allColumns' => array_keys($grid['columns'] ?? []),
+                'multiple' => array_filter(
+                    $grid['filters'] ?? [],
+                    static fn (array $filter) => !empty($filter['multiple'])
+                ),
+            ];
             foreach ($saved as $view) {
                 $label = trim(mb_substr((string) ($view['label'] ?? ''), 0, PersonalViewsSanitiser::MAX_LABEL));
                 $snapshot = $this->snapshots->fromBookmark((array) ($view['data'] ?? []), $this->bookmarks, $adapters, $defaults);

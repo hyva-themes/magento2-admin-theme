@@ -9,13 +9,14 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Grid\View;
 
+use Hyva\AdminCompatibility\Model\Grid\ListingInput;
 use Hyva\AdminCompatibility\Model\Grid\UiBookmarks;
 
 /**
  * A grid view's state: filters, search, sorting, page size and the visible columns in order. A snapshot keeps only
  * what differs from the listing's defaults ("All"), so a saved view stays small and follows later default changes.
  *
- * Shape: {filters?: {key: string|{from?, to?}}, search?: string, sorting?: {field, direction}, pageSize?: int,
+ * Shape: {filters?: {key: string|string[]|{from?, to?}}, search?: string, sorting?: {field, direction}, pageSize?: int,
  * columns?: string[]}. Every snapshot is checked again against the listing before it is applied (restrict()).
  */
 class Snapshot
@@ -119,7 +120,7 @@ class Snapshot
      */
     public function fromBookmark(array $data, UiBookmarks $bookmarks, array $filterAdapters, array $defaults): ?array
     {
-        $query = $bookmarks->query($data, false, $filterAdapters);
+        $query = $bookmarks->query($data, false, $filterAdapters, $defaults['multiple'] ?? []);
         if ($query === null) {
             return null;
         }
@@ -159,7 +160,10 @@ class Snapshot
     {
         foreach ($snapshot['filters'] ?? [] as $key => $value) {
             $type = $listing['filters'][$key] ?? null;
-            if ($type === null || is_array($value) !== in_array($type, self::RANGES, true)) {
+            $selection = is_array($value) && array_is_list($value);
+            if ($type === null || ($selection && $type !== 'select-multiple')
+                || (is_array($value) && !$selection) !== in_array($type, self::RANGES, true)
+            ) {
                 unset($snapshot['filters'][$key]);
             }
         }
@@ -243,6 +247,13 @@ class Snapshot
                 }
                 if ($value !== '') {
                     $clean[$key] = $value;
+                }
+                continue;
+            }
+            if (is_array($value) && array_is_list($value) && $value) {
+                $clean[$key] = ListingInput::selection($value);
+                if ($clean[$key] === null) {
+                    return null;
                 }
                 continue;
             }

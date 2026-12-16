@@ -43,10 +43,25 @@ class ListingInput
         return $fields;
     }
 
+    // phpcs:ignore Magento2.Functions.StaticFunction.StaticFunction -- Shared by requests, bookmarks and views.
+    public static function selection(array $values): ?array
+    {
+        if (!array_is_list($values) || count($values) > 100) {
+            return null;
+        }
+        foreach ($values as $value) {
+            if (!is_string($value) || $value === '' || mb_strlen($value) > 200) {
+                return null;
+            }
+        }
+        return array_values(array_unique($values));
+    }
+
     public function normalise(
         RequestInterface $request,
         array $filterAdapters = [],
-        int $defaultPageSize = 20
+        int $defaultPageSize = 20,
+        bool $allowSelections = false
     ): ?array {
         $search = $request->getParam('search') ?? '';
         $values = $request->getParam('filters') ?? [];
@@ -77,6 +92,13 @@ class ListingInput
             }
             if (is_string($value) && mb_strlen($value) <= 200) {
                 $clean[$key] = $value;
+                continue;
+            }
+            if ($allowSelections && is_array($value) && $value && array_is_list($value)) {
+                $clean[$key] = self::selection($value);
+                if ($clean[$key] === null) {
+                    return null;
+                }
                 continue;
             }
             if (!is_array($value) || array_diff(array_keys($value), ['from', 'to'])) {
@@ -124,7 +146,7 @@ class ListingInput
         array $defaultSorting = [],
         array $filterAdapters = []
     ): ?array {
-        $query = $this->normalise($request, $filterAdapters);
+        $query = $this->normalise($request, $filterAdapters, allowSelections: true);
         if ($query === null || (!$searchable && $query['search'] !== '')
             || ($query['sorting'] && $query['sorting'] !== $defaultSorting
                 && !($columns[$query['sorting']['field']]['sortable'] ?? false))
@@ -134,6 +156,12 @@ class ListingInput
         foreach ($query['filters'] as $key => $value) {
             $type = $filters[$key]['type'] ?? null;
             if (in_array($type, ['text', 'select', 'remoteSelect'], true) && is_string($value)) {
+                continue;
+            }
+            if (is_array($value) && array_is_list($value)) {
+                if ($type !== 'select' || empty($filters[$key]['multiple'])) {
+                    return null;
+                }
                 continue;
             }
             if (!is_array($value) || !in_array($type, ['textRange', 'dateRange'], true)) {

@@ -65,7 +65,9 @@ class OriginalListingState
             return;
         }
         $adapters = $native['adapters'] ?? $this->extensions->filters($namespace);
-        $query = $hasQuery ? $this->input->normalise($this->request, $adapters, $native['pageSize'] ?? 20) : null;
+        $query = $hasQuery
+            ? $this->input->normalise($this->request, $adapters, $native['pageSize'] ?? 20, allowSelections: true)
+            : null;
         if ($hasQuery && $query === null) {
             return;
         }

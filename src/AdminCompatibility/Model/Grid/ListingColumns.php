@@ -221,6 +221,7 @@ class ListingColumns
         if (!in_array($type, self::FILTERS, true)) {
             return false;
         }
+        $multiple = false;
         if ($type === 'select') {
             $selectPreset = $component instanceof Select ? [] : $selectPreset;
             if (!is_array($selectPreset)) {
@@ -239,13 +240,18 @@ class ListingColumns
             $js = $settings['component'] ?? 'Magento_Ui/js/form/element/select';
             $uiSelect = $js === self::UI_SELECT_PRESET['component'];
             $stockPreset = $uiSelect && $selectPreset == self::UI_SELECT_PRESET;
-            $template = $uiSelect ? self::UI_SELECT_PRESET['template'] : 'ui/grid/filters/field';
+            $element = $settings['elementTmpl'] ?? 'ui/form/element/select';
+            $wrapped = $uiSelect && $component instanceof Select && $element === self::UI_SELECT_PRESET['template'];
+            $template = $uiSelect && !$wrapped ? self::UI_SELECT_PRESET['template'] : 'ui/grid/filters/field';
+            $multiple = (bool) ($settings['multiple'] ?? ($uiSelect && !$stockPreset));
+            $localPicker = $uiSelect && $component instanceof Select
+                && ($wrapped || ($settings['template'] ?? null) === self::UI_SELECT_PRESET['template']);
             if ((!$uiSelect && $js !== 'Magento_Ui/js/form/element/select')
                 || ($settings['template'] ?? $template) !== $template
-                || ($settings['elementTmpl'] ?? 'ui/form/element/select') !== 'ui/form/element/select'
-                || ($settings['multiple'] ?? ($uiSelect && !$stockPreset)) || !empty($settings['searchOptions'])
+                || (!$wrapped && $element !== 'ui/form/element/select')
+                || ($multiple && !$localPicker) || !empty($settings['searchOptions'])
                 || !empty($settings['searchUrl']) || !empty($settings['validationUrl'])
-                || !empty($settings['filterBy']) || !empty($settings['filterOptions'])
+                || !empty($settings['filterBy']) || (!$uiSelect && !empty($settings['filterOptions']))
                 || ($settings['dataScope'] ?? $component->getName()) !== $component->getName()
                 || array_diff_key((array) ($settings['imports'] ?? []), ['visible' => true])
                 || !is_array($settings['options'] ?? $config['options'] ?? [])
@@ -266,6 +272,7 @@ class ListingColumns
             'key' => $component->getName(),
             'label' => (string) ($config['label'] ?? $component->getName()),
             'type' => $type,
+            'multiple' => $multiple,
             'options' => $options,
             'caption' => (string) ($config['caption'] ?? __('Any')),
         ];

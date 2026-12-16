@@ -11,8 +11,11 @@ namespace Hyva\AdminCompatibility\Test\Unit\Model\Grid;
 
 use Hyva\AdminCompatibility\Model\Grid\CellTemplates;
 use Hyva\AdminCompatibility\Model\Grid\ListingColumns;
+use Hyva\AdminCompatibility\Model\Grid\ListingInput;
 use Hyva\AdminCompatibility\Model\Grid\PreparedHtml;
+use Hyva\AdminCompatibility\Model\Grid\View\Snapshot;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Magento\Framework\App\RequestInterface;
 use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
 use Magento\Framework\View\Element\UiComponent\ContextInterface;
 use Magento\Ui\Component\Filters;
@@ -61,7 +64,39 @@ class ListingSelectFilterTest extends TestCase
         }
     }
 
-    public function testCustomAndMultiValueFiltersRequireTheirOwnAdapter(): void
+    public function testLocalUiSelectCarriesMultipleValuesThroughTheRequestAndSavedViews(): void
+    {
+        $settings = [
+            'component' => 'Magento_Ui/js/form/element/ui-select',
+            'template' => 'ui/grid/filters/field',
+            'elementTmpl' => 'ui/grid/filters/elements/ui-select',
+            'filterOptions' => true,
+            'options' => [['label' => 'Draft', 'value' => '0'], ['label' => 'Published', 'value' => '1']],
+        ];
+        $filter = $this->getFilter(Select::class, $settings);
+        self::assertTrue($filter['multiple']);
+        self::assertSame($settings['options'], $filter['options']);
+        self::assertFalse($this->getFilter(Select::class, $settings + ['searchUrl' => 'vendor/search']));
+        $request = $this->createStub(RequestInterface::class);
+        $request->method('getParam')->willReturnCallback(
+            static fn ($name) => $name === 'filters' ? ['status' => ['0', '1']] : null
+        );
+        $input = new ListingInput();
+        $query = $input->read($request, [], ['status' => $filter], false);
+        self::assertSame(['status' => ['0', '1']], $query['filters']);
+        $filter['multiple'] = false;
+        self::assertNull($input->read($request, [], ['status' => $filter], false));
+        self::assertNull($input->read($request, [], ['status' => ['type' => 'textRange']], false));
+
+        $views = new Snapshot();
+        $snapshot = $views->fromState($query, null, ['pageSize' => 20]);
+        self::assertSame(['filters' => $query['filters']], $snapshot);
+        self::assertSame($snapshot, $views->restrict($snapshot, ['filters' => ['status' => 'select-multiple']]));
+        self::assertSame([], $views->restrict($snapshot, ['filters' => ['status' => 'select']]));
+        self::assertNull($views->normalise(['filters' => ['status' => [['bad']]]]));
+    }
+
+    public function testCustomAndUndeclaredMultiValueFiltersRequireTheirOwnAdapter(): void
     {
         foreach ([
             ['component' => 'Vendor_Module/js/filter'],
