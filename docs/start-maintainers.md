@@ -10,7 +10,7 @@ This page is for people who change this repository. It says where things live, w
 | `src/AdminShell` | The `Hyva/admin` theme (`view/adminhtml/theme`) and the `Hyva/admin-reset` theme (`theme/reset`), the admin tokens (`view/adminhtml/tailwind/theme.css`), navigation, sign-in, Appearance, Needs attention, `Ui/ControlClasses`, `Ui/AppearanceClasses` and `Ui/Styles`. |
 | `src/AdminCompatibility` | The translation of grids, forms and Configuration. |
 | `src/AdminImprovements` | Quick Search, Configuration search, the Media Gallery. |
-| `src/AdminHyvaGrid` | Styling for grids of the upstream Hyvä Admin grid module. |
+| `src/AdminHyvaGrid` | Styling and native page discovery for grids of the upstream Hyvä Admin grid module. |
 | `src/TwPhp` | The bundled PHP Tailwind compiler. Refreshed from upstream, not edited by hand. [Bundled tw-php](../src/TwPhp/README.md) |
 | `docs/` | Developer guides. |
 | `tests/playwright` | The browser suite (not in package archives). [Tests](#tests) |

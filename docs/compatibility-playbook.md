@@ -179,6 +179,7 @@ Support for someone else's extension ships as a separate, independently installa
 
 Adapt the reported column, filter, action or button through `ListingColumns`, `ListingExtensions` or `DiscoveredListingControls` ([Extend other listing controls](grid-extensions.md#extend-other-listing-controls)).
 
+| `grid.upstream.block` / `grid.upstream.layout` | A page of upstream Hyvä Admin grids has a block beside the grid, named in `block`, `template`, `class`, `container` and `handle`, or a layout instruction (`node`, `layout`) that discovery does not read. [Upstream Hyvä Admin grids](../src/AdminHyvaGrid/README.md#native-pages-without-a-replacement-layout) |
 ### Route, theme and shell
 
 | Code | Meaning |

@@ -19,6 +19,7 @@ use Hyva\AdminCompatibility\Model\Grid\ListingCompanions;
 use Hyva\AdminCompatibility\Model\Grid\UiBookmarks;
 use Hyva\AdminCompatibility\Model\Grid\View\GridViews;
 use Hyva\AdminCompatibility\Model\Grid\ListingSourceFactory;
+use Hyva\AdminCompatibility\Model\Routing\ReplacementPageInterface;
 use Hyva\AdminCompatibility\Model\Ui\LayoutPresentation;
 use Hyva\AdminFoundation\Model\Layout\HyvaHandles;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
@@ -52,7 +53,11 @@ class DiscoverUiPage implements ResetAfterRequestInterface
 
     private ?string $checkedAction = null;
     private ?string $replacementAction = null;
+    private array $replacementHandles = [];
 
+    /**
+     * @param ReplacementPageInterface[] $replacementPages Pages discovered in place of a hand-written replacement layout.
+     */
     public function __construct(
         private readonly Http $request,
         private readonly SelectTheme $themeSelector,
@@ -71,7 +76,8 @@ class DiscoverUiPage implements ResetAfterRequestInterface
         private readonly LoggerInterface $logger,
         private readonly HyvaHandles $hyvaHandles,
         private readonly LayoutPresentation $layoutPresentation,
-        private readonly DiscoveredLegacyForm $legacyForms
+        private readonly DiscoveredLegacyForm $legacyForms,
+        private readonly array $replacementPages = []
     ) {
     }
 
@@ -79,6 +85,7 @@ class DiscoverUiPage implements ResetAfterRequestInterface
     {
         $this->checkedAction = null;
         $this->replacementAction = null;
+        $this->replacementHandles = [];
     }
 
     public function beforeCreate(PageFactory|ResultFactory $factory, mixed $type = false): void
@@ -158,6 +165,21 @@ class DiscoverUiPage implements ResetAfterRequestInterface
                     ['handle' => $action]
                 );
                 return false;
+            }
+            $handles = !$replacement && !$forwarded ? $this->discoverReplacement($action, $theme, $xml) : null;
+            if ($handles !== null) {
+                // The implementation recorded why a page of its kind keeps the original.
+                if (!$handles) {
+                    return false;
+                }
+                if (!$resource) {
+                    $this->diagnostics->record('grid.discovery.controller_acl_missing', ['handle' => $action]);
+                    return false;
+                }
+                $this->themeSelector->selectDiscoveredTheme($this->design, $theme);
+                $this->replacementAction = $action;
+                $this->replacementHandles = $handles;
+                return true;
             }
             if ($replacement && $resource) {
                 $listing = $xml->xpath('.//referenceBlock[@name="hyva.admin.grid"]/arguments/argument[@name="listing"]');
@@ -295,10 +317,27 @@ class DiscoverUiPage implements ResetAfterRequestInterface
     {
         $action = strtolower($this->request->getFullActionName());
         if ($action === $this->replacementAction) {
-            $page->addHandle(HyvaHandles::REPLACEMENT_CONTENT);
+            $page->addHandle([HyvaHandles::REPLACEMENT_CONTENT, ...$this->replacementHandles]);
         }
         $this->form->bind($page, $action);
         $this->listing->bind($page, $action);
+    }
+
+    /**
+     * Handles of the first registered replacement page that recognises the route, or null when none does.
+     */
+    private function discoverReplacement(string $action, ThemeInterface $theme, \SimpleXMLElement $xml): ?array
+    {
+        foreach ($this->replacementPages as $page) {
+            $handles = $page instanceof ReplacementPageInterface ? $page->handles($action, $theme, $xml) : null;
+            if ($handles !== null) {
+                return array_values(array_filter(
+                    $handles,
+                    fn (mixed $handle): bool => is_string($handle) && preg_match('/\A[a-z0-9_]+\z/', $handle) === 1
+                ));
+            }
+        }
+        return null;
     }
 
     /**

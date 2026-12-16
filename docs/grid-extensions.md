@@ -342,4 +342,6 @@ An extension can supply an entire page in `view/adminhtml/layout/hyva_<full_acti
 
 For a listing, include `hyva_admin_discovered_grid`, move `hyva.admin.grid` to `hyva.admin.content`, and set the block's string argument `listing` to the UI component namespace. The renderer prepares the original listing's authorized data provider, columns, filters and actions. Surround the grid with native layout blocks for any additional controls.
 
+A page that only places grids of the upstream Hyvä Admin module 2.x needs no replacement layout: it is discovered and gets the same native page. [Upstream Hyvä Admin grids](../src/AdminHyvaGrid/README.md#native-pages-without-a-replacement-layout)
+
 Merchants can opt a plain PHTML page into the shell with the **Native Handles** textarea. An extension that supplies a replacement layout works with the textarea empty.
