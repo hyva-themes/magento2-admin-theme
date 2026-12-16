@@ -62,7 +62,9 @@ $deferred = static function (array $section) use ($parent): bool {
         return false;
     }
     foreach ([...array_merge(...array_column($section['cards'], 'fields')), ...$section['advanced']] as $field) {
-        if (!empty($field['required']) && empty($field['disabled']) && empty($field['inherit']['checked']) && (string) (is_array($field['value'] ?? '') ? implode('', $field['value']) : ($field['value'] ?? '')) === '') {
+        if (!empty($field['required']) && empty($field['disabled']) && empty($field['inherit']['checked'])
+            && (string) (is_array($field['value'] ?? '') ? implode('', $field['value']) : ($field['value'] ?? '')) === ''
+        ) {
             return false;
         }
     }
@@ -124,6 +126,7 @@ $renderField = static function (array $field) use (
     $wide = in_array($field['type'], ['textarea', 'wysiwyg', 'multiselect'], true)
         || isset($field['nativeTemplate']) || !empty($field['displayText']) || !empty($field['pageBuilder'])
         || $redirect || ($field['scope'] ?? '') === 'url_key' || !empty($field['wide']);
+    // phpcs:ignore Magento2.Functions.DiscouragedFunction -- Capture the rendered markup for the enclosing template.
     ob_start();
     ?>
     <div class="grid min-w-0 content-start gap-1.5<?= $wide ? ' col-span-full' : '' ?>" data-scope-field>
@@ -361,7 +364,9 @@ $sectionIndex = [
                         <?php endforeach; ?>
                         <?php if ($section['advanced']): ?>
                             <?php $count = count(array_filter($section['advanced'], static fn (array $field): bool => $field['type'] !== 'hidden')); ?>
-                            <?php ob_start(); ?>
+                            <?php
+                            // phpcs:ignore Magento2.Functions.DiscouragedFunction -- Capture the rendered markup for the enclosing template.
+                            ob_start(); ?>
                             <div class="<?= $escaper->escapeHtmlAttr($fieldGrid) ?>" data-editor-find-fields>
                                 <?php foreach ($section['advanced'] as $field): ?>
                                     <?= /* @noEscape */ $renderField($field) ?>

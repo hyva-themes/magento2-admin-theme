@@ -50,9 +50,22 @@ $parentLabel = static function (array $values, array $grant) use ($parents): str
     }
     return '';
 };
-$row = static function (array $row, ?int $index) use (
-    $styles, $icons, $escaper, $website, $websiteOptions, $grants, $limited, $readonly, $parentLabel, $rowText,
-    $encode, $columns
+$row = static function (
+    array $row,
+    ?int $index
+) use (
+    $styles,
+    $icons,
+    $escaper,
+    $website,
+    $websiteOptions,
+    $grants,
+    $limited,
+    $readonly,
+    $parentLabel,
+    $rowText,
+    $encode,
+    $columns
 ): void {
     $values = $row['values'];
     $number = $index === null ? '' : (string) ($index + 1);
@@ -178,9 +191,9 @@ $config = [
                      data-permission-config="<?= $escaper->escapeHtmlAttr($encode($config)) ?>">
                     <div class="<?= $escaper->escapeHtmlAttr($styles->get('repeating-rows.rows-stacked')) ?>"
                          role="group" aria-labelledby="<?= $escaper->escapeHtmlAttr($id . '-rules-title') ?>" data-permission-rows><?php
-                        foreach ($section['rows'] as $index => $permission) {
-                            $row($permission, $index);
-                        }
+                            foreach ($section['rows'] as $index => $permission) {
+                                $row($permission, $index);
+                            }
                         ?></div>
                     <div class="<?= $escaper->escapeHtmlAttr($styles->get('card-empty.root')) ?>" data-permission-empty<?= $visible ? ' hidden' : '' ?>>
                         <span class="<?= $escaper->escapeHtmlAttr($styles->get('card-empty.icon')) ?>" aria-hidden="true">

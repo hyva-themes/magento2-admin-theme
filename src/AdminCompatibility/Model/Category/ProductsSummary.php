@@ -135,6 +135,7 @@ class ProductsSummary implements ArgumentInterface
         if ($id <= 0 || !empty($form['parent'])) {
             return [];
         }
+        // phpcs:ignore Magento2.Functions.DiscouragedFunction -- Read components of the configured store URL.
         $base = rtrim((string) parse_url($mediaUrl, PHP_URL_PATH), '/') . '/catalog/product';
         $collection = $this->collection($id, (int) $form['store'])
             ->addAttributeToSelect(['name', 'image'])
@@ -150,7 +151,7 @@ class ProductsSummary implements ArgumentInterface
                 continue;
             }
             $suggestions[] = [
-                'name' => basename($file),
+                'name' => substr($file, strrpos($file, '/') + 1),
                 'url' => rtrim($mediaUrl, '/') . '/catalog/product' . $file,
                 'thumbnail' => $this->images->init($product, 'product_listing_thumbnail')
                     ->setImageFile($file)
