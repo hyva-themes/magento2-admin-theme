@@ -28,7 +28,8 @@ class NativeCspTest extends TestCase
         $plugin = $this->plugin(true);
         $policies = [
             new FetchPolicy('script-src', false, ['example.test'], [], true, true, true),
-            new FetchPolicy('img-src', false, [], [], true, true)
+            new FetchPolicy('img-src', false, [], [], true, true),
+            new FetchPolicy('style-src', false, [], [], true, true),
         ];
 
         foreach ([ConfigCollector::class, CompositePolicyCollector::class] as $collector) {
@@ -37,6 +38,7 @@ class NativeCspTest extends TestCase
             self::assertTrue($result[0]->isSelfAllowed());
             self::assertSame(['example.test'], $result[0]->getHostSources());
             self::assertSame($policies[1], $result[1]);
+            self::assertSame($policies[2], $result[2]);
         }
     }
 

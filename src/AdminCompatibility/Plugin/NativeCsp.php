@@ -56,7 +56,7 @@ class NativeCsp
     }
 
     /**
-     * Rebuild the script, style and default fetch policies on native pages so their nonces apply.
+     * Rebuild the script and default fetch policies on native pages so their nonces apply.
      *
      * Applies to the composite collector that builds the header and to the configuration collector that Magento's
      * InlineUtil reads, so scripts printed through SecureHtmlRenderer on a native page get the nonce the header allows.
@@ -80,9 +80,8 @@ class NativeCsp
             }
         }
         foreach ($policies as $index => $policy) {
-            if ($policy instanceof FetchPolicy
-                && in_array($policy->getId(), ['script-src', 'style-src', 'default-src'], true)
-            ) {
+            // Preserve Magento's style policy, including its inline setting.
+            if ($policy instanceof FetchPolicy && in_array($policy->getId(), ['script-src', 'default-src'], true)) {
                 $hashes = $policy->getId() === $scriptPolicy
                     ? $policy->getHashes() + $this->inlineScripts->hashes()
                     : $policy->getHashes();
