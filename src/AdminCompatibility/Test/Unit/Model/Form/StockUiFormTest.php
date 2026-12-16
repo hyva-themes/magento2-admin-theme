@@ -201,6 +201,9 @@ class StockUiFormTest extends TestCase
         // A fieldset that declares its own scope would need Magento's tab scoping rules; it keeps the original form.
         $scoped = $this->fieldset('general', 'General', 10, ['report_title' => []], [], ['dataScope' => 'general']);
         self::assertNull($this->fields->translate(new Fieldset($this->context, ['general' => $scoped], $tabs), [], 'report'));
+        // So would a form-level data scope above the tabs.
+        $form = new Fieldset($this->context, ['general' => $general], $tabs);
+        self::assertNull($this->fields->translate($form, [], 'report', [], [], false, null, 'report'));
     }
 
     public function testSelectWithoutACaptionStartsOnItsFirstOptionLikeMagento(): void

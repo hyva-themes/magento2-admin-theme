@@ -58,9 +58,19 @@ class UiFields
         array $patterns = [],
         array $switchers = [],
         bool $allowDynamicRows = false,
-        ?ThemeInterface $theme = null
+        ?ThemeInterface $theme = null,
+        string $formScope = ''
     ): ?array {
-        return $this->translateFields($form, $record, $prefix, $patterns, $switchers, $allowDynamicRows, $theme);
+        return $this->translateFields(
+            $form,
+            $record,
+            $prefix,
+            $patterns,
+            $switchers,
+            $allowDynamicRows,
+            $theme,
+            formScope: $formScope
+        );
     }
 
     public function supports(
@@ -68,9 +78,20 @@ class UiFields
         callable $unsupported,
         array $switchers = [],
         bool $allowDynamicRows = false,
-        ?ThemeInterface $theme = null
+        ?ThemeInterface $theme = null,
+        string $formScope = ''
     ): bool {
-        return $this->translateFields($form, null, '', [], $switchers, $allowDynamicRows, $theme, $unsupported) !== null;
+        return $this->translateFields(
+            $form,
+            null,
+            '',
+            [],
+            $switchers,
+            $allowDynamicRows,
+            $theme,
+            $unsupported,
+            $formScope
+        ) !== null;
     }
 
     private function translateFields(
@@ -81,7 +102,8 @@ class UiFields
         array $switchers,
         bool $allowDynamicRows,
         ?ThemeInterface $theme,
-        ?callable $unsupported = null
+        ?callable $unsupported = null,
+        string $formScope = ''
     ): ?array {
         $groups = [];
         $hidden = [];
@@ -103,7 +125,10 @@ class UiFields
                 $label = $this->text($config['label'] ?? '');
                 $blocked = null;
                 $native = null;
-                if ($label !== null && $this->isCore($group, Fieldset::class) && empty($config['dataScope'])) {
+                // A section reads and posts top-level record keys, which a form-level data scope moves.
+                if ($label !== null && $this->isCore($group, Fieldset::class) && empty($config['dataScope'])
+                    && $formScope === ''
+                ) {
                     $native = $automatic
                         ? $this->picker->translate($group, $record, $blocked)
                         : $section->translate($group, $record, $namespace);
@@ -137,13 +162,18 @@ class UiFields
             // Magento's "tabs" form layout gives each top-level fieldset its name as data scope.
             $scope = (string) ($config['dataScope'] ?? '');
             if ($tabbed) {
-                if ($scope !== '') {
+                if ($scope !== '' || $formScope !== '') {
                     if ($unsupported !== null) {
                         $unsupported($group);
                     }
                     return null;
                 }
                 $scope = (string) $group->getName();
+            }
+            // A form-level data scope ("data.general" is "general" here) comes before the fieldset's, as Magento's
+            // layout joins them: data.general.<fieldset scope>.<field>, posted as general[...].
+            if ($formScope !== '') {
+                $scope = $formScope . ($scope !== '' ? '.' . $scope : '');
             }
 
             $fields = [];

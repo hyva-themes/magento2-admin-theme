@@ -105,7 +105,7 @@ Support for someone else's extension ships as a separate, independently installa
 | `form-javascript-replaced` | A `map` entry replaces a module the form uses | As above, keyed by the replacement module |
 | `form-javascript-config-unreadable` | A `requirejs-config.js` builds its mixins dynamically | Make the config a plain literal, or keep the form on Magento |
 | `form-original-requested` | A `useOriginal` entry matched | Remove the entry once translated |
-| `form-component-unsupported` | Not the stock form class, template or JavaScript | Usually needs a route or stays on fallback |
+| `form-component-unsupported` | Not the stock form class, template or JavaScript, or a form data scope other than `data` or one or two keys below it | Usually needs a route or stays on fallback |
 | `form-data-provider-unsupported` | Provider config has extra keys or a `validate_url` | Stays on fallback |
 | `form-controller-unsupported` | No ACL resource found for the save URL, or the user lacks it | `dynamicResources`; read-only users get the original form |
 | `form-request-unsupported` | Extra route or query parameters | Stays on fallback |
