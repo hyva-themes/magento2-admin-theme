@@ -15,7 +15,7 @@
         <referenceBlock name="hyva.admin.email.preview.frame">
             <arguments>
                 <argument name="frame_title" xsi:type="string" translate="true">Email Preview</argument>
-                <argument name="sandbox" xsi:type="string">allow-scripts allow-same-origin allow-pointer-lock</argument>
+                <argument name="sandbox" xsi:type="string">allow-same-origin allow-pointer-lock</argument>
             </arguments>
         </referenceBlock>
     </body>
