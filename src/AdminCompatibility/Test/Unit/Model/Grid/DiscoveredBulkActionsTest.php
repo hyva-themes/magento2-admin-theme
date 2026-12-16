@@ -127,11 +127,42 @@ class DiscoveredBulkActionsTest extends TestCase
         );
     }
 
+    public function testTreeOptionsKeepTheirIndividualPostTargetsAndPermissions(): void
+    {
+        $group = ['type' => 'assign', 'label' => 'Assign', 'component' => 'uiComponent'];
+        $options = new class implements \JsonSerializable {
+            public function jsonSerialize(): array
+            {
+                return [
+                    ['type' => 'none', 'label' => 'None', 'url' => '/admin/assign/id/0/', '__disableTmpl' => true],
+                    ['type' => 'one', 'label' => 'One', 'url' => '/admin/assign/id/1/', 'aclResource' => 'Vendor::deny'],
+                ];
+            }
+        };
+        [$mass, $columns, $controls] = $this->listing(
+            MassAction::class,
+            'Magento_Ui/js/grid/columns/multiselect',
+            tree: true
+        );
+        $translate = static fn ($children) => $controls->bulkActions(
+            $mass, $columns, 'records', [], false, [$group + ['actions' => $children]], []
+        );
+        $items = $translate($options)['actions']['assign']['children'];
+        self::assertSame(['none'], array_keys($items));
+        self::assertSame('/admin/assign/id/0/', $items['none']['url']);
+        self::assertSame('records', $items['none']['fields']['namespace']);
+        self::assertTrue($items['none']['direct']);
+        self::assertSame([], $translate([]));
+        self::assertNull($translate([['callback' => 'custom'] + self::ACTION]));
+        self::assertNull($translate([$group + ['actions' => $options]]));
+    }
+
     private function listing(
         string $massActionClass,
         string $selector,
         array $selectionComponents = [],
-        ?array $target = ['url' => '', 'resource' => 'Magento_Catalog::products']
+        ?array $target = ['url' => '', 'resource' => 'Magento_Catalog::products'],
+        bool $tree = false
     ): array {
         $context = $this->createStub(ContextInterface::class);
         $context->method('getRequestParam')->willReturnArgument(1);
@@ -140,7 +171,7 @@ class DiscoveredBulkActionsTest extends TestCase
         $massAction->method('getData')->willReturnMap([
             ['config/componentDisabled', null, null],
             ['config/visible', null, null],
-            ['config/component', null, 'Magento_Ui/js/grid/massactions'],
+            ['config/component', null, $tree ? 'Magento_Ui/js/grid/tree-massactions' : 'Magento_Ui/js/grid/massactions'],
         ]);
         $selection = $this->createStub(Selection::class);
         $selection->method('getData')->willReturnMap([
@@ -155,7 +186,7 @@ class DiscoveredBulkActionsTest extends TestCase
         $authorization = $this->createMock(AuthorizationInterface::class);
         // Only a resource the target names is checked; a target without one asks nothing.
         $authorization->expects(isset($target['resource']) ? self::any() : self::never())
-            ->method('isAllowed')->willReturn(true);
+            ->method('isAllowed')->willReturnCallback(static fn ($resource) => $resource !== 'Vendor::deny');
         $controls = new DiscoveredListingControls(
             $actions,
             $authorization,

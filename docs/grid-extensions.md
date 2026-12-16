@@ -36,6 +36,8 @@ Register stock PHP exports on [LegacyExports](../src/AdminCompatibility/Model/Gr
 
 ## UI bulk actions
 
+The shared grid displays one level of Magento tree mass actions as a menu. Each choice keeps its own signed POST URL, permissions and confirmation. The choices can come from an array or a JSON-serializable options provider.
+
 UI bulk actions can declare `filteredSelection` when the original controller resolves Magento’s UI provider filters and exclusions. The shared controls carry the listing namespace and active filters with the signed POST.
 
 ## Report grids

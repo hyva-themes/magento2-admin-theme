@@ -66,23 +66,40 @@ $iconFor = static function (string $label) use ($iconNames, $icons): string {
     <?php if ($bulk['actions'] || isset($bulk['inlineEdit']) || $exports): ?>
         <div class="flex min-w-0 grow basis-64 flex-wrap items-center gap-1.5" role="group"
              aria-label="<?= $escaper->escapeHtmlAttr(__('Actions for the selected records')) ?>" data-grid-bulk-actions hidden>
-            <?php foreach ($bulk['actions'] as $action): ?>
-                <button type="button" class="<?= $escaper->escapeHtmlAttr($small) ?> gap-1.5"
-                        data-grid-action-post="<?= $escaper->escapeUrl($action['url']) ?>" data-grid-action-mass
-                        <?= !empty($action['direct']) ? 'data-grid-action-direct' : '' ?>
-                        <?= !empty($action['download']) ? 'data-grid-action-download' : '' ?>
-                        data-grid-action-title="<?= $escaper->escapeHtmlAttr($action['label']) ?>"
-                        data-grid-action-message="<?= $escaper->escapeHtmlAttr($action['message'] ?? __('Apply this action to the selected records?')) ?>"
-                        <?php if (!empty($action['fields'])): ?>
-                            data-grid-action-data="<?= $escaper->escapeHtmlAttr(json_encode($action['fields'], JSON_THROW_ON_ERROR)) ?>"
-                        <?php endif; ?>
-                        <?php if ($action['option']): ?>
-                            data-grid-action-option="<?= $escaper->escapeHtmlAttr(json_encode($action['option'], JSON_THROW_ON_ERROR)) ?>"
-                        <?php endif; ?>
-                        disabled>
-                    <?= /* @noEscape */ $iconFor((string) $action['label']) ?>
-                    <?= $escaper->escapeHtml($action['label']) ?>
-                </button>
+            <?php foreach ($bulk['actions'] as $key => $entry): ?>
+                <?php if ($grouped = isset($entry['children'])): ?>
+                    <?php $menu = $exportPrefix . 'mass-' . $key; ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($small) ?> gap-1.5" aria-haspopup="menu"
+                            popovertarget="<?= $escaper->escapeHtmlAttr($menu) ?>" data-grid-actions-trigger>
+                        <?= $escaper->escapeHtml($entry['label']) ?>
+                        <?= $icons->renderHtml('compatibility/chevron-down', 'size-4 shrink-0') ?>
+                    </button>
+                    <div id="<?= $escaper->escapeHtmlAttr($menu) ?>" popover="auto" role="menu" data-grid-actions-menu
+                         data-menu-align="start" aria-label="<?= $escaper->escapeHtmlAttr($entry['label']) ?>"
+                         class="<?= $escaper->escapeHtmlAttr($styles->get('control.view-menu')) ?> max-h-[calc(100dvh-1rem)] w-max overflow-auto">
+                <?php endif; ?>
+                <?php foreach ($entry['children'] ?? [$entry] as $action): ?>
+                    <button type="button" class="<?= $escaper->escapeHtmlAttr($grouped ? $styles->get('control.view-menu-item') : $small) ?> gap-1.5"
+                            <?= $grouped ? 'role="menuitem"' : '' ?>
+                            data-grid-action-post="<?= $escaper->escapeUrl($action['url']) ?>" data-grid-action-mass
+                            <?= !empty($action['direct']) ? 'data-grid-action-direct' : '' ?>
+                            <?= !empty($action['download']) ? 'data-grid-action-download' : '' ?>
+                            data-grid-action-title="<?= $escaper->escapeHtmlAttr($action['label']) ?>"
+                            data-grid-action-message="<?= $escaper->escapeHtmlAttr($action['message'] ?? __('Apply this action to the selected records?')) ?>"
+                            <?php if (!empty($action['fields'])): ?>
+                                data-grid-action-data="<?= $escaper->escapeHtmlAttr(json_encode($action['fields'], JSON_THROW_ON_ERROR)) ?>"
+                            <?php endif; ?>
+                            <?php if ($action['option']): ?>
+                                data-grid-action-option="<?= $escaper->escapeHtmlAttr(json_encode($action['option'], JSON_THROW_ON_ERROR)) ?>"
+                            <?php endif; ?>
+                            disabled>
+                        <?= /* @noEscape */ $iconFor((string) $action['label']) ?>
+                        <?= $escaper->escapeHtml($action['label']) ?>
+                    </button>
+                <?php endforeach; ?>
+                <?php if ($grouped): ?>
+                    </div>
+                <?php endif; ?>
             <?php endforeach; ?>
             <?php if (count($exports) === 1): ?>
                 <button type="submit" class="<?= $escaper->escapeHtmlAttr($small) ?> gap-1.5"
