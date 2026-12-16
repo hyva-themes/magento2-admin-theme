@@ -1,5 +1,7 @@
 # Hyvä Admin
 
+> **Alpha:** Hyvä Admin is currently in alpha. Breaking changes will happen before a stable release. See [Alpha status](#alpha-status).
+
 Hyvä Admin gives Magento a native admin shell and translates Magento's own grids, forms and Configuration sections into it. Magento continues to own permissions, data preparation and saves. When a page needs a control the translator cannot render, the original Magento page remains available.
 
 | Module | Responsibility |
