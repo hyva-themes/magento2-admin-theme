@@ -19,9 +19,6 @@ use Hyva\AdminCompatibility\Model\Form\FieldPresentationInterface;
  */
 class SortByDefaultChoice implements FieldPresentationInterface
 {
-    /**
-     * @inheritDoc
-     */
     public function present(array $configuration): ?array
     {
         if (($configuration['dataScope'] ?? '') !== 'available_sort_by'

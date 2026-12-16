@@ -79,6 +79,7 @@ class FieldBehavior
      * @param UiComponentInterface $component
      * @return array<string, UiComponentInterface>
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Shared stateless helper.
     public static function ordered(UiComponentInterface $component): array
     {
         $children = $component->getChildComponents();
@@ -97,6 +98,7 @@ class FieldBehavior
      * @param bool $mayGroup
      * @return string[]|null
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Shared stateless helper.
     public static function optionValues(array $options, bool $mayGroup = true): ?array
     {
         $values = [];

@@ -29,14 +29,17 @@ $close = $head['close'] ?? [];
 $titleId = (string) ($head['titleId'] ?? '');
 $descriptionId = (string) ($head['descriptionId'] ?? '');
 ?>
-<?php ob_start() ?>
+<?php
+// phpcs:ignore Magento2.Functions.DiscouragedFunction -- Capture the rendered markup for the enclosing template.
+ob_start() ?>
 <<?= /* @noEscape */ $titleTag ?> class="<?= $escaper->escapeHtmlAttr($class('control.dialog-title', (string) ($head['titleClass'] ?? ''))) ?>"
     <?= $titleId !== '' ? 'id="' . $escaper->escapeHtmlAttr($titleId) . '"' : '' ?><?= /* @noEscape */ $attributes($head['titleAttributes'] ?? []) ?>>
     <?= /* @noEscape */ $head['titleHtml'] ?? $escaper->escapeHtml($head['title'] ?? '') ?>
 </<?= /* @noEscape */ $titleTag ?>>
 <?php if ($description !== null): ?>
     <p class="<?= $escaper->escapeHtmlAttr($class('control.dialog-desc', (string) ($head['descriptionClass'] ?? ''))) ?>"
-       <?= $descriptionId !== '' ? 'id="' . $escaper->escapeHtmlAttr($descriptionId) . '"' : '' ?><?= /* @noEscape */ $attributes($head['descriptionAttributes'] ?? []) ?>><?= $escaper->escapeHtml($description) ?></p>
+       <?= $descriptionId !== '' ? 'id="' . $escaper->escapeHtmlAttr($descriptionId)
+           . '"' : '' ?><?= /* @noEscape */ $attributes($head['descriptionAttributes'] ?? []) ?>><?= $escaper->escapeHtml($description) ?></p>
 <?php endif; ?>
 <?= /* @noEscape */ $after ?>
 <?php $text = ob_get_clean() ?>

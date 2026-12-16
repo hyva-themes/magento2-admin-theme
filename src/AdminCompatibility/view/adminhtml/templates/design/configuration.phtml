@@ -41,7 +41,8 @@ $canBrowse = false;
         <div class="grid min-w-0 gap-1.5">
             <?php $pageTitle = $block->getLayout()->getBlock('page.title'); ?>
             <?php $name = $pageTitle instanceof \Magento\Theme\Block\Html\Title ? (string) $pageTitle->getPageHeading() : ''; ?>
-            <h1 class="<?= $escaper->escapeHtmlAttr($styles->get('control.heading')) ?> truncate" data-admin-tooltip-overflow><?= $escaper->escapeHtml($name !== '' ? $name : $data['scopeTitle']) ?></h1>
+            <h1 class="<?= $escaper->escapeHtmlAttr($styles->get('control.heading')) ?> truncate"
+                data-admin-tooltip-overflow><?= $escaper->escapeHtml($name !== '' ? $name : $data['scopeTitle']) ?></h1>
             <p class="<?= $escaper->escapeHtmlAttr($styles->get('editor-toolbar.header-meta')) ?>">
                 <?= $escaper->escapeHtml($data['scopeTitle']) ?> · <?= $escaper->escapeHtml(__('Theme and page defaults')) ?></p>
         </div>

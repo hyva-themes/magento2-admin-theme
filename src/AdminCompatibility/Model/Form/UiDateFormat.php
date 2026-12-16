@@ -27,6 +27,7 @@ class UiDateFormat
      * @param array $config The date field's UI component configuration.
      * @return string|null the posted format in moment tokens (`YYYY`, `MM`, `M`, `DD`), or null when it uses others
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Shared stateless helper.
     public static function posted(array $config): ?string
     {
         $options = (array) ($config['options'] ?? []);
@@ -55,6 +56,7 @@ class UiDateFormat
      * @param string $format The posted format, from posted().
      * @return string|null
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Shared stateless helper.
     public static function toIso(string $value, string $format): ?string
     {
         $pattern = preg_replace_callback(
@@ -82,6 +84,7 @@ class UiDateFormat
      * @param string $format The posted format, from posted().
      * @return string|null
      */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Shared stateless helper.
     public static function fromIso(string $iso, string $format): ?string
     {
         if (!preg_match('/\A(\d{4})-(\d{2})-(\d{2})\z/', $iso, $date)) {

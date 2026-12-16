@@ -21,9 +21,6 @@ class VisibilityToggles implements FieldPresentationInterface
     // Magento\Catalog\Model\Product\Visibility: which toggles are on for each value.
     private const VALUES = ['1' => [], '2' => ['catalog'], '3' => ['search'], '4' => ['catalog', 'search']];
 
-    /**
-     * @inheritDoc
-     */
     public function present(array $configuration): ?array
     {
         if (($configuration['dataScope'] ?? '') !== 'visibility'

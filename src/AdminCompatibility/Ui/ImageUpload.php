@@ -74,7 +74,7 @@ class ImageUpload
 
     public const PROGRESS_TEXT = 'flex min-w-0 justify-between gap-3 text-small text-secondary';
 
-    public const PROGRESS_NAME = 'truncate font-medium text-ink';
+    public const PROGRESS_NAME = 'font-medium truncate text-ink';
 
     public const PROGRESS_BAR = 'col-start-1 h-1 overflow-hidden rounded-full bg-muted-surface';
 

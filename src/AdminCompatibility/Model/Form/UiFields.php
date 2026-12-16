@@ -475,7 +475,6 @@ class UiFields
         return array_shift($keys) . implode('', array_map(static fn (string $key): string => '[' . $key . ']', $keys));
     }
 
-
     private function isCore(UiComponentInterface $component, string $class): bool
     {
         return ($component instanceof InterceptorInterface ? get_parent_class($component) : $component::class) === $class;
