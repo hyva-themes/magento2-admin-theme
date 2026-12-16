@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Draft\SaveGuard;
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Hyva\AdminCompatibility\Model\Inventory\SourceDraft;
 use Hyva\AdminCompatibility\Model\RedirectTarget;
 use Magento\Backend\Model\Session;
@@ -23,7 +24,7 @@ class SourceSaveDraft
     public function __construct(
         private readonly SourceDraft $draft,
         private readonly Session $session,
-        private readonly SourceRepositoryInterface $sources,
+        private readonly InventorySources $inventory,
         private readonly SaveGuard $guard
     ) {
     }
@@ -73,7 +74,7 @@ class SourceSaveDraft
         }
         if ($code !== null) {
             try {
-                $this->sources->get($code);
+                $this->inventory->get(SourceRepositoryInterface::class)->get($code);
             } catch (NoSuchEntityException) {
                 $this->draft->clear($code, $flow);
                 return $result;

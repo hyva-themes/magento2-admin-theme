@@ -51,9 +51,7 @@ class StockForm implements RouteCapabilityInterface, ArgumentInterface
     public function __construct(
         private readonly AuthorizationInterface $authorization,
         private readonly UrlInterface $urls,
-        private readonly DefaultStockProviderInterface $defaultStock,
-        private readonly DefaultSourceProviderInterface $defaultSource,
-        private readonly SourceRepositoryInterface $sources,
+        private readonly InventorySources $inventory,
         private readonly SearchCriteriaBuilder $criteria,
         private readonly ButtonProviderFactory $buttons,
         private readonly UiFormFields $fields,
@@ -68,7 +66,7 @@ class StockForm implements RouteCapabilityInterface, ArgumentInterface
         $action = $request->getFullActionName();
         $id = $request->getParam('stock_id');
         if (!$request instanceof Http || !$request->isGet() || $request->getParam('isAjax')
-            || !$this->authorization->isAllowed(Edit::ADMIN_RESOURCE)
+            || !$this->inventory->has(Edit::class) || !$this->authorization->isAllowed(Edit::ADMIN_RESOURCE)
             || !in_array($action, ['inventory_stock_new', 'inventory_stock_edit'], true)
             || ($action === 'inventory_stock_new' ? $id !== null
                 : (Value::id($id) === null))
@@ -153,7 +151,8 @@ class StockForm implements RouteCapabilityInterface, ArgumentInterface
             return null;
         }
         ksort($groups);
-        $delete = $id && $id !== $this->defaultStock->getId() && $this->authorization->isAllowed(Delete::ADMIN_RESOURCE)
+        $delete = $id && $id !== $this->inventory->get(DefaultStockProviderInterface::class)->getId()
+            && $this->authorization->isAllowed(Delete::ADMIN_RESOURCE)
             && $this->buttons->create($deleteButton)->getButtonData();
 
         return [
@@ -236,7 +235,7 @@ class StockForm implements RouteCapabilityInterface, ArgumentInterface
         }
         $record->prepare();
         $remove = $record->getChildComponents()['actionDelete']->getData('config');
-        $editable = $id !== $this->defaultStock->getId()
+        $editable = $id !== $this->inventory->get(DefaultStockProviderInterface::class)->getId()
             && $this->authorization->isAllowed('Magento_InventoryApi::stock_source_link')
             && ($remove['visible'] ?? true) && empty($remove['disabled']);
         $canAssign = $editable && $picker['enabled'] && $this->authorization->isAllowed('Magento_InventoryApi::source');
@@ -253,9 +252,10 @@ class StockForm implements RouteCapabilityInterface, ArgumentInterface
             }
             $assigned[$code] = ['code' => $code, 'name' => $source['name'], 'priority' => (int) $priority];
         }
-        $defaultSource = $this->defaultSource->getCode();
-        $available = $canAssign && $this->sources->getList($this->criteria->addFilter('source_code', $defaultSource, 'neq')
-            ->setPageSize(1)->create())->getTotalCount() > 0;
+        $defaultSource = $this->inventory->get(DefaultSourceProviderInterface::class)->getCode();
+        $available = $canAssign && $this->inventory->get(SourceRepositoryInterface::class)->getList(
+            $this->criteria->addFilter('source_code', $defaultSource, 'neq')->setPageSize(1)->create()
+        )->getTotalCount() > 0;
 
         return [
             'label' => (string) $group->getData('config/label'),
