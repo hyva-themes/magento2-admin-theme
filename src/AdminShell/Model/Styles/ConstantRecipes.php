@@ -37,6 +37,7 @@ class ConstantRecipes
         }
 
         $tokens = array_values(array_filter(
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction -- Inspect constant expressions without executing the source.
             token_get_all($source),
             static fn ($token) => !is_array($token) || !in_array($token[0], self::SKIP, true)
         ));
