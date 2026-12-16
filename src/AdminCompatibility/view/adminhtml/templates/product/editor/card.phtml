@@ -64,8 +64,9 @@ $key = $section['id'] . '/' . $card['id'];
 // A section's own template may print its cards itself (data-section-card); then the frame holds them directly.
 if ($card['fields'] === [] && empty($card['salable']) && (string) $card['label'] === '' && $templates
     && str_contains(implode('', $templates), 'data-section-card')) {
-    echo '<div class="contents" data-product-node="' . $escaper->escapeHtmlAttr($key) . '" data-product-card'
-        . ' data-product-template>' . /* @noEscape */ implode('', $templates) . '</div>';
+    ?>
+    <div class="contents" data-product-node="<?= $escaper->escapeHtmlAttr($key) ?>" data-product-card data-product-template><?= /* @noEscape */ implode('', $templates) ?></div>
+    <?php
     return;
 }
 $id = 'product-card-' . $section['id'] . '-' . $card['id'];
@@ -110,7 +111,9 @@ $id = 'product-card-' . $section['id'] . '-' . $card['id'];
                     <div class="min-w-0" data-product-template><?= /* @noEscape */ $template ?></div>
                 <?php endforeach; ?>
             <?php endif; ?>
-            <?php ob_start(); ?>
+            <?php
+            // phpcs:ignore Magento2.Functions.DiscouragedFunction -- Capture the rendered markup for the enclosing template.
+            ob_start(); ?>
             <div class="<?= $escaper->escapeHtmlAttr($styles->get('section-frame.field-grid') . ' items-start empty:hidden') ?>"
                  data-product-section-fields data-product-fields="<?= $escaper->escapeHtmlAttr($key) ?>"><?= /* @noEscape */ $fieldsHtml ?></div>
             <?php $gridHtml = (string) ob_get_clean(); ?>

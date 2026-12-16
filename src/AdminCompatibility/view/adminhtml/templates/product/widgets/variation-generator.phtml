@@ -94,7 +94,7 @@ $optionRow = function (array $attribute) use ($escaper, $styles, $groupRow, $exp
                             <small class="text-small text-secondary">
                                 <span data-generation-value-count><?= $escaper->escapeHtml(match (count($attribute['options'])) {
                                     0 => __('No values yet'), 1 => __('1 value'), default => __('%1 values', count($attribute['options'])),
-                                }) ?></span>
+                                                                  }) ?></span>
                                 <?php if (isset($attribute['scope'])): ?>
                                     <?= $escaper->escapeHtml(match ($attribute['scope']) {
                                         'global' => __('· one value for all store views'),

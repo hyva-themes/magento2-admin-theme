@@ -261,7 +261,8 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
 <?php // Without a visible label (the card's title names the field) the scope sits at the end of the control's row
       // instead of on a line of its own. ?>
 <?php $asideLone = $aside !== '' && !$asideIn && !empty($field['labelHidden']) && empty($field['categoryCreation']); ?>
-<div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field') . ' @container/field' . ($inherit ? '' : $switchRow) . ($wide ? ' col-span-full' : '') . ($asideLone ? ' relative pe-8' : '')) ?>"
+<div class="<?= $escaper->escapeHtmlAttr($styles->get('control.field') . ' @container/field' . ($inherit ? '' : $switchRow)
+    . ($wide ? ' col-span-full' : '') . ($asideLone ? ' relative pe-8' : '')) ?>"
      data-product-field data-scope-field
      data-product-field-code="<?= $escaper->escapeHtmlAttr($field['scope']) ?>"<?= !empty($field['redirectWhenChanged']) ? ' data-product-url-redirect' : '' ?>
     <?php if (!empty($field['labelOriginal']) && $field['labelOriginal'] !== $field['label']): ?>
@@ -287,7 +288,8 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
         . ($asideUp ? ' @max-[20rem]/field:min-h-5 @max-[20rem]/field:pe-7' . $asideWordRoom : '')
         . ($asideBeside ? ' @max-[20rem]/field:relative' : '')
         . ($asideLone ? ' absolute end-0 top-0 h-(--size-field)' : '')) ?>">
-        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-label') . (empty($field['labelHidden']) ? '' : ' sr-only') . ($asideBeside ? ($asideWord ? ' @max-[20rem]/field:pe-22' : ' @max-[20rem]/field:pe-7') : '')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"
+        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-label') . (empty($field['labelHidden'])
+            ? '' : ' sr-only') . ($asideBeside ? ($asideWord ? ' @max-[20rem]/field:pe-22' : ' @max-[20rem]/field:pe-7') : '')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-label') ?>"
                for="<?= $escaper->escapeHtmlAttr($id) ?>">
             <?= $escaper->escapeHtml($field['label']) ?>
             <?php if ($optional): ?>
@@ -436,7 +438,8 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
         <?php // A multiselect that picker.js turns into a one-line trigger has the trigger's height from the start
               // (as on Configuration), so the form does not move up when the script runs. ?>
         <?php $oneLine = $type === 'multiselect' && !$categories && empty($field['chips']) && empty($field['choiceCards']); ?>
-        <select class="<?= $escaper->escapeHtmlAttr(($type === 'multiselect' ? $styles->get('control.multiselect') . ($oneLine ? ' h-(--size-field)! min-h-(--size-field)!' : '') : $styles->get('control.input')) . ($chips ? ' ha-picker-source' : '')) ?>"
+        <select class="<?= $escaper->escapeHtmlAttr(($type === 'multiselect' ? $styles->get('control.multiselect')
+            . ($oneLine ? ' h-(--size-field)! min-h-(--size-field)!' : '') : $styles->get('control.input')) . ($chips ? ' ha-picker-source' : '')) ?>"
                 <?= /* @noEscape */ $chips ? PickerConfig::sourceAttributes() : '' ?>
                 <?php if (!$inventory): ?>
                     name="<?= $escaper->escapeHtmlAttr($type === 'multiselect' ? $name . '[]' : $name) ?>"
@@ -563,11 +566,16 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
                 <?php $fromStart = $field['scope'] === 'url_key'; ?>
                 <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.addon-before') . ($fromStart ? ' [&>span]:[direction:rtl]' : '')) ?>"
                       id="<?= $escaper->escapeHtmlAttr($id . '-before') ?>" data-input-addon
-                      <?= $fromStart ? 'title="' . $escaper->escapeHtmlAttr($addons['before']) . '"' : '' ?>><span><?php if ($fromStart): ?><bdi dir="ltr"><?= $escaper->escapeHtml($addons['before']) ?></bdi><?php else: ?><?= $escaper->escapeHtml($addons['before']) ?><?php endif; ?></span></span>
+                      <?= $fromStart ? 'title="' . $escaper->escapeHtmlAttr($addons['before']) . '"' : '' ?>><span><?php if ($fromStart): ?>
+                        <bdi dir="ltr"><?= $escaper->escapeHtml($addons['before']) ?></bdi>
+                    <?php else: ?>
+                        <?= $escaper->escapeHtml($addons['before']) ?>
+                    <?php endif; ?></span></span>
             <?php endif; ?>
             <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.input-in-group') . ($asideIn === 'group' ? ' @min-[20rem]/field:[&_.ha-input]:pe-36 [&_.ha-aside]:max-w-30' : '')) ?>">
         <?php endif; ?>
-        <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input') . ($number || $addons['before'] !== '' && $addons['after'] === '' && $field['scope'] !== 'url_key' ? ' tabular-nums' : '')
+        <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.input') . ($number || $addons['before'] !== ''
+            && $addons['after'] === '' && $field['scope'] !== 'url_key' ? ' tabular-nums' : '')
             . ($addons['before'] !== '' ? ' rounded-s-none' : '') . ($addons['after'] !== '' ? ' rounded-e-none' : '')) ?>"
                type="<?= $escaper->escapeHtmlAttr($inputType) ?>"
                <?php if (!$inventory): ?>name="<?= $escaper->escapeHtmlAttr($name) ?>"<?php endif; ?>
@@ -628,7 +636,8 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
         <?php $length = mb_strlen((string) $value); ?>
         <p class="<?= $escaper->escapeHtmlAttr($styles->get('control.field-count')) ?>" id="<?= $escaper->escapeHtmlAttr($id . '-help') ?>">
             <span><?= $escaper->escapeHtml($notice) ?></span>
-            <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.count')) ?>" data-ui-count-for="<?= $escaper->escapeHtmlAttr($id) ?>"<?= $length > $countTo ? ' data-over' : '' ?>><?= $escaper->escapeHtml(__('%1 of %2', $length, $countTo)) ?></span>
+            <span class="<?= $escaper->escapeHtmlAttr($styles->get('control.count')) ?>"
+                data-ui-count-for="<?= $escaper->escapeHtmlAttr($id) ?>"<?= $length > $countTo ? ' data-over' : '' ?>><?= $escaper->escapeHtml(__('%1 of %2', $length, $countTo)) ?></span>
             <span class="sr-only" role="status" data-ui-count-status="<?= $escaper->escapeHtmlAttr($id) ?>"></span>
         </p>
     <?php elseif ($computed !== ''): ?>
@@ -653,7 +662,8 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect'], true) || isset($
             </dl>
         <?php endif; ?>
         </fieldset>
-        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> text-xs text-muted<?= $inventory ? '' : ' ha-scope-inherit' ?><?= !$inventory && $viewModels->require(ScopeContext::class)->scenePrinted() ? ' hidden!' : '' ?>">
+        <label class="<?= $escaper->escapeHtmlAttr($styles->get('control.choice')) ?> text-xs text-muted<?= $inventory
+            ? '' : ' ha-scope-inherit' ?><?= !$inventory && $viewModels->require(ScopeContext::class)->scenePrinted() ? ' hidden!' : '' ?>">
             <input class="<?= $escaper->escapeHtmlAttr($styles->get('control.check')) ?>" type="checkbox"
                    <?php if ($inventory): ?>
                        data-product-stock-inherit="<?= $escaper->escapeHtmlAttr($id) ?>" disabled

@@ -94,7 +94,11 @@ $renderPill = static function (string $label, ?array $swatch) use ($styles, $esc
     </span>
     <?php
 };
-$renderRow = static function (array $row, int $index = 0) use ($styles, 
+$renderRow = static function (
+    array $row,
+    int $index = 0
+) use (
+    $styles,
     $escaper,
     $rowActions,
     $removedIds,
@@ -175,7 +179,8 @@ $renderRow = static function (array $row, int $index = 0) use ($styles,
                 <?php endif; ?>
             </td>
         <?php endforeach; ?>
-        <td class="<?= $escaper->escapeHtmlAttr($cell . ' ' . $styles->get('data-table.num')) ?> text-ink" data-variation-price><?= $escaper->escapeHtml($row['price_string'] ?? $row['price'] ?? '') ?></td>
+        <td class="<?= $escaper->escapeHtmlAttr($cell . ' ' . $styles->get('data-table.num')) ?> text-ink"
+            data-variation-price><?= $escaper->escapeHtml($row['price_string'] ?? $row['price'] ?? '') ?></td>
         <td class="<?= $escaper->escapeHtmlAttr($cell . ' ' . $styles->get('data-table.num')) ?> text-ink">
             <span data-variation-qty<?= $sourceMatrix ? ' hidden' : '' ?>><?= $escaper->escapeHtml($row['qty'] ?? '—') ?></span>
             <?php if ($sourceLabel !== ''): ?>
@@ -204,7 +209,8 @@ $renderRow = static function (array $row, int $index = 0) use ($styles,
                 </details>
             <?php endif; ?>
         </td>
-        <td class="<?= $escaper->escapeHtmlAttr($cell . ' ' . $styles->get('data-table.num')) ?> text-ink" data-variation-weight><?= $escaper->escapeHtml($values->formatWeight($row['weight'] ?? null)) ?></td>
+        <td class="<?= $escaper->escapeHtmlAttr($cell . ' ' . $styles->get('data-table.num')) ?> text-ink"
+            data-variation-weight><?= $escaper->escapeHtml($values->formatWeight($row['weight'] ?? null)) ?></td>
         <td class="<?= $escaper->escapeHtmlAttr($cell . ' ' . $styles->get('data-table.more-cell')) ?>">
             <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.row-more')) ?>" data-variation-more
                     popovertarget="<?= $escaper->escapeHtmlAttr($menuId) ?>" data-grid-actions-trigger aria-haspopup="menu"
@@ -397,7 +403,8 @@ foreach ($columns as $code => $column) {
                             <button type="button" role="menuitem" class="<?= $escaper->escapeHtmlAttr($menuItem) ?>"
                                     data-generation-open aria-haspopup="dialog"
                                     data-edit-label="<?= $escaper->escapeHtmlAttr(!empty($generation['expansion'])
-                                        ? __('Edit added variants') : __('Edit generated variants')) ?>"><?= $escaper->escapeHtml(!empty($generation['expansion']) ? __('Add variants') : __('Create configurations')) ?></button>
+                                        ? __('Edit added variants') : __('Edit generated variants')) ?>"><?= $escaper->escapeHtml(!empty($generation['expansion'])
+                                            ? __('Add variants') : __('Create configurations')) ?></button>
                         <?php endif; ?>
                     </div>
                 <?php endif; ?>
@@ -472,7 +479,8 @@ foreach ($columns as $code => $column) {
                             data-price-column><?= $escaper->escapeHtml($data['valueLabels']['price'] ?? __('Price')) ?></th>
                         <th scope="col" class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.head-cell') . ' ' . $styles->get('data-table.num') . ' text-end!') ?>">
                             <?= $escaper->escapeHtml($sourceMatrix ? __('Sources') : ($data['valueLabels']['qty'] ?? __('Quantity'))) ?></th>
-                        <th scope="col" class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.head-cell') . ' ' . $styles->get('data-table.num') . ' text-end!') ?>"><?= $escaper->escapeHtml(__('Weight')) ?></th>
+                        <th scope="col" class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.head-cell') . ' '
+                            . $styles->get('data-table.num') . ' text-end!') ?>"><?= $escaper->escapeHtml(__('Weight')) ?></th>
                         <th scope="col" class="<?= $escaper->escapeHtmlAttr($styles->get('data-table.head-cell')) ?>"><span class="sr-only"><?= $escaper->escapeHtml(__('More')) ?></span></th>
                     </tr>
                 </thead>

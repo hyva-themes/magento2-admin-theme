@@ -171,7 +171,8 @@ $useDefault = 'flex w-fit items-center gap-2 text-small text-muted';
                 <label class="<?= $escaper->escapeHtmlAttr($labelClass) ?>">
                     <span class="<?= /* @noEscape */ $labelText ?>"><?= $escaper->escapeHtml(__('Preview image')) ?></span>
                     <input type="file" accept="<?= $escaper->escapeHtmlAttr($fileAccept) ?>" data-video-preview
-                           class="text-small text-secondary file:me-3 file:cursor-pointer file:rounded-control-sm file:border file:border-line-strong file:bg-surface file:px-3 file:py-1 file:text-small file:font-medium file:text-ink">
+                           class="text-small text-secondary file:me-3 file:cursor-pointer file:rounded-control-sm file:border
+                               file:border-line-strong file:bg-surface file:px-3 file:py-1 file:text-small file:font-medium file:text-ink">
                 </label>
                 <p class="text-small text-danger empty:hidden" role="alert" data-gallery-video-status></p>
             </div>
