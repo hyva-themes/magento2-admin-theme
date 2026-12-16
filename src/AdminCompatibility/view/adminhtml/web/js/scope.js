@@ -642,19 +642,31 @@
         return asides.filter(aside => aside.changed);
     }
 
+    function copyFiles(files) {
+        const transfer = new DataTransfer();
+        [...files].forEach(file => transfer.items.add(file));
+        return transfer.files;
+    }
+
     function snapshot(aside) {
         return controlsOf(aside.wrapper ?? aside.root, aside.checkbox).map(control => ({
             control,
             value: control.value,
             checked: control.checked,
+            // A file input takes no value but the empty one: a copy of its chosen files is kept instead, since
+            // clearing the input may empty its own list.
+            files: control.type === 'file' ? copyFiles(control.files) : null,
             selected: control.matches('select[multiple]') ? [...control.selectedOptions].map(option => option.value) : null,
         }));
     }
 
     function restore(entries, notify = true) {
-        for (const { control, value, checked, selected } of entries) {
+        for (const { control, value, checked, selected, files } of entries) {
             if (selected) {
                 [...control.options].forEach(option => { option.selected = selected.includes(option.value); });
+            } else if (files) {
+                if (files.length) control.files = files;
+                else if (control.value !== '') control.value = '';
             } else if (control.type === 'checkbox' || control.type === 'radio') {
                 control.checked = checked;
             } else {

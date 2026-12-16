@@ -144,9 +144,13 @@ document.addEventListener('alpine:init', () => {
        value, not the override typed before). Pickers follow the change event; it does not bubble, so it is no edit. */
     function resetControls(field, inherit) {
         for (const control of field.querySelectorAll('input, select, textarea')) {
-            if (control === inherit || control.type === 'file' || control.type === 'hidden') continue;
+            if (control === inherit || control.type === 'hidden') continue;
             let changed = false;
-            if (control instanceof HTMLSelectElement) {
+            if (control.type === 'file') {
+                // A chosen file is dropped: the empty value is the only one a file input takes.
+                changed = control.value !== '';
+                if (changed) control.value = '';
+            } else if (control instanceof HTMLSelectElement) {
                 for (const option of control.options) {
                     if (option.selected !== option.defaultSelected) {
                         option.selected = option.defaultSelected;
