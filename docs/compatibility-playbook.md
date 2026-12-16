@@ -67,7 +67,7 @@ Pick the first row that fits. Everything in the "Declare on" column is a DI type
 | Render a custom field component with your own small template | `renderers` or `elementTemplates` | `Model\Form\FieldExtensions` |
 | Turn a structured provider value into a native display | `valueAdapters` | `Model\Form\FieldExtensions` |
 | Allow a known block beside a form | `formBlocks` | `Model\Ui\LayoutPresentation` |
-| Give the ACL of a controller that computes it in `_isAllowed()` | `dynamicResources` | `Model\Grid\PreparedAdminAction` |
+| Give the ACL of a controller that computes it in `_isAllowed()` (needed for a form's save; a grid action without it is shown to everyone and the controller decides) | `dynamicResources` | `Model\Grid\PreparedAdminAction` |
 | Register a product-form section that follows the related-products pattern | `linkModes` and `sectionTranslators` | `Model\Product\CollectionTranslator`, `Model\Product\FormFields` |
 | Render one grid cell differently | `cells`, `textAdapters` | `Model\Grid\ListingColumns` |
 | Own one fieldset whose behaviour no stock pattern covers | `sections` with a `FormSectionInterface` class | `Model\Form\Compatibility` |

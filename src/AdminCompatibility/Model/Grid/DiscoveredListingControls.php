@@ -166,9 +166,10 @@ class DiscoveredListingControls
                 return null;
             }
             $url = $this->buttonUrl($listing, $button);
-            $link = $url !== null ? $this->actions->toolbarLink($url, $acl) : null;
+            // Magento shows the button to every user: a controller that authorises at dispatch keeps it.
+            $link = $url !== null ? $this->actions->toolbarLink($url, $acl, true) : null;
             if ($link === null && !isset($button['url'])) {
-                $link = $this->actions->confirmedPost($button['on_click'] ?? null, $acl);
+                $link = $this->actions->confirmedPost($button['on_click'] ?? null, $acl, true);
             }
             if ($link === null) {
                 $this->diagnostics->record('grid.controls.button_action', $context);
@@ -319,13 +320,18 @@ class DiscoveredListingControls
             $url = $action['url'] ?? null;
             $confirm = $action['confirm'] ?? null;
             $acl = $action['aclResource'] ?? null;
-            $resource = is_string($url) ? $this->actions->getResource($url, 'POST') : null;
-            if (($resource && !$this->authorization->isAllowed($resource))
+            // Magento shows the action to every user. A controller that authorises in _isAllowed() has no resource
+            // to hide it by, and decides on dispatch, as under Magento's grid; a URL that is not an admin controller
+            // accepting the post keeps the original grid.
+            $target = is_string($url) ? $this->actions->adminTarget($url, 'POST') : null;
+            $resource = $target['resource'] ?? null;
+            if (($resource !== null && !$this->authorization->isAllowed($resource))
                 || (is_string($acl) && $acl !== '' && !$this->authorization->isAllowed($acl))
             ) {
                 continue;
             }
-            if (!$resource || !is_string($type) || isset($actions[$type]) || !preg_match('/\A[a-zA-Z0-9_-]+\z/', $type)
+            if ($target === null || !is_string($type) || isset($actions[$type])
+                || !preg_match('/\A[a-zA-Z0-9_-]+\z/', $type)
                 || ($action['component'] ?? null) !== 'uiComponent' || !Value::isText($action['label'] ?? null)
                 || ($action['isAjax'] ?? false) !== false
                 || (array_key_exists('aclResource', $action) && (!is_string($acl) || $acl === ''))

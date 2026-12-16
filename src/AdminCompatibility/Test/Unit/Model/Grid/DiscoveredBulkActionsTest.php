@@ -103,8 +103,36 @@ class DiscoveredBulkActionsTest extends TestCase
         }
     }
 
-    private function listing(string $massActionClass, string $selector, array $selectionComponents = []): array
+    public function testKeepsAnActionWhoseControllerAuthorisesAtDispatch(): void
     {
+        // Fooman's Print Invoices posts to a controller that keeps the default ADMIN_RESOURCE and checks the ACL in
+        // _isAllowed(): Magento's grid shows it to everyone and the controller decides, so the native grid does too.
+        $sales = 'Magento_Sales/js/grid/columns/multiselect';
+        $print = [
+            'type' => 'fooman_order_pdfinvoices', 'label' => 'Print Invoices', 'component' => 'uiComponent',
+            'url' => '/admin/fooman_pdfcustomiser/order/pdfinvoices/',
+        ];
+        $target = ['url' => $print['url'], 'resource' => null];
+        [$massAction, $columns, $controls] = $this->listing(MassAction::class, $sales, [$sales => true], $target);
+
+        $bulk = $controls->bulkActions($massAction, $columns, 'sales_order_grid', [], false, [$print], []);
+
+        self::assertSame(['fooman_order_pdfinvoices'], array_keys($bulk['actions']));
+        self::assertTrue($bulk['actions']['fooman_order_pdfinvoices']['direct']);
+
+        // A URL that reaches no admin controller accepting the post still keeps the original grid.
+        [$massAction, $columns, $controls] = $this->listing(MassAction::class, $sales, [$sales => true], null);
+        self::assertNull(
+            $controls->bulkActions($massAction, $columns, 'sales_order_grid', [], false, [$print], [])
+        );
+    }
+
+    private function listing(
+        string $massActionClass,
+        string $selector,
+        array $selectionComponents = [],
+        ?array $target = ['url' => '', 'resource' => 'Magento_Catalog::products']
+    ): array {
         $context = $this->createStub(ContextInterface::class);
         $context->method('getRequestParam')->willReturnArgument(1);
         $massAction = $this->createStub($massActionClass);
@@ -123,9 +151,11 @@ class DiscoveredBulkActionsTest extends TestCase
         $columns = $this->createStub(Columns::class);
         $columns->method('getChildComponents')->willReturn(['ids' => $selection]);
         $actions = $this->createStub(PreparedAdminAction::class);
-        $actions->method('getResource')->willReturn('Magento_Catalog::products');
-        $authorization = $this->createStub(AuthorizationInterface::class);
-        $authorization->method('isAllowed')->willReturn(true);
+        $actions->method('adminTarget')->willReturn($target);
+        $authorization = $this->createMock(AuthorizationInterface::class);
+        // Only a resource the target names is checked; a target without one asks nothing.
+        $authorization->expects(isset($target['resource']) ? self::any() : self::never())
+            ->method('isAllowed')->willReturn(true);
         $controls = new DiscoveredListingControls(
             $actions,
             $authorization,

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Test\Unit\Model\Grid;
 
 use Hyva\AdminCompatibility\Model\Grid\ListingExtensions;
+use Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction;
 use Hyva\AdminCompatibility\Model\Grid\RowActions;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Framework\AuthorizationInterface;
@@ -103,7 +104,24 @@ class RowActionsTest extends TestCase
         self::assertNull($this->actions()->prepare(self::COLUMNS, [['actions' => ['delete' => $delete]]]));
     }
 
-    private function actions(): RowActions
+    public function testAPostToAControllerThatAuthorisesAtDispatchIsKept(): void
+    {
+        // No declared resource, and the controller checks its ACL in _isAllowed(): shown, as Magento shows it.
+        $href = 'https://shop.test/admin/vendor/item/archive/id/3/key/abc/';
+        $archive = ['label' => 'Archive', 'href' => $href, 'post' => true, 'confirm' => [
+            'title' => 'Archive item?', 'message' => 'It moves to the archive.',
+        ]];
+        $rows = [['actions' => ['archive' => $archive]]];
+
+        $prepared = $this->actions(['url' => $href, 'resource' => null])->prepare(self::COLUMNS, $rows);
+
+        self::assertTrue($prepared['hasPostActions']);
+        self::assertSame($href, $prepared['items'][0]['actions']['archive']['href']);
+        // A URL that reaches no admin controller accepting the post keeps the original grid.
+        self::assertNull($this->actions(null)->prepare(self::COLUMNS, $rows));
+    }
+
+    private function actions(?array $target = null): RowActions
     {
         $url = $this->createStub(UrlInterface::class);
         $url->method('getBaseUrl')->willReturn('https://shop.test/');
@@ -111,11 +129,17 @@ class RowActionsTest extends TestCase
         $authorization = $this->createStub(AuthorizationInterface::class);
         $authorization->method('isAllowed')->willReturn(true);
 
+        $prepared = $this->createStub(PreparedAdminAction::class);
+        $prepared->method('adminTarget')->willReturn($target);
+
         return new RowActions(
             $url,
             $authorization,
             ['pagebuilder/template/delete' => 'Magento_PageBuilder::template_delete'],
-            ['vendor/item/edit' => 'Vendor_Items::items']
+            ['vendor/item/edit' => 'Vendor_Items::items'],
+            [],
+            [],
+            $prepared
         );
     }
 }

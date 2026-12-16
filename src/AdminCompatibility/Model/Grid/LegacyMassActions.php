@@ -132,8 +132,10 @@ class LegacyMassActions
             $url = $item->getData('url');
             $label = $item->getLabel();
             $message = $item->getConfirm();
-            $resource = is_string($url) ? $this->actions->getResource($url, 'POST') : null;
-            if ($resource === null || array_diff(array_keys($data), $allowed)
+            // As for discovered UI mass actions: null when the controller authorises at dispatch.
+            $target = is_string($url) ? $this->actions->adminTarget($url, 'POST') : null;
+            $resource = $target['resource'] ?? null;
+            if ($target === null || array_diff(array_keys($data), $allowed)
                 || !Value::isText($label) || ($message !== null && !Value::isText($message))
             ) {
                 return null;
@@ -148,7 +150,7 @@ class LegacyMassActions
             if ($option === null) {
                 return null;
             }
-            if ($this->authorization->isAllowed($resource)) {
+            if ($resource === null || $this->authorization->isAllowed($resource)) {
                 $actions[$key] = ['url' => $url, 'label' => $label, 'message' => $message, 'option' => $option];
             }
         }

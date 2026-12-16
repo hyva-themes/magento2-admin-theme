@@ -73,7 +73,7 @@ class RowActions
                     $post = !empty($action['post']);
                     $confirm = ($action['confirm'] ?? null) ?: null;
                     if ($post) {
-                        $resource = $this->postResources[$route] ?? $this->preparedAction?->getResource($href, 'POST');
+                        $resource = $this->postResources[$route] ?? null;
                         if ($action['post'] !== true || !$this->validPostData($route, $action['data'] ?? [])) {
                             return null;
                         }
@@ -82,9 +82,16 @@ class RowActions
                             return null;
                         }
                         $resources = $confirm !== null ? $this->confirmedLinkResources : $this->linkResources;
-                        $resource = $resources[$route] ?? $this->preparedAction?->getResource($href, 'GET');
+                        $resource = $resources[$route] ?? null;
                     }
-                    if (($post || $confirm !== null) && (!$resource || isset($action['target'])
+                    // Without a declared resource, the URL must call an admin controller that accepts the method. One
+                    // that authorises in _isAllowed() has no resource to hide the action by and decides on dispatch,
+                    // as under Magento's grid, which shows the action to every user.
+                    $target = $resource === null
+                        ? $this->preparedAction?->adminTarget($href, $post ? 'POST' : 'GET') : null;
+                    $resource ??= $target['resource'] ?? null;
+                    if (($post || $confirm !== null) && ((!$resource && $target === null)
+                        || isset($action['target'])
                         || isset($url['fragment']) || preg_match('~(?:^|/)\.{1,2}(?:/|$)|%~', $url['path'])
                         || !is_array($confirm) || !$this->isLabel($confirm['title'] ?? null)
                         || !$this->isLabel($confirm['message'] ?? null)
