@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\ViewModel;
 
+use Laminas\Uri\Uri;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Filesystem;
 use Magento\Framework\Image\AdapterFactory;
@@ -31,11 +32,11 @@ class GridThumbnail implements ArgumentInterface
     public function url(string $src): string
     {
         $base = $this->stores->getStore()->getBaseUrl(UrlInterface::URL_TYPE_MEDIA);
-        $prefix = str_starts_with($src, '/') ? parse_url($base, PHP_URL_PATH) : $base;
+        $prefix = str_starts_with($src, '/') ? (new Uri($base))->getPath() : $base;
         if (!$prefix || !str_ends_with($prefix, '/') || !str_starts_with($src, $prefix)) {
             return $src;
         }
-        $path = rawurldecode(substr($src, strlen($prefix)));
+        $path = urldecode(str_replace('+', '%2B', substr($src, strlen($prefix))));
         if (!preg_match('~\.(jpe?g|png|gif|webp)\z~i', $path, $match)
             || preg_match('~(?:^|/)[./]|[\x00-\x1f\x7f\\\\:?#]~', $path)
             || preg_match('~^(?:customer|downloadable|import|custom_options|tmp)/~i', $path)
@@ -56,7 +57,7 @@ class GridThumbnail implements ArgumentInterface
             $hash = hash('sha256', implode('|', [$path, $stat['mtime'], $stat['size'], self::SIZE]));
             $thumb = self::CACHE . substr($hash, 0, 2) . '/' . $hash . '.' . strtolower($match[1]);
             if (!$media->isFile($thumb)) {
-                $size = getimagesize($file);
+                $size = getimagesizefromstring($media->readFile($path));
                 if (!$size || !in_array($size[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_GIF, IMAGETYPE_WEBP], true)
                     || max($size[0], $size[1]) <= self::SIZE
                 ) {

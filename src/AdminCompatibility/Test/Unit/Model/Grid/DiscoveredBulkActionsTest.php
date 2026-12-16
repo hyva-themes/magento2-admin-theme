@@ -145,7 +145,13 @@ class DiscoveredBulkActionsTest extends TestCase
             tree: true
         );
         $translate = static fn ($children) => $controls->bulkActions(
-            $mass, $columns, 'records', [], false, [$group + ['actions' => $children]], []
+            $mass,
+            $columns,
+            'records',
+            [],
+            false,
+            [$group + ['actions' => $children]],
+            []
         );
         $items = $translate($options)['actions']['assign']['children'];
         self::assertSame(['none'], array_keys($items));

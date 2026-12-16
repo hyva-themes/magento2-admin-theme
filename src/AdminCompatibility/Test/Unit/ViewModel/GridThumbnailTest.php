@@ -41,17 +41,18 @@ class GridThumbnailTest extends TestCase
         $driver->method('isFile')->willReturn(true);
         $stat = ['size' => 12345, 'mtime' => 1];
         $driver->method('stat')->willReturn($stat, $stat, ['mtime' => 2] + $stat);
-        $media = $this->createStub(WriteInterface::class);
+        $media = $this->createMock(WriteInterface::class);
+        $media->expects(self::never())->method('readFile');
         $media->method('getAbsolutePath')->willReturnCallback(static fn ($path = '') => '/media/' . $path);
         $media->method('getDriver')->willReturn($driver);
         $media->method('isFile')->willReturn(true);
         $filesystem = $this->createStub(Filesystem::class);
         $filesystem->method('getDirectoryWrite')->willReturn($media);
         $thumbnail = $this->thumbnail($filesystem);
-        $url = $thumbnail->url('https://store.test/media/photos/one.jpg');
+        $url = $thumbnail->url('https://store.test/media/photos/one+two.jpg');
         self::assertStringStartsWith('https://store.test/media/hyva-admin/grid/', $url);
-        self::assertSame($url, $thumbnail->url('/media/photos/one.jpg'));
-        self::assertNotSame($url, $thumbnail->url('/media/photos/one.jpg'));
+        self::assertSame($url, $thumbnail->url('/media/photos/one%2Btwo.jpg'));
+        self::assertNotSame($url, $thumbnail->url('/media/photos/one+two.jpg'));
     }
 
     private function thumbnail(Filesystem $filesystem): GridThumbnail
