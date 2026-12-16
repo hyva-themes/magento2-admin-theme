@@ -74,7 +74,7 @@ class DetailsPage implements ArgumentInterface, RouteCapabilityInterface, Source
             if ($section !== null && (!is_string($section) || !in_array($section, ['retry', 'failed'], true))) {
                 return false;
             }
-            if (!isset($sections[$section])) {
+            if ($section !== null && !isset($sections[$section])) {
                 $section = array_key_first($sections);
             }
             $retry = $section === 'retry' ? $this->retry($request, $uuid) : [];

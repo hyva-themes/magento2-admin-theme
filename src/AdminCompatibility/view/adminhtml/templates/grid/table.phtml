@@ -41,7 +41,14 @@ $images = array_filter($columns, static fn (array $column): bool => $column['cel
 // The listing's (first) image shows inside the pinned primary cell, before the record's name, rather than as a column
 // of its own: it stays a column of the listing (Columns dialog, bookmarks), so hiding it hides the image.
 $photo = $primary !== null && !isset($images[$primary]) ? array_key_first($images) : null;
-$ordered = array_diff_key([$primary => $columns[$primary]] + array_diff_key($columns, $actions) + $actions, [$photo => true]);
+// Primary column first, row actions last, and the photo folded into the primary cell.
+$ordered = array_diff_key($columns, $actions) + $actions;
+if ($primary !== null) {
+    $ordered = [$primary => $columns[$primary]] + $ordered;
+}
+if ($photo !== null) {
+    unset($ordered[$photo]);
+}
 $compact = array_fill_keys((array) ($presentation['compact_columns'] ?? []), true);
 $identifiers = (array) ($presentation['identifier_columns'] ?? ['id', 'entity_id']);
 // Further columns that name the row, such as its scope, open the row like the primary column.
@@ -72,6 +79,9 @@ $bulkDelete = $actions && !$rowMenu->rowsHaveDelete($grid['items'] ?? [], array_
 $rowMenuConfig = (array) ($presentation['row_menu'] ?? []);
 // The record's label: the primary cell's value (or its HTML's first line).
 $rowLabelOf = static function (array $row) use ($primary, $htmlLabel): string {
+    if ($primary === null) {
+        return '';
+    }
     $value = $row[$primary] ?? '';
 
     return (string) (is_array($value) ? ($value['label'] ?? $htmlLabel($value['nodes'] ?? [])) : $value);

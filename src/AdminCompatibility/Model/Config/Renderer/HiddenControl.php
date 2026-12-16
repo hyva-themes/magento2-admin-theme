@@ -24,7 +24,7 @@ class HiddenControl implements FieldRendererInterface
             return null;
         }
         $selected = array_keys($options, $field['value']);
-        $value = $options[$selected[array_key_last($selected)] ?? 0];
+        $value = $options[array_pop($selected) ?? 0];
 
         $field['type'] = 'hidden';
         $field['value'] = is_bool($value) ? (int) $value : $value;
