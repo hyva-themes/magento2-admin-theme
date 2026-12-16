@@ -197,9 +197,13 @@
     // aria-invalid (its red edge) and the message in one line under it, linked with aria-describedby. Checked on
     // save and when a changed field is left; the line goes as soon as the value is valid. On save the first
     // invalid field takes focus. Controls that show their own message (the date picker, the colour field, file
-    // fields: an error element of their own, named in aria-errormessage once shown) are left to it.
+    // fields: an error element of their own, named in aria-errormessage once shown) are left to it. A required set of
+    // checkboxes or radios ([data-ui-required-group], product/field.phtml) is one field: its line goes under the set,
+    // and each box or radio gets aria-invalid and the link, so the one that takes focus announces the error.
+    const choiceGroup = (control) => control instanceof HTMLInputElement && ['checkbox', 'radio'].includes(control.type)
+        ? control.closest('[data-ui-required-group]') : null;
     const textControl = (control) => control instanceof HTMLElement && control.closest('.ha-field')
-        && (control instanceof HTMLTextAreaElement
+        && (control instanceof HTMLTextAreaElement || choiceGroup(control) !== null
             || (control instanceof HTMLInputElement && !['checkbox', 'radio', 'hidden', 'file'].includes(control.type)))
         && !control.hasAttribute('aria-errormessage')
         && !control.closest('.ha-field').querySelector('[id$="-error"]:not([data-ui-error])');
@@ -215,15 +219,17 @@
         svg.innerHTML = '<circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/>';
         return svg;
     };
-    const showError = (control) => {
-        const id = (control.id || control.name.replace(/\W+/g, '-')) + '-ui-error';
+    const showError = (control, clear = false) => {
+        const group = choiceGroup(control);
+        const controls = group ? [...group.querySelectorAll('input[type="checkbox"], input[type="radio"]')] : [control];
+        // A checkbox set keeps its state on its first box (legacy-form.js); radios share theirs.
+        const lead = controls[0];
+        const id = (group?.id || control.id || control.name.replace(/\W+/g, '-')) + '-ui-error';
         let line = document.getElementById(id);
-        const valid = control.validity.valid;
+        const valid = clear || lead.validity.valid;
         if (valid) {
-            control.removeAttribute('aria-invalid');
             line?.remove();
         } else {
-            control.setAttribute('aria-invalid', 'true');
             if (!line) {
                 line = document.createElement('p');
                 line.id = id;
@@ -235,12 +241,18 @@
                 const row = [...field.children].find((child) => child.contains(control)) ?? control;
                 row.after(line);
             }
-            line.lastElementChild.textContent = control.validationMessage;
+            // Radios use the browser's own required check: their message is the set's, not the browser's.
+            line.lastElementChild.textContent = (group && lead.validity.valueMissing && group.dataset.uiRequiredGroup)
+                || lead.validationMessage;
         }
-        const others = (control.getAttribute('aria-describedby') || '').split(/\s+/).filter((ref) => ref && ref !== id);
-        if (!valid) others.push(id);
-        if (others.length) control.setAttribute('aria-describedby', others.join(' '));
-        else control.removeAttribute('aria-describedby');
+        for (const item of controls) {
+            if (valid) item.removeAttribute('aria-invalid');
+            else item.setAttribute('aria-invalid', 'true');
+            const others = (item.getAttribute('aria-describedby') || '').split(/\s+/).filter((ref) => ref && ref !== id);
+            if (!valid) others.push(id);
+            if (others.length) item.setAttribute('aria-describedby', others.join(' '));
+            else item.removeAttribute('aria-describedby');
+        }
     };
     let focusedInvalid = false;
     document.addEventListener('invalid', (event) => {
@@ -254,12 +266,21 @@
             setTimeout(() => { focusedInvalid = false; });
         }
     }, true);
+    // A set of choices is checked on save only; a change can clear its error.
     document.addEventListener('change', (event) => {
-        if (textControl(event.target)) showError(event.target);
+        const control = event.target;
+        if (textControl(control) && (!choiceGroup(control) || control.hasAttribute('aria-invalid'))) showError(control);
     });
     document.addEventListener('input', (event) => {
         if (textControl(event.target) && event.target.hasAttribute('aria-invalid')) showError(event.target);
     });
+    // Reset puts the values back as printed: their errors go until the next save.
+    document.addEventListener('reset', (event) => setTimeout(() => {
+        if (event.defaultPrevented || !(event.target instanceof HTMLFormElement)) return;
+        event.target.querySelectorAll('[aria-invalid="true"]').forEach((control) => {
+            if (textControl(control)) showError(control, true);
+        });
+    }));
 
     // Two fields side by side keep their controls on one line: when one label wraps to two lines, the label rows of
     // the fields beside it grow to the same height and their labels sit at the bottom, by their controls. Fields in a

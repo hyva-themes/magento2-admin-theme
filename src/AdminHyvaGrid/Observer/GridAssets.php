@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Hyva\AdminHyvaGrid\Observer;
 
+use Hyva\Admin\Block\Adminhtml\HyvaGrid;
+use Hyva\AdminHyvaGrid\Model\GridSource;
 use Hyva\AdminHyvaGrid\Model\UpstreamVersion;
 use Magento\Framework\DataObject;
 use Magento\Framework\Event\Observer;
@@ -38,6 +40,23 @@ class GridAssets implements ObserverInterface
 
         $assets = $this->page->getAssetCollection();
         $upstreamStyles = isset($assets->getAll()[self::UPSTREAM_STYLES]);
+        $listing = $layout->getBlock('hyva.admin.grid');
+        $source = $listing ? $listing->getData('view_model') : null;
+        if ($source instanceof GridSource) {
+            $grids = array_filter(
+                $layout->getChildBlocks('hyva.admin.content'),
+                static fn ($child) => $child instanceof HyvaGrid
+            );
+            $grid = reset($grids);
+            if (count($grids) === 1 && $source->supports($grid)) {
+                // Keep the upstream block around the listing for its ACL and export registration.
+                $layout->setChild($grid->getNameInLayout(), 'hyva.admin.grid', 'listing');
+                $grid->setTemplate('Hyva_AdminHyvaGrid::listing.phtml');
+                $assets->remove(self::UPSTREAM_STYLES);
+                return;
+            }
+            $layout->unsetElement('hyva.admin.grid');
+        }
         // The compatibility shell already imports page stylesheets into its magento-legacy layer.
         if ($upstreamStyles && !$shell->getData('compatibility')) {
             $assets->remove(self::UPSTREAM_STYLES);

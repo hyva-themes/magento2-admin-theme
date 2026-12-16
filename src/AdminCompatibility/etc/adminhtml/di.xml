@@ -45,6 +45,9 @@
                 <item name="Magento_PageBuilder/js/form/element/validator-rules-mixin" xsi:type="boolean">true</item>
                 <!-- Waits for Page Builder stages before saving. A native form has none. -->
                 <item name="Magento_PageBuilder/js/form/form-mixin" xsi:type="boolean">true</item>
+                <!-- Overrides only replaceInputTypeFile(), which wires the stock uploader's button to Uppy's file
+                     browser. Upload URL, posted value and validation are unchanged, and a native form has no such markup. -->
+                <item name="Magento_PageBuilder/js/form/element/file-uploader" xsi:type="boolean">true</item>
                 <!-- Inventory's quantity per source in the variation matrix. The native variations editor shows it itself. -->
                 <item name="Magento_InventoryConfigurableProductAdminUi/js/dynamic-rows-configurable-mixin" xsi:type="boolean">true</item>
             </argument>
@@ -94,6 +97,7 @@
                 <item name="obscure" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Control</item>
                 <item name="time" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Time</item>
                 <item name="image" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\Image</item>
+                <item name="file" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\PrivateFile</item>
                 <item name="paypal_certificate" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\PrivateFile</item>
                 <item name="Magento\OfflineShipping\Block\Adminhtml\Form\Field\Export" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\TableRates</item>
                 <item name="Magento\OfflineShipping\Block\Adminhtml\Form\Field\Import" xsi:type="string">Hyva\AdminCompatibility\Model\Config\Renderer\TableRates</item>
@@ -571,6 +575,7 @@
     <!-- Sales listing bulk actions; download marks the document downloads. -->
     <type name="Hyva\AdminCompatibility\Model\Grid\SalesBulkActions">
         <arguments>
+            <argument name="preparedAction" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction\Proxy</argument>
             <argument name="actions" xsi:type="array">
                 <item name="sales_order_grid" xsi:type="array">
                     <item name="cancel" xsi:type="array">
@@ -682,9 +687,6 @@
     </type>
     <type name="Hyva\AdminCompatibility\Model\Grid\ListingExtensions">
         <arguments>
-            <argument name="rowActions" xsi:type="array">
-                <item name="pagebuilder_template_delete" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\PageBuilderTemplateRowActions</item>
-            </argument>
             <argument name="filters" xsi:type="array">
                 <item name="media_gallery_asset" xsi:type="array">
                     <item name="field" xsi:type="string">asset_id</item>
@@ -2582,6 +2584,9 @@
     <type name="Hyva\AdminCompatibility\Model\Sales\StockSalesLayout">
         <arguments>
             <argument name="diagnostics" xsi:type="object">Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics</argument>
+            <!-- Translate the toolbar buttons other modules add (StockSalesLayout::buttonAction()). -->
+            <argument name="preparedActions" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction</argument>
+            <argument name="authorization" xsi:type="object">Magento\Framework\AuthorizationInterface</argument>
             <argument name="nativeBlocks" xsi:type="array">
                 <!-- Braintree's transaction link beside the order payment: plain markup, empty for other methods. -->
                 <item name="braintree_payment_link" xsi:type="array">

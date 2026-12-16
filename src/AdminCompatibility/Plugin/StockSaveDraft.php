@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Draft\SaveGuard;
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Hyva\AdminCompatibility\Model\Inventory\StockDraft;
 use Hyva\AdminCompatibility\Model\RedirectTarget;
 use Magento\Framework\App\Request\Http;
@@ -33,7 +34,7 @@ class StockSaveDraft implements ObserverInterface
 
     public function __construct(
         private readonly StockDraft $draft,
-        private readonly StockRepositoryInterface $stocks,
+        private readonly InventorySources $inventory,
         private readonly ManagerInterface $messages,
         private readonly RedirectFactory $redirects,
         private readonly SaveGuard $guard
@@ -121,7 +122,7 @@ class StockSaveDraft implements ObserverInterface
         if ($createdId || is_int($owner)) {
             $id = $createdId ?: $owner;
             try {
-                $this->stocks->get($id);
+                $this->inventory->get(StockRepositoryInterface::class)->get($id);
             } catch (NoSuchEntityException) {
                 $this->draft->clear($owner);
                 return;

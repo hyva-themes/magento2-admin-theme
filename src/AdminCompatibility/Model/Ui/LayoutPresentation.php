@@ -120,6 +120,16 @@ class LayoutPresentation
             && count($argument->attributes()) === 1 && !str_contains((string) $argument, '<');
     }
 
+    public function isPageTitle(SimpleXMLElement $node): bool
+    {
+        return $node->getName() === 'referenceContainer' && (string) $node['name'] === 'main.top'
+            && count($node->attributes()) === 1 && $node->count() === 1 && isset($node->block)
+            && (string) $node->block['name'] === 'page.title' && !$node->block->children()->count()
+            && !array_diff(array_keys(iterator_to_array($node->block->attributes())), [
+                'name', 'class', 'template', 'as', 'before', 'after',
+            ]);
+    }
+
     public function isSharedElement(SimpleXMLElement $node): bool
     {
         $tag = $node->getName();

@@ -24,7 +24,7 @@ class FieldExtensions
 {
     private const INCOMPATIBLE_PATTERN_RULES = [
         'validate-number', 'validate-digits', 'validate-integer', 'validate-zero-or-greater',
-        'validate-trailing-hyphen', 'validate-url', 'validate-code',
+        'validate-greater-than-zero', 'validate-trailing-hyphen', 'validate-url', 'validate-code',
     ];
 
     /**

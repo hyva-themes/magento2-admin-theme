@@ -9,7 +9,11 @@ document.addEventListener('alpine:init', () => {
     const mailbox = `[a-z0-9,!#$%&'*+/=?^_\`{|}~\\-${unicode}]+`;
     const domain = `[a-z0-9\\-${unicode}]+`;
     const email = new RegExp(`^${mailbox}(?:\\.${mailbox})*@${domain}(?:\\.${domain})*\\.[a-z${unicode}]{2,}$`, 'i');
-    const requiredRules = new Set(['required-entry', 'required-number', 'validate-greater-than-one', 'validate-per-page-value']);
+    const requiredRules = new Set([
+        'required-entry', 'required-number', 'validate-greater-than-one', 'validate-per-page-value', 'validate-select',
+    ]);
+    // mage/validation.js's ipv4 pattern, as Magento writes it.
+    const ipv4 = /^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/i;
     const lengthRule = /^(minimum|maximum)-length-(\d+)$/;
     let groupStateRequests = Promise.resolve();
 
@@ -95,6 +99,12 @@ document.addEventListener('alpine:init', () => {
         'validate-default-grid-size': (value, tokens, control) => !(parseInt(value, 10) > parseInt(
             control.form?.elements.namedItem('groups[pagebuilder][fields][column_grid_max][value]')?.value, 10
         )),
+        // mage/validation.js: never optional, an empty value or "none" fails; a multiselect fails with nothing chosen.
+        'validate-select': (value, tokens, control) => control.multiple
+            ? control.selectedOptions.length > 0
+            : value !== 'none' && value !== '',
+        'validate-identifier': value => /^[a-z0-9][a-z0-9_\/-]+(\.[a-z0-9_-]+)?$/.test(value),
+        ipv4: value => ipv4.test(value),
     };
 
     // refreshFields() runs on every keystroke over every field: write a state only when it changes, since each
@@ -134,9 +144,13 @@ document.addEventListener('alpine:init', () => {
        value, not the override typed before). Pickers follow the change event; it does not bubble, so it is no edit. */
     function resetControls(field, inherit) {
         for (const control of field.querySelectorAll('input, select, textarea')) {
-            if (control === inherit || control.type === 'file' || control.type === 'hidden') continue;
+            if (control === inherit || control.type === 'hidden') continue;
             let changed = false;
-            if (control instanceof HTMLSelectElement) {
+            if (control.type === 'file') {
+                // A chosen file is dropped: the empty value is the only one a file input takes.
+                changed = control.value !== '';
+                if (changed) control.value = '';
+            } else if (control instanceof HTMLSelectElement) {
                 for (const option of control.options) {
                     if (option.selected !== option.defaultSelected) {
                         option.selected = option.defaultSelected;
@@ -515,6 +529,10 @@ document.addEventListener('alpine:init', () => {
 
             this.$root.dispatchEvent(new CustomEvent('hyva-admin-config-rows-changed', { detail: { row, remove } }));
             this.fieldChanged({ target: widget });
+            // Reorderable rows (hyva_admin_sortable): number the grips again, the added row's included.
+            if (widget.querySelector('[data-sortable-list]')) {
+                widget.dispatchEvent(new CustomEvent('hyva:admin-sortable:mount', { bubbles: true }));
+            }
             focus?.focus();
         },
 

@@ -13,7 +13,6 @@ use Magento\Bundle\Ui\DataProvider\Product\BundleDataProvider;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Ui\DataProvider\Product\ProductDataProvider;
 use Magento\Catalog\Ui\DataProvider\Product\Related\AbstractDataProvider;
-use Magento\ConfigurableProduct\Ui\DataProvider\Product\Form\Modifier\ConfigurablePanel;
 use Magento\Framework\Api\FilterBuilder;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\AuthorizationInterface;
@@ -24,6 +23,7 @@ use Magento\GroupedProduct\Ui\DataProvider\Product\GroupedProductDataProvider;
 
 class RelationshipDraft
 {
+    private const CONFIGURABLE_LISTING = 'configurable_associated_product_listing';
     private const BUNDLE_LISTING = 'bundle_product_listing';
     private const LISTINGS = [
         'related' => 'related_product_listing',
@@ -89,7 +89,7 @@ class RelationshipDraft
 
     public function configurableItems(Product $product, array $picker, array $ids): ?array
     {
-        if (($picker['namespace'] ?? null) !== ConfigurablePanel::ASSOCIATED_PRODUCT_LISTING || !$ids) {
+        if (($picker['namespace'] ?? null) !== self::CONFIGURABLE_LISTING || !$ids) {
             return null;
         }
         $codes = array_keys($picker['attributes']);
@@ -208,7 +208,7 @@ class RelationshipDraft
             $providerType = match ($namespace) {
                 self::BUNDLE_LISTING => BundleDataProvider::class,
                 self::LISTINGS['associated'] => GroupedProductDataProvider::class,
-                ConfigurablePanel::ASSOCIATED_PRODUCT_LISTING => ProductDataProvider::class,
+                self::CONFIGURABLE_LISTING => ProductDataProvider::class,
                 default => AbstractDataProvider::class,
             };
             if (!$provider instanceof $providerType || $provider->getPrimaryFieldName() !== 'entity_id') {

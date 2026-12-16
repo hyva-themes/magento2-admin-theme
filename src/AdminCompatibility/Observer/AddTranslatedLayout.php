@@ -14,6 +14,7 @@ use Hyva\AdminCompatibility\Model\Routing\CategoryFrame;
 use Hyva\AdminCompatibility\Model\Routing\CmsFrame;
 use Hyva\AdminCompatibility\Model\Routing\ProductFormPage;
 use Hyva\AdminCompatibility\Model\Routing\ProductFrame;
+use Hyva\AdminFoundation\Model\Layout\DeniedPage;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
 use Hyva\AdminFoundation\Model\Routing\RouteRegistry;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
@@ -53,6 +54,11 @@ class AddTranslatedLayout implements ObserverInterface
      */
     public function execute(Observer $observer): void
     {
+        // A denied page keeps the action's name, and the route was prepared before Magento checked its ACL.
+        if (DeniedPage::is($observer->getData('layout')->getUpdate())) {
+            return;
+        }
+
         $action = strtolower((string) $observer->getData('full_action_name'));
         if (in_array($action, [ProductFormPage::EDIT_ACTION, ProductFormPage::CREATE_ACTION], true)
             && ProductFrame::isRequested($this->request) && $this->currentTheme->isSwitchedOn()

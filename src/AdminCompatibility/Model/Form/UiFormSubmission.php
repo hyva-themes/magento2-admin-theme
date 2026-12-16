@@ -27,10 +27,11 @@ class UiFormSubmission
     private const SERVICE = 'ui/form/element/helper/service';
 
     /**
-     * Form elements whose starting value is a scalar the form posts as it is.
+     * Form elements whose starting value is a scalar the form posts as it is. A checkbox set without `multiple`
+     * (radios) is one; with it, startingValue() gives its list.
      */
     private const SCALAR_ELEMENTS = [
-        'input', 'textarea', 'select', 'multiselect', 'checkbox', 'date', 'wysiwyg', 'hidden',
+        'input', 'textarea', 'select', 'multiselect', 'checkbox', 'date', 'wysiwyg', 'hidden', 'checkboxset',
     ];
 
     /**
@@ -112,6 +113,16 @@ class UiFormSubmission
     public function startingValue(array $config, mixed $value): mixed
     {
         $element = (string) ($config['formElement'] ?? '');
+        if ($element === 'checkboxset' && !in_array($config['multiple'] ?? false, [false, null, 0, '', 0.0], true)) {
+            // Magento's checkbox set keeps a stored list, else takes its default list, its configured list or none:
+            // any other stored value becomes an empty list, which the form posts as nothing.
+            foreach ([$value, $config['default'] ?? null, $value ?? $config['value'] ?? null] as $candidate) {
+                if (is_array($candidate)) {
+                    return $candidate;
+                }
+            }
+            return [];
+        }
         if ($element === 'multiselect' && is_string($value)) {
             // Magento's multiselect reads a stored "12,13" as its list of options, and an empty value as none.
             return $value === '' ? [] : explode(',', $value);

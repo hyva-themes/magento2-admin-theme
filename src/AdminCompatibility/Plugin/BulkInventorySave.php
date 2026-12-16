@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\BulkInventory\Selection;
 use Hyva\AdminCompatibility\Model\BulkInventory\Sources;
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Magento\Backend\Model\View\Result\RedirectFactory;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Message\ManagerInterface;
@@ -24,7 +25,7 @@ class BulkInventorySave
     public function __construct(
         private readonly Selection $selection,
         private readonly Sources $sources,
-        private readonly SourcesSelection $sourceSelection,
+        private readonly InventorySources $inventory,
         private readonly ManagerInterface $messages,
         private readonly RedirectFactory $redirects
     ) {
@@ -57,7 +58,7 @@ class BulkInventorySave
     private function valid(string $mode, Http $request): bool
     {
         try {
-            $choices = $this->sources->getChoices($this->sourceSelection, $mode);
+            $choices = $this->sources->getChoices($this->inventory->get(SourcesSelection::class), $mode);
         } catch (\Throwable) {
             return false;
         }

@@ -9,10 +9,17 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Test\Unit\Model\Config;
 
+use Hyva\AdminCompatibility\Model\Config\PreparedForm;
 use Hyva\AdminCompatibility\Model\Config\Renderer\FieldRendererInterface;
+use Hyva\AdminCompatibility\Model\Config\Renderer\JsonRows;
+use Hyva\AdminCompatibility\Model\Config\Renderer\PrivateFile;
+use Hyva\AdminCompatibility\Model\Config\Renderer\Rows;
 use Hyva\AdminCompatibility\Model\Config\RendererRegistry;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Config\Block\System\Config\Form\Field\FieldArray\AbstractFieldArray;
+use Magento\Config\Block\System\Config\Form\Field\File;
+use Magento\Config\Block\System\Config\Form\Field\Image;
+use Magento\Paypal\Model\System\Config\Backend\Cert;
 use Magento\Framework\ObjectManagerInterface;
 use PHPUnit\Framework\TestCase;
 
@@ -139,12 +146,180 @@ class RendererRegistryTest extends TestCase
         $registry->resolve(['id' => 'path', 'path' => 'vendor/group']);
     }
 
+    public function testThePlainFileTypeUsesTheFileControl(): void
+    {
+        $di = simplexml_load_file(__DIR__ . '/../../../../etc/adminhtml/di.xml');
+        $types = [];
+        foreach ($di->xpath('//type[@name="Hyva\\AdminCompatibility\\Model\\Config\\RendererRegistry"]'
+            . '/arguments/argument[@name="types"]/item') as $item) {
+            $types[(string) $item['name']] = (string) $item;
+        }
+
+        self::assertSame(PrivateFile::class, $types['file'] ?? null);
+        self::assertSame(PrivateFile::class, $types['paypal_certificate'] ?? null);
+    }
+
+    public function testAFileFieldMayNameItsUploadFolderAndBaseUrl(): void
+    {
+        $file = $this->createStub(FieldRendererInterface::class);
+        $image = $this->createStub(FieldRendererInterface::class);
+        $text = $this->createStub(FieldRendererInterface::class);
+        $field = ['id' => 'allcustomfont', 'path' => 'sales_pdf/all', 'type' => 'file',
+            'backend_model' => \Magento\Config\Model\Config\Backend\File::class];
+        $registry = $this->registry([], types: ['file' => $file, 'image' => $image, 'text' => $text]);
+
+        self::assertSame($file, $registry->resolve($field));
+        self::assertSame($file, $registry->resolve($field + ['upload_dir' => ['value' => 'fonts', 'config' => 'var']]));
+        self::assertSame($file, $registry->resolve($field + [
+            'upload_dir' => ['value' => 'fonts'], 'base_url' => ['value' => 'fonts', 'type' => 'media'],
+        ]));
+        self::assertSame($image, $registry->resolve(['id' => 'logo', 'path' => 'design/header', 'type' => 'image',
+            'upload_dir' => ['value' => 'logo'], 'base_url' => ['value' => 'logo', 'type' => 'media']]));
+    }
+
+    public function testOtherMetadataOnAFileFieldIsStillRejected(): void
+    {
+        $diagnostics = $this->createMock(FallbackDiagnostics::class);
+        $diagnostics->expects(self::exactly(2))->method('record')->willReturnCallback(
+            function (string $code, array $context): void {
+                self::assertSame('config-unsupported-field-metadata', $code);
+                self::assertContains($context['metadata'], ['vendor_option', 'upload_dir']);
+            }
+        );
+        $file = $this->createStub(FieldRendererInterface::class);
+        $registry = $this->registry([], $diagnostics, types: ['file' => $file, 'text' => $file]);
+
+        self::assertNull($registry->resolve([
+            'id' => 'font', 'path' => 'vendor/group', 'type' => 'file', 'upload_dir' => 'fonts', 'vendor_option' => '1',
+        ]));
+        // The upload keys stay limited to file and image fields.
+        self::assertNull($registry->resolve(['id' => 'name', 'path' => 'vendor/group', 'upload_dir' => 'fonts']));
+    }
+
+    public function testPaypalsSharedCertificateKeepsItsOwnType(): void
+    {
+        $file = $this->createStub(FieldRendererInterface::class);
+        $certificate = $this->createStub(FieldRendererInterface::class);
+        $registry = $this->registry([], types: ['file' => $file, 'paypal_certificate' => $certificate]);
+        $field = [
+            'id' => 'api_cert',
+            'path' => 'paypal_group_all_in_one/express_checkout/express_checkout_required_express_checkout',
+            'type' => 'file', 'config_path' => 'paypal/wpp/api_cert', 'backend_model' => Cert::class, 'shared' => '1',
+        ];
+
+        self::assertSame($certificate, $registry->resolve($field));
+        // Outside the shared credentials, `shared` is still metadata the translator does not read.
+        self::assertNull($registry->resolve(['path' => 'vendor/group'] + $field));
+    }
+
+    public function testTheFileControlKeepsItsGuards(): void
+    {
+        $renderer = new PrivateFile();
+        $form = $this->createStub(PreparedForm::class);
+        $file = $this->createStub(File::class);
+        $field = ['name' => 'groups[all][fields][allcustomfont][value]', 'value' => 'font.ttf', 'validation' => []];
+
+        self::assertSame('privateFile', $renderer->translate($file, $form, $field)['controlBlock']);
+        self::assertSame('privateFile', $renderer->translate($file, $form, ['value' => null] + $field)['controlBlock']);
+        self::assertNull($renderer->translate($file, $form, ['validation' => ['required-entry']] + $field));
+        self::assertNull($renderer->translate($file, $form, ['value' => ['font.ttf']] + $field));
+        self::assertNull($renderer->translate($this->createStub(Image::class), $form, $field));
+    }
+
+    public function testMagentosSelectIdentifierAndIpv4RulesAreSupported(): void
+    {
+        foreach (['validate-select', 'validate-identifier', 'ipv4'] as $rule) {
+            self::assertTrue(RendererRegistry::isSupportedRule($rule), $rule);
+        }
+        self::assertFalse(RendererRegistry::isSupportedRule('ipv6'));
+        self::assertFalse(RendererRegistry::isSupportedRule('validate-vendor-rule'));
+
+        $control = $this->createStub(FieldRendererInterface::class);
+        $registry = $this->registry([], types: ['text' => $control, 'select' => $control, 'multiselect' => $control]);
+        self::assertSame($control, $registry->resolve([
+            'id' => 'mode', 'path' => 'vendor/group', 'type' => 'select', 'frontend_class' => 'validate-select',
+        ]));
+        self::assertSame($control, $registry->resolve([
+            'id' => 'modes', 'path' => 'vendor/group', 'type' => 'multiselect', 'validate' => 'validate-select',
+        ]));
+        self::assertSame($control, $registry->resolve([
+            'id' => 'url_key', 'path' => 'vendor/group', 'validate' => 'required-entry validate-identifier',
+        ]));
+        self::assertSame($control, $registry->resolve(['id' => 'ip', 'path' => 'vendor/group', 'validate' => 'ipv4']));
+    }
+
+    public function testAnUnknownValidatorStillKeepsTheOriginalForm(): void
+    {
+        $diagnostics = $this->createMock(FallbackDiagnostics::class);
+        $diagnostics->expects(self::once())->method('record')->with(
+            'config-unsupported-validator',
+            ['path' => 'vendor/group/host', 'validator' => 'ipv6']
+        );
+        $control = $this->createStub(FieldRendererInterface::class);
+        $registry = $this->registry([], $diagnostics, types: ['text' => $control]);
+
+        self::assertNull($registry->resolve(['id' => 'host', 'path' => 'vendor/group', 'validate' => 'ipv4 ipv6']));
+    }
+
+    public function testSortableRowsAreAcceptedOnEveryPathThatRendersRows(): void
+    {
+        $rows = new Rows();
+        $json = $this->createStub(JsonRows::class);
+        $registry = $this->registry(
+            [Rows::class => $rows],
+            frontendModels: ['Vendor\\Menu\\Block\\Links' => $json],
+            frontendModelParents: [AbstractFieldArray::class => $rows]
+        );
+        $sortable = ['id' => 'links', 'path' => 'vendor/menu', 'hyva_admin_sortable' => '1'];
+
+        // A field array found by its parent class, a frontendModels entry, and hyva_admin_renderer.
+        self::assertSame($rows, $registry->resolve($sortable + ['frontend_model' => TestFieldArray::class]));
+        self::assertSame($json, $registry->resolve($sortable + ['frontend_model' => 'Vendor\\Menu\\Block\\Links']));
+        self::assertSame($rows, $registry->resolve($sortable + ['hyva_admin_renderer' => Rows::class]));
+    }
+
+    public function testSortableOnAFieldThatIsNotRowsKeepsTheOriginalFormAndSaysWhy(): void
+    {
+        $control = $this->createStub(FieldRendererInterface::class);
+        $diagnostics = $this->createMock(FallbackDiagnostics::class);
+        $diagnostics->expects(self::exactly(2))->method('record')->with('config-unsupported-field-metadata', [
+            'path' => 'vendor/menu/title', 'metadata' => 'hyva_admin_sortable',
+        ]);
+        $registry = new RendererRegistry(
+            $diagnostics,
+            $this->createStub(ObjectManagerInterface::class),
+            types: ['text' => $control],
+            frontendModels: ['Vendor\\Menu\\Block\\Button' => $control]
+        );
+        $field = ['id' => 'title', 'path' => 'vendor/menu', 'hyva_admin_sortable' => '1'];
+
+        self::assertNull($registry->resolve($field));
+        self::assertNull($registry->resolve($field + ['frontend_model' => 'Vendor\\Menu\\Block\\Button']));
+    }
+
+    public function testAnOffSortableFlagChangesNothing(): void
+    {
+        $control = $this->createStub(FieldRendererInterface::class);
+        $registry = $this->registry([], types: ['text' => $control]);
+
+        $field = ['id' => 'a', 'path' => 'vendor/menu', 'hyva_admin_sortable' => '0'];
+        self::assertSame($control, $registry->resolve($field));
+        self::assertTrue(RendererRegistry::isSortable(['hyva_admin_sortable' => '1']));
+        self::assertTrue(RendererRegistry::isSortable(['hyva_admin_sortable' => 'true']));
+        self::assertFalse(RendererRegistry::isSortable(['hyva_admin_sortable' => '0']));
+        self::assertFalse(RendererRegistry::isSortable(['hyva_admin_sortable' => '']));
+        self::assertFalse(RendererRegistry::isSortable([]));
+    }
+
     /**
      * @param array<string, object> $buildable What the object manager can build; anything else fails as for a class
      *        whose constructor needs a removed module.
      */
-    private function registry(array $buildable, mixed ...$maps): RendererRegistry
-    {
+    private function registry(
+        array $buildable,
+        ?FallbackDiagnostics $diagnostics = null,
+        mixed ...$maps
+    ): RendererRegistry {
         $objects = $this->createStub(ObjectManagerInterface::class);
         $objects->method('get')->willReturnCallback(function (string $type) use ($buildable): object {
             $this->built[] = $type;
@@ -154,7 +329,7 @@ class RendererRegistryTest extends TestCase
             return $buildable[$type];
         });
 
-        return new RendererRegistry($this->createStub(FallbackDiagnostics::class), $objects, ...$maps);
+        return new RendererRegistry($diagnostics ?? $this->createStub(FallbackDiagnostics::class), $objects, ...$maps);
     }
 }
 

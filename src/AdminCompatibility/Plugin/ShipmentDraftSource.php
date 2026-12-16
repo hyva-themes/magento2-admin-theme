@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Plugin;
 
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Hyva\AdminCompatibility\Model\Sales\DocumentFormDraft;
 use Hyva\AdminCompatibility\Model\Sales\ShipmentSourcePage;
 use Magento\Framework\App\Request\Http;
@@ -31,10 +32,7 @@ class ShipmentDraftSource
     public function __construct(
         private readonly DocumentFormDraft $drafts,
         private readonly OrderRepositoryInterface $orders,
-        private readonly StockByWebsiteIdResolverInterface $stocks,
-        private readonly GetSourcesAssignedToStockOrderedByPriorityInterface $sources,
-        private readonly IsWebsiteInMultiSourceMode $multiSource,
-        private readonly IsOrderSourceManageable $manageable,
+        private readonly InventorySources $inventory,
         private readonly RedirectInterface $redirect,
         private readonly ManagerInterface $messages,
         private readonly AuthorizationInterface $authorization
@@ -71,8 +69,9 @@ class ShipmentDraftSource
         $website = (int) $order->getStore()->getWebsiteId();
         $source = $draft['sourceCode'];
         if ($source !== null) {
-            $stock = $this->stocks->execute($website);
-            foreach ($this->sources->execute((int) $stock->getStockId()) as $candidate) {
+            $stock = $this->inventory->get(StockByWebsiteIdResolverInterface::class)->execute($website);
+            $sources = $this->inventory->get(GetSourcesAssignedToStockOrderedByPriorityInterface::class);
+            foreach ($sources->execute((int) $stock->getStockId()) as $candidate) {
                 if ($candidate->isEnabled() && $candidate->getSourceCode() === $source) {
                     $request->setParam('sourceCode', $source);
                     return;
@@ -80,7 +79,9 @@ class ShipmentDraftSource
             }
             $this->messages->addErrorMessage(__('The selected source is no longer available. Review the shipment quantities.'));
         }
-        if ($this->multiSource->execute($website) && $this->manageable->execute($order)) {
+        if ($this->inventory->get(IsWebsiteInMultiSourceMode::class)->execute($website)
+            && $this->inventory->get(IsOrderSourceManageable::class)->execute($order)
+        ) {
             $this->redirect->redirect($action->getResponse(), ShipmentSourcePage::ROUTE, [
                 'order_id' => $id,
                 '_query' => [DocumentFormDraft::retryParam('shipment') => $draft['token']],

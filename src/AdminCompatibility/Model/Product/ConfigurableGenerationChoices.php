@@ -13,19 +13,20 @@ use Magento\ConfigurableProduct\Model\AttributesListInterface;
 use Magento\ConfigurableProduct\Ui\DataProvider\Attributes;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\Element\UiComponentFactory;
 
 class ConfigurableGenerationChoices
 {
     /**
      * @param UiComponentFactory $components
-     * @param AttributesListInterface $attributes
+     * @param ObjectManagerInterface $objects
      * @param AuthorizationInterface $authorization
      * @param ResourceConnection $resources
      */
     public function __construct(
         private readonly UiComponentFactory $components,
-        private readonly AttributesListInterface $attributes,
+        private readonly ObjectManagerInterface $objects,
         private readonly AuthorizationInterface $authorization,
         private readonly ResourceConnection $resources
     ) {
@@ -79,6 +80,9 @@ class ConfigurableGenerationChoices
      */
     private function listed(?int $attributeSet): array
     {
+        if (!interface_exists(AttributesListInterface::class)) {
+            return [];
+        }
         $provider = $this->components->create('product_attributes_listing')->getContext()->getDataProvider();
         $resource = $provider?->getConfigData()['aclResource'] ?? '';
         if (!$provider instanceof Attributes || ($resource && !$this->authorization->isAllowed($resource))) {
@@ -109,7 +113,7 @@ class ConfigurableGenerationChoices
             )
             ->where('attribute_id IN (?)', array_map('intval', $ids)));
         $choices = [];
-        foreach ($this->attributes->getAttributes($ids) as $attribute) {
+        foreach ($this->objects->get(AttributesListInterface::class)->getAttributes($ids) as $attribute) {
             if (!isset($eligible[$attribute['id'] ?? 0]) || !is_string($attribute['code'] ?? null)
                 || !preg_match('/\A[a-z][a-z0-9_]*\z/i', $attribute['code'])
             ) {

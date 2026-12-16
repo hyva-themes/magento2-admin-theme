@@ -17,6 +17,7 @@ use Magento\Framework\Exception\AuthorizationException;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Message\ManagerInterface;
 use Magento\Framework\Message\MessageInterface;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\GiftMessage\Helper\Message;
 use Magento\GiftMessage\Model\ResourceModel\Message as MessageResource;
 use Magento\Sales\Api\OrderRepositoryInterface;
@@ -33,8 +34,7 @@ class OrderGiftMessageSave
         private readonly AuthorizationInterface $authorization,
         private readonly Validator $formKey,
         private readonly OrderRepositoryInterface $orders,
-        private readonly Message $helper,
-        private readonly MessageResource $gifts,
+        private readonly ObjectManagerInterface $objects,
         private readonly ManagerInterface $messages,
         private readonly RedirectFactory $redirect,
         private readonly LoggerInterface $logger
@@ -49,7 +49,7 @@ class OrderGiftMessageSave
         }
         $post = $request->getPostValue();
         if (!$request->isPost() || !is_string($post['form_key'] ?? null) || !$this->formKey->validate($request)
-            || !$this->authorization->isAllowed(Save::ADMIN_RESOURCE)
+            || !class_exists(Message::class) || !$this->authorization->isAllowed(Save::ADMIN_RESOURCE)
         ) {
             throw new AuthorizationException(__('You are not allowed to change this gift message.'));
         }
@@ -94,7 +94,8 @@ class OrderGiftMessageSave
         }
 
         $entity = match ($type) {
-            'order' => $id === (int) $order->getId() && $this->helper->isMessagesAllowed('order', $order, $order->getStoreId())
+            'order' => $id === (int) $order->getId()
+                && $this->objects->get(Message::class)->isMessagesAllowed('order', $order, $order->getStoreId())
                 ? $order : null,
             'order_item' => $order->getItemById($id),
             default => null,
@@ -118,8 +119,9 @@ class OrderGiftMessageSave
     private function save(callable $proceed, Order $order, Order|Order\Item $entity, int $previous, array $values): void
     {
         $resource = $entity->getResource();
+        $gifts = $this->objects->get(MessageResource::class);
         $db = $resource->getConnection();
-        if ($db !== $this->gifts->getConnection() || $db->getTransactionLevel() !== 0) {
+        if ($db !== $gifts->getConnection() || $db->getTransactionLevel() !== 0) {
             throw new LocalizedException(__('The gift message could not be verified for this order.'));
         }
         $select = $db->select()->from($resource->getMainTable(), 'gift_message_id')
@@ -144,7 +146,7 @@ class OrderGiftMessageSave
             $row = $db->fetchRow($select);
             $messageId = (int) ($row['gift_message_id'] ?? 0);
             $remove = trim($values['message']) === '';
-            $saved = $messageId ? $db->fetchRow($db->select()->from($this->gifts->getMainTable(), array_keys($values))
+            $saved = $messageId ? $db->fetchRow($db->select()->from($gifts->getMainTable(), array_keys($values))
                 ->where('gift_message_id = ?', $messageId)) : [];
             if ($db->getTransactionLevel() !== 1 || !$row || ($remove ? $messageId !== 0 : $saved !== $values)) {
                 throw new LocalizedException(__('Magento could not verify that the gift message was saved.'));

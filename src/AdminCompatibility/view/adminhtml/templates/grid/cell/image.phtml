@@ -5,11 +5,14 @@
  * See COPYING.txt for license details.
  */
 
+use Hyva\AdminCompatibility\ViewModel\GridThumbnail;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
 $column = $block->getData('column');
 $key = $column['key'];
 $row = $block->getData('row');
@@ -17,6 +20,7 @@ $src = $row[$key . '_src'] ?? '';
 if (!$src) {
     return;
 }
+$src = $viewModels->require(GridThumbnail::class)->url((string) $src);
 $alt = $row[$key . '_alt'] ?? '';
 $title = $alt !== '' ? $alt : (string) __('Image preview');
 $preview = !empty($column['imagePreview']) ? ($row[$key . '_orig_src'] ?? '') : '';

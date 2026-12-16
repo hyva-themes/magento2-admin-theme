@@ -31,6 +31,7 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\ResultFactory;
 use Magento\Framework\Controller\ResultInterface;
 use Magento\Framework\Message\ManagerInterface;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Registry;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
@@ -67,7 +68,7 @@ class ReviewFormPage implements SourceInterface, ThemeRouteCapabilityInterface, 
         private readonly ProductPicker $picker,
         private readonly ReviewFormFields $fields,
         private readonly EditDraft $draft,
-        private readonly Pager $pager,
+        private readonly ObjectManagerInterface $objects,
         private readonly OriginalPage $originalPage,
         private readonly RedirectFactory $redirects,
         private readonly ManagerInterface $messages,
@@ -245,11 +246,12 @@ class ReviewFormPage implements SourceInterface, ThemeRouteCapabilityInterface, 
 
         $params = isset($context['ret']) ? ['ret' => $context['ret']] : [];
         $id = $context['id'];
-        $this->pager->setStorageId('reviews');
+        $pager = $this->objects->get(Pager::class);
+        $pager->setStorageId('reviews');
         $navigation = [];
         foreach ([
-            ['previous', $this->pager->getPreviousItemId($id), __('Previous review'), __('Save and Previous')],
-            ['next', $this->pager->getNextItemId($id), __('Next review'), __('Save and Next')],
+            ['previous', $pager->getPreviousItemId($id), __('Previous review'), __('Save and Previous')],
+            ['next', $pager->getNextItemId($id), __('Next review'), __('Save and Next')],
         ] as [$direction, $target, $label, $saveLabel]) {
             if ($target) {
                 $navigation[] = [

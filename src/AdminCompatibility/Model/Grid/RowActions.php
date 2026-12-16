@@ -55,6 +55,11 @@ class RowActions
                         unset($actions[$key]);
                         continue;
                     }
+                    $action = $this->withoutTemplateFlags($action);
+                    if ($action === null) {
+                        return null;
+                    }
+                    $actions[$key] = $action;
                     $href = $action['href'] ?? null;
                     if (!is_string($href) || !($url = $this->parseUrl($href))
                         || array_diff_key($action, self::ACTION_KEYS)
@@ -68,7 +73,7 @@ class RowActions
                     $post = !empty($action['post']);
                     $confirm = ($action['confirm'] ?? null) ?: null;
                     if ($post) {
-                        $resource = $this->postResources[$route] ?? $this->preparedAction?->getResource($href, 'POST');
+                        $resource = $this->postResources[$route] ?? null;
                         if ($action['post'] !== true || !$this->validPostData($route, $action['data'] ?? [])) {
                             return null;
                         }
@@ -77,9 +82,16 @@ class RowActions
                             return null;
                         }
                         $resources = $confirm !== null ? $this->confirmedLinkResources : $this->linkResources;
-                        $resource = $resources[$route] ?? $this->preparedAction?->getResource($href, 'GET');
+                        $resource = $resources[$route] ?? null;
                     }
-                    if (($post || $confirm !== null) && (!$resource || isset($action['target'])
+                    // Without a declared resource, the URL must call an admin controller that accepts the method. One
+                    // that authorises in _isAllowed() has no resource to hide the action by and decides on dispatch,
+                    // as under Magento's grid, which shows the action to every user.
+                    $target = $resource === null
+                        ? $this->preparedAction?->adminTarget($href, $post ? 'POST' : 'GET') : null;
+                    $resource ??= $target['resource'] ?? null;
+                    if (($post || $confirm !== null) && ((!$resource && $target === null)
+                        || isset($action['target'])
                         || isset($url['fragment']) || preg_match('~(?:^|/)\.{1,2}(?:/|$)|%~', $url['path'])
                         || !is_array($confirm) || !$this->isLabel($confirm['title'] ?? null)
                         || !$this->isLabel($confirm['message'] ?? null)
@@ -101,6 +113,27 @@ class RowActions
         }
 
         return ['items' => $rows, 'hasPostActions' => $hasPostActions, 'hasConfirmedLinks' => $hasConfirmedLinks];
+    }
+
+    /**
+     * The action without Magento's "__disableTmpl" keys (TemplateFlag), on the action and in its confirm.
+     *
+     * @param array $action
+     * @return array|null null when Magento would still evaluate one of its strings
+     */
+    private function withoutTemplateFlags(array $action): ?array
+    {
+        $action = TemplateFlag::strip($action);
+        if ($action === null || !is_array($action['confirm'] ?? null) || !$action['confirm']) {
+            return $action;
+        }
+        $confirm = TemplateFlag::strip($action['confirm']);
+        // A confirm that held only the key still opens Magento's dialog, without a title or message.
+        if (!$confirm) {
+            return null;
+        }
+        $action['confirm'] = $confirm;
+        return $action;
     }
 
     private function validPostData(string $route, mixed $data): bool

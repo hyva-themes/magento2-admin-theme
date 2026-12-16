@@ -11,8 +11,6 @@ namespace Hyva\AdminCompatibility\Model\MediaGallery;
 
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Exception\LocalizedException;
-use Magento\MediaContentApi\Model\Config;
-use Magento\MediaGalleryApi\Api\IsPathExcludedInterface;
 use Magento\MediaGalleryUi\Controller\Adminhtml\Directories\Delete;
 use Magento\MediaGalleryUi\Controller\Adminhtml\Directories\GetTree;
 use Magento\MediaGalleryUi\Controller\Adminhtml\Image\OnInsert;
@@ -22,9 +20,8 @@ class EnhancedFolderDeletion
     public const GALLERY = 'hyva_admin_media_gallery';
 
     public function __construct(
-        private readonly Config $gallery,
+        private readonly EnhancedGallery $gallery,
         private readonly AuthorizationInterface $authorization,
-        private readonly IsPathExcludedInterface $excluded,
         private readonly FilesystemFolders $folders,
         private readonly FilesystemFolderDeletion $deletion
     ) {
@@ -70,7 +67,7 @@ class EnhancedFolderDeletion
             return null;
         }
         try {
-            return $this->excluded->execute($path) ? null : $this->folders->root() . '/' . $path;
+            return $this->gallery->isExcluded($path) ? null : $this->folders->root() . '/' . $path;
         } catch (LocalizedException | \InvalidArgumentException) {
             return null;
         }

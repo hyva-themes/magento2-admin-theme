@@ -17,19 +17,19 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Controller\Result\RawFactory;
 use Magento\Framework\Lock\LockManagerInterface;
 use Magento\Framework\Message\ManagerInterface;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Phrase;
 use Magento\Paypal\Controller\Adminhtml\Billing\Agreement\Cancel;
 use Magento\Paypal\Controller\Adminhtml\Billing\Agreement\Delete;
 use Magento\Paypal\Controller\Adminhtml\Billing\Agreement\View;
-use Magento\Paypal\Model\Billing\AgreementFactory;
+use Magento\Paypal\Model\Billing\Agreement;
 use Magento\Paypal\Model\ResourceModel\Billing\Agreement as AgreementResource;
 
 class BillingAgreementAction
 {
     public function __construct(
         private readonly AuthorizationInterface $authorization,
-        private readonly AgreementFactory $agreements,
-        private readonly AgreementResource $resource,
+        private readonly ObjectManagerInterface $objects,
         private readonly BillingAgreementActions $actions,
         private readonly LockManagerInterface $locks,
         private readonly ManagerInterface $messages,
@@ -72,8 +72,8 @@ class BillingAgreementAction
             return $this->reload($id, __('Another action is already in progress for this billing agreement.'));
         }
         try {
-            $agreement = $this->agreements->create();
-            $this->resource->load($agreement, $id);
+            $agreement = $this->objects->create(Agreement::class);
+            $this->objects->get(AgreementResource::class)->load($agreement, $id);
             if (!$agreement->getId()) {
                 return $this->reload(null, $changed);
             }

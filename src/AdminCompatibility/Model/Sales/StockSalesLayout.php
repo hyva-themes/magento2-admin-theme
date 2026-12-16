@@ -9,13 +9,17 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Sales;
 
+use Hyva\AdminCompatibility\Model\Grid\ConfirmedLocation;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayout;
 use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
+use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Block\Widget\Button;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
 use Magento\Backend\Block\Widget\Container;
 use Magento\Backend\Block\Widget\Grid\Column;
+use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\DataObject;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\Element\AbstractBlock;
@@ -40,6 +44,16 @@ class StockSalesLayout
         'Magento_LoginAsCustomerAssistance', 'Magento_InventoryShippingAdminUi',
     ];
     private const TOTALS_BLOCKS = ['order_totals', 'invoice_totals', 'creditmemo_totals'];
+    private const TOOLBAR = 'page.actions.toolbar';
+    /** Methods through which a block prints markup of its own; a button contributor keeps Magento's. */
+    private const RENDERING_METHODS = [
+        'toHtml', '_toHtml', '_beforeToHtml', '_afterToHtml', 'getTemplate', 'getTemplateFile', 'fetchView',
+    ];
+    /** Button settings that give a button behaviour or markup a native action does not have. */
+    private const BEHAVIOUR_DATA = [
+        'data_attribute', 'disabled', 'url', 'class_name', 'before_html', 'after_html', 'onclick_attribute',
+        'options', 'backend_button_widget_hook_id',
+    ];
 
     /**
      * Takes the blocks, templates and optional features the stock sales page translations accept.
@@ -55,13 +69,17 @@ class StockSalesLayout
      *        block's item row fills, '' for a column it leaves empty), `pairs` (an item note printed as
      *        "Label: value"), or `translated` (a page translation reads the block itself).
      * @param FallbackDiagnostics|null $diagnostics Records why a layout keeps the original page.
+     * @param PreparedAdminAction|null $preparedActions Translates the toolbar buttons of other modules (buttonAction()).
+     * @param AuthorizationInterface|null $authorization Hides such a button the admin may not open.
      */
     public function __construct(
         private readonly ConfigCondition $configCondition,
         private readonly array $additionalBlockClasses = [],
         private readonly array $nativeBlocks = [],
         private readonly array $optionalBlocks = [],
-        private readonly ?FallbackDiagnostics $diagnostics = null
+        private readonly ?FallbackDiagnostics $diagnostics = null,
+        private readonly ?PreparedAdminAction $preparedActions = null,
+        private readonly ?AuthorizationInterface $authorization = null
     ) {
     }
 
@@ -347,6 +365,7 @@ class StockSalesLayout
      * @param string[] $templates
      * @param string[] $deferredBlockSlots
      * @param array<string,string[]> $tabSlots
+     * @param bool $toolbarButtons Whether the page shows the buttons of toolbar button contributors (see supports()).
      * @return LegacyLayout|null
      */
     public function prepare(
@@ -358,13 +377,21 @@ class StockSalesLayout
         array $uiComponents = [],
         array $templates = [],
         array $deferredBlockSlots = [],
-        array $tabSlots = []
+        array $tabSlots = [],
+        bool $toolbarButtons = false
     ): ?LegacyLayout {
         $args = ['theme' => $theme, 'cacheSuffix' => 'hyva_admin_stock_sales_detail'];
         $handles = (array) $handles;
         $action = $updates->create($args);
         $action->load($handles);
-        if (!$this->supports($action->asSimplexml(), $uiComponents, $templates, $deferredBlockSlots, $tabSlots)) {
+        if (!$this->supports(
+            $action->asSimplexml(),
+            $uiComponents,
+            $templates,
+            $deferredBlockSlots,
+            $tabSlots,
+            $toolbarButtons
+        )) {
             return null;
         }
 
@@ -385,6 +412,10 @@ class StockSalesLayout
      * @param string[] $deferredBlockSlots
      * @param array<string,string[]> $tabSlots Tab blocks (sales_order_tabs) whose other modules' tabs the page shows
      *        as Magento renders them, by the names of the tabs inside that the page still translates (order_tab_info).
+     * @param bool $toolbarButtons True when the page shows the buttons of toolbar button contributors as its own
+     *        actions (navigationActions()) and takes their blocks off the rendered page (removeButtonContributors()).
+     *        Another module's block in page.actions.toolbar is then accepted when it is a pure button contributor
+     *        (contributorProblem()); whether each of its buttons can be translated is decided with the actions.
      * @return bool
      */
     public function supports(
@@ -392,7 +423,8 @@ class StockSalesLayout
         array $uiComponents,
         array $templates = [],
         array $deferredBlockSlots = [],
-        array $tabSlots = []
+        array $tabSlots = [],
+        bool $toolbarButtons = false
     ): bool {
         foreach ($layout->xpath('//block|//referenceBlock[@class or @template]') ?: [] as $element) {
             if ($tabSlots && $this->inTabSlot($element, $tabSlots)) {
@@ -418,6 +450,15 @@ class StockSalesLayout
             ) {
                 continue;
             }
+            $contributor = $element->getName() === 'block' && $class !== '' && $template === ''
+                && (string) ($element->xpath('parent::*')[0]['name'] ?? '') === self::TOOLBAR
+                && !$this->supportsClass($class);
+            $problem = $contributor
+                ? ($toolbarButtons ? $this->contributorProblem($element, $class) : 'toolbar-buttons-not-translated')
+                : null;
+            if ($contributor && $problem === null) {
+                continue;
+            }
             if (($class !== '' && !$this->supportsClass($class) && !$this->isDataBlock($element, $class))
                 || ($template !== '' && !in_array(strtok($template, ':'), self::TEMPLATE_MODULES, true)
                     && !in_array($template, $templates, true)
@@ -428,6 +469,7 @@ class StockSalesLayout
             ) {
                 $this->diagnostics?->record('sales-block-unsupported', array_filter([
                     'block' => (string) $element['name'], 'class' => $class, 'template' => $template,
+                    'reason' => $problem,
                 ]));
                 return false;
             }
@@ -575,8 +617,34 @@ class StockSalesLayout
         array $controls = []
     ): ?array {
         $actions = [];
+        $viewKeys = [];
         foreach ($layout->getAllBlocks() as $block) {
-            if (!$block instanceof ToolbarButton || $block->getContext() !== $view) {
+            if ($block instanceof ToolbarButton && $block->getContext() === $view && $block->getButtonItem()) {
+                $viewKeys[] = (string) $block->getButtonItem()->getButtonKey();
+            }
+        }
+        foreach ($layout->getAllBlocks() as $block) {
+            if (!$block instanceof ToolbarButton) {
+                continue;
+            }
+            if ($block->getContext() !== $view) {
+                // A button another module's toolbar block adds with its own addButton() (a button contributor).
+                // Containers built with the shared widget context share one button list, so each of them pushes
+                // every button; the toolbar keeps one per button key. A key the view pushed too is translated
+                // once, as the view's own, below.
+                $contributor = $this->contributorOf($block, $layout);
+                if ($contributor === null
+                    || in_array((string) $block->getButtonItem()?->getButtonKey(), $viewKeys, true)
+                ) {
+                    continue;
+                }
+                $action = $this->contributedAction($contributor, $block, $layout);
+                if ($action === null) {
+                    return null;
+                }
+                if ($action) {
+                    $actions[] = $action;
+                }
                 continue;
             }
             $button = $block->getButtonItem();
@@ -626,51 +694,232 @@ class StockSalesLayout
                     break;
                 }
             }
-            // A button another module adds with addButton() that only opens a page becomes a link, as below.
+            // A button another module adds to the view (addButton() or a plugin) goes through buttonAction().
             if ($url === null && !isset($urls[$key])) {
-                $url = $this->locationOnly($button);
+                $action = $this->buttonAction($button);
+                if (is_string($action)) {
+                    return $this->rejectButton($view, $key, $action);
+                }
+                if ($action) {
+                    $actions[] = $action + ['key' => $key];
+                }
+                continue;
             }
             if ($url === null) {
-                return null;
+                return $this->rejectButton($view, $key, 'url');
             }
             $actions[] = ['label' => (string) $button->getLabel(), 'url' => $url, 'key' => $key];
         }
 
         // Other modules add plain buttons to the page toolbar directly (returns, archive, App Builder buttons).
-        // One that only opens a page becomes a link; any other behaviour keeps the original page.
         foreach ($layout->getChildBlocks('page.actions.toolbar') as $button) {
             if (!$button instanceof Button) {
                 continue;
             }
-            $url = $this->locationOnly($button);
-            if ($url === null) {
-                return null;
+            $key = (string) $button->getNameInLayout();
+            $action = $this->buttonAction($button);
+            if (is_string($action)) {
+                return $this->rejectButton($button, $key, $action);
             }
-            $actions[] = [
-                'label' => (string) $button->getLabel(),
-                'url' => $url,
-                'key' => (string) $button->getNameInLayout(),
-            ];
+            if ($action) {
+                $actions[] = $action + ['key' => $key];
+            }
         }
 
         return $actions;
     }
 
     /**
-     * The address a button opens when its only behaviour is Magento's setLocation('...') with a plain URL.
+     * Another module's toolbar button as an action, by the translation discovered grids and forms use.
      *
-     * @param DataObject $button
+     * A navigation (setLocation() in either quote style, location.href = ...) becomes a link, and Magento's
+     * confirmSetLocation('message', 'url') a link the admin confirms first (the page's confirm dialog, then GET).
+     * The URL must be a public link or a signed admin GET whose controller PreparedAdminAction resolves; one that
+     * authorises at dispatch is accepted, as Magento shows the button to everyone. The button is left out ([])
+     * when the admin lacks the controller's ACL resource.
+     *
+     * @param DataObject $button A button item, or a button block.
+     * @return array<string,mixed>|string The action without its key ([] when hidden), or why it cannot be one:
+     *         `button-data`, `label`, `onclick` or `url`.
+     */
+    private function buttonAction(DataObject $button): array|string
+    {
+        if ($this->preparedActions === null || $this->authorization === null) {
+            return 'translation-unavailable';
+        }
+        foreach (self::BEHAVIOUR_DATA as $field) {
+            if (!empty($button->getData($field))) {
+                return 'button-data';
+            }
+        }
+        $label = trim((string) $button->getLabel());
+        if ($label === '') {
+            return 'label';
+        }
+        $confirm = ConfirmedLocation::parse($button->getOnclick());
+        $url = $confirm['url'] ?? $this->preparedActions->getNavigationUrl($button->getOnclick());
+        if ($url === null) {
+            return 'onclick';
+        }
+        $link = $this->preparedActions->toolbarLink($url, null, true);
+        if ($link === null) {
+            return 'url';
+        }
+        if ($link['resource'] !== null && !$this->authorization->isAllowed($link['resource'])) {
+            return [];
+        }
+
+        return ['label' => $label, 'url' => $link['url']]
+            + ($confirm ? ['message' => $confirm['message'], 'post' => false] : []);
+    }
+
+    /**
+     * Names a toolbar button the native page cannot show in the developer report; always null.
+     *
+     * @param AbstractBlock $owner The block that added the button.
+     * @param string $button
+     * @param string $reason
+     * @return null
+     */
+    private function rejectButton(AbstractBlock $owner, string $button, string $reason)
+    {
+        $this->diagnostics?->record('sales-toolbar-button-unsupported', [
+            'block' => (string) $owner->getNameInLayout(),
+            'class' => StockClass::of($owner),
+            'button' => $button,
+            'reason' => $reason,
+        ]);
+
+        return null;
+    }
+
+    /**
+     * Takes the toolbar button contributors and the Magento buttons they pushed off the rendered native page.
+     *
+     * The native page shows their buttons as its own actions (navigationActions()); left in the layout, the shell's
+     * toolbar would print the Magento buttons, with their inline handlers, a second time.
+     *
+     * @param LayoutInterface $layout
+     * @return void
+     */
+    public function removeButtonContributors(LayoutInterface $layout): void
+    {
+        $contributors = [];
+        foreach ($layout->getAllBlocks() as $block) {
+            $contributor = $block instanceof ToolbarButton ? $this->contributorOf($block, $layout) : null;
+            if ($contributor !== null) {
+                $contributors[(string) $contributor->getNameInLayout()] = true;
+                $layout->unsetElement((string) $block->getNameInLayout());
+            }
+        }
+        foreach (array_keys($contributors) as $name) {
+            $layout->unsetElement($name);
+        }
+    }
+
+    /**
+     * Why a block another module places in the page toolbar is not a pure button contributor; null when it is one.
+     *
+     * A pure button contributor is the standard way to add a page toolbar button: a Container subclass placed in
+     * page.actions.toolbar that only calls addButton(), so Magento's Container pushes its buttons into the toolbar
+     * and the block itself prints nothing. Rejected: a block with child elements or a template argument in the
+     * layout (`block-children`), a class that is not a Container (`not-a-button-container`), one with a default
+     * template (`template`), or one that overrides how a block renders (`renders-markup`). A template the block
+     * sets at run time is checked with its buttons.
+     *
+     * @param \SimpleXMLElement $element
+     * @param string $class
      * @return string|null
      */
-    private function locationOnly(DataObject $button): ?string
+    private function contributorProblem(\SimpleXMLElement $element, string $class): ?string
     {
-        if ($button->getDataAttribute() || $button->getDisabled() || $button->getData('url')
-            || preg_match("~\\AsetLocation\\('([^'\\\\]+)'\\);?\\z~", (string) $button->getOnclick(), $match) !== 1
+        if ($element->xpath('./*[not(self::arguments)] | ./arguments/argument[@name="template"]')) {
+            return 'block-children';
+        }
+
+        return $this->contributorClassProblem($class);
+    }
+
+    /**
+     * Why a class is not a pure button contributor class (see contributorProblem()); null when it is one.
+     *
+     * @param string $class
+     * @return string|null
+     */
+    private function contributorClassProblem(string $class): ?string
+    {
+        $class = ltrim($class, '\\');
+        if (!class_exists($class) || !is_subclass_of($class, Container::class)) {
+            return 'not-a-button-container';
+        }
+        $reflection = new \ReflectionClass($class);
+        if ((string) ($reflection->getDefaultProperties()['_template'] ?? '') !== '') {
+            return 'template';
+        }
+        foreach (self::RENDERING_METHODS as $method) {
+            if (is_subclass_of($reflection->getMethod($method)->getDeclaringClass()->getName(), Container::class)) {
+                return 'renders-markup';
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The button contributor that pushed this toolbar button, or null for any other button.
+     *
+     * Only another module's block counts: a Container directly in page.actions.toolbar whose class is not one the
+     * page accepts on its own.
+     *
+     * @param ToolbarButton $button
+     * @param LayoutInterface $layout
+     * @return Container|null
+     */
+    private function contributorOf(ToolbarButton $button, LayoutInterface $layout): ?Container
+    {
+        $context = $button->getContext();
+        if (!$context instanceof Container || $this->supportsClass(StockClass::of($context))
+            || $layout->getParentName((string) $context->getNameInLayout()) !== self::TOOLBAR
         ) {
             return null;
         }
 
-        return $match[1];
+        return $context;
+    }
+
+    /**
+     * A contributed button as an action, [] when Magento would not show it or the admin may not open it, or null
+     * (with the button named in the developer report) when the native page cannot do what it does.
+     *
+     * The button itself is translated by buttonAction(), as a button added to the view.
+     *
+     * @param Container $contributor
+     * @param ToolbarButton $block
+     * @param LayoutInterface $layout
+     * @return array<string,mixed>|null
+     */
+    private function contributedAction(Container $contributor, ToolbarButton $block, LayoutInterface $layout): ?array
+    {
+        $button = $block->getButtonItem();
+        if (!$button || !$contributor->canRender($button)) {
+            return [];
+        }
+        $parent = $layout->getParentName((string) $block->getNameInLayout());
+        if ($parent === $contributor->getNameInLayout()) {
+            return []; // A header or footer button: the contributor prints nothing, so Magento shows none.
+        }
+        $action = match (true) {
+            $parent !== self::TOOLBAR => 'region',
+            (string) $contributor->getTemplate() !== '' => 'template',
+            default => $this->contributorClassProblem(StockClass::of($contributor)) ?? $this->buttonAction($button),
+        };
+        if (is_string($action)) {
+            return $this->rejectButton($contributor, (string) $button->getId(), $action);
+        }
+
+        $key = (string) preg_replace('/_button\z/', '', (string) $button->getButtonKey());
+
+        return $action ? $action + ['key' => $key] : [];
     }
 
     /**

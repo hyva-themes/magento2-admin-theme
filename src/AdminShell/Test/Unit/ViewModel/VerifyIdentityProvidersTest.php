@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminShell\Test\Unit\ViewModel;
 
 use Hyva\AdminShell\ViewModel\VerifyIdentityProviders;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\TwoFactorAuth\Api\ProviderInterface;
 use Magento\TwoFactorAuth\Api\TfaInterface;
 use PHPUnit\Framework\TestCase;
@@ -18,6 +19,12 @@ class VerifyIdentityProvidersTest extends TestCase
 {
     public function testListsOnlyProvidersWithAVerifyIdentityAction(): void
     {
+        $objects = $this->createStub(ObjectManagerInterface::class);
+        $providers = new VerifyIdentityProviders($objects);
+        if (!interface_exists(TfaInterface::class)) {
+            self::assertSame([], $providers->filter([['code' => 'google']]));
+            return;
+        }
         $actions = [
             'google' => [
                 'verifyidentity' => 'tfa/google/verifyidentity',
@@ -36,6 +43,7 @@ class VerifyIdentityProvidersTest extends TestCase
             return $provider;
         });
 
+        $objects->method('get')->willReturnMap([[TfaInterface::class, $tfa]]);
         $list = [
             ['code' => 'custom', 'name' => 'Custom', 'url' => 'https://example.test/admin/'],
             ['code' => 'google', 'name' => 'Google Authenticator', 'url' => 'https://example.test/admin/tfa/google/'],
@@ -44,6 +52,6 @@ class VerifyIdentityProvidersTest extends TestCase
             ['name' => 'No code'],
         ];
 
-        self::assertSame([$list[1]], (new VerifyIdentityProviders($tfa))->filter($list));
+        self::assertSame([$list[1]], $providers->filter($list));
     }
 }

@@ -27,25 +27,31 @@ class CellTemplates
     ) {
     }
 
-    public function textClasses(string $body): ?string
+    public function simpleBinding(string $body): ?array
     {
         $node = $this->source->emptyElement($body, $this->theme->getCandidateTheme());
         if (!$node || !in_array($node->tagName, ['div', 'span'], true)) {
             return null;
         }
+        $binding = null;
         foreach ($node->attributes as $attribute) {
-            if (!in_array($attribute->name, ['class', 'text', 'data-bind'], true)) {
+            if ($attribute->name === 'class') {
+                continue;
+            }
+            if ($binding !== null) {
                 return null;
             }
+            $binding = $attribute->name === 'data-bind'
+                ? $attribute->value : $attribute->name . ':' . $attribute->value;
         }
-        $binding = $node->hasAttribute('text') ? trim($node->getAttribute('text')) : null;
-        if ($node->hasAttribute('data-bind')) {
-            if ($binding !== null || !preg_match('/\A\s*text\s*:\s*(.*?)\s*\z/s', $node->getAttribute('data-bind'), $match)) {
-                return null;
-            }
-            $binding = $match[1];
+        if (!preg_match('/\A\s*(text|html)\s*:\s*(.*?)\s*\z/s', $binding ?? '', $match)) {
+            return null;
         }
-        return $binding === '$col.getLabel($row())' ? $node->getAttribute('class') : null;
+        return match ([$match[1], $match[2]]) {
+            ['text', '$col.getLabel($row())'] => ['cell' => 'text', 'classes' => $node->getAttribute('class')],
+            ['html', '$row()[$col.index]'] => ['cell' => 'html', 'classes' => ''],
+            default => null,
+        };
     }
 
     /** Null for an unregistered body template, false for a missing registered template. */

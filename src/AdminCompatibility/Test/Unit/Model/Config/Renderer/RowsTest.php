@@ -120,6 +120,38 @@ class RowsTest extends TestCase
         $this->assertSame(['_1_1' => ['mode' => 'idle']], $field['rows']);
     }
 
+    public function testCellsKeepMagentosSelectIdentifierAndIpv4Rules(): void
+    {
+        $array = $this->fieldArray(function (AbstractFieldArray $block): void {
+            $block->addColumn('mode', [
+                'label' => 'Mode',
+                'renderer' => $this->select(['' => 'Choose', 'idle' => 'When idle'])->setClass('validate-select'),
+            ]);
+            $block->addColumn('path', ['label' => 'Path', 'class' => 'input-text validate-identifier']);
+            $block->addColumn('host', ['label' => 'Host', 'class' => 'ipv4']);
+        });
+
+        $field = $this->translate($array, ['_1_1' => ['mode' => 'idle', 'path' => 'a-b', 'host' => '10.0.0.1']]);
+
+        $this->assertSame(['validate-select'], $field['columns']['mode']['validation']);
+        $this->assertSame(['validate-identifier'], $field['columns']['path']['validation']);
+        // Before ipv4 was a rule, the class was read as a look and the cell went unchecked.
+        $this->assertSame(['ipv4'], $field['columns']['host']['validation']);
+    }
+
+    public function testTheSortableFlagOfTheFieldReachesTheRowsControl(): void
+    {
+        $array = fn () => $this->objects->getObject(DeferredAlpineComponents::class);
+        $saved = ['_1_1' => ['selector' => '#menu', 'defer_until' => 'interact']];
+
+        self::assertFalse($this->translate($array(), $saved)['sortable']);
+        self::assertFalse($this->translate($array(), $saved, ['hyva_admin_sortable' => '0'])['sortable']);
+        $field = $this->translate($array(), $saved, ['hyva_admin_sortable' => '1']);
+        self::assertTrue($field['sortable']);
+        // Nothing else changes: the same columns and rows, in the saved order.
+        self::assertSame($saved, $field['rows']);
+    }
+
     #[DataProvider('unrepresentableFieldArrays')]
     public function testAFieldArrayTheRowsCannotReproduceKeepsTheOriginalForm(string $case): void
     {
@@ -166,9 +198,10 @@ class RowsTest extends TestCase
         return array_combine($cases, array_map(static fn (string $case): array => [$case], $cases));
     }
 
-    private function translate(AbstractFieldArray $array, mixed $value): ?array
+    private function translate(AbstractFieldArray $array, mixed $value, array $config = []): ?array
     {
         $element = $this->objects->getObject(Text::class);
+        $element->setFieldConfig($config + ['id' => 'deferred_components', 'path' => 'js']);
         $element->setForm($this->createStub(\Magento\Framework\Data\Form::class));
         $element->setName(self::NAME)->setHtmlId('js_deferred_components')->setValue($value)->setRenderer($array);
 

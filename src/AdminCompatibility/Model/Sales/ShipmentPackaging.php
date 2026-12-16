@@ -110,7 +110,10 @@ class ShipmentPackaging
     private function creation(Shipment $shipment, Packaging $block): ?array
     {
         $carrierCode = $shipment->getOrder()->getShippingMethod(true)->getCarrierCode();
-        $carrier = isset(self::CARRIERS[$carrierCode]) ? $this->carrierFactory->create($carrierCode) : null;
+        if (!isset(self::CARRIERS[$carrierCode]) || !class_exists(self::CARRIERS[$carrierCode])) {
+            return null;
+        }
+        $carrier = $this->carrierFactory->create($carrierCode);
         if (!$carrier || !$this->matches($carrier, self::CARRIERS[$carrierCode])) {
             return null;
         }

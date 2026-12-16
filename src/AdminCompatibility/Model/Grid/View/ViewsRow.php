@@ -46,7 +46,8 @@ class ViewsRow implements ArgumentInterface
         $defaults = $grid['defaults'];
         $defaults['columns'] = $this->columns($defaults['columns'] ?? [], $primary);
         $shape = [
-            'filters' => array_map(static fn (array $filter): string => (string) ($filter['type'] ?? 'text'), $grid['filters'] ?? []),
+            'filters' => array_map(static fn (array $filter): string => !empty($filter['multiple'])
+                ? 'select-multiple' : (string) ($filter['type'] ?? 'text'), $grid['filters'] ?? []),
             'sortable' => array_map(static fn (array $column): bool => (bool) ($column['sortable'] ?? false), $grid['columns'] ?? []),
             'columns' => array_map(static fn (array $column): bool => (bool) ($column['controllable'] ?? false), $grid['columns'] ?? []),
             'searchable' => (bool) ($grid['searchable'] ?? false),
@@ -64,6 +65,15 @@ class ViewsRow implements ArgumentInterface
             if (isset($snapshot['columns'])) {
                 $snapshot['columns'] = $this->columns($snapshot['columns'], $primary);
             }
+            $provider = $view['countProvider'];
+            $count = null;
+            if ($provider) {
+                $useGridTotal = $namespace === 'sales_order_grid' && $view['ref'] === ViewPool::ALL
+                    && $provider::class === OrderViewCounts::class && !isset($context['storeId'])
+                    && isset($grid['total']) && empty($grid['query']['filters']) && ($grid['query']['search'] ?? '') === '';
+                $count = $useGridTotal ? (int) $grid['total']
+                    : $this->count($provider, $namespace, $snapshot, $context['storeId'] ?? null);
+            }
             $row = [
                 'ref' => $view['ref'],
                 'kind' => $view['kind'],
@@ -74,7 +84,7 @@ class ViewsRow implements ArgumentInterface
                 'default' => $view['default'],
                 'snapshot' => $snapshot,
                 'params' => $this->snapshots->toParams($snapshot, $defaults),
-                'count' => $view['countProvider'] ? $this->count($view['countProvider'], $namespace, $snapshot, $context['storeId'] ?? null) : null,
+                'count' => $count,
                 'actions' => $this->views->actions($view),
             ];
             if ($view['hidden'] && $view['ref'] !== $ref) {
@@ -131,7 +141,13 @@ class ViewsRow implements ArgumentInterface
                 return;
             }
             $adapters = $this->bookmarks->listingRequest($namespace)['adapters'] ?? [];
-            $defaults = $grid['defaults'] + ['allColumns' => array_keys($grid['columns'] ?? [])];
+            $defaults = $grid['defaults'] + [
+                'allColumns' => array_keys($grid['columns'] ?? []),
+                'multiple' => array_filter(
+                    $grid['filters'] ?? [],
+                    static fn (array $filter) => !empty($filter['multiple'])
+                ),
+            ];
             foreach ($saved as $view) {
                 $label = trim(mb_substr((string) ($view['label'] ?? ''), 0, PersonalViewsSanitiser::MAX_LABEL));
                 $snapshot = $this->snapshots->fromBookmark((array) ($view['data'] ?? []), $this->bookmarks, $adapters, $defaults);

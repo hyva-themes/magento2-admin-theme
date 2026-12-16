@@ -15,4 +15,21 @@
             </argument>
         </arguments>
     </type>
+    <!-- A route whose own layout only places upstream grids renders natively without a hyva_<action> layout. -->
+    <type name="Hyva\AdminCompatibility\Plugin\DiscoverUiPage">
+        <arguments>
+            <argument name="replacementPages" xsi:type="array">
+                <item name="upstream_hyva_grid" xsi:type="object">Hyva\AdminHyvaGrid\Model\NativeGridPages\Proxy</item>
+            </argument>
+        </arguments>
+    </type>
+    <!-- Before Magento_Widget's around plugin (sortOrder 10), which does not proceed to later plugins. -->
+    <type name="Magento\Framework\View\Model\Layout\Merge">
+        <plugin name="hyva_admin_upstream_grid_page_layout" type="Hyva\AdminHyvaGrid\Plugin\NativeGridPageLayout" sortOrder="1"/>
+    </type>
+    <type name="Hyva\AdminHyvaGrid\Plugin\NativeGridPageLayout">
+        <arguments>
+            <argument name="pages" xsi:type="object">Hyva\AdminHyvaGrid\Model\NativeGridPages\Proxy</argument>
+        </arguments>
+    </type>
 </config>

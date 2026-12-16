@@ -153,7 +153,7 @@ class UiBookmarks
         return $data;
     }
 
-    public function query(array $data, bool $resume = false, array $filterAdapters = []): ?array
+    public function query(array $data, bool $resume = false, array $filterAdapters = [], array $multiple = []): ?array
     {
         $sorting = [];
         foreach ((array) ($data['columns'] ?? []) as $key => $column) {
@@ -179,6 +179,11 @@ class UiBookmarks
                 }
                 if ($value !== '') {
                     $filters[$key] = $value;
+                }
+            } elseif (isset($multiple[$key]) && is_array($value)) {
+                $filters[$key] = ListingInput::selection($value);
+                if ($filters[$key] === null) {
+                    return null;
                 }
             } elseif (is_array($value)) {
                 if (array_diff_key($value, ['from' => true, 'to' => true])) {

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminShell\ViewModel;
 
+use Hyva\AdminFoundation\Model\Layout\DeniedPage;
 use Hyva\AdminShell\Block\Menu;
 use Hyva\AdminShell\Model\RecentPagePermissions;
 use Magento\Backend\Model\Auth\Session;
@@ -94,6 +95,8 @@ class RecentPages implements ArgumentInterface
             // Magento's admin answers an unknown address with adminhtml/noroute/index.
             || strcasecmp($request->getControllerName(), 'noroute') === 0
             || in_array(strtolower($action), ['denied', 'noroute', 'logout', 'new', 'newaction'], true)
+            // Magento's access denied page keeps the requested action.
+            || DeniedPage::is($menu->getLayout()->getUpdate())
         ) {
             return null;
         }

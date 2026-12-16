@@ -50,7 +50,18 @@ class PreparedAdminAction
         return null;
     }
 
-    public function confirmedPost(mixed $handler, ?string $buttonResource = null): ?array
+    /**
+     * The URL, resource and prompt of a deleteConfirm() handler, or null when it is not one posting to an admin action.
+     *
+     * With $atDispatch (a control Magento shows to every user), a controller that authorises itself at dispatch is
+     * accepted with a null resource (adminTarget()); otherwise it is rejected.
+     *
+     * @param mixed $handler
+     * @param string|null $buttonResource
+     * @param bool $atDispatch
+     * @return array|null
+     */
+    public function confirmedPost(mixed $handler, ?string $buttonResource = null, bool $atDispatch = false): ?array
     {
         if (!is_string($handler) || !preg_match(
             '~\AdeleteConfirm\(\s*(.+),\s*\{\s*data\s*:\s*\{\s*\}\s*\}\s*\)\s*;?\z~sD',
@@ -61,15 +72,25 @@ class PreparedAdminAction
         }
         $args = json_decode('[' . $match[1] . ']', true);
         if (!is_array($args) || count($args) !== 2 || !is_string($args[0]) || trim($args[0]) === ''
-            || !is_string($args[1]) || !($resource = $this->getResource($args[1], 'POST', $buttonResource))
+            || !is_string($args[1]) || !($target = $this->adminTarget($args[1], 'POST', $buttonResource))
+            || ($target['resource'] === null && !$atDispatch)
         ) {
             return null;
         }
-        return ['url' => $args[1], 'resource' => $resource, 'postMessage' => $args[0]];
+        return ['url' => $args[1], 'resource' => $target['resource'], 'postMessage' => $args[0]];
     }
 
-    /** An ordinary toolbar link may point to documentation or to a signed admin GET. */
-    public function toolbarLink(string $url, ?string $buttonResource = null): ?array
+    /**
+     * An ordinary toolbar link may point to documentation or to a signed admin GET.
+     *
+     * With $atDispatch, as for confirmedPost().
+     *
+     * @param string $url
+     * @param string|null $buttonResource
+     * @param bool $atDispatch
+     * @return array|null
+     */
+    public function toolbarLink(string $url, ?string $buttonResource = null, bool $atDispatch = false): ?array
     {
         if (preg_match('~[\x00-\x20\x7f\\\\]|%(?:0[0-9a-f]|1[0-9a-f]|7f)~i', $url)
             || !filter_var($url, FILTER_VALIDATE_URL)
@@ -95,11 +116,31 @@ class PreparedAdminAction
             }
         }
         $pathUrl = substr($url, 0, strcspn($url, '?#'));
-        $resource = $this->getResource($pathUrl, 'GET', $buttonResource);
-        return $resource !== null ? ['url' => $url, 'resource' => $resource] : null;
+        $target = $this->adminTarget($pathUrl, 'GET', $buttonResource);
+        return $target !== null && ($target['resource'] !== null || $atDispatch)
+            ? ['url' => $url, 'resource' => $target['resource']] : null;
     }
 
     public function getResource(string $url, string $method, ?string $buttonResource = null): ?string
+    {
+        return $this->adminTarget($url, $method, $buttonResource)['resource'] ?? null;
+    }
+
+    /**
+     * Resolve a URL to the admin controller it calls, for a control Magento itself shows to every user.
+     *
+     * Null when the URL is not a same-origin admin URL with a valid secret key whose route and controller class exist
+     * and accept $method. Otherwise ['url' => $url, 'resource' => ...]: the ACL resource that hides the control from
+     * users without it, or null when the controller keeps the default ADMIN_RESOURCE and authorises in _isAllowed()
+     * (and no dynamicResources entry names it). Nothing can be read statically then, so the controller decides on
+     * dispatch, as it does under Magento's own grid. Use getResource() where the resource must authorise work itself.
+     *
+     * @param string $url
+     * @param string $method
+     * @param string|null $buttonResource
+     * @return array{url: string, resource: string|null}|null
+     */
+    public function adminTarget(string $url, string $method, ?string $buttonResource = null): ?array
     {
         if (preg_match('~[\x00-\x20\x7f\\\\%]~', $url)) {
             return null;
@@ -147,14 +188,17 @@ class PreparedAdminAction
             $this->controllerResources[$key] = $this->controllerResource($front, $controller, $action, $method);
         }
         $resource = $this->controllerResources[$key];
+        if ($resource === null) {
+            return null;
+        }
         if ($resource === AbstractAction::ADMIN_RESOURCE) {
             // Some GET controllers determine their resource at dispatch. Magento gates their buttons separately.
             $buttonResource ??= $this->getResources["$front/$controller/$action"] ?? null;
-            return $method === 'GET' && $buttonResource !== null && $buttonResource !== $resource
+            $resource = $method === 'GET' && $buttonResource !== null && $buttonResource !== $resource
                 && preg_match('/\A[A-Za-z0-9]+_[A-Za-z0-9_]+::[A-Za-z0-9_]+\z/', $buttonResource)
                 ? $buttonResource : null;
         }
-        return $resource;
+        return ['url' => $url, 'resource' => $resource];
     }
 
     private function controllerResource(string $front, string $controller, string $action, string $method): ?string

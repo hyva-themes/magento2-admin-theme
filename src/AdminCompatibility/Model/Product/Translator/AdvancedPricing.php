@@ -10,9 +10,9 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Product\Translator;
 
 use Hyva\AdminCompatibility\Model\Product\CollectionTranslator;
+use Hyva\AdminCompatibility\Model\Product\ScopedComposite;
 use Hyva\AdminCompatibility\Model\Product\SectionTranslatorInterface;
 use Magento\Catalog\Model\Product;
-use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
 use Magento\Customer\Api\Data\GroupInterface;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Store\Model\Store;
@@ -129,7 +129,7 @@ class AdvancedPricing implements SectionTranslatorInterface
             $inherited = ($config['globalScope'] ?? null) === false
                 && ($config['service'] ?? null) === ['template' => 'ui/form/element/helper/service'];
             $controls = array_diff_key($fields, ['website_id' => true]);
-            $editable = $editWebsite && !$product->isReadonly() && $product->getTypeId() !== Configurable::TYPE_CODE
+            $editable = $editWebsite && !$product->isReadonly() && $product->getTypeId() !== ScopedComposite::CONFIGURABLE
                 && (empty($config['disabled']) || $inherited)
                 && !array_filter(array_column($controls, 'disabled')) && !empty($websiteConfig['disabled'])
                 && ($websiteConfig['visible'] ?? true) && (int) $websiteField['default'] === $editWebsite;

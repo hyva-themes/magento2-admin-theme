@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace Hyva\AdminHyvaGrid\Test\Unit\Observer;
 
+use Hyva\Admin\Block\Adminhtml\HyvaGrid;
+use Hyva\AdminHyvaGrid\Model\GridSource;
 use Hyva\AdminHyvaGrid\Model\UpstreamVersion;
 use Hyva\AdminHyvaGrid\Observer\GridAssets;
 use Magento\Framework\DataObject;
@@ -26,6 +28,32 @@ class GridAssetsTest extends TestCase
     private const UPSTREAM_STYLES = 'Hyva_Admin::css/styles.css';
     private const LAYERED_STYLES = 'Hyva_AdminHyvaGrid::css/upstream-styles.css';
     private const GRID_STYLES = 'Hyva_AdminHyvaGrid::css/grid.css';
+
+    public function testKeepsTheAuthorisingGridAroundTheSharedListingAndSkipsUpstreamAssets(): void
+    {
+        if (!class_exists(HyvaGrid::class)) {
+            self::markTestSkipped('Requires Hyvä Admin');
+        }
+        $source = $this->createMock(GridSource::class);
+        $listing = new DataObject(['view_model' => $source]);
+        $grid = $this->createMock(HyvaGrid::class);
+        $grid->method('getNameInLayout')->willReturn('record-grid');
+        $source->expects(self::once())->method('supports')->with($grid)->willReturn(true);
+        $grid->expects(self::once())->method('setTemplate')->with('Hyva_AdminHyvaGrid::listing.phtml');
+        $layout = $this->createMock(Layout::class);
+        $layout->method('getBlock')->willReturnMap([
+            ['hyva.admin.assets', new DataObject()],
+            ['hyva.admin.grid', $listing],
+        ]);
+        $layout->method('getChildBlocks')->willReturn([$grid, $listing]);
+        $layout->expects(self::once())->method('setChild')->with('record-grid', 'hyva.admin.grid', 'listing');
+        $assets = $this->assets(true);
+        $assets->expects(self::once())->method('remove')->with(self::UPSTREAM_STYLES);
+        $page = $this->page($assets);
+        $page->expects(self::never())->method('addPageAsset');
+
+        (new GridAssets($this->version(2), $page))->execute(new Observer(['layout' => $layout]));
+    }
 
     public function testLayersTheUpstreamStylesheetOnTheNativeShell(): void
     {

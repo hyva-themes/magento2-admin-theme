@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminImprovements\Model\MediaGallery;
 
+use Hyva\AdminCompatibility\Model\MediaGallery\EnhancedGallery;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Magento\Backend\Model\Session;
@@ -24,9 +25,7 @@ use Magento\Framework\View\Element\UiComponent\ContextFactory;
 use Magento\Framework\View\Element\UiComponentFactory;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Framework\View\LayoutFactory;
-use Magento\MediaContentApi\Model\Config;
 use Magento\MediaGalleryUi\Controller\Adminhtml\Media\Index;
-use Magento\MediaGalleryUi\Model\Directories\GetDirectoryTree;
 use Magento\MediaGalleryUi\Model\Listing\DataProvider;
 use Magento\MediaGalleryUi\Ui\Component\Listing\Columns\Url;
 use Magento\Store\Model\StoreManagerInterface;
@@ -51,8 +50,7 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         private readonly LayoutFactory $layouts,
         private readonly AuthorizationInterface $authorization,
         private readonly Manager $modules,
-        private readonly Config $config,
-        private readonly GetDirectoryTree $directories,
+        private readonly EnhancedGallery $enhanced,
         private readonly GalleryQuery $query,
         private readonly FilterBuilder $filterBuilder,
         private readonly StoreManagerInterface $stores,
@@ -61,7 +59,7 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         private readonly FolderCounts $folderCounts,
         private readonly Session $session,
         private readonly ListingControls $controls,
-        private readonly string $resource = Index::ADMIN_RESOURCE,
+        private readonly string $resource = 'Magento_Cms::media_gallery',
         private readonly array $libraries = []
     ) {
     }
@@ -73,7 +71,8 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         }
         if (!$request instanceof Http || !$request->isGet()
             || !$this->modules->isEnabled('Hyva_AdminImprovements')
-            || ($this->resource === Index::ADMIN_RESOURCE && !$this->config->isEnabled())
+            || !$this->enhanced->isAvailable()
+            || ($this->resource === Index::ADMIN_RESOURCE && !$this->enhanced->isEnabled())
             || !$this->authorization->isAllowed($this->resource)
         ) {
             return false;
@@ -105,7 +104,7 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
     {
         $folder = $params['filters']['path'] ?? '';
         $library = $params['library'] ?? '';
-        $roots = $this->directories->execute(null, false);
+        $roots = $this->enhanced->directories(null);
         $folders = $this->expandFolders($roots, $folder);
         if ($folders === null) {
             return false;
@@ -299,7 +298,7 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
             $item = ['text' => $node['text'], 'path' => $path, 'hasChildren' => (bool) $node['children']];
             if ($path === $folder || str_starts_with($folder, $path . '/')) {
                 $item['children'] = $this->expandFolders(
-                    $node['children'] ? $this->directories->execute($path, false) : [],
+                    $node['children'] ? $this->enhanced->directories($path) : [],
                     $path === $folder ? '' : $folder
                 );
                 $found = $found || $item['children'] !== null;
@@ -349,7 +348,7 @@ class Gallery implements RouteCapabilityInterface, ArgumentInterface
         $queue = [$folder];
         try {
             while ($queue) {
-                foreach ($this->directories->execute(array_shift($queue), false) as $node) {
+                foreach ($this->enhanced->directories(array_shift($queue)) as $node) {
                     if (++$count > self::SUB_FOLDER_LIMIT) {
                         return null;
                     }

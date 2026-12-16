@@ -215,6 +215,42 @@ class UseConfigPairTest extends TestCase
         self::assertTrue($captioned['omitUntouched']);
     }
 
+    public function testSelectsKeepStoredValuesThatTheirSourceNoLongerOffers(): void
+    {
+        $extensions = $this->createStub(FieldExtensions::class);
+        $extensions->method('prepareField')->willReturnArgument(0);
+        $extensions->method('validation')->willReturn([]);
+        $fields = $this->fields($extensions);
+        $field = $this->createStub(Field::class);
+        $field->method('getName')->willReturn('material');
+        $config = [
+            'formElement' => 'select', 'component' => 'Magento_Ui/js/form/element/select',
+            'options' => [['value' => '0', 'label' => 'None']],
+        ];
+        $translate = fn (array $record, array $settings = []) =>
+            $this->invoke($fields, 'field', $field, $settings + $config, $record, false, '', false);
+
+        $stored = $translate(['material' => 42]);
+        self::assertSame('42', (string) $stored['value']);
+        self::assertSame(['0', '42'], array_column($stored['options'], 'value'));
+        self::assertSame('Unavailable (42)', $stored['options'][1]['label']);
+        self::assertFalse($stored['omitUntouched']);
+        self::assertSame($config['options'], $translate(['material' => 0])['options']);
+        self::assertSame('0', $translate([])['value']);
+        self::assertNull($translate([], ['default' => 42]));
+        self::assertNull($translate(['material' => 42], ['options' => [['label' => 'Missing value']]]));
+
+        $multi = ['formElement' => 'multiselect', 'component' => 'Magento_Ui/js/form/element/multiselect'];
+        foreach (['0,42,7', ['0', '42', '7']] as $selection) {
+            $stored = $translate(['material' => $selection], $multi);
+            self::assertSame($selection, $stored['value']);
+            self::assertSame(['0', '42', '7'], array_column($stored['options'], 'value'));
+        }
+        self::assertNull($translate(['material' => [['id' => 42]]], $multi));
+        $field->method('getData')->willReturnMap([['config/component', null, 'Vendor_Module/js/custom-picker']]);
+        self::assertNull($translate(['material' => 42]));
+    }
+
     public function testCheckboxWithoutAValuePostsItsUncheckedValueAsMagentosCheckboxDoes(): void
     {
         // Adobe Commerce's "Set Product as New" (is_new) has no stored value on a product that is not new; Magento's

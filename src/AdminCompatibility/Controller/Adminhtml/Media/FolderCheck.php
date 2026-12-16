@@ -14,11 +14,10 @@ use Magento\Backend\App\Action;
 use Magento\Framework\App\Action\HttpGetActionInterface;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
-use Magento\MediaGalleryUi\Controller\Adminhtml\Directories\Delete;
 
 class FolderCheck extends Action implements HttpGetActionInterface
 {
-    public const ADMIN_RESOURCE = Delete::ADMIN_RESOURCE;
+    public const ADMIN_RESOURCE = 'Magento_MediaGalleryUiApi::delete_folder';
 
     public function __construct(
         Action\Context $context,

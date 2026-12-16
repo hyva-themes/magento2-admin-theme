@@ -9,12 +9,16 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Test\Unit\Model\Sales;
 
+use Hyva\AdminCompatibility\Model\Grid\PreparedAdminAction;
 use Hyva\AdminCompatibility\Model\Sales\StockSalesLayout;
+use Hyva\AdminCompatibility\Test\Unit\Model\Sales\Fixture\ButtonContributor;
+use Hyva\AdminCompatibility\Test\Unit\Model\Sales\Fixture\MarkupContributor;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Backend\Block\Widget\Button;
 use Magento\Backend\Block\Widget\Button\Item as ButtonItem;
 use Magento\Backend\Block\Widget\Button\Toolbar\Container as ToolbarButton;
 use Magento\Backend\Block\Widget\Container;
+use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\View\Element\Template;
 use Magento\Framework\View\Layout\ConfigCondition;
 use Magento\Framework\View\LayoutInterface;
@@ -171,13 +175,13 @@ class StockSalesLayoutTest extends TestCase
 
         self::assertSame(
             [['label' => 'Create Returns', 'url' => 'https://example.test/admin/rma/new/order_id/1/', 'key' => '']],
-            $this->layout()->navigationActions($view, $this->layoutWith([$button([
+            $this->translatingLayout()->navigationActions($view, $this->layoutWith([$button([
                 'label' => 'Create Returns',
                 'onclick' => "setLocation('https://example.test/admin/rma/new/order_id/1/')",
             ])]), [], [])
         );
-        self::assertNull($this->layout()->navigationActions($view, $this->layoutWith([$button([
-            'label' => 'Custom', 'onclick' => "confirmSetLocation('Sure?', 'https://example.test/admin/x/')",
+        self::assertNull($this->translatingLayout()->navigationActions($view, $this->layoutWith([$button([
+            'label' => 'Custom', 'onclick' => "vendorPopup('https://example.test/admin/x/')",
         ])]), [], []));
     }
 
@@ -197,16 +201,40 @@ class StockSalesLayoutTest extends TestCase
                 'url' => 'https://example.test/admin/vendor/order/ping/id/1/',
                 'key' => 'vendor'
             ]],
-            $this->layout()->navigationActions($view, $layout([
+            $this->translatingLayout()->navigationActions($view, $layout([
                 'id' => 'vendor', 'button_key' => 'vendor', 'label' => 'Vendor Action',
                 'onclick' => "setLocation('https://example.test/admin/vendor/order/ping/id/1/')",
             ]), [], [])
         );
-        // A script, or a translated action whose address does not match, keeps the original page.
-        self::assertNull($this->layout()->navigationActions($view, $layout([
+        // Magento's other navigation idioms: double quotes, and confirmSetLocation() (confirm, then GET).
+        self::assertSame(
+            [['label' => 'Remind', 'url' => 'https://example.test/admin/vendor/order/remind/', 'key' => 'remind']],
+            $this->translatingLayout()->navigationActions($view, $layout([
+                'id' => 'remind', 'button_key' => 'remind', 'label' => 'Remind',
+                'onclick' => 'setLocation("https://example.test/admin/vendor/order/remind/")',
+            ]), [], [])
+        );
+        self::assertSame(
+            [[
+                'label' => 'Resend', 'url' => 'https://example.test/admin/vendor/order/resend/',
+                'message' => 'It\'s sent "again" & logged', 'post' => false, 'key' => 'resend',
+            ]],
+            $this->translatingLayout()->navigationActions($view, $layout([
+                'id' => 'resend', 'button_key' => 'resend', 'label' => 'Resend',
+                'onclick' => "confirmSetLocation('It\\'s sent \\u0022again\\u0022 &amp; logged', "
+                    . "'https:\\/\\/example.test\\/admin\\/vendor\\/order\\/resend\\/')",
+            ]), [], [])
+        );
+        // A script, an address that is no admin action, or a translated action whose address does not match,
+        // keeps the original page.
+        self::assertNull($this->translatingLayout()->navigationActions($view, $layout([
             'id' => 'vendor', 'button_key' => 'vendor', 'label' => 'Vendor', 'onclick' => 'vendorPopup()',
         ]), [], []));
-        self::assertNull($this->layout()->navigationActions($view, $layout([
+        self::assertNull($this->translatingLayout()->navigationActions($view, $layout([
+            'id' => 'vendor', 'button_key' => 'vendor', 'label' => 'Vendor',
+            'onclick' => "confirmSetLocation('Sure?', 'https://example.test/other/')",
+        ]), [], []));
+        self::assertNull($this->translatingLayout()->navigationActions($view, $layout([
             'id' => 'order_invoice', 'button_key' => 'order_invoice', 'label' => 'Invoice',
             'onclick' => "setLocation('https://example.test/admin/vendor/invoice/')",
         ]), [], ['order_invoice' => ['https://example.test/admin/sales/order_invoice/start/']]));
@@ -256,6 +284,95 @@ class StockSalesLayoutTest extends TestCase
         self::assertFalse($this->layout()->supports(new \SimpleXMLElement(
             '<layout><referenceContainer name="content">' . $vendorTab . '</referenceContainer></layout>'
         ), [], tabSlots: $slots));
+    }
+
+    public function testAcceptsATemplateLessButtonContributorInTheToolbarOnlyWhereButtonsAreTranslated(): void
+    {
+        $toolbar = static fn (string $class, string $parent = 'page.actions.toolbar'): \SimpleXMLElement =>
+            new \SimpleXMLElement('<layout><referenceBlock name="' . $parent . '"><block class="' . $class . '"'
+                . ' as="vendor_print_button"/></referenceBlock></layout>');
+
+        self::assertTrue($this->layout()->supports($toolbar(ButtonContributor::class), [], toolbarButtons: true));
+        self::assertFalse($this->layout()->supports($toolbar(ButtonContributor::class), []));
+        // A Container that prints its own markup, or one placed outside the toolbar, keeps the original page.
+        self::assertFalse($this->layout()->supports($toolbar(MarkupContributor::class), [], toolbarButtons: true));
+        self::assertFalse(
+            $this->layout()->supports($toolbar(ButtonContributor::class, 'content'), [], toolbarButtons: true)
+        );
+    }
+
+    public function testContributedButtonsBecomeLinksOrNameTheButtonThatKeepsTheOriginalPage(): void
+    {
+        $url = 'https://example.test/admin/vendor/order/print/order_id/1/';
+        $contributor = (new \ReflectionClass(ButtonContributor::class))->newInstanceWithoutConstructor();
+        $contributor->setNameInLayout('vendor_print_block');
+        $actions = $this->createPartialMock(PreparedAdminAction::class, ['toolbarLink']);
+        $actions->method('toolbarLink')->willReturnCallback(
+            static fn (string $link): ?array => $link === $url ? ['url' => $url, 'resource' => 'Vendor::print'] : null
+        );
+        $authorization = $this->createStub(AuthorizationInterface::class);
+        $authorization->method('isAllowed')->willReturn(true);
+        $diagnostics = $this->createMock(FallbackDiagnostics::class);
+        $diagnostics->expects(self::once())->method('record')->with('sales-toolbar-button-unsupported', [
+            'block' => 'vendor_print_block', 'class' => ButtonContributor::class, 'button' => 'vendor_print',
+            'reason' => 'onclick',
+        ]);
+        $layout = new StockSalesLayout(
+            $this->createStub(ConfigCondition::class),
+            diagnostics: $diagnostics,
+            preparedActions: $actions,
+            authorization: $authorization
+        );
+        $view = $this->createStub(Container::class);
+        $view->method('canRender')->willReturn(true);
+        $button = static function (Container $context, string $onclick): ToolbarButton {
+            $button = (new \ReflectionClass(ToolbarButton::class))->newInstanceWithoutConstructor();
+            $button->setData(['context' => $context, 'button_item' => new ButtonItem([
+                'id' => 'vendor_print', 'button_key' => 'vendor_print_button', 'region' => 'toolbar',
+                'label' => 'Print', 'class' => 'print', 'onclick' => $onclick,
+            ])]);
+            return $button;
+        };
+        $page = function (array $blocks): LayoutInterface {
+            $page = $this->layoutWithBlocks($blocks);
+            $page->method('getParentName')->willReturn('page.actions.toolbar');
+            return $page;
+        };
+
+        self::assertSame(
+            [['label' => 'Print', 'url' => $url, 'key' => 'vendor_print']],
+            $layout->navigationActions($view, $page([$button($contributor, "setLocation('$url')")]), [], [])
+        );
+        // Widget containers share one button list: a key the view pushed too is translated once, as the view's.
+        self::assertSame(
+            [['label' => 'Print', 'url' => $url, 'key' => 'vendor_print']],
+            $layout->navigationActions($view, $page([
+                $button($view, "setLocation('$url')"), $button($contributor, "setLocation('$url')"),
+            ]), [], [])
+        );
+        self::assertNull(
+            $layout->navigationActions($view, $page([$button($contributor, 'vendorPrintDialog()')]), [], [])
+        );
+    }
+
+    /**
+     * A layout whose button translation treats every https://example.test/admin/ URL as a signed admin action.
+     */
+    private function translatingLayout(): StockSalesLayout
+    {
+        $actions = $this->createPartialMock(PreparedAdminAction::class, ['toolbarLink']);
+        $actions->method('toolbarLink')->willReturnCallback(
+            static fn (string $url): ?array => str_starts_with($url, 'https://example.test/admin/')
+                ? ['url' => $url, 'resource' => null] : null
+        );
+        $authorization = $this->createStub(AuthorizationInterface::class);
+        $authorization->method('isAllowed')->willReturn(true);
+
+        return new StockSalesLayout(
+            $this->createStub(ConfigCondition::class),
+            preparedActions: $actions,
+            authorization: $authorization
+        );
     }
 
     private function layoutWithBlocks(array $blocks): LayoutInterface

@@ -14,6 +14,7 @@ use Magento\Config\Model\Config\Structure\Element\AbstractComposite;
 use Magento\Config\Model\Config\Structure\Element\Field;
 use Magento\Config\Model\Config\Structure\Element\Group;
 use Magento\Framework\Filesystem\Io\File;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Paypal\Block\Adminhtml\System\Config\Field\Depends\BmlSortOrder;
 use Magento\Paypal\Block\Adminhtml\System\Config\Field\Depends\MerchantId;
 use Magento\Paypal\Block\Adminhtml\System\Config\Field\Enable\Bml;
@@ -22,7 +23,7 @@ use Magento\Paypal\Block\Adminhtml\System\Config\Field\Enable\InContextApi;
 use Magento\Paypal\Block\Adminhtml\System\Config\Field\Enable\Payment;
 use Magento\Paypal\Block\Adminhtml\System\Config\Field\Hidden;
 use Magento\Paypal\Block\Adminhtml\System\Config\Fieldset\Payment as Solution;
-use Magento\Paypal\Model\Config\Rules\ReaderFactory;
+use Magento\Paypal\Model\Config\Rules\Reader;
 
 class PaypalActivation
 {
@@ -70,7 +71,7 @@ class PaypalActivation
 
     public function __construct(
         private readonly File $fileIo,
-        private readonly ReaderFactory $rules,
+        private readonly ObjectManagerInterface $objects,
         private readonly PaypalSwitch $switch
     ) {
     }
@@ -257,7 +258,10 @@ class PaypalActivation
 
     private function prepareRules(string $method, array $active): ?array
     {
-        $rules = $this->rules->create()->read();
+        if (!class_exists(Reader::class)) {
+            return null;
+        }
+        $rules = $this->objects->create(Reader::class)->read();
         $solution = $rules[$method] ?? [];
         $events = $solution['events']["[data-enable='payment']"] ?? [];
         $enable = $events['activate-rule'] ?? [];

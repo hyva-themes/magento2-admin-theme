@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\BulkInventory;
 
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Magento\Backend\Model\Session;
 use Magento\InventoryCatalogAdminUi\Model\BulkSessionProductsStorage;
 use Magento\Framework\Serialize\Serializer\Serialize;
@@ -20,15 +21,18 @@ class Selection
 
     public function __construct(
         private readonly Serialize $serializer,
-        private readonly BulkSessionProductsStorage $storage,
+        private readonly InventorySources $inventory,
         private readonly Session $session
     ) {
     }
 
     public function getSkus(): array
     {
+        if (!$this->inventory->has(BulkSessionProductsStorage::class)) {
+            return [];
+        }
         try {
-            $skus = $this->storage->getProductsSkus();
+            $skus = $this->inventory->get(BulkSessionProductsStorage::class)->getProductsSkus();
         } catch (\TypeError) {
             return [];
         }

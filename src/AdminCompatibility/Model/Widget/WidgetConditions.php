@@ -14,15 +14,16 @@ use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Backend\Model\UrlInterface;
 use Magento\Catalog\Controller\Adminhtml\Product\Search;
 use Magento\CatalogWidget\Block\Product\Widget\Conditions;
-use Magento\CatalogWidget\Model\RuleFactory;
+use Magento\CatalogWidget\Model\Rule;
 use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Data\Form\Element\AbstractElement;
 use Magento\Framework\Locale\ResolverInterface;
+use Magento\Framework\ObjectManagerInterface;
 
 class WidgetConditions
 {
     public function __construct(
-        private readonly RuleFactory $rules,
+        private readonly ObjectManagerInterface $objects,
         private readonly ProductConditionTree $trees,
         private readonly ResolverInterface $locale,
         private readonly AuthorizationInterface $authorization,
@@ -33,11 +34,11 @@ class WidgetConditions
     public function prepare(mixed $saved): ?array
     {
         $saved ??= [];
-        if (!is_array($saved)) {
+        if (!is_array($saved) || !class_exists(Rule::class)) {
             return null;
         }
 
-        $tree = $this->trees->prepare($this->rules->create(), $saved);
+        $tree = $this->trees->prepare($this->objects->create(Rule::class), $saved);
         $limit = (int) ini_get('max_input_vars');
         if (!$tree || ($limit > 0 && $tree['inputCount'] >= $limit)) {
             return null;

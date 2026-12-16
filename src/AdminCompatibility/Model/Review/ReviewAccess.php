@@ -23,12 +23,12 @@ class ReviewAccess
 
     public function canManageAll(): bool
     {
-        return $this->authorization->isAllowed(Product::ADMIN_RESOURCE);
+        return class_exists(Product::class) && $this->authorization->isAllowed(Product::ADMIN_RESOURCE);
     }
 
     public function canManageReviews(): bool
     {
-        return $this->canManageAll() || $this->authorization->isAllowed(self::PENDING);
+        return class_exists(Review::class) && ($this->canManageAll() || $this->authorization->isAllowed(self::PENDING));
     }
 
     public function canEdit(Review $review): bool

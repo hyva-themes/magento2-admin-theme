@@ -303,8 +303,12 @@ class PaypalDetailPage implements ThemeRouteCapabilityInterface, SourceInterface
             || $form->getTemplate() !== 'Magento_Backend::widget/form.phtml'
             || $layout->getChildNames($details->getNameInLayout()) !== [$form->getNameInLayout()]
             || $layout->getChildNames($form->getNameInLayout())
-            || $this->salesLayout->navigationActions($details, $layout, [], ['back' => [$details->getBackUrl()]]) === null
         ) {
+            return null;
+        }
+        // The page shows only Back: another button, even one the toolbar translation reads, keeps Magento's page.
+        $actions = $this->salesLayout->navigationActions($details, $layout, [], ['back' => [$details->getBackUrl()]]);
+        if ($actions === null || array_diff(array_column($actions, 'key'), ['back'])) {
             return null;
         }
 
