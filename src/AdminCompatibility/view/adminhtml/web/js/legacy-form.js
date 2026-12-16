@@ -60,6 +60,23 @@
         if (!event.defaultPrevented) callback();
     }));
 
+    // Magento_Ui's utils.parseNumber: a comma is the decimal mark unless a dot follows it.
+    const parseNumber = value => {
+        if (typeof value !== 'string') return parseFloat(value);
+        const dot = value.indexOf('.');
+        const comma = value.indexOf(',');
+        if (dot !== -1 && comma !== -1) {
+            value = comma > dot ? value.replace('.', '').replace(',', '.') : value.replace(',', '');
+        } else if (comma !== -1) {
+            value = value.replace(',', '.');
+        }
+        return parseFloat(value);
+    };
+    // Magento_Ui's validate-greater-than-zero (lib/validation/rules.js): an empty value passes; otherwise the text
+    // must read as a number above 0 without a comma or other characters ("1,5" fails, as JavaScript's > compares it).
+    const greaterThanZero = value => value === '' || (!Number.isNaN(parseNumber(value)) && Number(value) > 0
+        && /^\s*-?\d+([,.]\d+)*\s*%?\s*$/.test(value));
+
     function bindDateTime(form, input) {
         const storage = input.nextElementSibling;
         if (!storage || storage.disabled) return;
@@ -198,6 +215,15 @@
                 control.value.trim() === control.value ? '' : form.dataset.invalidWhitespace
             );
             control.addEventListener('input', validate);
+            afterReset(form, validate);
+            validate();
+        }
+        for (const control of form.querySelectorAll('[data-ui-greater-than-zero]')) {
+            const validate = () => control.setCustomValidity(
+                greaterThanZero(control.value) ? '' : control.dataset.uiGreaterThanZero
+            );
+            control.addEventListener('input', validate);
+            control.addEventListener('change', validate);
             afterReset(form, validate);
             validate();
         }

@@ -32,10 +32,11 @@ class UiFields
     ];
     private const VALIDATION = ['required-entry', 'min_text_length', 'max_text_length'];
     // Stock Magento_Ui rules the shared text input (product/field.phtml) enforces itself: number type, min and step,
-    // the URL and hyphen patterns, and the marginal whitespace check. A custom element template does not get them.
+    // the URL and hyphen patterns, and the marginal whitespace and greater-than-zero checks (legacy-form.js). A custom
+    // element template does not get them.
     private const TEXT_VALIDATION = [
         'no-marginal-whitespace', 'validate-number', 'validate-digits', 'validate-integer', 'validate-zero-or-greater',
-        'validate-url', 'validate-trailing-hyphen',
+        'validate-greater-than-zero', 'validate-url', 'validate-trailing-hyphen',
     ];
     private const NESTED_SCOPE = '/\A[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z0-9_]+){1,2}\z/';
     private readonly FieldBehavior $behavior;

@@ -604,7 +604,9 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect', 'checkboxes', 'ra
         <?php $digitText = isset($rules['validate-digits'], $rules['max_text_length']); ?>
         <?php $inputMode = $field['inputMode'] ?? ($digitText ? 'numeric' : null); ?>
         <?php $number = !$digitText && (isset($rules['validate-number']) || isset($rules['validate-zero-or-greater'])
-            || isset($rules['validate-digits']) || isset($rules['validate-integer'])); ?>
+            || isset($rules['validate-greater-than-zero']) || isset($rules['validate-digits'])
+            || isset($rules['validate-integer'])); ?>
+        <?php $positive = isset($rules['validate-greater-than-zero']); ?>
         <?php $inputType = in_array($type, ['date', 'datetime-local', 'email', 'password'], true)
             ? $type
             : ($number ? 'number' : ($url ? 'url' : 'text')); ?>
@@ -633,7 +635,13 @@ $wide = in_array($type, ['textarea', 'wysiwyg', 'multiselect', 'checkboxes', 'ra
             <?= $inputMode === null ? '' : 'inputmode="' . $escaper->escapeHtmlAttr($inputMode) . '"' ?>
             <?= $type === 'datetime-local' ? 'step="1"' : '' ?>
             <?= $number ? ('step="' . (isset($rules['validate-digits']) || isset($rules['validate-integer']) ? '1' : 'any') . '"') : '' ?>
-            <?= !$digitText && (isset($rules['validate-zero-or-greater']) || isset($rules['validate-digits'])) ? 'min="0"' : '' ?>
+            <?= !$digitText && ($positive || isset($rules['validate-zero-or-greater'])
+                || isset($rules['validate-digits'])) ? 'min="0"' : '' ?>
+            <?php if ($positive): ?>
+                <?php // min="0" still accepts 0: legacy-form.js checks Magento's exclusive rule on the value. ?>
+                <?php $positiveMessage = __('Please enter a number greater than 0, without comma in this field.'); ?>
+                data-ui-greater-than-zero="<?= $escaper->escapeHtmlAttr($positiveMessage) ?>"
+            <?php endif; ?>
             <?= $digitText ? 'pattern="[0-9]+"' : '' ?>
             <?php if ($type === 'date' && !empty($field['dateMax'])): ?>
                 max="<?= $escaper->escapeHtmlAttr($field['dateMax']) ?>"
