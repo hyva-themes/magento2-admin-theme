@@ -15,6 +15,7 @@ use Hyva\AdminCompatibility\Model\Product\EditConflictDraft;
 use Hyva\AdminCompatibility\Model\Product\EditRevision;
 use Hyva\AdminCompatibility\Model\Product\RejectedSave;
 use Hyva\AdminCompatibility\Model\Product\ScopedComposite;
+use Hyva\AdminCompatibility\Model\Product\ScopedDownloadable;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Hyva\AdminFoundation\Model\Routing\RouteCapabilityInterface;
 use Magento\Catalog\Api\Data\ProductAttributeInterface;
@@ -22,8 +23,6 @@ use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Controller\Adminhtml\Product\Builder;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Type;
-use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
-use Magento\Downloadable\Model\Product\Type as DownloadableType;
 use Magento\Eav\Api\AttributeSetRepositoryInterface;
 use Magento\Eav\Model\Config as EavConfig;
 use Magento\Framework\App\RequestInterface;
@@ -43,11 +42,8 @@ class ProductFormPage implements RouteCapabilityInterface
     public const ATTRIBUTE_SET_PREVIEW = 'hyva_admin_product_set_preview';
     // Opens a new product without the refused save Magento keeps in the session (Discard on the new product form).
     public const DISCARD = 'hyva_admin_product_discard';
-    private const SOURCE_TYPES = [Type::TYPE_SIMPLE, Type::TYPE_VIRTUAL, DownloadableType::TYPE_DOWNLOADABLE];
+    private const SOURCE_TYPES = [Type::TYPE_SIMPLE, Type::TYPE_VIRTUAL, ScopedDownloadable::TYPE];
     private const NATIVE_TYPES = [...self::SOURCE_TYPES, ...ScopedComposite::TYPES];
-    // Grouped::TYPE_CODE and Bundle::TYPE_CODE, spelled out: reading the constants would load those optional modules.
-    private const GROUPED = 'grouped';
-    private const BUNDLE = 'bundle';
 
     private ?array $prepared = null;
 
@@ -339,14 +335,14 @@ class ProductFormPage implements RouteCapabilityInterface
         $groups = array_column($prepared['groups'], null, 'id');
         return $prepared['scoped'] || $this->inventoryMode->isSingleSourceMode() || isset($groups['sources'])
             || ($this->usesChildInventory($type)
-                && ($type !== Configurable::TYPE_CODE || !empty($groups['configurable']['data'][
+                && ($type !== ScopedComposite::CONFIGURABLE || !empty($groups['configurable']['data'][
                     $existing ? 'sourceMatrix' : 'generationSourcePicker'
                 ])));
     }
 
     private function usesChildInventory(string $type): bool
     {
-        return in_array($type, [self::GROUPED, self::BUNDLE, Configurable::TYPE_CODE], true)
+        return in_array($type, ScopedComposite::TYPES, true)
             && !$this->inventoryMode->isSourceItemManagementAllowed($type);
     }
 }

@@ -9,7 +9,6 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Product;
 
-use Magento\Bundle\Model\Product\Type as BundleType;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\CustomOptions;
 use Magento\CatalogInventory\Model\Stock\Item as StockItem;
@@ -74,7 +73,7 @@ class PreservedData
         foreach ($data as $name => $value) {
             $this->addInputs($inputs, $name, $value);
         }
-        if ($product->getId() && $product->getTypeId() === BundleType::TYPE_CODE) {
+        if ($product->getId() && $product->getTypeId() === ScopedComposite::BUNDLE) {
             $inputs['product[price_type]'] = (string) $product->getPriceType();
         }
         if ($options && !$scoped) {

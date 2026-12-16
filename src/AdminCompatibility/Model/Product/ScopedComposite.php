@@ -9,18 +9,19 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Product;
 
-use Magento\Bundle\Model\Product\Type as Bundle;
 use Magento\Bundle\Ui\DataProvider\Product\Form\Modifier\BundlePanel;
 use Magento\Catalog\Model\Product;
-use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
 use Magento\ConfigurableProduct\Ui\DataProvider\Product\Form\Modifier\ConfigurablePanel;
 use Magento\Framework\View\Element\UiComponentInterface;
-use Magento\GroupedProduct\Model\Product\Type\Grouped;
 use Magento\GroupedProduct\Ui\DataProvider\Product\Form\Modifier\Grouped as GroupedModifier;
 
 class ScopedComposite
 {
-    public const TYPES = [Grouped::TYPE_CODE, Bundle::TYPE_CODE, Configurable::TYPE_CODE];
+    // Product type codes must be usable even when the module declaring the type is absent.
+    public const GROUPED = 'grouped';
+    public const BUNDLE = 'bundle';
+    public const CONFIGURABLE = 'configurable';
+    public const TYPES = [self::GROUPED, self::BUNDLE, self::CONFIGURABLE];
     public const MARKER = 'hyva_admin_scoped_composite';
     public const GROUPED_MARKER = 'hyva_admin_scoped_grouped_links';
 
@@ -31,22 +32,22 @@ class ScopedComposite
     public function prepare(Product $product, UiComponentInterface $form, array $source): ?array
     {
         $stock = match ($product->getTypeId()) {
-            Grouped::TYPE_CODE => $this->isGrouped($form, $source),
-            Bundle::TYPE_CODE => $this->isBundle($form, $source),
-            Configurable::TYPE_CODE => $this->isConfigurable($form, $source),
+            self::GROUPED => class_exists(GroupedModifier::class) && $this->isGrouped($form, $source),
+            self::BUNDLE => class_exists(BundlePanel::class) && $this->isBundle($form, $source),
+            self::CONFIGURABLE => class_exists(ConfigurablePanel::class) && $this->isConfigurable($form, $source),
             default => false,
         };
         if (!$stock) {
             return null;
         }
 
-        $marker = $product->getTypeId() === Grouped::TYPE_CODE ? self::GROUPED_MARKER : self::MARKER;
+        $marker = $product->getTypeId() === self::GROUPED ? self::GROUPED_MARKER : self::MARKER;
         return [$marker => $this->tokens->issue($product, $this->purpose($product, $marker))];
     }
 
     public function matches(Product $product, string $marker, string $token): bool
     {
-        $expected = $product->getTypeId() === Grouped::TYPE_CODE ? self::GROUPED_MARKER : self::MARKER;
+        $expected = $product->getTypeId() === self::GROUPED ? self::GROUPED_MARKER : self::MARKER;
         return $marker === $expected && in_array($product->getTypeId(), self::TYPES, true)
             && $this->tokens->matches($product, $this->purpose($product, $marker), $token);
     }

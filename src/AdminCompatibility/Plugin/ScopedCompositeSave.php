@@ -11,13 +11,11 @@ namespace Hyva\AdminCompatibility\Plugin;
 
 use Hyva\AdminCompatibility\Model\Product\ScopedBundleTitles;
 use Hyva\AdminCompatibility\Model\Product\ScopedComposite;
-use Magento\Bundle\Model\Product\Type as Bundle;
 use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Controller\Adminhtml\Product\Initialization\Helper;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Link\SaveHandler;
 use Magento\Catalog\Model\Product\TypeTransitionManager;
-use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
 use Magento\Framework\App\Request\Http;
 use Magento\Framework\Exception\LocalizedException;
 
@@ -78,11 +76,11 @@ class ScopedCompositeSave
 
         $product->setProductLinks(null);
         $extension = $product->getExtensionAttributes();
-        if ($type === Bundle::TYPE_CODE) {
+        if ($type === ScopedComposite::BUNDLE) {
             // The stock initializer marks omitted bundle options for deletion.
             $extension->setBundleProductOptions(null);
             $product->setDropOptions(false);
-        } elseif ($type === Configurable::TYPE_CODE) {
+        } elseif ($type === ScopedComposite::CONFIGURABLE) {
             $extension->setConfigurableProductOptions(null);
             $extension->setConfigurableProductLinks(null);
         }
@@ -101,7 +99,7 @@ class ScopedCompositeSave
 
     public function aroundProcessProduct(TypeTransitionManager $manager, callable $proceed, Product $product): void
     {
-        if ($this->preserveFor !== $product || $product->getTypeId() !== Configurable::TYPE_CODE) {
+        if ($this->preserveFor !== $product || $product->getTypeId() !== ScopedComposite::CONFIGURABLE) {
             $proceed($product);
         }
     }

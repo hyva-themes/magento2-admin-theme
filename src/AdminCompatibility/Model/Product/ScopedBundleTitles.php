@@ -15,6 +15,7 @@ use Magento\Bundle\Ui\DataProvider\Product\Form\Modifier\BundlePanel;
 use Magento\Catalog\Model\Product;
 use Magento\Framework\DB\Select;
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Serialize\Serializer\Serialize;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Store\Model\Store;
@@ -32,8 +33,7 @@ class ScopedBundleTitles
     private array $titles = [];
 
     public function __construct(
-        private readonly Type $type,
-        private readonly OptionResource $optionResource,
+        private readonly ObjectManagerInterface $objects,
         private readonly ScopedSaveToken $tokens,
         private readonly Serialize $serializer
     ) {
@@ -41,6 +41,9 @@ class ScopedBundleTitles
 
     public function prepare(UiComponentInterface $form, array $source, Product $product): ?array
     {
+        if (!class_exists(BundlePanel::class)) {
+            return null;
+        }
         $section = $form->getComponent(BundlePanel::CODE_BUNDLE_DATA);
         $code = BundlePanel::CODE_BUNDLE_OPTIONS;
         $info = $section?->getComponent($code)?->getComponent('record')?->getComponent('product_bundle_container')
@@ -128,7 +131,7 @@ class ScopedBundleTitles
 
     public function stage(Product $product, mixed $titles, mixed $proof): void
     {
-        if ($product->getTypeId() !== Type::TYPE_CODE || $product->getCompositeReadonly() || !is_string($proof)
+        if ($product->getTypeId() !== ScopedComposite::BUNDLE || $product->getCompositeReadonly() || !is_string($proof)
             || !$this->tokens->matches($product, $this->purpose($this->snapshot($product)), $proof)
         ) {
             throw $this->staleTitles();
@@ -167,7 +170,8 @@ class ScopedBundleTitles
         if (!$this->product || $product !== $this->product) {
             return;
         }
-        $connection = $this->optionResource->getConnection();
+        $optionResource = $this->objects->get(OptionResource::class);
+        $connection = $optionResource->getConnection();
         if ($connection->getTransactionLevel() < 1) {
             throw $this->staleTitles();
         }
@@ -176,7 +180,7 @@ class ScopedBundleTitles
             throw $this->staleTitles();
         }
 
-        $options = $this->type->getOptionsCollection($product);
+        $options = $this->objects->get(Type::class)->getOptionsCollection($product);
         $updates = [];
         foreach ($this->titles as $id => $titles) {
             $option = $options->getItemById($id);
@@ -197,7 +201,7 @@ class ScopedBundleTitles
 
         // Preserve the existing product transaction and save only the changed options.
         foreach ($updates as $update) {
-            $this->optionResource->save($update);
+            $optionResource->save($update);
         }
         $this->product = null;
         $this->titles = [];
@@ -205,12 +209,12 @@ class ScopedBundleTitles
 
     private function snapshot(Product $product, bool $lock = false): array
     {
-        $select = clone $this->type->getOptionsCollection($product)->getSelect();
+        $select = clone $this->objects->get(Type::class)->getOptionsCollection($product)->getSelect();
         $select->reset(Select::COLUMNS)->columns('*', 'main_table')->columns([
             'default_title' => 'option_value_default.title',
             'store_title' => 'option_value.title',
         ])->forUpdate($lock);
-        $rows = array_column($this->optionResource->getConnection()->fetchAll($select), null, 'option_id');
+        $rows = array_column($this->objects->get(OptionResource::class)->getConnection()->fetchAll($select), null, 'option_id');
         ksort($rows);
         return $rows;
     }

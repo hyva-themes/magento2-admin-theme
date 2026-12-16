@@ -15,7 +15,6 @@ use Hyva\AdminCompatibility\Model\Form\SelectInitialValue;
 use Hyva\AdminCompatibility\Model\Form\UiDateFormat;
 use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
-use Magento\Bundle\Model\Product\Type as BundleType;
 use Magento\Catalog\Model\Product;
 use Magento\Cms\Model\Wysiwyg\Config as WysiwygConfig;
 use Magento\Framework\App\Config\ScopeConfigInterface;
@@ -132,7 +131,7 @@ class FormFields
         array $declarations = []
     ): ?array {
         $source['product']['product_has_weight'] ??= (int) $product->getTypeInstance()->hasWeight();
-        $bundle = $product->getTypeId() === BundleType::TYPE_CODE;
+        $bundle = $product->getTypeId() === ScopedComposite::BUNDLE;
         $groups = [];
         $sections = $this->ordered($form);
         foreach (array_diff_key($declarations, $sections) as $name => $declaration) {
