@@ -80,6 +80,8 @@ For a link, return the shared `Hyva_AdminCompatibility::form/field/link.phtml` t
 
 A RequireJS mixin or a `map` replacement can change a known field without changing its merged XML. Hyvä reads every enabled module's `requirejs-config.js` and keeps a discovered form on Magento when a mixin or replacement targets a module that form uses. The author of the mixin does not have to know about Hyvä. In developer mode the fallback report names the mixin, for example `form-javascript-mixin` with `Vendor_Items/js/form/trim-mixin`.
 
+Hyvä Admin already declares Page Builder's form mixins, including its file uploader mixin, which only connects the stock uploader's button to Uppy. A discovered form with a stock `fileUploader` or `imageUploader` field still uses the original form: the generic field translator has no uploader control, so the report names the field with `form-field-renderer-unsupported`. Neither a renderer nor a value adapter can take that field, because the translator only takes stock element types on the `ui/form/field` template. Cover such a fieldset with a form section instead ([Own one fieldset of a discovered form](#own-one-fieldset-of-a-discovered-form)), which can use the [shared file field](#use-the-shared-file-field).
+
 Two cases need no declaration. A mixin on `Magento_Ui/js/lib/validation/validator` that only calls `addRule()` with new rule names is accepted, because a field has to name a rule before it runs and an unknown rule name already keeps the form on Magento. A mixin on a module the form does not use is ignored.
 
 When a companion has checked that the native form behaves the same, it declares the mixin compatible in `etc/adminhtml/di.xml`. Use the replacement module's id for a `map` entry.

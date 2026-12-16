@@ -111,6 +111,28 @@ class StockUiFormTest extends TestCase
         }
     }
 
+    public function testStockUploaderFieldKeepsTheOriginalFormAndNamesTheField(): void
+    {
+        // Page Builder's uploader mixin is declared compatible; the uploader itself has no native renderer.
+        $uploaders = [
+            ['formElement' => 'fileUploader', 'component' => 'Magento_Ui/js/form/element/file-uploader',
+                'template' => 'ui/form/element/uploader/uploader', 'dataType' => 'file'],
+            ['formElement' => 'imageUploader', 'component' => 'Magento_Ui/js/form/element/image-uploader',
+                'template' => 'ui/form/element/uploader/image', 'dataType' => 'string'],
+        ];
+        foreach ($uploaders as $uploader) {
+            $rejected = [];
+            $supported = $this->fields->supports(
+                $this->form(['code' => $uploader + ['uploaderConfig' => ['url' => '/admin/vendor/item/upload']]]),
+                static function (UiComponentInterface $control, string $reason = '') use (&$rejected): void {
+                    $rejected = [$control->getName(), $reason];
+                }
+            );
+            self::assertFalse($supported, $uploader['formElement']);
+            self::assertSame(['code', 'form-field-renderer-unsupported'], $rejected, $uploader['formElement']);
+        }
+    }
+
     public function testStockRulesOnlyApplyToThePlainTextInput(): void
     {
         $rejected = null;

@@ -45,6 +45,9 @@
                 <item name="Magento_PageBuilder/js/form/element/validator-rules-mixin" xsi:type="boolean">true</item>
                 <!-- Waits for Page Builder stages before saving. A native form has none. -->
                 <item name="Magento_PageBuilder/js/form/form-mixin" xsi:type="boolean">true</item>
+                <!-- Overrides only replaceInputTypeFile(), which wires the stock uploader's button to Uppy's file
+                     browser. Upload URL, posted value and validation are unchanged, and a native form has no such markup. -->
+                <item name="Magento_PageBuilder/js/form/element/file-uploader" xsi:type="boolean">true</item>
                 <!-- Inventory's quantity per source in the variation matrix. The native variations editor shows it itself. -->
                 <item name="Magento_InventoryConfigurableProductAdminUi/js/dynamic-rows-configurable-mixin" xsi:type="boolean">true</item>
             </argument>
