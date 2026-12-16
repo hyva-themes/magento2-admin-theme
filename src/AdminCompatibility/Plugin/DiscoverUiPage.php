@@ -482,6 +482,10 @@ class DiscoverUiPage implements ResetAfterRequestInterface
                 if ($this->layoutPresentation->isSharedElement($container)) {
                     continue;
                 }
+                if ($this->layoutPresentation->isPageTitle($container)) {
+                    $unsupportedFormSibling ??= $container;
+                    continue;
+                }
                 if ($plainForm && $this->layoutPresentation->isStandardEditorRegion($container)) {
                     continue;
                 }

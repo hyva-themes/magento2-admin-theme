@@ -77,7 +77,7 @@ class ListingColumns
     ): ?array {
         $columns = [];
         $renderers = [];
-        $textClasses = [];
+        $bindings = [];
         $knownBodies = [...self::BODY_TEMPLATES, ...$this->bodyTemplates];
         $dedicatedFilters = $filterGroup?->getChildComponents() ?? [];
         $selectPreset = $filterGroup && !$filterGroup->getData('config/componentDisabled')
@@ -114,15 +114,20 @@ class ListingColumns
             }
             $unknownBody = $adapter === null && !$renderer && $cell !== 'html' && $body !== null
                 && !in_array($body, $knownBodies, true);
-            if ($unknownBody && $cell === 'text' && is_string($body) && !array_key_exists($body, $textClasses)) {
-                $textClasses[$body] = $this->cellTemplates->textClasses($body);
+            $binding = null;
+            if ($unknownBody && $cell === 'text' && is_string($body)) {
+                if (!array_key_exists($body, $bindings)) {
+                    $bindings[$body] = $this->cellTemplates->simpleBinding($body);
+                }
+                $binding = $bindings[$body];
+                $cell = $binding['cell'] ?? $cell;
             }
             $filter = isset($filterAdapters[$name]) || isset($dedicatedFilters[$name])
                 ? null : $this->getFilter($column, $selectPreset);
             if ($renderer === false || ($renderer && $renderer['decorate'] && $cell !== 'text')
                 || $cell === null || (!isset($config['label']) && $cell !== 'actions')
                 || ($adapter !== null && !empty($config['editor'])) || $filter === false
-                || ($unknownBody && ($cell !== 'text' || !is_string($body) || !isset($textClasses[$body])))
+                || ($unknownBody && !$binding)
             ) {
                 if (!$visible) {
                     if ($includeHidden && $controllable && isset($config['label'])) {
@@ -162,7 +167,7 @@ class ListingColumns
                 'sortable' => (bool) ($config['sortable'] ?? in_array($cell, ['text', 'html'], true)),
                 'sorting' => $config['sorting'] ?? null,
                 'cellTemplate' => $renderer['template'] ?? null,
-                'textClasses' => is_string($body) ? ($textClasses[$body] ?? '') : '',
+                'textClasses' => $binding['classes'] ?? '',
                 'textAdapter' => $adapter,
                 // Date cells show a short localised date (with the time unless the column's format has none).
                 'date' => $adapter === null && $cell === 'text' && $js === 'Magento_Ui/js/grid/columns/date'

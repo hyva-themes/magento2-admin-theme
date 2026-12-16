@@ -10,6 +10,8 @@ Pages whose XML places a standard UI listing in `content` can use the shared gri
 
 Older Magento toolbar declarations, presentation-only HTML cells, and passive blocks beside the listing also translate. A legacy date filter whose class converts the submitted date itself receives the stock input, and Magento's own filter converts it; the grid keeps the original page when that conversion reads a different day. A grid page whose action forwards, unchanged, to another action of the same controller with the same ACL resource is discovered on the target action. A filters component that only hides the filter of a field the page address fixes can be declared in `filterComponents` on `DiscoveredListingControls` (Adobe Commerce Webhooks Logs is). Extension listings that follow these conventions can use automatic discovery. Unsupported interactive controls retain the original Magento experience. Modules can extend the shared grid through its named blocks in `hyva_<handle>.xml` or register an adapter for a custom workflow.
 
+The shell supplies the title when a listing redeclares only `page.title` in `main.top`. A cell template that simply binds `html="$row()[$col.index]"` on a `div` or `span` uses the same checked HTML renderer as Magento’s HTML column.
+
 Use the standard Magento UI listing or PHP grid block in the module’s existing admin layout. Discovery reads the merged page, the current administrator’s view, and the original grid controls. It attaches the shared grid layout and the assets needed for the prepared controls. To add a feature such as summary tiles, extend the native grid using a layout handle. Cell templates receive the prepared `column` and `row` data. [Register the native cell](#register-the-native-cell)
 
 ## Pre-made views

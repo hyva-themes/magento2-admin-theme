@@ -11,6 +11,7 @@
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <update handle="hyva_admin_native_grid"/>
     <body>
+        <referenceBlock name="page.title" class="Magento\Theme\Block\Html\Title" template="Hyva_AdminShell::admin/title.phtml"/>
         <referenceBlock name="hyva.admin.grid">
             <arguments>
                 <argument name="view_model" xsi:type="object">Hyva\AdminCompatibility\Model\Grid\DiscoveredListing</argument>
