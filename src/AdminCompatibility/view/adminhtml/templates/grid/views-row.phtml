@@ -244,7 +244,8 @@ $viewData = static fn (array $view): string => json_encode([
                 'close' => false,
             ]) ?>
             <footer class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-foot')) ?>">
-                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>" data-grid-view-dialog-cancel autofocus><?= $escaper->escapeHtml(__('Keep view')) ?></button>
+                <button type="button" class="<?= $escaper->escapeHtmlAttr($styles->get('control.button')) ?>"
+                    data-grid-view-dialog-cancel autofocus><?= $escaper->escapeHtml(__('Keep view')) ?></button>
                 <button type="submit" class="<?= $escaper->escapeHtmlAttr($styles->button('default', 'destructive')) ?>"><?= $escaper->escapeHtml(__('Delete')) ?></button>
             </footer>
         </form>

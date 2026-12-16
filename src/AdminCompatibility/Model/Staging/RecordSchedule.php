@@ -24,7 +24,7 @@ use Magento\Framework\View\LayoutInterface;
  */
 class RecordSchedule implements ArgumentInterface
 {
-    public const UPCOMING = 'Magento\Staging\Block\Adminhtml\Update\Upcoming';
+    public const UPCOMING = \Magento\Staging\Block\Adminhtml\Update\Upcoming::class;
 
     /** @var array<string, array{updates: list<array<string, string>>|null, original: string}|null> */
     private array $schedules = [];

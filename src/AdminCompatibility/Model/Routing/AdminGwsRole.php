@@ -27,7 +27,7 @@ use Magento\Store\Model\System\Store as SystemStore;
 class AdminGwsRole implements RoutePreparationInitializerInterface
 {
     private const MODULE = 'Magento_AdminGws';
-    private const ROLE = 'Magento\AdminGws\Model\Role';
+    private const ROLE = \Magento\AdminGws\Model\Role::class;
 
     public function __construct(
         private readonly Manager $modules,
