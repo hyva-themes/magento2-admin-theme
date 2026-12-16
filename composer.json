@@ -2,20 +2,27 @@
     "name": "hyva-themes/magento2-admin-theme",
     "description": "Hyvä Admin Theme - next generation Magento 2 admin experience",
     "type": "magento2-component",
-    "require": {
-      "php": ">=8.1.0",
-      "magento/framework": "*"
-    },
+    "license": [
+      "OSL-3.0",
+      "AFL-3.0"
+    ],
     "authors": [
       {
         "name": "Hyvä Themes B.V.",
         "email": "info@hyva.io"
       }
     ],
-    "license": [
-      "OSL-3.0",
-      "AFL-3.0"
-    ],
+    "support": {
+      "docs": "https://docs.hyva.io/"
+    },
+    "require": {
+      "php": ">=8.1.0",
+      "magento/framework": "*"
+    },
+    "suggest": {
+        "hyva-themes/magento2-admin-theme-checkout-compat": "Provides the Hyvä Checkout compatibility for Hyvä Admin",
+        "hyva-themes/magento2-hyva-admin-commerce-compat": "Provides the Hyvä Commerce compatibility for Hyvä Admin"
+    },
     "autoload": {
       "exclude-from-classmap": [
         "src/AdminFoundation/Polyfill/"
