@@ -843,7 +843,7 @@ class OrderDetails
     public function assistanceControls(Order $order): array
     {
         return ['guest_to_customer' => function (ButtonItem $button) use ($order): ?array {
-            if (!$this->authorization->isAllowed(Login::ADMIN_RESOURCE)) {
+            if (!class_exists(Login::class) || !$this->authorization->isAllowed(Login::ADMIN_RESOURCE)) {
                 return [];
             }
             $customer = (int) $order->getCustomerId();

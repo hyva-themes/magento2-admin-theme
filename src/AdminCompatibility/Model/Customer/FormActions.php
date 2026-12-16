@@ -123,7 +123,9 @@ class FormActions
             $actions['record'][] = $action;
         }
 
-        if ($id && isset($buttons['login_as_customer']) && $this->authorization->isAllowed(Login::ADMIN_RESOURCE)) {
+        if ($id && isset($buttons['login_as_customer']) && class_exists(Login::class)
+            && $this->authorization->isAllowed(Login::ADMIN_RESOURCE)
+        ) {
             $button = $this->providers->create($buttons['login_as_customer'])->getButtonData();
             if ($button) {
                 $action = $this->assistance->prepare($id, $button);
