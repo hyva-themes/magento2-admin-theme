@@ -24,10 +24,9 @@ $titleId = $block->getData('grid_id') . '-image-preview-title';
         'titleAttributes' => ['data-grid-image-heading' => true],
         'close' => ['autofocus' => true, 'attributes' => ['data-grid-image-close' => true]],
     ]) ?>
-    <?php /* A fixed stage: the image loads after the dialog opens and must not resize it. */ ?>
     <div class="<?= $escaper->escapeHtmlAttr($styles->get('control.dialog-body')) ?>">
-        <div class="grid h-[min(50dvh,24rem)] place-items-center overflow-hidden rounded-control bg-canvas p-4">
-            <img class="max-h-full max-w-full object-contain" alt="" referrerpolicy="no-referrer"
+        <div class="grid place-items-center rounded-control bg-canvas p-4">
+            <img class="max-w-full" alt="" referrerpolicy="no-referrer"
                  data-grid-image-full>
         </div>
     </div>
