@@ -19,6 +19,8 @@
     </head>
     <body>
         <referenceBlock name="theme-optimization.view-transitions" remove="true"/>
+        <referenceBlock name="hyva.admin.appearance.composer" remove="true"/>
+        <referenceBlock name="hyva.admin.shortcuts.composer" remove="true"/>
         <!-- window.hyvaAdminUtils (docs/scripts.md): not deferred, so every deferred script can use it at once, and in
              head.critical, ahead of the stylesheets, so it runs before the browser can skip the page transition. -->
         <referenceBlock name="head.critical">
@@ -135,7 +137,6 @@
                     </container>
                 </container>
                 <block class="Hyva\AdminShell\Block\Appearance" name="hyva.admin.appearance" as="appearance" template="Hyva_AdminShell::admin/appearance.phtml"/>
-                <block name="hyva.admin.composer" as="composer" template="Hyva_AdminShell::admin/composer.phtml"/>
                 <block name="hyva.admin.navigation.state" as="navigation_state" template="Hyva_AdminShell::admin/navigation-state.phtml"/>
             </block>
         </referenceContainer>
