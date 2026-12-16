@@ -40,7 +40,7 @@ class NativeGridPagesTest extends TestCase
         $this->diagnostics->expects(self::never())->method('record');
 
         self::assertSame(
-            [NativeGridPages::PAGE_HANDLE_PREFIX . self::ACTION],
+            [NativeGridPages::PAGE_HANDLE_PREFIX . self::ACTION, NativeGridPages::LISTING_HANDLE],
             $pages->handles(self::ACTION, $this->theme(), $this->mergedLayout())
         );
         self::assertSame(
@@ -48,6 +48,28 @@ class NativeGridPagesTest extends TestCase
             . '<referenceContainer name="hyva.admin.content">'
             . '<block class="Hyva\Admin\Block\Adminhtml\HyvaGrid" name="licence-grid"/></referenceContainer></body>',
             $pages->layout(NativeGridPages::PAGE_HANDLE_PREFIX . self::ACTION, $this->theme())
+        );
+    }
+
+    public function testAddsOnlyTheSharedListingToAnExistingReplacement(): void
+    {
+        $pages = $this->pages(2, '');
+        $this->updates->expects(self::never())->method('create');
+        $layout = simplexml_load_string('<layout><update handle="hyva_admin_grid"/>'
+            . '<update handle="hyva_admin_replacement_content"/>'
+            . str_replace('name="content"', 'name="hyva.admin.content"', self::GRID) . '</layout>');
+
+        self::assertSame([NativeGridPages::LISTING_HANDLE], $pages->handles(self::ACTION, $this->theme(), $layout));
+    }
+
+    public function testMultipleGridsKeepTheirOwnNavigation(): void
+    {
+        $pages = $this->pages(2, '<update handle="hyva_admin_grid"/><body>' . self::GRID
+            . str_replace('licence-grid', 'second-grid', self::GRID) . '</body>');
+
+        self::assertSame(
+            [NativeGridPages::PAGE_HANDLE_PREFIX . self::ACTION],
+            $pages->handles(self::ACTION, $this->theme(), $this->mergedLayout())
         );
     }
 

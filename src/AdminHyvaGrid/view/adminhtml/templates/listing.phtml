@@ -1,0 +1,20 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\Admin\Block\Adminhtml\HyvaGrid;
+use Hyva\AdminHyvaGrid\Model\GridSource;
+
+/** @var HyvaGrid $block */
+/** @var GridSource $source */
+$listing = $block->getChildBlock('listing');
+$source = $listing->getData('view_model');
+$source->prepare($block);
+$grid = $source->getGrid();
+$listing->setData('page_navigation', $grid['pageNavigation']);
+$block->getLayout()->getBlock('hyva.admin.grid.upstream.buttons')->setText(implode('', $grid['customButtons']));
+?>
+<?= $block->getChildHtml('listing') ?>

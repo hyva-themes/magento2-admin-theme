@@ -27,7 +27,11 @@ A route whose action layout only embeds an upstream grid elsewhere, such as a ta
 
 ## Presentation
 
-When Hyvä Admin displays the page, the integration styles the standard grid and loads the upstream grid component before the Shell’s Alpine CSP runtime. Grids with an explicit custom Alpine asset keep that runtime. The upstream stylesheet loads in a cascade layer below the Shell’s components and utilities, so its Tailwind 2 resets do not override them. Upstream renders the blocks, including named cell renderers, filters and buttons. Its source processors, row actions, session authorization, paging and exports continue through the upstream code. An embedded grid uses the same presentation as a standalone grid.
+A standalone 2.x grid uses the same `hyva_admin_native_grid` layout and listing, toolbar, table and pager templates as Magento listings and item-based grids. This also applies to a single grid placed in `hyva.admin.content` by a replacement layout. [GridSource](Model/GridSource.php) maps the upstream view model to `SourceInterface`. The original block still authorises full and fragment requests and registers the grid for exports. Hyvä continues to load the rows, run source processors and render custom cells.
+
+The shared header renders upstream button templates. Grids with these buttons or with AJAX disabled use full-page navigation. Plain click events on row actions dispatch the upstream event name, action, parameters, original click and table row. The shared grid has no upstream Alpine view model.
+
+Embedded grids, pages with several grids, and grids with custom grid templates, other event triggers, inline button handlers or custom filters keep the upstream renderer. These use the upstream grid component with the Shell’s Alpine runtime and layered stylesheet.
 
 When the original admin theme displays the page, the upstream module supplies its own assets and presentation. Pages declaring the upstream grid handle on 1.x use the original admin renderer and Alpine runtime. Installations without a recognized Composer version use that same path. The integration also works with the upstream module absent or disabled.
 

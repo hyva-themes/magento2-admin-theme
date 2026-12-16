@@ -123,6 +123,9 @@ if (trim($inlineHtml) !== '') {
             <?php else: ?>
                 <a role="menuitem" class="<?= $escaper->escapeHtmlAttr($destructive ? $danger : $item) ?>"
                    href="<?= $escaper->escapeUrl($action['href']) ?>"
+                    <?php if (!empty($action['clickEvent'])): ?>
+                        data-grid-row-event="<?= $escaper->escapeHtmlAttr(json_encode($action['clickEvent'], JSON_THROW_ON_ERROR)) ?>"
+                    <?php endif; ?>
                     <?php if (!empty($action['ariaLabel'])): ?>
                         aria-label="<?= $escaper->escapeHtmlAttr($action['ariaLabel']) ?>"
                     <?php endif; ?>

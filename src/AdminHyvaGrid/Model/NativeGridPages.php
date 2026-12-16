@@ -28,10 +28,11 @@ use SimpleXMLElement;
  */
 class NativeGridPages implements ReplacementPageInterface
 {
+    public const LISTING_HANDLE = 'hyva_admin_upstream_listing';
     public const GRID_HANDLE = 'hyva_admin_grid';
     public const GRID_BLOCK = 'Hyva\Admin\Block\Adminhtml\HyvaGrid';
     public const PAGE_HANDLE_PREFIX = 'hyva_admin_upstream_grid_page_';
-    private const CACHE_KEY = 'HYVA_ADMIN_UPSTREAM_GRID_PAGE_';
+    private const CACHE_KEY = 'HYVA_ADMIN_UPSTREAM_GRID_PAGE_V2_';
     private const BLOCK_ATTRIBUTES = ['name', 'class', 'template', 'as', 'before', 'after', 'ifconfig', 'aclResource'];
 
     private array $pages = [];
@@ -53,6 +54,11 @@ class NativeGridPages implements ReplacementPageInterface
         ) {
             return null;
         }
+        if ($layout->xpath('./update[@handle="hyva_admin_replacement_content"]')) {
+            $blocks = $layout->xpath('.//referenceContainer[@name="hyva.admin.content"]/block') ?: [];
+            $grids = array_filter($blocks, fn ($block) => $this->isGrid($block));
+            return count($grids) === 1 ? [self::LISTING_HANDLE] : null;
+        }
         $page = $this->page($action, $theme);
         if ($page === null) {
             return null;
@@ -62,7 +68,11 @@ class NativeGridPages implements ReplacementPageInterface
             $this->diagnostics->record((string) $reason['code'], array_diff_key($reason, ['code' => true]));
             return [];
         }
-        return [self::PAGE_HANDLE_PREFIX . $action];
+        $handles = [self::PAGE_HANDLE_PREFIX . $action];
+        if (($page['single'] ?? false)) {
+            $handles[] = self::LISTING_HANDLE;
+        }
+        return $handles;
     }
 
     /**
@@ -160,7 +170,7 @@ class NativeGridPages implements ReplacementPageInterface
                 }
             }
         }
-        return ['layout' => '<update handle="' . self::GRID_HANDLE . '"/>'
+        return ['single' => count($names) === 1, 'layout' => '<update handle="' . self::GRID_HANDLE . '"/>'
             . ($head !== '' ? '<head>' . $head . '</head>' : '')
             . '<body>' . $shared . '<referenceContainer name="hyva.admin.content">' . $grids . '</referenceContainer></body>'];
     }

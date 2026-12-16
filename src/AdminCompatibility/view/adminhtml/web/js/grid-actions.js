@@ -254,6 +254,16 @@
     }
 
     document.addEventListener('click', event => {
+        const link = event.target.closest('a[data-grid-row-event]');
+        if (link) {
+            const action = json(link, 'gridRowEvent');
+            if (action?.name?.startsWith('hyva-grid-')) {
+                window.dispatchEvent(new CustomEvent(action.name, {
+                    detail: { ...action.detail, origEvent: event, row: link.closest('tr') },
+                }));
+            }
+            return;
+        }
         const preview = event.target.closest('[data-grid-image-open]');
         if (preview) {
             openImagePreview(preview);

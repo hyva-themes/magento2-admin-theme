@@ -184,6 +184,7 @@ class DiscoverUiPage implements ResetAfterRequestInterface
             if ($replacement && $resource) {
                 $listing = $xml->xpath('.//referenceBlock[@name="hyva.admin.grid"]/arguments/argument[@name="listing"]');
                 if (!$listing) {
+                    $this->replacementHandles = $this->discoverReplacement($action, $theme, $xml) ?? [];
                     $this->themeSelector->selectDiscoveredTheme($this->design, $theme);
                     $this->replacementAction = $action;
                     return true;

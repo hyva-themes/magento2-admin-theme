@@ -100,13 +100,13 @@ $iconColumns = (array) ($presentation['icon_columns'] ?? []);
 // The record's own page (the pencil's Edit or View link), so the ID and primary cells can open it directly.
 $openLabels = [(string) __('Edit'), (string) __('View')];
 $openHref = static function (array $row) use ($actions, $openLabels): ?string {
-    foreach (array_keys($actions) as $key) {
+    foreach ($actions as $key => $column) {
         $choices = array_filter($row[$key] ?? [], static fn ($action): bool =>
             is_array($action) && !empty($action['href']) && empty($action['hidden']));
-        $first = isset($choices['edit']) ? 'edit' : array_key_first($choices);
-        $action = $first === null ? null : $choices[$first];
+        $first = $column['rowAction'] ?? (isset($choices['edit']) ? 'edit' : array_key_first($choices));
+        $action = $choices[$first] ?? null;
         if ($action && empty($action['confirm']) && empty($action['post']) && ($action['target'] ?? '') !== '_blank'
-            && in_array((string) ($action['label'] ?? ''), $openLabels, true)) {
+            && (isset($column['rowAction']) || in_array((string) ($action['label'] ?? ''), $openLabels, true))) {
             return (string) $action['href'];
         }
     }
