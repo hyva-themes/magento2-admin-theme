@@ -1,0 +1,28 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminShell\Ui\Styles;
+use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\Template;
+
+/**
+ * A theme editor tab no adapter translates, framed as Magento renders it. In an editable theme the save adds the
+ * fields of its panel (theme-legacy-tab.js).
+ *
+ * @var Template $block
+ * @var Escaper $escaper
+ */
+$styles = $viewModels->require(Styles::class);
+$tab = $block->getData('tab');
+?>
+<section class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.card')) ?> scroll-mt-20" data-editor-find-section
+         data-theme-tab="<?= $escaper->escapeHtmlAttr($tab['id']) ?>"<?= $tab['hiddenTab'] ? ' hidden' : '' ?>>
+    <h2 class="<?= $escaper->escapeHtmlAttr($styles->get('form-card.legend')) ?>"><?= $escaper->escapeHtml($tab['label']) ?></h2>
+    <iframe class="block h-40 w-full min-w-0 bg-subtle" src="<?= $escaper->escapeUrl($tab['url']) ?>"
+            title="<?= $escaper->escapeHtmlAttr($tab['label']) ?>"
+            data-theme-legacy-tab data-panel="<?= $escaper->escapeHtmlAttr($tab['panel']) ?>"></iframe>
+</section>

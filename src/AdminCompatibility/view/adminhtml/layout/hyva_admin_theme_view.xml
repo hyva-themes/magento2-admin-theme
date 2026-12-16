@@ -17,8 +17,7 @@
         <remove src="prototype/windows/themes/default.css"/>
         <remove src="Magento_Theme::js/bootstrap.js"/>
         <script src="Hyva_AdminCompatibility::js/legacy-form.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/theme-edit.js" defer="defer"/>
-        <script src="Hyva_AdminCompatibility::js/theme-assets.js" defer="defer"/>
+        <script src="Hyva_AdminCompatibility::js/theme-legacy-tab.js" defer="defer"/>
     </head>
     <body>
         <referenceBlock name="theme_edit" remove="true"/>
@@ -32,12 +31,13 @@
                 <block class="Magento\Backend\Block\Template" name="hyva.admin.theme.edit" as="editor"
                        template="Hyva_AdminCompatibility::design/theme-edit.phtml">
                     <block name="hyva.admin.theme.edit.general" as="general" template="Hyva_AdminCompatibility::design/theme-general.phtml"/>
-                    <block name="hyva.admin.theme.edit.css" as="css" template="Hyva_AdminCompatibility::design/theme-css.phtml"/>
-                    <block name="hyva.admin.theme.edit.assets" as="assets" template="Hyva_AdminCompatibility::design/theme-assets.phtml"/>
-                    <block name="hyva.admin.theme.edit.scripts" as="scripts" template="Hyva_AdminCompatibility::design/theme-js.phtml">
-                        <block name="hyva.admin.theme.edit.scripts.row" as="row" template="Hyva_AdminCompatibility::design/theme-js-row.phtml"/>
+                    <block class="Magento\Backend\Block\Template" name="hyva.admin.theme.edit.tab" as="tab"
+                           template="Hyva_AdminCompatibility::design/theme-tab.phtml">
+                        <block name="hyva.admin.theme.edit.tab.field" as="field" template="Hyva_AdminCompatibility::product/field.phtml"/>
                     </block>
+                    <container name="hyva.admin.theme.edit.after" as="after"/>
                 </block>
+                <block name="hyva.admin.theme.legacy.tab" as="legacy" template="Hyva_AdminCompatibility::design/theme-legacy-tab.phtml"/>
             </block>
         </referenceContainer>
     </body>

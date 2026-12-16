@@ -138,6 +138,11 @@ Support for someone else's extension ships as a separate, independently installa
 | `form.legacy.controller` / `validation_url` | No ACL resource found for the form action or the container's validation URL, or the user lacks it | Read-only users get the original form |
 | `form.legacy.empty` | The form has no visible field | Stays on fallback |
 | `form.legacy.preparation_failed` | Preparing the blocks threw; the exception is in the debug log | Fix the error or stay on fallback |
+| `theme.editor.legacy_tab` | A visible theme editor tab, named in `tab` and `class`, that no tab adapter reads. It renders embedded as Magento's own tab, and the native save posts its fields | A `tabs` entry on `LegacyFormExtensions` ([Extend the theme editor](form-extensions.md#extend-the-theme-editor)) |
+| `theme.editor.button` | A theme editor toolbar button, named in `button`, without an adapter, or a delete button whose target is not an admin action the user may call | A `buttons` entry on `ThemeEditorExtensions` |
+| `theme.editor.field` | A General field, named in `field`, in a shape the editor does not read | `fields` with `ignore` on `ThemeEditorExtensions` for a display-only element |
+| `theme.editor.layout` / `form` | The editor's blocks or form are not Magento's | Stays on fallback |
+| `theme.editor.session_data` | A refused save left values only Magento's General tab shows | Stays on fallback for that one load |
 | `rma.layout` / `rma.container` / `rma.tabs` / `rma.general` / `rma.form` / `rma.shipping` / `rma.chooseorder.layout` | A Returns layout has a block, template, tab or form element the Returns pages do not read | Stays on fallback |
 | `rma.items` / `rma.items.columns` / `rma.new.columns` / `rma.new.order_columns` / `rma.new.fields` | A Returns item grid has a column or line field other than Magento's, or a field with validation the native page does not apply | Stays on fallback |
 | `rma.button` | A Returns toolbar button other than the stock location, confirmed Close and form submits, or one another block adds | Stays on fallback |

@@ -251,6 +251,46 @@ Each of these is declared, never guessed. Anything undeclared keeps the original
 - An AJAX tab that only shows a grid is declared on `LegacyGridTabs` under `tabs`, keyed by the route the tab loads (front name/controller/action), with the grid's `block` class or its layout `handle` and block `name` (plus `wrappers`), and the route `params` the tab URL carries. The grid shows below the native form and reloads from the form's own page. Email Reminders' and Customer Segments' matched customers are declared this way. An undeclared AJAX tab keeps the original page (`form.legacy.tab_ajax`); a declared grid that cannot be read reports `form.legacy.tab_grid`.
 - `ImportBehaviourCompanion` and `ScheduledOperationAfterCompanion` read the scheduled import and export blocks: the import behaviour list of each entity type, and the server fields of each server type.
 
+## Extend the theme editor
+
+Content > Design > Themes > edit renders natively when every toolbar button and General field is known. Magento's General tab is required. The editor is editable when the toolbar has a save button, so a module that saves its own tabs for a physical theme can add Save to it.
+
+Every other tab renders one of two ways. A tab with a tab adapter renders natively. A tab without one renders as a legacy tab: Magento's own editor in a frame, showing only that tab. The native save posts the fields of that tab with its own, so one save still covers the theme. A read-only theme shows every tab beyond General as a legacy tab.
+
+Magento's CSS and JavaScript tabs are removed in both admins, as CSS and JavaScript an admin user writes there reach the storefront unchecked. Magento deprecated them in 2.2 and 2.3. Their uploads answer with a 404, and a theme save never writes custom CSS, so an existing `custom.css` stays as it is.
+
+```xml
+<!-- A tab block, keyed by class: the same contract as a tab of a discovered PHP form. -->
+<type name="Hyva\AdminCompatibility\Model\Form\LegacyFormExtensions">
+    <arguments>
+        <argument name="tabs" xsi:type="array">
+            <item name="Vendor\Theme\Block\Adminhtml\Theme\Edit\Tab\Colors" xsi:type="object">Vendor\ThemeCompatibility\Model\ColorsTab</item>
+        </argument>
+    </arguments>
+</type>
+<type name="Hyva\AdminCompatibility\Model\Form\ThemeEditorExtensions">
+    <arguments>
+        <!-- A display-only element a module adds to the General fieldset, by element ID. -->
+        <argument name="fields" xsi:type="array">
+            <item name="vendor_swatches" xsi:type="array">
+                <item name="ignore" xsi:type="boolean">true</item>
+            </item>
+        </argument>
+        <!-- A toolbar button beyond back, save, save and continue, reset and delete, by button key. -->
+        <argument name="buttons" xsi:type="array">
+            <item name="vendor_duplicate_button" xsi:type="object">Vendor\ThemeCompatibility\Model\DuplicateButton</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+- A tab adapter implements `LegacyTabAdapterInterface` and returns `groups` and `hidden` fields. A group with a `section` (`template` and `data`) renders that template with the data as `section`; its inputs post inside the theme form, so keep the names the save controller reads. The adapter is called after the tab list rendered, so `$tab->getForm()` is the form Magento built, including values a refused save kept. Returned `handles` are added to the page.
+- A button adapter implements `ThemeEditorButtonInterface` and returns a `template` and `data`, rendered in the save bar inside the theme form. Put a dialog with its own form in the `hyva.admin.theme.edit.after` container, or in a `<template>` the script moves out of the form.
+- A delete button that posts to a module's own action keeps that target, method and message, after the target resolves to an admin action the user may call. Magento's own delete action stays a GET.
+- Scripts and styles go in `hyva_admin_theme_view.xml`, the layout of the native theme editor. It does not load on the original page.
+- A legacy tab reports `theme.editor.legacy_tab` in the embedded mode. After a refused save the frame shows only what Magento itself kept for that tab, so prefer an adapter for a tab people edit often.
+- An unknown button or General field keeps the original page with a `theme.editor.*` reason.
+
 ## Match an existing element template
 
 A module can keep Magento’s JavaScript component and provide its own `elementTmpl`. Register that exact combination in the companion’s `etc/adminhtml/di.xml`. This example maps one input to the companion’s existing PHTML across discovered, Product, Category, CMS and Customer forms.
