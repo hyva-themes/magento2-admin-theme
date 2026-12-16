@@ -120,6 +120,25 @@ class RowsTest extends TestCase
         $this->assertSame(['_1_1' => ['mode' => 'idle']], $field['rows']);
     }
 
+    public function testCellsKeepMagentosSelectIdentifierAndIpv4Rules(): void
+    {
+        $array = $this->fieldArray(function (AbstractFieldArray $block): void {
+            $block->addColumn('mode', [
+                'label' => 'Mode',
+                'renderer' => $this->select(['' => 'Choose', 'idle' => 'When idle'])->setClass('validate-select'),
+            ]);
+            $block->addColumn('path', ['label' => 'Path', 'class' => 'input-text validate-identifier']);
+            $block->addColumn('host', ['label' => 'Host', 'class' => 'ipv4']);
+        });
+
+        $field = $this->translate($array, ['_1_1' => ['mode' => 'idle', 'path' => 'a-b', 'host' => '10.0.0.1']]);
+
+        $this->assertSame(['validate-select'], $field['columns']['mode']['validation']);
+        $this->assertSame(['validate-identifier'], $field['columns']['path']['validation']);
+        // Before ipv4 was a rule, the class was read as a look and the cell went unchecked.
+        $this->assertSame(['ipv4'], $field['columns']['host']['validation']);
+    }
+
     #[DataProvider('unrepresentableFieldArrays')]
     public function testAFieldArrayTheRowsCannotReproduceKeepsTheOriginalForm(string $case): void
     {

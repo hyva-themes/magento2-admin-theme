@@ -35,7 +35,7 @@ class RendererRegistry
         'validate-emails', 'validate-emailSender', 'validate-url', 'validate-no-html-tags', 'validate-alphanum',
         'positive-numeric', 'validate-hex-colors', 'single-hex-color-validator',
         'validate-per-page-value-list', 'validate-per-page-value',
-        'validate-google-map-style', 'validate-default-grid-size',
+        'validate-google-map-style', 'validate-default-grid-size', 'validate-select', 'validate-identifier', 'ipv4',
     ];
 
     /** Output hooks a subclass must inherit unchanged before its parent's adapter can stand in for it. */

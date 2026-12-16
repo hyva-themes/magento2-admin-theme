@@ -9,7 +9,11 @@ document.addEventListener('alpine:init', () => {
     const mailbox = `[a-z0-9,!#$%&'*+/=?^_\`{|}~\\-${unicode}]+`;
     const domain = `[a-z0-9\\-${unicode}]+`;
     const email = new RegExp(`^${mailbox}(?:\\.${mailbox})*@${domain}(?:\\.${domain})*\\.[a-z${unicode}]{2,}$`, 'i');
-    const requiredRules = new Set(['required-entry', 'required-number', 'validate-greater-than-one', 'validate-per-page-value']);
+    const requiredRules = new Set([
+        'required-entry', 'required-number', 'validate-greater-than-one', 'validate-per-page-value', 'validate-select',
+    ]);
+    // mage/validation.js's ipv4 pattern, as Magento writes it.
+    const ipv4 = /^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/i;
     const lengthRule = /^(minimum|maximum)-length-(\d+)$/;
     let groupStateRequests = Promise.resolve();
 
@@ -95,6 +99,12 @@ document.addEventListener('alpine:init', () => {
         'validate-default-grid-size': (value, tokens, control) => !(parseInt(value, 10) > parseInt(
             control.form?.elements.namedItem('groups[pagebuilder][fields][column_grid_max][value]')?.value, 10
         )),
+        // mage/validation.js: never optional, an empty value or "none" fails; a multiselect fails with nothing chosen.
+        'validate-select': (value, tokens, control) => control.multiple
+            ? control.selectedOptions.length > 0
+            : value !== 'none' && value !== '',
+        'validate-identifier': value => /^[a-z0-9][a-z0-9_\/-]+(\.[a-z0-9_-]+)?$/.test(value),
+        ipv4: value => ipv4.test(value),
     };
 
     // refreshFields() runs on every keystroke over every field: write a state only when it changes, since each

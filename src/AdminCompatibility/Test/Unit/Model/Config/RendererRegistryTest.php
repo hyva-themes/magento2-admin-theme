@@ -224,6 +224,41 @@ class RendererRegistryTest extends TestCase
         self::assertNull($renderer->translate($this->createStub(Image::class), $form, $field));
     }
 
+    public function testMagentosSelectIdentifierAndIpv4RulesAreSupported(): void
+    {
+        foreach (['validate-select', 'validate-identifier', 'ipv4'] as $rule) {
+            self::assertTrue(RendererRegistry::isSupportedRule($rule), $rule);
+        }
+        self::assertFalse(RendererRegistry::isSupportedRule('ipv6'));
+        self::assertFalse(RendererRegistry::isSupportedRule('validate-vendor-rule'));
+
+        $control = $this->createStub(FieldRendererInterface::class);
+        $registry = $this->registry([], types: ['text' => $control, 'select' => $control, 'multiselect' => $control]);
+        self::assertSame($control, $registry->resolve([
+            'id' => 'mode', 'path' => 'vendor/group', 'type' => 'select', 'frontend_class' => 'validate-select',
+        ]));
+        self::assertSame($control, $registry->resolve([
+            'id' => 'modes', 'path' => 'vendor/group', 'type' => 'multiselect', 'validate' => 'validate-select',
+        ]));
+        self::assertSame($control, $registry->resolve([
+            'id' => 'url_key', 'path' => 'vendor/group', 'validate' => 'required-entry validate-identifier',
+        ]));
+        self::assertSame($control, $registry->resolve(['id' => 'ip', 'path' => 'vendor/group', 'validate' => 'ipv4']));
+    }
+
+    public function testAnUnknownValidatorStillKeepsTheOriginalForm(): void
+    {
+        $diagnostics = $this->createMock(FallbackDiagnostics::class);
+        $diagnostics->expects(self::once())->method('record')->with(
+            'config-unsupported-validator',
+            ['path' => 'vendor/group/host', 'validator' => 'ipv6']
+        );
+        $control = $this->createStub(FieldRendererInterface::class);
+        $registry = $this->registry([], $diagnostics, types: ['text' => $control]);
+
+        self::assertNull($registry->resolve(['id' => 'host', 'path' => 'vendor/group', 'validate' => 'ipv4 ipv6']));
+    }
+
     /**
      * @param array<string, object> $buildable What the object manager can build; anything else fails as for a class
      *        whose constructor needs a removed module.
