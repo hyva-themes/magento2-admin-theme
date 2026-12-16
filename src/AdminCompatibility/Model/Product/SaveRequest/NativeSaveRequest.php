@@ -32,9 +32,6 @@ class NativeSaveRequest extends Http
     ) {
     }
 
-    /**
-     * @inheritDoc
-     */
     public function getPostValue($name = null, $default = null)
     {
         if (!$this->save->isActive()) {
@@ -47,9 +44,6 @@ class NativeSaveRequest extends Http
         return $post[$name] ?? $default;
     }
 
-    /**
-     * @inheritDoc
-     */
     public function getPost($name = null, $default = null)
     {
         if (!$this->save->isActive()) {
@@ -61,18 +55,12 @@ class NativeSaveRequest extends Http
         return $this->save->native()[$name] ?? $default;
     }
 
-    /**
-     * @inheritDoc
-     */
     public function setPostValue($name, $value = null)
     {
         $this->save->set($name, $value);
         return $this;
     }
 
-    /**
-     * @inheritDoc
-     */
     public function getParam($key, $default = null)
     {
         $key = (string) $key;
@@ -84,9 +72,6 @@ class NativeSaveRequest extends Http
         return $this->save->native()[$key] ?? $default;
     }
 
-    /**
-     * @inheritDoc
-     */
     public function getParams()
     {
         if (!$this->save->isActive()) {
@@ -95,66 +80,42 @@ class NativeSaveRequest extends Http
         return $this->request->getUserParams() + (array) $this->request->getQueryValue() + $this->save->native();
     }
 
-    /**
-     * @inheritDoc
-     */
     public function setParam($key, $value)
     {
         $this->request->setParam($key, $value);
         return $this;
     }
 
-    /**
-     * @inheritDoc
-     */
     public function getUserParam($name, $default = null)
     {
         return $this->request->getUserParam($name, $default);
     }
 
-    /**
-     * @inheritDoc
-     */
     public function getUserParams()
     {
         return $this->request->getUserParams();
     }
 
-    /**
-     * @inheritDoc
-     */
     public function getQueryValue($name = null, $default = null)
     {
         return $this->request->getQueryValue($name, $default);
     }
 
-    /**
-     * @inheritDoc
-     */
     public function getFullActionName($delimiter = '_')
     {
         return $this->request->getFullActionName($delimiter);
     }
 
-    /**
-     * @inheritDoc
-     */
     public function isPost()
     {
         return $this->request->isPost();
     }
 
-    /**
-     * @inheritDoc
-     */
     public function getFiles($name = null, $default = null)
     {
         return $this->request->getFiles($name, $default);
     }
 
-    /**
-     * @inheritDoc
-     */
     public function getMethod()
     {
         return $this->request->getMethod();

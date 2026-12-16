@@ -164,18 +164,18 @@ class SaveGeneratedVariationsTogetherTest extends TestCase
     {
         $this->draft = ['product' => ['name' => 'Another product']];
 
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Lost connection');
         try {
             $this->save(function () {
                 $this->afterCommit('reindex');
                 throw new \RuntimeException('Lost connection');
             });
-            self::fail('The error was not passed on.');
-        } catch (\RuntimeException $error) {
-            self::assertSame('Lost connection', $error->getMessage());
+        } finally {
+            self::assertSame(['begin', 'rollBack'], $this->log);
+            self::assertSame(['product' => ['name' => 'Another product']], $this->draft);
+            self::assertSame([], CallbackPool::get($this->poolKey()));
         }
-        self::assertSame(['begin', 'rollBack'], $this->log);
-        self::assertSame(['product' => ['name' => 'Another product']], $this->draft);
-        self::assertSame([], CallbackPool::get($this->poolKey()));
     }
 
     public function testASaveWithAPartRolledBackIsRejectedInsteadOfReportedAsSaved(): void

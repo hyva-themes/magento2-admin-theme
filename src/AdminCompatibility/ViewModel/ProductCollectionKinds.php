@@ -65,7 +65,7 @@ class ProductCollectionKinds implements ArgumentInterface
         if ($kind !== null) {
             $this->check()->report(sprintf(
                 'A product collection section asks for kind "%s", which no module registered in %s\'s templates.%s',
-                is_scalar($kind) ? (string) $kind : gettype($kind),
+                is_scalar($kind) ? (string) $kind : get_debug_type($kind),
                 self::class,
                 $this->check()->suggestion(is_scalar($kind) ? (string) $kind : '', array_keys($this->templates()))
             ));

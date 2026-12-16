@@ -131,7 +131,6 @@ class ConfigurableExpansionTest extends TestCase
         );
     }
 
-
     /** @param array<int, int> $positions stored options: attribute ID => position */
     private function parent(array $positions): Product
     {

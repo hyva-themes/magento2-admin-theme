@@ -34,8 +34,10 @@ class BundleSelectionDetailsTest extends TestCase
     {
         $linked = $this->createMock(LinkedProductDetails::class);
         $linked->expects($this->once())->method('apply')
-            ->with($this->callback(static fn (array $rows): bool => array_column($rows, 'product_id') === ['5', '7', '9']),
-                'product_id')
+            ->with(
+                $this->callback(static fn (array $rows): bool => array_column($rows, 'product_id') === ['5', '7', '9']),
+                'product_id'
+            )
             ->willReturnCallback(static fn (array $rows): array => [
                 $rows[0] + ['url' => 'u5', 'enabled' => true, 'inStock' => false, 'priceValue' => 30.0],
                 $rows[1] + ['url' => 'u7', 'enabled' => false, 'inStock' => null, 'priceValue' => null],
@@ -61,8 +63,10 @@ class BundleSelectionDetailsTest extends TestCase
             'specialPrice' => true], $options[0]['bundle_selections'][0]);
         $this->assertSame('kept', $options[0]['bundle_selections'][1]['price']);
         $this->assertFalse($options[0]['bundle_selections'][1]['specialPrice']);
-        $this->assertSame(['selection_id' => '3', 'product_id' => '9', 'specialPrice' => null],
-            $options[1]['bundle_selections'][0]);
+        $this->assertSame(
+            ['selection_id' => '3', 'product_id' => '9', 'specialPrice' => null],
+            $options[1]['bundle_selections'][0]
+        );
         $this->assertSame('1', $options[0]['option_id']);
     }
 

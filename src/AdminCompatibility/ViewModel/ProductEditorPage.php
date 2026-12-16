@@ -138,12 +138,13 @@ class ProductEditorPage implements ArgumentInterface
                 $facts[] = (string) __('%1 in stock', 0 + array_sum($stock));
             }
         }
-        $groupedRows = [];
+        $groups = [];
         if ($type === 'grouped') {
             foreach ((array) ($groupData('grouped')['collections'] ?? []) as $collection) {
-                $groupedRows = array_merge($groupedRows, array_filter((array) ($collection['rows'] ?? []), 'is_array'));
+                $groups[] = array_filter((array) ($collection['rows'] ?? []), 'is_array');
             }
         }
+        $groupedRows = array_merge(...$groups);
         if ($groupedRows) {
             $facts[] = (string) __(count($groupedRows) === 1 ? '1 product' : '%1 products', count($groupedRows));
             $cheapest = null;
