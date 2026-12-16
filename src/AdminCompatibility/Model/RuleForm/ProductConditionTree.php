@@ -13,11 +13,10 @@ use Hyva\AdminCompatibility\Ui\PickerConfig;
 use Magento\CatalogRule\Model\Rule;
 use Magento\CatalogRule\Model\Rule\Condition\Combine;
 use Magento\CatalogRule\Model\Rule\Condition\Product;
-use Magento\CatalogRule\Model\Rule\Condition\ProductFactory;
 use Magento\CatalogWidget\Model\Rule as WidgetRule;
 use Magento\CatalogWidget\Model\Rule\Condition\Combine as WidgetCombine;
 use Magento\CatalogWidget\Model\Rule\Condition\Product as WidgetProduct;
-use Magento\CatalogWidget\Model\Rule\Condition\ProductFactory as WidgetProductFactory;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Rule\Model\Condition\AbstractCondition;
 use Magento\Rule\Model\Condition\Product\AbstractProduct;
 
@@ -25,10 +24,8 @@ class ProductConditionTree
 {
     public const MAX_DEPTH = 20;
 
-    public function __construct(
-        private readonly ProductFactory $products,
-        private readonly WidgetProductFactory $widgetProducts
-    ) {
+    public function __construct(private readonly ObjectManagerInterface $objects)
+    {
     }
 
     public function prepare(Rule|WidgetRule $rule, array $posted = []): ?array
@@ -36,7 +33,6 @@ class ProductConditionTree
         $widget = $rule instanceof WidgetRule;
         $combineType = $widget ? WidgetCombine::class : Combine::class;
         $productType = $widget ? WidgetProduct::class : Product::class;
-        $products = $widget ? $this->widgetProducts : $this->products;
         if ($posted) {
             if (!$this->supportsPosted($posted, $combineType, $productType)) {
                 return null;
@@ -65,7 +61,7 @@ class ProductConditionTree
                     if ($type !== $productType || !preg_match('/^[a-z][a-z0-9_]*$/D', $attribute)) {
                         return null;
                     }
-                    $field = $products->create()->setRule($rule)->setAttribute($attribute);
+                    $field = $this->objects->create($productType)->setRule($rule)->setAttribute($attribute);
                     $productField = $this->field($field, $attribute, (string) $option['label']);
                     if ($productField === null) {
                         return null;

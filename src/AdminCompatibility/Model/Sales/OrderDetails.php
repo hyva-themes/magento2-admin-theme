@@ -70,6 +70,7 @@ class OrderDetails
      * @param FallbackDiagnostics $diagnostics
      * @param OrderDate $dates
      * @param ActionIcons $actionIcons
+     * @param OrderInfoRows $infoRows
      */
     public function __construct(
         private readonly AuthorizationInterface $authorization,
@@ -85,7 +86,8 @@ class OrderDetails
         private readonly StockSalesItem $salesItem,
         private readonly FallbackDiagnostics $diagnostics,
         private readonly OrderDate $dates,
-        private readonly ActionIcons $actionIcons
+        private readonly ActionIcons $actionIcons,
+        private readonly OrderInfoRows $infoRows
     ) {
     }
 
@@ -224,6 +226,10 @@ class OrderDetails
         ) {
             return null;
         }
+        $infoRows = $this->infoRows->prepare($info, $order);
+        if ($infoRows === null) {
+            return null;
+        }
 
         $editAddresses = [];
         if ($this->authorization->isAllowed(AddressAction::ADMIN_RESOURCE)) {
@@ -242,6 +248,7 @@ class OrderDetails
             'columns' => $header,
             'totals' => $summary,
             'paymentDetails' => $paymentDetails,
+            'infoRows' => $infoRows,
             'gifts' => $gifts,
             'giftWrapping' => $wrapping,
             'editAddresses' => $editAddresses,
@@ -836,7 +843,7 @@ class OrderDetails
     public function assistanceControls(Order $order): array
     {
         return ['guest_to_customer' => function (ButtonItem $button) use ($order): ?array {
-            if (!$this->authorization->isAllowed(Login::ADMIN_RESOURCE)) {
+            if (!class_exists(Login::class) || !$this->authorization->isAllowed(Login::ADMIN_RESOURCE)) {
                 return [];
             }
             $customer = (int) $order->getCustomerId();

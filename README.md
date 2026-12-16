@@ -8,7 +8,7 @@ Hyvä Admin gives Magento a native admin shell and translates Magento's own grid
 | `Hyva_AdminShell` | Registers the `Hyva/admin` theme and renders navigation, the header and footer, the sign-in pages, Appearance, Needs attention and the shared Tailwind and CSP-compatible Alpine controls. |
 | `Hyva_AdminCompatibility` | Translates Magento's existing grids, forms and Configuration sections. Calls the original controllers for saves and actions. |
 | `Hyva_AdminImprovements` | Adds [Quick Search, Configuration sidebar search and Media Gallery](src/AdminImprovements/README.md). |
-| `Hyva_AdminHyvaGrid` | Styles grids built with the optional [upstream Hyvä Admin grid module](src/AdminHyvaGrid/README.md). |
+| `Hyva_AdminHyvaGrid` | Styles grids built with the optional [upstream Hyvä Admin grid module](src/AdminHyvaGrid/README.md) and renders their pages natively. |
 
 Hyvä Checkout and Commerce license holders should also install the separate compatibility packages, which adapt the Hyvä Checkout and  Commerce admin features:
 - `hyva-themes/magento2-admin-theme-checkout-compat`

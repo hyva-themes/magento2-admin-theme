@@ -33,7 +33,10 @@ class RenderFragment
     {
         if ($response instanceof HttpInterface) {
             foreach ($this->fragmentBlocks as $header => $block) {
-                if ($this->fragments->isRequested($header) && $page->getLayout()->getBlock($block)) {
+                if ($this->fragments->isRequested($header) && ($element = $page->getLayout()->getBlock($block))) {
+                    if ($element->getData('fragment_parent')) {
+                        $block = $element->getParentBlock()->getNameInLayout();
+                    }
                     return $this->fragments->render($page, $response, $block, $header);
                 }
             }

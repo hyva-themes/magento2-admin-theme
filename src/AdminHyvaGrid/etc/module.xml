@@ -11,6 +11,7 @@
     <module name="Hyva_AdminHyvaGrid">
         <sequence>
             <module name="Hyva_AdminShell"/>
+            <module name="Hyva_AdminCompatibility"/>
         </sequence>
     </module>
 </config>

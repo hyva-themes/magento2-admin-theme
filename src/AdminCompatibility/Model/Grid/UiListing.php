@@ -29,6 +29,7 @@ use Magento\Ui\Component\Filters\Type\Date;
 use Magento\Ui\Component\Filters\Type\Input;
 use Magento\Ui\Component\Filters\Type\Range;
 use Magento\Ui\Component\Filters\Type\Search;
+use Magento\Ui\Component\Filters\Type\Select;
 use Magento\Ui\Component\Listing;
 use Magento\Ui\Component\Listing\Columns;
 use Magento\Ui\Component\MassAction;
@@ -154,7 +155,7 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
         $filterAdapters = $this->filterAdapters + $this->extensions->filters($this->namespace);
         $this->bookmarks->rememberListing($this->namespace, $filterAdapters, $this->defaultPageSize);
         $hasQuery = array_intersect_key($request->getParams(), array_flip(['search', 'filters', 'sorting', 'paging']));
-        $params = $this->input->normalise($request, $filterAdapters, $this->defaultPageSize);
+        $params = $this->input->normalise($request, $filterAdapters, $this->defaultPageSize, allowSelections: true);
         $deniedFilters = array_filter($filterAdapters, static fn (ListingFilterAdapterInterface $filter): bool =>
             !$filter->isAllowed());
         if ($params === null || array_intersect_key($params['filters'], $deniedFilters)) {
@@ -166,6 +167,16 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
             return false;
         }
         [$listing, $provider, $columns] = $listingParts;
+        $filterGroup = $this->find($listing, Filters::class);
+        $multiple = [];
+        foreach ($filterGroup?->getChildComponents() ?? [] as $filter) {
+            if ($filter instanceof Select
+                && $filter->getData('config/component') === 'Magento_Ui/js/form/element/ui-select'
+                && !empty($this->translator->getFilter($filter)['multiple'])
+            ) {
+                $multiple[$filter->getName()] = true;
+            }
+        }
         $bookmark = $this->find($listing, Bookmark::class);
         $views = [];
         if ($bookmark instanceof Bookmark) {
@@ -177,7 +188,7 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
         // grid state shows that state. Without either, Magento's remembered working state still applies.
         $opening = !$hasQuery && $request->getParam(UiBookmarks::COLUMNS) === null
             && $request->getParam(UiBookmarks::VIEW) === null
-            ? $this->openingView($request, $listing, $columns) : null;
+            ? $this->openingView($request, $listing, $columns, $multiple) : null;
         if ($opening !== null) {
             if (isset($opening['params']['filters'])) {
                 $opening['params']['filters'] = array_diff_key(
@@ -190,13 +201,18 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
         }
         $restoreView = !$hasQuery && $opening === null && !empty($views['data']);
         if ($restoreView) {
-            $saved = $this->bookmarks->query($views['data'], $views['state'] === UiBookmarks::CURRENT, $filterAdapters);
+            $saved = $this->bookmarks->query(
+                $views['data'],
+                $views['state'] === UiBookmarks::CURRENT,
+                $filterAdapters,
+                $multiple
+            );
             if ($saved === null || array_intersect_key($saved['filters'], $deniedFilters)) {
                 return $this->reject('grid.input.bookmark_filter');
             }
             $request->setParams($saved);
         }
-        $params = $this->input->normalise($request, $filterAdapters, $this->defaultPageSize);
+        $params = $this->input->normalise($request, $filterAdapters, $this->defaultPageSize, allowSelections: true);
         if ($params === null || array_intersect_key($params['filters'], array_fill_keys($this->legacyFilters, true))) {
             return $this->reject('grid.input.legacy_filter');
         }
@@ -207,6 +223,7 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
                 return false;
             }
             [$listing, $provider, $columns] = $listingParts;
+            $filterGroup = $this->find($listing, Filters::class);
             $bookmark = $this->find($listing, Bookmark::class);
             $bookmark?->prepare();
         }
@@ -229,7 +246,11 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
             $request->setParams(['sorting' => $defaultSorting]);
         }
 
-        $filterGroup = $this->find($listing, Filters::class);
+        foreach ($params['filters'] as $name => $value) {
+            if (is_array($value) && array_is_list($value) && !isset($multiple[$name])) {
+                return $this->reject('grid.input.filter_value', ['control' => $name]);
+            }
+        }
         foreach ($filterGroup?->getChildComponents() ?? [] as $filter) {
             if ($filter instanceof Input && is_array($params['filters'][$filter->getName()] ?? null)) {
                 return $this->reject('grid.input.filter_value', ['control' => $filter->getName()]);
@@ -417,7 +438,7 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
             'columnControls' => $columnControls,
             'bookmark' => $views ? $views + [
                 'snapshot' => $this->bookmarks->snapshot($views['data'], $query, $translated, $filters),
-                'changed' => $this->viewChanged($views, $query, $translated, $filterAdapters),
+                'changed' => $this->viewChanged($views, $query, $translated, $filterAdapters, $multiple),
             ] : [],
             'state' => $state,
             'items' => $items,
@@ -594,8 +615,12 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
      *
      * @return array{ref: string, params: array}|null
      */
-    private function openingView(RequestInterface $request, UiComponentInterface $listing, Columns $columns): ?array
-    {
+    private function openingView(
+        RequestInterface $request,
+        UiComponentInterface $listing,
+        Columns $columns,
+        array $multiple
+    ): ?array {
         $requested = $request->getParam(GridViews::PARAM);
         $view = is_string($requested) && $requested !== ''
             ? $this->gridViews->find($this->namespace, $requested)
@@ -605,7 +630,11 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
         }
         $shape = ['filters' => [], 'sortable' => [], 'columns' => [], 'searchable' => $this->find($listing, Search::class) !== null];
         foreach ($this->find($listing, Filters::class)?->getChildComponents() ?? [] as $filter) {
-            $shape['filters'][$filter->getName()] = $filter instanceof Range || $filter instanceof Date ? 'dateRange' : 'text';
+            $shape['filters'][$filter->getName()] = match (true) {
+                $filter instanceof Range, $filter instanceof Date => 'dateRange',
+                isset($multiple[$filter->getName()]) => 'select-multiple',
+                default => 'text',
+            };
         }
         foreach ($columns->getChildComponents() as $name => $column) {
             $config = (array) $column->getData('config');
@@ -686,10 +715,15 @@ class UiListing implements SourceInterface, RouteCapabilityInterface
      * Whether the grid on screen differs from the saved view it started from (filters, search, sort or columns),
      * so the views control can mark unsaved changes.
      */
-    private function viewChanged(array $views, array $query, array $columns, array $filterAdapters): bool
-    {
+    private function viewChanged(
+        array $views,
+        array $query,
+        array $columns,
+        array $filterAdapters,
+        array $multiple
+    ): bool {
         $data = $views['views'][$views['index']]['data'] ?? [];
-        $saved = $this->bookmarks->query($data, false, $filterAdapters);
+        $saved = $this->bookmarks->query($data, false, $filterAdapters, $multiple);
         if ($saved === null) {
             return false;
         }

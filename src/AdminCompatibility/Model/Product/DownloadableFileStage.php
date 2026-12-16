@@ -12,7 +12,6 @@ namespace Hyva\AdminCompatibility\Model\Product;
 use Magento\Backend\Model\Auth\Session;
 use Magento\Catalog\Model\Product;
 use Magento\Downloadable\Model\Link;
-use Magento\Downloadable\Model\Product\Type;
 use Magento\Downloadable\Model\Sample;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Data\Form\FormKey;
@@ -20,6 +19,7 @@ use Magento\Framework\Encryption\Encryptor;
 use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\Exception\FileSystemException;
 use Magento\Framework\Filesystem;
+use Magento\Framework\ObjectManagerInterface;
 
 class DownloadableFileStage
 {
@@ -32,14 +32,13 @@ class DownloadableFileStage
         private readonly Filesystem $filesystem,
         private readonly EncryptorInterface $encryptor,
         private readonly FormKey $formKey,
-        private readonly Link $link,
-        private readonly Sample $sample
+        private readonly ObjectManagerInterface $objects
     ) {
     }
 
     public function prepare(Product $product): ?array
     {
-        if ((int) $product->getStoreId() || $product->getTypeId() !== Type::TYPE_DOWNLOADABLE
+        if ((int) $product->getStoreId() || $product->getTypeId() !== ScopedDownloadable::TYPE
             || $product->isReadonly() || !$this->userId()
         ) {
             return null;
@@ -205,7 +204,7 @@ class DownloadableFileStage
             return [];
         }
         $files = [];
-        foreach ($this->link->getCollection()->addProductToFilter($productId) as $link) {
+        foreach ($this->objects->get(Link::class)->getCollection()->addProductToFilter($productId) as $link) {
             if ($link->getLinkType() === 'file') {
                 $files['links'][$link->getId()] = $link->getLinkFile();
             }
@@ -213,7 +212,7 @@ class DownloadableFileStage
                 $files['link_samples'][$link->getId()] = $link->getSampleFile();
             }
         }
-        foreach ($this->sample->getCollection()->addProductToFilter($productId) as $sample) {
+        foreach ($this->objects->get(Sample::class)->getCollection()->addProductToFilter($productId) as $sample) {
             if ($sample->getSampleType() === 'file') {
                 $files['samples'][$sample->getId()] = $sample->getSampleFile();
             }
@@ -237,12 +236,17 @@ class DownloadableFileStage
 
     private function paths(string $kind): ?array
     {
-        return match ($kind) {
-            'links' => [$this->link->getBaseTmpPath(), $this->link->getBasePath()],
-            'link_samples' => [$this->link->getBaseSampleTmpPath(), $this->link->getBaseSamplePath()],
-            'samples' => [$this->sample->getBaseTmpPath(), $this->sample->getBasePath()],
-            default => null,
-        };
+        if (!in_array($kind, ['links', 'link_samples', 'samples'], true)) {
+            return null;
+        }
+        $type = $kind === 'samples' ? Sample::class : Link::class;
+        if (!class_exists($type)) {
+            return null;
+        }
+        $model = $this->objects->get($type);
+        return $kind === 'link_samples'
+            ? [$model->getBaseSampleTmpPath(), $model->getBaseSamplePath()]
+            : [$model->getBaseTmpPath(), $model->getBasePath()];
     }
 
     private function digest(string $base, string $file, int $size): ?string

@@ -13,15 +13,16 @@ use Hyva\AdminCompatibility\Model\Draft\SaveGuard;
 use Hyva\AdminCompatibility\Model\Form\AgreementDraft;
 use Magento\Backend\Model\Session;
 use Magento\CheckoutAgreements\Controller\Adminhtml\Agreement\Save;
-use Magento\CheckoutAgreements\Model\AgreementFactory;
+use Magento\CheckoutAgreements\Model\Agreement;
 use Magento\Framework\App\Response\HttpInterface;
+use Magento\Framework\ObjectManagerInterface;
 
 class AgreementSaveDraft
 {
     public function __construct(
         private readonly AgreementDraft $draft,
         private readonly Session $session,
-        private readonly AgreementFactory $agreements,
+        private readonly ObjectManagerInterface $objects,
         private readonly SaveGuard $guard
     ) {
     }
@@ -58,7 +59,7 @@ class AgreementSaveDraft
         if ($this->guard->succeeded($before)) {
             $this->draft->clear($id, $flow);
         } elseif ($this->session->getAgreementData() === $post && $this->guard->failed($before)
-            && (!$id || (int) $this->agreements->create()->load($id)->getId() === $id)
+            && (!$id || (int) $this->objects->create(Agreement::class)->load($id)->getId() === $id)
         ) {
             $this->draft->remember($id, $flow, $post);
             $this->session->setAgreementData($previous);

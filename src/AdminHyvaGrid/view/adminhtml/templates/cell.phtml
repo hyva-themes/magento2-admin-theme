@@ -1,0 +1,15 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Magento\Framework\View\Element\Template;
+
+/** @var Template $block */
+$cell = $block->getData('row')[$block->getData('column')['key']];
+?>
+<div class="min-w-0 [&_svg]:max-w-full [&_svg]:max-h-10 [&_img]:max-w-full [&_img]:max-h-10 [&_img]:object-contain">
+    <?= /* @noEscape */ $cell['cell']->getHtml() ?>
+</div>

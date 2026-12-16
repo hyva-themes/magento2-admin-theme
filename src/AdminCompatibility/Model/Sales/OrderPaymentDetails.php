@@ -53,7 +53,7 @@ class OrderPaymentDetails
     {
         $payment = $order->getPayment();
         $method = $payment?->getMethod() ?? '';
-        if (!isset(self::PAYPAL_INFO[$method])) {
+        if (!isset(self::PAYPAL_INFO[$method]) || !class_exists(self::PAYPAL_INFO[$method])) {
             return false;
         }
         $credit = self::CREDIT_METHODS[$method] ?? null;

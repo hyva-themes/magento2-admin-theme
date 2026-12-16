@@ -13,13 +13,9 @@ use Hyva\AdminCompatibility\Model\Form\UiDateFormat;
 use Hyva\AdminCompatibility\Model\Product\Translator\AdvancedPricing;
 use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
 use Hyva\AdminCompatibility\Ui\PickerConfig;
-use Magento\Bundle\Model\Product\Type as Bundle;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Type;
-use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
-use Magento\Downloadable\Model\Product\Type as Downloadable;
 use Magento\Framework\Serialize\Serializer\Serialize;
-use Magento\GroupedProduct\Model\Product\Type\Grouped;
 use Magento\Store\Model\Store;
 
 class RejectedSave
@@ -29,10 +25,10 @@ class RejectedSave
     private const STORE = 'catalog_product';
     private const TYPES = [Type::TYPE_SIMPLE, Type::TYPE_VIRTUAL];
     private const COLLECTION_SECTIONS = [
-        Bundle::TYPE_CODE => 'bundle-items',
-        Configurable::TYPE_CODE => 'configurable',
-        Downloadable::TYPE_DOWNLOADABLE => 'downloadable',
-        Grouped::TYPE_CODE => 'grouped',
+        ScopedComposite::BUNDLE => 'bundle-items',
+        ScopedComposite::CONFIGURABLE => 'configurable',
+        ScopedDownloadable::TYPE => 'downloadable',
+        ScopedComposite::GROUPED => 'grouped',
     ];
     private const SCOPED_MARKERS = [
         ScopedInventory::MARKER, ScopedTierPrices::TOKEN, ScopedGallery::MARKER, FixedProductTax::MARKER,
@@ -102,15 +98,15 @@ class RejectedSave
             return true;
         }
         if ($product->getId()) {
-            return in_array($type, self::TYPES, true) || $type === Downloadable::TYPE_DOWNLOADABLE
-                || $type === Bundle::TYPE_CODE
+            return in_array($type, self::TYPES, true) || $type === ScopedDownloadable::TYPE
+                || $type === ScopedComposite::BUNDLE
                 || (isset(self::COLLECTION_SECTIONS[$type])
                     && (int) $product->getStoreId() === Store::DEFAULT_STORE_ID);
         }
         return (int) $product->getStoreId() === Store::DEFAULT_STORE_ID
             && in_array(
                 $type,
-                [...self::TYPES, Grouped::TYPE_CODE, Bundle::TYPE_CODE, Downloadable::TYPE_DOWNLOADABLE],
+                [...self::TYPES, ScopedComposite::GROUPED, ScopedComposite::BUNDLE, ScopedDownloadable::TYPE],
                 true
             );
     }
@@ -176,9 +172,9 @@ class RejectedSave
      */
     public function restore(Product $product, array $form, mixed $draft): ?array
     {
-        $isBundle = $product->getTypeId() === Bundle::TYPE_CODE && !$form['scoped'];
-        $isScopedBundle = $product->getTypeId() === Bundle::TYPE_CODE && $form['scoped'];
-        $isDownloadable = $product->getTypeId() === Downloadable::TYPE_DOWNLOADABLE;
+        $isBundle = $product->getTypeId() === ScopedComposite::BUNDLE && !$form['scoped'];
+        $isScopedBundle = $product->getTypeId() === ScopedComposite::BUNDLE && $form['scoped'];
+        $isDownloadable = $product->getTypeId() === ScopedDownloadable::TYPE;
         if (!$form['scoped'] && $product->getId() && isset(self::COLLECTION_SECTIONS[$product->getTypeId()])) {
             $form['collectionDraftRevision'] = $this->collectionRevision($product, $form);
         }
@@ -303,7 +299,7 @@ class RejectedSave
                 }
                 $group = $restored;
             }
-            if ($product->getTypeId() === Configurable::TYPE_CODE && $group['id'] === 'configurable') {
+            if ($product->getTypeId() === ScopedComposite::CONFIGURABLE && $group['id'] === 'configurable') {
                 $linksProof = $group['data']['inputs'][ConfigurableLinks::PROOF] ?? null;
                 if ($linksProof !== null) {
                     $pendingProof = $posted[ConfigurableLinks::PROOF] ?? null;
@@ -920,10 +916,10 @@ class RejectedSave
     private function purpose(Product $product, array $form): ?string
     {
         $purpose = self::STORE . ':' . $product->getTypeId();
-        if ($product->getTypeId() === Bundle::TYPE_CODE && (int) $product->getStoreId() !== Store::DEFAULT_STORE_ID) {
+        if ($product->getTypeId() === ScopedComposite::BUNDLE && (int) $product->getStoreId() !== Store::DEFAULT_STORE_ID) {
             return isset($form['hidden'][ScopedComposite::MARKER]) ? $purpose : null;
         }
-        if ($product->getTypeId() === Downloadable::TYPE_DOWNLOADABLE
+        if ($product->getTypeId() === ScopedDownloadable::TYPE
             && (int) $product->getStoreId() !== Store::DEFAULT_STORE_ID
         ) {
             return isset($form['hidden'][ScopedDownloadable::TOKEN], $form['hidden'][ScopedDownloadable::TITLE_TOKEN])

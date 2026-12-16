@@ -22,6 +22,7 @@ use Magento\Framework\Data\Form as DataForm;
 use Magento\Framework\Data\Form\Element\AbstractElement;
 use Magento\Framework\Data\Form\Element\Date;
 use Magento\Framework\Data\Form\Element\Fieldset;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\LayoutInterface;
 use Magento\Swatches\Block\Adminhtml\Attribute\Edit\Options\Text as TextSwatch;
 use Magento\Swatches\Block\Adminhtml\Attribute\Edit\Options\Visual as VisualSwatch;
@@ -43,7 +44,7 @@ class Form
     public function __construct(
         private readonly LegacyFields $fields,
         private readonly AuthorizationInterface $authorization,
-        private readonly SwatchMedia $swatchMedia
+        private readonly ObjectManagerInterface $objects
     ) {
     }
 
@@ -345,7 +346,7 @@ class Form
             'multiple' => $type === 'multiselect',
             'defaultOnly' => $defaultOnly,
             'readOnly' => (bool) $block->getReadOnly(),
-            'mediaUrl' => $mode === 'swatch_visual' ? $this->swatchMedia->getSwatchMediaUrl() : '',
+            'mediaUrl' => $mode === 'swatch_visual' ? $this->objects->get(SwatchMedia::class)->getSwatchMediaUrl() : '',
             'uploadUrl' => $mode === 'swatch_visual' && $this->authorization->isAllowed(SwatchUpload::ADMIN_RESOURCE)
                 ? $block->getUrl('swatches/iframe/show') : '',
         ];

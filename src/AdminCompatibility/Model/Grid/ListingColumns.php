@@ -77,7 +77,7 @@ class ListingColumns
     ): ?array {
         $columns = [];
         $renderers = [];
-        $textClasses = [];
+        $bindings = [];
         $knownBodies = [...self::BODY_TEMPLATES, ...$this->bodyTemplates];
         $dedicatedFilters = $filterGroup?->getChildComponents() ?? [];
         $selectPreset = $filterGroup && !$filterGroup->getData('config/componentDisabled')
@@ -114,15 +114,20 @@ class ListingColumns
             }
             $unknownBody = $adapter === null && !$renderer && $cell !== 'html' && $body !== null
                 && !in_array($body, $knownBodies, true);
-            if ($unknownBody && $cell === 'text' && is_string($body) && !array_key_exists($body, $textClasses)) {
-                $textClasses[$body] = $this->cellTemplates->textClasses($body);
+            $binding = null;
+            if ($unknownBody && $cell === 'text' && is_string($body)) {
+                if (!array_key_exists($body, $bindings)) {
+                    $bindings[$body] = $this->cellTemplates->simpleBinding($body);
+                }
+                $binding = $bindings[$body];
+                $cell = $binding['cell'] ?? $cell;
             }
             $filter = isset($filterAdapters[$name]) || isset($dedicatedFilters[$name])
                 ? null : $this->getFilter($column, $selectPreset);
             if ($renderer === false || ($renderer && $renderer['decorate'] && $cell !== 'text')
                 || $cell === null || (!isset($config['label']) && $cell !== 'actions')
                 || ($adapter !== null && !empty($config['editor'])) || $filter === false
-                || ($unknownBody && ($cell !== 'text' || !is_string($body) || !isset($textClasses[$body])))
+                || ($unknownBody && !$binding)
             ) {
                 if (!$visible) {
                     if ($includeHidden && $controllable && isset($config['label'])) {
@@ -162,7 +167,7 @@ class ListingColumns
                 'sortable' => (bool) ($config['sortable'] ?? in_array($cell, ['text', 'html'], true)),
                 'sorting' => $config['sorting'] ?? null,
                 'cellTemplate' => $renderer['template'] ?? null,
-                'textClasses' => is_string($body) ? ($textClasses[$body] ?? '') : '',
+                'textClasses' => $binding['classes'] ?? '',
                 'textAdapter' => $adapter,
                 // Date cells show a short localised date (with the time unless the column's format has none).
                 'date' => $adapter === null && $cell === 'text' && $js === 'Magento_Ui/js/grid/columns/date'
@@ -216,6 +221,7 @@ class ListingColumns
         if (!in_array($type, self::FILTERS, true)) {
             return false;
         }
+        $multiple = false;
         if ($type === 'select') {
             $selectPreset = $component instanceof Select ? [] : $selectPreset;
             if (!is_array($selectPreset)) {
@@ -234,13 +240,18 @@ class ListingColumns
             $js = $settings['component'] ?? 'Magento_Ui/js/form/element/select';
             $uiSelect = $js === self::UI_SELECT_PRESET['component'];
             $stockPreset = $uiSelect && $selectPreset == self::UI_SELECT_PRESET;
-            $template = $uiSelect ? self::UI_SELECT_PRESET['template'] : 'ui/grid/filters/field';
+            $element = $settings['elementTmpl'] ?? 'ui/form/element/select';
+            $wrapped = $uiSelect && $component instanceof Select && $element === self::UI_SELECT_PRESET['template'];
+            $template = $uiSelect && !$wrapped ? self::UI_SELECT_PRESET['template'] : 'ui/grid/filters/field';
+            $multiple = (bool) ($settings['multiple'] ?? ($uiSelect && !$stockPreset));
+            $localPicker = $uiSelect && $component instanceof Select
+                && ($wrapped || ($settings['template'] ?? null) === self::UI_SELECT_PRESET['template']);
             if ((!$uiSelect && $js !== 'Magento_Ui/js/form/element/select')
                 || ($settings['template'] ?? $template) !== $template
-                || ($settings['elementTmpl'] ?? 'ui/form/element/select') !== 'ui/form/element/select'
-                || ($settings['multiple'] ?? ($uiSelect && !$stockPreset)) || !empty($settings['searchOptions'])
+                || (!$wrapped && $element !== 'ui/form/element/select')
+                || ($multiple && !$localPicker) || !empty($settings['searchOptions'])
                 || !empty($settings['searchUrl']) || !empty($settings['validationUrl'])
-                || !empty($settings['filterBy']) || !empty($settings['filterOptions'])
+                || !empty($settings['filterBy']) || (!$uiSelect && !empty($settings['filterOptions']))
                 || ($settings['dataScope'] ?? $component->getName()) !== $component->getName()
                 || array_diff_key((array) ($settings['imports'] ?? []), ['visible' => true])
                 || !is_array($settings['options'] ?? $config['options'] ?? [])
@@ -261,6 +272,7 @@ class ListingColumns
             'key' => $component->getName(),
             'label' => (string) ($config['label'] ?? $component->getName()),
             'type' => $type,
+            'multiple' => $multiple,
             'options' => $options,
             'caption' => (string) ($config['caption'] ?? __('Any')),
         ];

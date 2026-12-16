@@ -14,7 +14,6 @@ use Hyva\AdminCompatibility\Model\Form\UiFormSubmission;
 use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
 use Hyva\AdminCompatibility\Model\Product\Translator\MediaGallery;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
-use Magento\Bundle\Model\Product\Type as Bundle;
 use Magento\Catalog\Model\Product;
 use Magento\Framework\View\Element\UiComponent\ContextFactory;
 use Magento\Framework\View\Element\UiComponentFactory;
@@ -246,7 +245,7 @@ class Form
             }
             $this->removePreserved($hidden, 'links');
             $hidden += $markers;
-            if ($product->getTypeId() === Bundle::TYPE_CODE) {
+            if ($product->getTypeId() === ScopedComposite::BUNDLE) {
                 $titles = $this->bundleTitles->prepare($form, $source, $product);
                 if ($titles === null) {
                     return null;

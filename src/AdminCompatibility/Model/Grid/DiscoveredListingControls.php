@@ -12,6 +12,7 @@ namespace Hyva\AdminCompatibility\Model\Grid;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Hyva\AdminFoundation\Model\Value;
 use Magento\Framework\AuthorizationInterface;
+use Magento\Framework\Phrase;
 use Magento\Framework\View\Element\UiComponent\Control\ButtonProviderFactory;
 use Magento\Framework\View\Element\UiComponentInterface;
 use Magento\Ui\Component\Bookmark;
@@ -166,9 +167,10 @@ class DiscoveredListingControls
                 return null;
             }
             $url = $this->buttonUrl($listing, $button);
-            $link = $url !== null ? $this->actions->toolbarLink($url, $acl) : null;
+            // Magento shows the button to every user: a controller that authorises at dispatch keeps it.
+            $link = $url !== null ? $this->actions->toolbarLink($url, $acl, true) : null;
             if ($link === null && !isset($button['url'])) {
-                $link = $this->actions->confirmedPost($button['on_click'] ?? null, $acl);
+                $link = $this->actions->confirmedPost($button['on_click'] ?? null, $acl, true);
             }
             if ($link === null) {
                 $this->diagnostics->record('grid.controls.button_action', $context);
@@ -296,8 +298,38 @@ class DiscoveredListingControls
         $edit = $id === ($editorContract['indexField'] ?? null)
             ? $this->editor->batchLabel($component, $columns, $namespace, $id) : null;
         $fields = $scope + ListingInput::postFields($component, $namespace);
+        $actions = $this->translateActions($sourceActions, $component, $namespace, $fields, $edit);
+        if ($actions === null) {
+            return null;
+        }
+        if (!$actions && !($edit !== null && $canEdit)) {
+            return [];
+        }
+        $bulk = UiBulkActions::selection($id, $actions, $actions ? $fields : null);
+        if ($edit !== null && $canEdit) {
+            $bulk['inlineEdit'] = $edit;
+        }
+
+        return $bulk;
+    }
+
+    private function translateActions(
+        array $sourceActions,
+        UiComponentInterface $component,
+        string $namespace,
+        array $fields,
+        string|Phrase|null $edit,
+        bool $nested = false
+    ): ?array {
+        $tree = !$nested && $component->getData('config/component') === 'Magento_Ui/js/grid/tree-massactions';
         $actions = [];
         foreach ($sourceActions as $action) {
+            if (!is_array($action)) {
+                return null;
+            }
+            if ($nested) {
+                $action += ['component' => 'uiComponent'];
+            }
             if (!empty($action['actionDisable']) || !($action['visible'] ?? true)) {
                 continue;
             }
@@ -305,16 +337,36 @@ class DiscoveredListingControls
                 continue;
             }
             $type = $action['type'] ?? null;
+            $action = TemplateFlag::strip($action);
+            if ($action !== null && is_array($action['confirm'] ?? null) && $action['confirm']) {
+                $confirm = TemplateFlag::strip($action['confirm']);
+                $action = $confirm ? ['confirm' => $confirm] + $action : null;
+            }
+            if ($action === null) {
+                $this->rejectControl('grid.controls.mass_action', $namespace, $component, [
+                    'action' => is_string($type) ? $type : '',
+                ]);
+                return null;
+            }
             $url = $action['url'] ?? null;
             $confirm = $action['confirm'] ?? null;
             $acl = $action['aclResource'] ?? null;
-            $resource = is_string($url) ? $this->actions->getResource($url, 'POST') : null;
-            if (($resource && !$this->authorization->isAllowed($resource))
+            $children = $tree ? ($action['actions'] ?? null) : null;
+            if ($children !== null && !array_key_exists('url', $action) && !array_key_exists('confirm', $action)) {
+                unset($action['actions']);
+            }
+            // Magento shows the action to every user. A controller that authorises in _isAllowed() has no resource
+            // to hide it by, and decides on dispatch, as under Magento's grid; a URL that is not an admin controller
+            // accepting the post keeps the original grid.
+            $target = is_string($url) ? $this->actions->adminTarget($url, 'POST') : null;
+            $resource = $target['resource'] ?? null;
+            if (($resource !== null && !$this->authorization->isAllowed($resource))
                 || (is_string($acl) && $acl !== '' && !$this->authorization->isAllowed($acl))
             ) {
                 continue;
             }
-            if (!$resource || !is_string($type) || isset($actions[$type]) || !preg_match('/\A[a-zA-Z0-9_-]+\z/', $type)
+            if (($children === null && $target === null) || !is_string($type) || isset($actions[$type])
+                || !preg_match('/\A[a-zA-Z0-9_-]+\z/', $type)
                 || ($action['component'] ?? null) !== 'uiComponent' || !Value::isText($action['label'] ?? null)
                 || ($action['isAjax'] ?? false) !== false
                 || (array_key_exists('aclResource', $action) && (!is_string($acl) || $acl === ''))
@@ -332,6 +384,20 @@ class DiscoveredListingControls
                 ]);
                 return null;
             }
+            if ($children !== null) {
+                $children = $children instanceof \JsonSerializable ? $children->jsonSerialize() : $children;
+                if (!is_array($children)) {
+                    return null;
+                }
+                $items = $this->translateActions($children, $component, $namespace, $fields, null, true);
+                if ($items === null) {
+                    return null;
+                }
+                if ($items) {
+                    $actions[$type] = ['label' => $action['label'], 'children' => $items];
+                }
+                continue;
+            }
             $actions[$type] = [
                 'url' => $url,
                 'label' => $action['label'],
@@ -342,15 +408,7 @@ class DiscoveredListingControls
             ];
         }
 
-        if (!$actions && !($edit !== null && $canEdit)) {
-            return [];
-        }
-        $bulk = UiBulkActions::selection($id, $actions, $actions ? $fields : null);
-        if ($edit !== null && $canEdit) {
-            $bulk['inlineEdit'] = $edit;
-        }
-
-        return $bulk;
+        return $actions;
     }
 
     /**

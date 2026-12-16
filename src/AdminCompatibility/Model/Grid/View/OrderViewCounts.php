@@ -44,13 +44,19 @@ class OrderViewCounts implements ViewCountProviderInterface
 
     public function count(string $namespace, array $snapshot, ?int $storeId = null): ?int
     {
-        return $this->totals($snapshot, $storeId)['count'] ?? null;
+        // The All tab needs only a count. Filtered tabs share their query with the summary tiles.
+        return $this->aggregate($snapshot, $storeId, empty($snapshot['filters']))['count'] ?? null;
     }
 
     /**
      * @return array{count: int, oldest: ?string, amount: float, locations: int}|null
      */
     public function totals(array $snapshot, ?int $storeId = null): ?array
+    {
+        return $this->aggregate($snapshot, $storeId, false);
+    }
+
+    private function aggregate(array $snapshot, ?int $storeId, bool $countOnly): ?array
     {
         if (isset($snapshot['search']) || !$this->supports($snapshot['filters'] ?? [])) {
             return null;
@@ -76,9 +82,9 @@ class OrderViewCounts implements ViewCountProviderInterface
                 sort($stores);
             }
             ksort($filters);
-            $key = hash('sha256', $this->json->serialize([$filters, $stores]));
+            $key = hash('sha256', $this->json->serialize([$filters, $stores, $countOnly]));
 
-            return $this->totals[$key] ??= $this->load($key, $filters, $stores);
+            return $this->totals[$key] ??= $this->load($key, $filters, $stores, $countOnly);
         } catch (\Throwable $error) {
             $this->logger->debug('Cannot count an Orders view.', ['exception' => $error]);
             return null;
@@ -95,7 +101,7 @@ class OrderViewCounts implements ViewCountProviderInterface
         return true;
     }
 
-    private function load(string $key, array $filters, ?array $stores): array
+    private function load(string $key, array $filters, ?array $stores, bool $countOnly): array
     {
         $cached = $this->cache->load(self::CACHE_ID . $key);
         $totals = $cached === false ? null : $this->json->unserialize($cached);
@@ -105,10 +111,13 @@ class OrderViewCounts implements ViewCountProviderInterface
 
         $db = $this->resource->getConnection('sales');
         $table = $this->resource->getTableName('sales_order_grid', 'sales');
-        $columns = ['count' => 'COUNT(*)', 'oldest' => 'MIN(created_at)', 'amount' => 'COALESCE(SUM(base_grand_total), 0)'];
-        // In-Store Pickup adds the location to the order grid; without it there are no locations to count.
-        if ($db->tableColumnExists($table, 'pickup_location_code')) {
-            $columns['locations'] = 'COUNT(DISTINCT pickup_location_code)';
+        $columns = ['count' => 'COUNT(*)'];
+        if (!$countOnly) {
+            $columns['oldest'] = 'MIN(created_at)';
+            $columns['amount'] = 'COALESCE(SUM(base_grand_total), 0)';
+            if ($db->tableColumnExists($table, 'pickup_location_code')) {
+                $columns['locations'] = 'COUNT(DISTINCT pickup_location_code)';
+            }
         }
         $select = $db->select()->from($table, $columns);
         foreach ($filters as $field => $value) {

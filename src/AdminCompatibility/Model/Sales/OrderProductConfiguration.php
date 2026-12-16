@@ -10,7 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Sales;
 
 use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
-use Hyva\AdminCompatibility\Model\Grid\LegacyLayoutFactory;
+use Hyva\AdminCompatibility\Model\Product\ScopedComposite;
 use Hyva\AdminFoundation\Model\StockClass;
 use Magento\Catalog\Api\Data\ProductCustomOptionInterface as Option;
 use Magento\Catalog\Api\ProductRepositoryInterface;
@@ -24,14 +24,13 @@ use Magento\Catalog\Model\Product\Type;
 use Magento\ConfigurableProduct\Block\Adminhtml\Product\Composite\Fieldset\Configurable;
 use Magento\ConfigurableProduct\Helper\Data as ConfigurableData;
 use Magento\ConfigurableProduct\Model\ConfigurableAttributeData;
-use Magento\ConfigurableProduct\Model\Product\Type\Configurable as ConfigurableType;
 use Magento\Framework\DataObject;
 use Magento\Framework\Exception\InputException;
 use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Framework\Model\AbstractModel;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Pricing\PriceCurrencyInterface;
 use Magento\Framework\View\Design\ThemeInterface;
-use Magento\Framework\View\Layout\ProcessorFactory;
 use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\Quote\Item;
 use Magento\Store\Model\StoreManagerInterface;
@@ -55,10 +54,8 @@ class OrderProductConfiguration
 
     /**
      * @param ProductRepositoryInterface $products
-     * @param ProcessorFactory $updates
-     * @param LegacyLayoutFactory $layouts
-     * @param ConfigurableData $variants
-     * @param ConfigurableAttributeData $attributes
+     * @param LayoutProbe $probe
+     * @param ObjectManagerInterface $objects
      * @param ConfigurationPool $configurations
      * @param StoreManagerInterface $stores
      * @param PriceCurrencyInterface $currency
@@ -69,8 +66,7 @@ class OrderProductConfiguration
     public function __construct(
         private readonly ProductRepositoryInterface $products,
         private readonly LayoutProbe $probe,
-        private readonly ConfigurableData $variants,
-        private readonly ConfigurableAttributeData $attributes,
+        private readonly ObjectManagerInterface $objects,
         private readonly ConfigurationPool $configurations,
         private readonly StoreManagerInterface $stores,
         private readonly PriceCurrencyInterface $currency,
@@ -103,7 +99,7 @@ class OrderProductConfiguration
     {
         $type = (string) $product->getTypeId();
         return $this->composite($type) !== null
-            || in_array($type, [Type::TYPE_SIMPLE, Type::TYPE_VIRTUAL, ConfigurableType::TYPE_CODE], true);
+            || in_array($type, [Type::TYPE_SIMPLE, Type::TYPE_VIRTUAL, ScopedComposite::CONFIGURABLE], true);
     }
 
     /**
@@ -124,7 +120,7 @@ class OrderProductConfiguration
         }
         return !$product->getHasOptions() || $product->getOptions()
             || $this->composite((string) $product->getTypeId())
-            || $product->getTypeId() === ConfigurableType::TYPE_CODE;
+            || $product->getTypeId() === ScopedComposite::CONFIGURABLE;
     }
 
     /**
@@ -192,7 +188,7 @@ class OrderProductConfiguration
             $options = $layout->getBlock($name . '.options');
             $variant = $layout->getBlock($name . '.configurable');
             $children = [$name . '.options', $name . '.qty'];
-            if ($composite || $type === ConfigurableType::TYPE_CODE) {
+            if ($composite || $type === ScopedComposite::CONFIGURABLE) {
                 $children[] = $name . '.' . $type;
             }
             if (!StockClass::is($fieldset, Fieldset::class)
@@ -211,7 +207,7 @@ class OrderProductConfiguration
                 return null;
             }
             $variantChoices = ['variants' => [], 'variantAttributes' => []];
-            if ($type === ConfigurableType::TYPE_CODE) {
+            if ($type === ScopedComposite::CONFIGURABLE) {
                 if (!StockClass::is($variant, Configurable::class)
                     || $variant->getTemplate()
                         !== 'Magento_ConfigurableProduct::catalog/product/composite/fieldset/configurable.phtml'
@@ -337,7 +333,7 @@ class OrderProductConfiguration
             // An optional product type's helper is registered by class name (see di.xml) and built on first use.
             $helper = is_string($helper) ? $this->configurations->get($helper) : $helper;
             $options = $helper->getOptions($item);
-            if ($item->getProductType() === ConfigurableType::TYPE_CODE) {
+            if ($item->getProductType() === ScopedComposite::CONFIGURABLE) {
                 $product = $item->getProduct();
                 $options = array_merge(
                     $options,
@@ -428,8 +424,8 @@ class OrderProductConfiguration
     private function combinations(Configurable $block, Product $product, ?DataObject $saved): array
     {
         $products = $block->getAllowProducts();
-        $data = $this->variants->getOptions($product, $products);
-        $attributes = $this->attributes->getAttributesData($product, $data)['attributes'];
+        $data = $this->objects->get(ConfigurableData::class)->getOptions($product, $products);
+        $attributes = $this->objects->get(ConfigurableAttributeData::class)->getAttributesData($product, $data)['attributes'];
         $labels = array_map(
             static fn (array $attribute): array => array_column($attribute['options'], 'label', 'id'),
             $attributes

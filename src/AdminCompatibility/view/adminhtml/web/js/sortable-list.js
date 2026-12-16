@@ -12,7 +12,8 @@
  * Markup: a [data-sortable-list] element (the labels as JSON) whose [data-sortable-item="Name"] children each hold a
  * [data-sortable-handle] button, and optionally a [data-sortable-position] number and a [data-sortable-order] input.
  * After a move every position and order input is renumbered from 1, and the moved row's order input fires input and
- * change. A row whose handle or order input is disabled does not move.
+ * change. A row whose handle or order input is disabled does not move. After adding or removing rows, dispatch
+ * hyva:admin-sortable:mount on an ancestor of the list to number them again.
  */
 (() => {
     'use strict';
@@ -342,5 +343,13 @@
         });
     });
     document.addEventListener('DOMContentLoaded', () => document.querySelectorAll(LIST).forEach(sortable));
-    document.addEventListener('hyva:admin-sortable:mount', event => event.target.querySelectorAll?.(LIST).forEach(sortable));
+    // A list added after load is numbered before its first use; a known list whose rows were added or removed again.
+    document.addEventListener('hyva:admin-sortable:mount', event => event.target.querySelectorAll?.(LIST).forEach(list => {
+        const known = lists.get(list);
+        sortable(list);
+        if (!known) return;
+        if (known.lifted && !known.lifted.item.isConnected) known.lifted = null;
+        known.renumber();
+        known.syncDisabled();
+    }));
 })();

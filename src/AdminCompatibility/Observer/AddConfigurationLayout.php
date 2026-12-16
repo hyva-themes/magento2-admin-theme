@@ -11,6 +11,7 @@ namespace Hyva\AdminCompatibility\Observer;
 
 use Hyva\AdminCompatibility\Model\Routing\ConfigurationPage;
 use Hyva\AdminCompatibility\Model\Routing\LegacyFrame;
+use Hyva\AdminFoundation\Model\Layout\DeniedPage;
 use Hyva\AdminFoundation\Model\Layout\ResetTheme;
 use Hyva\AdminFoundation\Plugin\SelectTheme;
 use Hyva\AdminFoundation\Service\CurrentTheme;
@@ -36,6 +37,9 @@ class AddConfigurationLayout implements ObserverInterface
         }
 
         $update = $observer->getData('layout')->getUpdate();
+        if (DeniedPage::is($update)) {
+            return;
+        }
         if ($this->resetTheme->matches($this->design->getDesignTheme(), SelectTheme::SHELL_THEME)) {
             $update->addHandle('hyva_admin_configuration');
         } elseif (LegacyFrame::isRequested($this->request) && $this->currentTheme->isSwitchedOn()) {

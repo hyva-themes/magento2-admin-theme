@@ -78,6 +78,8 @@ class Rows implements FieldRendererInterface
                 'rows' => $rows,
                 'addLabel' => (string) $renderer->getAddButtonLabel(),
                 'addAfter' => (bool) $renderer->isAddAfter(),
+                // The rows are an ordered list: rows.phtml prints a grip per row (RendererRegistry::isSortable()).
+                'sortable' => RendererRegistry::isSortable((array) $element->getFieldConfig()),
             ]);
         } catch (\Throwable) {
             return null;

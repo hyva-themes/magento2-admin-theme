@@ -28,6 +28,7 @@ use Magento\Framework\Controller\ResultFactory;
 use Magento\Framework\Controller\ResultInterface;
 use Magento\Framework\Data\Form;
 use Magento\Framework\Message\ManagerInterface;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\Registry;
 use Magento\Framework\View\Design\ThemeInterface;
 use Magento\Framework\View\DesignInterface;
@@ -38,7 +39,7 @@ use Magento\Review\Block\Adminhtml\Rating\Edit\Tab\Form as RatingFields;
 use Magento\Review\Block\Adminhtml\Rating\Edit\Tabs;
 use Magento\Review\Controller\Adminhtml\Rating;
 use Magento\Review\Controller\Adminhtml\Rating\Edit;
-use Magento\Review\Model\RatingFactory;
+use Magento\Review\Model\Rating as RatingModel;
 use Psr\Log\LoggerInterface;
 
 class RatingFormPage implements ThemeRouteCapabilityInterface, ArgumentInterface, PageHooksInterface
@@ -54,7 +55,7 @@ class RatingFormPage implements ThemeRouteCapabilityInterface, ArgumentInterface
         private readonly Registry $registry,
         private readonly Session $session,
         private readonly LayoutProbe $probe,
-        private readonly RatingFactory $ratings,
+        private readonly ObjectManagerInterface $objects,
         private readonly LegacyFields $fields,
         private readonly RatingDraft $ratingDraft,
         private readonly DesignInterface $design,
@@ -78,7 +79,7 @@ class RatingFormPage implements ThemeRouteCapabilityInterface, ArgumentInterface
 
     public function prepareForTheme(RequestInterface $request, ThemeInterface $theme): bool
     {
-        if (!$this->authorization->isAllowed(Rating::ADMIN_RESOURCE) || $request->getParam('ajax')) {
+        if (!class_exists(Rating::class) || !$this->authorization->isAllowed(Rating::ADMIN_RESOURCE) || $request->getParam('ajax')) {
             return false;
         }
         if ($this->prepared !== null) {
@@ -108,7 +109,7 @@ class RatingFormPage implements ThemeRouteCapabilityInterface, ArgumentInterface
                 return false;
             }
             if ($id !== null) {
-                $rating = $this->ratings->create()->load((int) $id);
+                $rating = $this->objects->create(RatingModel::class)->load((int) $id);
                 if ((int) $rating->getId() !== (int) $id) {
                     return false;
                 }

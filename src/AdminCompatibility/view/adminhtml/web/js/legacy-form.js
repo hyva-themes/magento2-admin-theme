@@ -60,6 +60,23 @@
         if (!event.defaultPrevented) callback();
     }));
 
+    // Magento_Ui's utils.parseNumber: a comma is the decimal mark unless a dot follows it.
+    const parseNumber = value => {
+        if (typeof value !== 'string') return parseFloat(value);
+        const dot = value.indexOf('.');
+        const comma = value.indexOf(',');
+        if (dot !== -1 && comma !== -1) {
+            value = comma > dot ? value.replace('.', '').replace(',', '.') : value.replace(',', '');
+        } else if (comma !== -1) {
+            value = value.replace(',', '.');
+        }
+        return parseFloat(value);
+    };
+    // Magento_Ui's validate-greater-than-zero (lib/validation/rules.js): an empty value passes; otherwise the text
+    // must read as a number above 0 without a comma or other characters ("1,5" fails, as JavaScript's > compares it).
+    const greaterThanZero = value => value === '' || (!Number.isNaN(parseNumber(value)) && Number(value) > 0
+        && /^\s*-?\d+([,.]\d+)*\s*%?\s*$/.test(value));
+
     function bindDateTime(form, input) {
         const storage = input.nextElementSibling;
         if (!storage || storage.disabled) return;
@@ -118,6 +135,36 @@
                 for (const value of initial) formData.append(select.name, value);
             });
         }
+        // A UI form checkbox set posts its list as Knockout's checked binding builds it: the stored order, each
+        // newly ticked value added at the end and an unticked one taken out. Required, it needs one ticked box.
+        for (const group of form.querySelectorAll('[data-ui-checkbox-order]')) {
+            const boxes = [...group.querySelectorAll('input[type=checkbox][name]')];
+            if (!boxes.length) continue;
+            const name = boxes[0].name;
+            const initial = JSON.parse(group.dataset.uiCheckboxOrder);
+            const message = group.dataset.uiRequiredGroup;
+            let order = [...initial];
+            const validate = () => {
+                if (message !== undefined) boxes[0].setCustomValidity(boxes.some(box => box.checked) ? '' : message);
+            };
+            group.addEventListener('change', ({ target }) => {
+                if (!boxes.includes(target)) return;
+                order = order.filter(value => value !== target.value);
+                if (target.checked) order.push(target.value);
+                validate();
+            });
+            afterReset(form, () => {
+                order = [...initial];
+                validate();
+            });
+            form.addEventListener('formdata', ({ formData }) => {
+                const posted = formData.getAll(name);
+                formData.delete(name);
+                const sorted = [...order.filter(value => posted.includes(value)), ...posted.filter(value => !order.includes(value))];
+                for (const value of sorted) formData.append(name, value);
+            });
+            validate();
+        }
 
         const save = form.querySelector('[data-legacy-save]');
         if (!save) continue;
@@ -168,6 +215,15 @@
                 control.value.trim() === control.value ? '' : form.dataset.invalidWhitespace
             );
             control.addEventListener('input', validate);
+            afterReset(form, validate);
+            validate();
+        }
+        for (const control of form.querySelectorAll('[data-ui-greater-than-zero]')) {
+            const validate = () => control.setCustomValidity(
+                greaterThanZero(control.value) ? '' : control.dataset.uiGreaterThanZero
+            );
+            control.addEventListener('input', validate);
+            control.addEventListener('change', validate);
             afterReset(form, validate);
             validate();
         }

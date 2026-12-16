@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminShell\ViewModel;
 
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\TwoFactorAuth\Api\TfaInterface;
 
@@ -21,7 +22,7 @@ use Magento\TwoFactorAuth\Api\TfaInterface;
  */
 class VerifyIdentityProviders implements ArgumentInterface
 {
-    public function __construct(private readonly TfaInterface $tfa)
+    public function __construct(private readonly ObjectManagerInterface $objects)
     {
     }
 
@@ -31,12 +32,16 @@ class VerifyIdentityProviders implements ArgumentInterface
      */
     public function filter(array $providers): array
     {
-        return array_values(array_filter($providers, function (mixed $provider): bool {
+        if (!interface_exists(TfaInterface::class)) {
+            return [];
+        }
+        $tfa = $this->objects->get(TfaInterface::class);
+        return array_values(array_filter($providers, static function (mixed $provider) use ($tfa): bool {
             $code = is_array($provider) ? ($provider['code'] ?? null) : null;
             if (!is_string($code) || $code === '') {
                 return false;
             }
-            $action = $this->tfa->getProvider($code, false)?->getExtraActions()['verifyidentity'] ?? null;
+            $action = $tfa->getProvider($code, false)?->getExtraActions()['verifyidentity'] ?? null;
             return is_string($action) && trim($action) !== '';
         }));
     }

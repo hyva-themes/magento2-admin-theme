@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Sales;
 
 use Hyva\AdminCompatibility\Model\Grid\LayoutProbe;
+use Hyva\AdminCompatibility\Model\Inventory\InventorySources;
 use Hyva\AdminCompatibility\Model\Inventory\UiFormFields;
 use Hyva\AdminFoundation\Model\Routing\ThemeRouteCapabilityInterface;
 use Hyva\AdminFoundation\Model\Value;
@@ -58,10 +59,7 @@ class ShipmentSourcePage implements ThemeRouteCapabilityInterface, ArgumentInter
         private readonly LayoutProbe $probe,
         private readonly StockSalesLayout $salesLayout,
         private readonly OrderRepositoryInterface $orders,
-        private readonly IsWebsiteInMultiSourceMode $multiSource,
-        private readonly IsOrderSourceManageable $sourceManageable,
-        private readonly GetSourceSelectionAlgorithmListInterface $algorithms,
-        private readonly GetDefaultSourceSelectionAlgorithmCodeInterface $defaultAlgorithm,
+        private readonly InventorySources $inventory,
         private readonly OrderDetails $details,
         private readonly LoggerInterface $logger,
         private readonly BundleShipmentSourceSelection $bundleSources,
@@ -73,7 +71,8 @@ class ShipmentSourcePage implements ThemeRouteCapabilityInterface, ArgumentInter
     {
         $id = $request->getParam('order_id');
         if (!$request instanceof Http || !$request->isGet() || $request->isAjax()
-            || strtolower($request->getFullActionName()) !== self::ACTION || !$this->authorization->isAllowed(Index::ADMIN_RESOURCE)
+            || strtolower($request->getFullActionName()) !== self::ACTION || !$this->inventory->has(Index::class)
+            || !$this->authorization->isAllowed(Index::ADMIN_RESOURCE)
             || Value::id($id) === null
         ) {
             return false;
@@ -101,8 +100,8 @@ class ShipmentSourcePage implements ThemeRouteCapabilityInterface, ArgumentInter
         $order = $this->orders->get($id);
         if (!$order instanceof Order || !$order->canShip()
             || !$this->details->supports($order, [...StockSalesItem::GROUPED_AND_DOWNLOADABLE, 'bundle'])
-            || !$this->multiSource->execute((int) $order->getStore()->getWebsiteId())
-            || !$this->sourceManageable->execute($order)
+            || !$this->inventory->get(IsWebsiteInMultiSourceMode::class)->execute((int) $order->getStore()->getWebsiteId())
+            || !$this->inventory->get(IsOrderSourceManageable::class)->execute($order)
         ) {
             return null;
         }
@@ -143,7 +142,7 @@ class ShipmentSourcePage implements ThemeRouteCapabilityInterface, ArgumentInter
             && (!$bundleAware || array_filter($data['items'], static fn (array $item): bool =>
                 !isset($item['components']) || (bool) $item['components']))
         ) {
-            foreach ($this->algorithms->execute() as $algorithm) {
+            foreach ($this->inventory->get(GetSourceSelectionAlgorithmListInterface::class)->execute() as $algorithm) {
                 $options[$algorithm->getCode()] = ['label' => $algorithm->getTitle(), 'description' => $algorithm->getDescription()];
             }
         }
@@ -167,7 +166,8 @@ class ShipmentSourcePage implements ThemeRouteCapabilityInterface, ArgumentInter
             'bundleAware' => $bundleAware,
             'recommend' => $options ? $form->getData('config/sourceSelectionUrl') : '',
             'algorithms' => $options,
-            'defaultAlgorithm' => $options ? $this->defaultAlgorithm->execute() : '',
+            'defaultAlgorithm' => $options
+                ? $this->inventory->get(GetDefaultSourceSelectionAlgorithmCodeInterface::class)->execute() : '',
             'back' => $this->authorization->isAllowed(View::ADMIN_RESOURCE)
                 ? $this->urls->getUrl('sales/order/view', ['order_id' => $id]) : '',
             'data' => $data,

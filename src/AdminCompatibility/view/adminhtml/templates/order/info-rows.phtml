@@ -1,0 +1,53 @@
+<?php
+/**
+ * Hyvä Themes - https://hyva.io
+ * Copyright © Hyvä Themes. All rights reserved.
+ * See COPYING.txt for license details.
+ */
+
+use Hyva\AdminCompatibility\Ui\Partial;
+use Hyva\AdminFoundation\Model\ViewModelRegistry;
+use Hyva\AdminShell\Ui\Styles;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
+/** @var array $hyvaAdminInfoRows */
+$styles = $viewModels->require(Styles::class);
+?>
+<?php foreach ($hyvaAdminInfoRows as $row): ?>
+    <dt data-order-info-row="<?= $escaper->escapeHtmlAttr($row['block']) ?>">
+        <?php if (!empty($row['for'])): ?>
+            <label for="<?= $escaper->escapeHtmlAttr($row['for']) ?>"><?= $escaper->escapeHtml($row['label']) ?></label>
+        <?php else: ?>
+            <?= $escaper->escapeHtml($row['label']) ?>
+        <?php endif; ?>
+    </dt>
+    <dd>
+        <?php if (isset($row['form'])): ?>
+            <form method="post" action="<?= $escaper->escapeUrl($row['form']['action']) ?>"
+                  <?php if ($row['form']['id'] !== ''): ?>id="<?= $escaper->escapeHtmlAttr($row['form']['id']) ?>"<?php endif; ?>
+                  class="grid min-w-0 justify-items-start gap-2">
+                <?php foreach ($row['form']['fields'] as $field): ?>
+                    <?php
+                    $label = $field['label'];
+                    unset($field['label']);
+                    $field['class'] = match ($field['type']) {
+                        'hidden' => false,
+                        'submit' => $styles->get('control.button'),
+                        default => $styles->get('control.input'),
+                    };
+                    $attributes = Partial::attributesHtml($escaper, $field);
+                    ?>
+                    <?php if ($label !== null): ?>
+                        <button<?= /* @noEscape */ $attributes ?>><?= $escaper->escapeHtml($label) ?></button>
+                    <?php else: ?>
+                        <input<?= /* @noEscape */ $attributes ?>>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </form>
+        <?php else: ?>
+            <?= $escaper->escapeHtml($row['value']) ?>
+        <?php endif; ?>
+    </dd>
+<?php endforeach; ?>

@@ -28,6 +28,11 @@ use Psr\Log\LoggerInterface;
 
 class UiForm
 {
+    /**
+     * Form-level data scopes the native form reproduces: Magento's "data", or one or two keys below it.
+     */
+    private const DATA_SCOPE = '/\Adata(?:\.[a-zA-Z][a-zA-Z0-9_]*){0,2}\z/';
+
     public function __construct(
         private readonly AuthorizationInterface $authorization,
         private readonly PreparedAdminAction $actions,
@@ -80,6 +85,11 @@ class UiForm
         }
         if ($this->compatibility->usesOriginal($namespace)) {
             return $this->reject($namespace, 'form-original-requested');
+        }
+        // "data.general" puts every field below record['general'], posted as general[...]; "data" is the record itself.
+        $scope = substr((string) $form->getData('config/dataScope'), strlen('data.')) ?: '';
+        if ($scope !== '' && $mapRecord !== null) {
+            return $this->reject($namespace, 'form-component-unsupported', ['dataScope' => 'data.' . $scope]);
         }
 
         $provider = $context->getDataProvider();
@@ -140,14 +150,22 @@ class UiForm
             $form,
             fn (UiComponentInterface $control) => $rejectControl($control, 'form-switcher-unsupported')
         ) : [];
-        if ($switchers === null || !$this->fields->supports($form, $rejectControl, $switchers, $mapRecord === null, $theme)) {
+        if ($switchers === null) {
+            return null;
+        }
+        // Switcher rules name their fields by their own data scope, without the form's.
+        if ($scope !== '' && !empty($switchers['sources'])) {
+            return $this->reject($namespace, 'form-switcher-unsupported', ['dataScope' => 'data.' . $scope]);
+        }
+        if (!$this->fields->supports($form, $rejectControl, $switchers, $mapRecord === null, $theme, $scope)) {
             return null;
         }
 
         $record = $form->getDataSourceData()['data'] ?? [];
         // A provider that returns a plain item list gets its record wrapped as ['general' => item] by Magento's form.
         $recordId = $record[$primaryField] ?? (is_array($record) && array_keys($record) === ['general']
-            && is_array($record['general']) ? $record['general'][$primaryField] ?? null : null);
+            && is_array($record['general']) ? $record['general'][$primaryField] ?? null : null)
+            ?? ($scope !== '' && is_array($record) ? $this->scopedValue($record, "$scope.$primaryField") : null);
         if (!is_array($record) || ($id === null
             ? !in_array($recordId, [null, '', 0, '0'], true)
             : (!is_int($recordId) && !is_string($recordId)) || (string) $recordId !== (string) $id)
@@ -158,7 +176,16 @@ class UiForm
             $record = $mapRecord($record);
         }
         $prefix = str_replace('_', '-', $namespace);
-        $translated = $this->fields->translate($form, $record, $prefix, [], $switchers, $mapRecord === null, $theme);
+        $translated = $this->fields->translate(
+            $form,
+            $record,
+            $prefix,
+            [],
+            $switchers,
+            $mapRecord === null,
+            $theme,
+            $scope
+        );
         if ($translated === null || !$this->addProviderValues($translated, $record, $prefix)) {
             return $this->reject($namespace, 'form-payload-unsupported', ['field' => $primaryField]);
         }
@@ -196,12 +223,25 @@ class UiForm
             && !array_diff(array_keys($sourceJs), ['component'])
             && !$source->getData('config')
             && ($config['namespace'] ?? $namespace) === $namespace
-            && ($config['dataScope'] ?? 'data') === 'data'
+            && is_string($config['dataScope'] ?? 'data')
+            && preg_match(self::DATA_SCOPE, $config['dataScope'] ?? 'data') === 1
             && !array_diff(array_keys($config), ['namespace', 'dataScope'])
             && ($js['component'] ?? null) === 'Magento_Ui/js/form/form'
             && ($js['provider'] ?? null) === $providerPath
             && !array_diff(array_keys($js), ['component', 'provider', 'deps'])
             && in_array($js['deps'] ?? [], [[], $providerPath, [$providerPath]], true);
+    }
+
+    private function scopedValue(array $record, string $path): mixed
+    {
+        $value = $record;
+        foreach (explode('.', $path) as $key) {
+            if (!is_array($value) || !array_key_exists($key, $value)) {
+                return null;
+            }
+            $value = $value[$key];
+        }
+        return $value;
     }
 
     private function supportsRequest(Http $request, string $field): bool

@@ -134,10 +134,13 @@ class ControlClasses
     // Input group: a unit or currency joined to its input (€ before a price, kg after a weight, the storefront
     // address before a URL key). The input keeps its own ring on top (INPUT_IN_GROUP), so focus shows on every side;
     // the input drops the corners it shares with ADDON_BEFORE (rounded-s-none) or ADDON_AFTER (rounded-e-none).
-    public const INPUT_GROUP = 'flex min-w-0 items-stretch';
+    // An addon offers the text cursor (a click puts the caret in the input, ui-fields.js) only while its input can
+    // take one: with the input disabled, on its own or by a disabled fieldset, it shows the input's not-allowed.
+    public const INPUT_GROUP = 'group/input-group flex min-w-0 items-stretch';
     public const INPUT_IN_GROUP = 'relative z-1 grid min-w-0 flex-1';
     private const ADDON = 'flex max-w-[45%] shrink-0 cursor-text items-center border border-line-strong bg-subtle px-3'
-        . ' text-body whitespace-nowrap text-muted select-none max-md:text-large [&>span]:truncate';
+        . ' text-body whitespace-nowrap text-muted select-none max-md:text-large [&>span]:truncate'
+        . ' group-has-[.ha-input:disabled]/input-group:cursor-not-allowed';
     public const ADDON_BEFORE = self::ADDON . ' -me-px rounded-s-control';
     public const ADDON_AFTER = self::ADDON . ' -ms-px rounded-e-control';
     // A hint line with a counter at its end ("43 of 60"): the hint on the left, the count in tabular figures; the

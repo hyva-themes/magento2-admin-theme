@@ -9,12 +9,12 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Product;
 
+use Hyva\AdminCompatibility\Model\Form\FieldBehavior;
 use Hyva\AdminCompatibility\Model\Form\FieldExtensions;
 use Hyva\AdminCompatibility\Model\Form\SelectInitialValue;
 use Hyva\AdminCompatibility\Model\Form\UiDateFormat;
 use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
-use Magento\Bundle\Model\Product\Type as BundleType;
 use Magento\Catalog\Model\Product;
 use Magento\Cms\Model\Wysiwyg\Config as WysiwygConfig;
 use Magento\Framework\App\Config\ScopeConfigInterface;
@@ -131,7 +131,7 @@ class FormFields
         array $declarations = []
     ): ?array {
         $source['product']['product_has_weight'] ??= (int) $product->getTypeInstance()->hasWeight();
-        $bundle = $product->getTypeId() === BundleType::TYPE_CODE;
+        $bundle = $product->getTypeId() === ScopedComposite::BUNDLE;
         $groups = [];
         $sections = $this->ordered($form);
         foreach (array_diff_key($declarations, $sections) as $name => $declaration) {
@@ -1464,15 +1464,28 @@ class FormFields
                 || !in_array($option['value'], [null, ''], true)));
         }
         if (in_array($element, ['select', 'multiselect'], true)) {
-            $optionValues = $this->optionValues($options);
+            $optionValues = FieldBehavior::optionValues($options);
             $selected = $element === 'multiselect' && !is_array($value)
                 ? explode(',', (string) $value)
                 : (array) $value;
             if ($optionValues === null) {
                 return $rejected('options');
             }
-            if (array_diff(array_filter(array_map('strval', $selected), 'strlen'), $optionValues)) {
-                return $rejected('value-not-an-option');
+            if (array_filter($selected, static fn ($choice) => !is_scalar($choice))) {
+                return $rejected('value');
+            }
+            $missing = array_diff(array_filter(array_map('strval', $selected), 'strlen'), $optionValues);
+            if ($missing) {
+                $source = $field->getData('config/component') ?? $component;
+                if ($current === null || $configuredValue || $nativeTemplate !== null
+                    || !in_array($source, self::STANDARD_COMPONENTS[$element], true)
+                ) {
+                    return $rejected('value-not-an-option');
+                }
+                // Keep stored selections on unrelated saves when the source no longer lists them.
+                foreach (array_unique($missing) as $choice) {
+                    $options[] = ['value' => $choice, 'label' => (string) __('Unavailable (%1)', $choice)];
+                }
             }
             if ($element === 'select' && (string) $value === '') {
                 // Magento's select without a caption shows its first option for a missing value, and the form posts it.
@@ -1590,34 +1603,6 @@ class FormFields
     {
         return $this->modules->isEnabled('Magento_PageBuilder')
             && $this->config->isSetFlag('cms/pagebuilder/enabled');
-    }
-
-    /**
-     * List the option values of a select as strings, one level of option groups included, or null when malformed.
-     *
-     * @param array $options
-     * @param bool $mayGroup
-     * @return string[]|null
-     */
-    private function optionValues(array $options, bool $mayGroup = true): ?array
-    {
-        $values = [];
-        foreach ($options as $option) {
-            if (!is_array($option) || !isset($option['label'], $option['value'])) {
-                return null;
-            }
-            if (is_scalar($option['value'])) {
-                $values[] = (string) $option['value'];
-                continue;
-            }
-            $nested = $mayGroup && is_array($option['value']) ? $this->optionValues($option['value'], false) : null;
-            if ($nested === null) {
-                return null;
-            }
-            $values = [...$values, ...$nested];
-        }
-
-        return $values;
     }
 
     /**

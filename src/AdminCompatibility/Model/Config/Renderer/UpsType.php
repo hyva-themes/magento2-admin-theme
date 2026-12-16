@@ -11,22 +11,24 @@ namespace Hyva\AdminCompatibility\Model\Config\Renderer;
 
 use Hyva\AdminCompatibility\Model\Config\PreparedForm;
 use Magento\Framework\Data\Form\Element\AbstractElement;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Ups\Helper\Config;
 
 class UpsType implements FieldRendererInterface
 {
-    public function __construct(private readonly Config $ups)
+    public function __construct(private readonly ObjectManagerInterface $objects)
     {
     }
 
     public function translate(AbstractElement $element, PreparedForm $form, array $field): ?array
     {
-        if ($field['type'] !== 'select') {
+        if ($field['type'] !== 'select' || !class_exists(Config::class)) {
             return null;
         }
 
+        $ups = $this->objects->get(Config::class);
         $methods = [];
-        foreach ($this->ups->getCode('originShipment') + ['default' => $this->ups->getCode('method')] as $origin => $codes) {
+        foreach ($ups->getCode('originShipment') + ['default' => $ups->getCode('method')] as $origin => $codes) {
             foreach ($codes as $code => $name) {
                 $methods[$origin][] = ['value' => (string) $code, 'label' => (string) $name];
             }

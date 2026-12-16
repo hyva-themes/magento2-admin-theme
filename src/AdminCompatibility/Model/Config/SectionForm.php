@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Config;
 
+use Hyva\AdminCompatibility\Model\Form\LegacyValidation;
 use Hyva\AdminFoundation\Model\Routing\FallbackDiagnostics;
 use Magento\Config\Model\Config\Structure;
 use Magento\Config\Model\Config\Structure\Element\Section;
@@ -228,6 +229,7 @@ class SectionForm
         $name = (string) $field->getName();
         $inheritName = preg_replace('/\[value\](\[\])?$/', '[inherit]', $name);
         $validation = $this->renderers->getValidationRules($config);
+        $type = $config['type'] ?? $field->getType();
         $canInherit = $field->getCanUseWebsiteValue()
             || $field->getCanUseDefaultValue()
             || $field->getCanRestoreToDefault();
@@ -239,7 +241,7 @@ class SectionForm
             'kind' => 'field',
             'id' => $id,
             'label' => (string) $field->getLabel(),
-            'type' => $config['type'] ?? $field->getType(),
+            'type' => $type,
             'comment' => (string) $field->getComment(),
             'pathHint' => (string) ($config['path_hint'] ?? ''),
             'configPath' => $path,
@@ -261,7 +263,11 @@ class SectionForm
             'disabled' => (bool) $field->getDisabled(),
             'readonly' => (bool) ($field->getReadonly() || $field->getIsDisableInheritance()),
             'canBeEmpty' => (bool) $field->getCanBeEmpty(),
-            'required' => in_array('required-entry', $validation, true) || in_array('required-number', $validation, true),
+            // required-entry, required-number, or validate-select on a choice (as on Magento's legacy forms).
+            'required' => in_array('required-number', $validation, true) || array_filter(
+                $validation,
+                static fn (string $rule): bool => LegacyValidation::requires($rule, (string) $type)
+            ) !== [],
             'optionalForActivation' => ($config['frontend_class'] ?? '') === 'not-required',
             'paypalActivation' => $isActivation,
             'paypalSwitchLabel' => $isActivation ? ($activation['switch']['label'] ?? '') : '',

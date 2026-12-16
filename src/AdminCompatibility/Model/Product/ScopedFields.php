@@ -10,7 +10,6 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Product;
 
 use Hyva\AdminCompatibility\Model\Product\Translator\FixedProductTax;
-use Magento\Bundle\Model\Product\Type as BundleType;
 use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Model\Attribute\Backend\DefaultBackend;
 use Magento\Catalog\Model\Attribute\ScopeOverriddenValue;
@@ -179,7 +178,7 @@ class ScopedFields
                 $name,
                 (int) $product->getStoreId()
             );
-            $field = $this->translator->scopedField($child, $record, $product->getTypeId() === BundleType::TYPE_CODE);
+            $field = $this->translator->scopedField($child, $record, $product->getTypeId() === ScopedComposite::BUNDLE);
             if ($field === null || $inherited !== !empty($config['disabled'])) {
                 return null;
             }

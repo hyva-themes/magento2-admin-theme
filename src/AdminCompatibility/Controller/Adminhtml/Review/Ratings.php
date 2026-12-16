@@ -15,9 +15,10 @@ use Magento\Backend\App\Action;
 use Magento\Framework\App\Action\HttpGetActionInterface;
 use Magento\Framework\Controller\Result\Json;
 use Magento\Framework\Controller\Result\JsonFactory;
+use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\View\LayoutFactory;
 use Magento\Review\Block\Adminhtml\Rating\Detailed;
-use Magento\Review\Model\ReviewFactory;
+use Magento\Review\Model\Review;
 use Magento\Store\Model\System\Store;
 
 class Ratings extends Action implements HttpGetActionInterface
@@ -25,7 +26,7 @@ class Ratings extends Action implements HttpGetActionInterface
     public function __construct(
         Action\Context $context,
         private readonly ReviewAccess $access,
-        private readonly ReviewFactory $reviews,
+        private readonly ObjectManagerInterface $objects,
         private readonly Store $stores,
         private readonly LayoutFactory $layouts,
         private readonly ReviewRatings $ratings,
@@ -49,7 +50,7 @@ class Ratings extends Action implements HttpGetActionInterface
             if (!$id) {
                 return $result->setHttpResponseCode(400)->setData([]);
             }
-            $review = $this->reviews->create()->load($id);
+            $review = $this->objects->create(Review::class)->load($id);
             if (!$review->getId() || !$this->access->canEdit($review)) {
                 return $result->setHttpResponseCode(403)->setData([]);
             }

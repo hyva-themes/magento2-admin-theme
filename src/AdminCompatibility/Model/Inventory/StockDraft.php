@@ -26,9 +26,8 @@ class StockDraft
     public function __construct(
         private readonly DraftStore $drafts,
         private readonly UrlInterface $urls,
-        private readonly SourceRepositoryInterface $sources,
-        private readonly SearchCriteriaBuilderFactory $criteria,
-        private readonly DefaultSourceProviderInterface $defaultSource
+        private readonly InventorySources $inventory,
+        private readonly SearchCriteriaBuilderFactory $criteria
     ) {
     }
 
@@ -143,8 +142,9 @@ class StockDraft
         $names = [];
         if ($priorities) {
             $criteria = $this->criteria->create()->addFilter('source_code', array_keys($priorities), 'in')->create();
-            foreach ($this->sources->getList($criteria)->getItems() as $source) {
-                if ($source->getSourceCode() !== $this->defaultSource->getCode()) {
+            $defaultSource = $this->inventory->get(DefaultSourceProviderInterface::class)->getCode();
+            foreach ($this->inventory->get(SourceRepositoryInterface::class)->getList($criteria)->getItems() as $source) {
+                if ($source->getSourceCode() !== $defaultSource) {
                     $names[$source->getSourceCode()] = $source->getName();
                 }
             }

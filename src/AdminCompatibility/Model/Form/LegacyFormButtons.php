@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace Hyva\AdminCompatibility\Model\Form;
 
+use Hyva\AdminCompatibility\Model\Grid\ConfirmedLocation;
 use Magento\Backend\Block\Widget\Button\Item;
 
 /**
@@ -101,12 +102,12 @@ class LegacyFormButtons
             $button['data_attribute'] = ['mage-init' => ['button' => ['event' => $event]]];
         }
 
-        $confirm = $this->confirmedLocation((string) $click);
+        $confirm = ConfirmedLocation::parse($click);
         if ($confirm !== null && !in_array($id, ['back', 'delete', 'reset', 'save', 'save_and_continue', 'saveandcontinue'], true)) {
             // Magento's confirmSetLocation(): a link the user confirms first.
             unset($button['on_click']);
-            $button['url'] = $confirm[1];
-            return [$id, $button, ['confirm' => $confirm[0]]];
+            $button['url'] = $confirm['url'];
+            return [$id, $button, ['confirm' => $confirm['message']]];
         }
 
         $name = match (true) {
@@ -138,24 +139,6 @@ class LegacyFormButtons
         }
 
         return [$name, $button, $fields];
-    }
-
-    /**
-     * confirmSetLocation('message', 'url'): the message as text and the URL.
-     *
-     * @return array{0: string, 1: string}|null
-     */
-    private function confirmedLocation(string $click): ?array
-    {
-        $literal = '\'((?:[^\'\x22\x5c\x00-\x1f]|\x5cu[0-9a-fA-F]{4})+)\'';
-        if (!preg_match('~\AconfirmSetLocation\(\s*' . $literal . '\s*,\s*' . $literal . '\s*\);?\z~D', trim($click), $match)) {
-            return null;
-        }
-        $message = json_decode('"' . $match[1] . '"', true);
-        $url = json_decode('"' . $match[2] . '"', true);
-        return is_string($message) && is_string($url)
-            // phpcs:ignore Magento2.Functions.DiscouragedFunction.Discouraged -- Decode Magento markup before rendering it as plain text.
-            ? [html_entity_decode($message, ENT_QUOTES | ENT_HTML5, 'UTF-8'), $url] : null;
     }
 
     /**

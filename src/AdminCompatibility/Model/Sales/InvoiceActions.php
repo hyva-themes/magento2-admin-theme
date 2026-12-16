@@ -13,9 +13,7 @@ use Magento\Framework\AuthorizationInterface;
 use Magento\Framework\Data\Form\FormKey;
 use Magento\Framework\Encryption\EncryptorInterface;
 use Magento\Framework\Serialize\Serializer\Serialize;
-use Magento\Paypal\Model\Config as PaypalConfig;
 use Magento\Paypal\Model\Payflow\Transparent;
-use Magento\Paypal\Model\Payflowpro;
 use Magento\Sales\Block\Adminhtml\Order\Invoice\View;
 use Magento\Sales\Controller\Adminhtml\Order\Invoice\Capture;
 use Magento\Sales\Controller\Adminhtml\Order\Invoice\View as ViewAction;
@@ -103,7 +101,7 @@ class InvoiceActions
             (int) $invoice->getState(), (float) $invoice->getBaseGrandTotal(), (float) $invoice->getBaseTotalRefunded(),
             $invoice->getBaseCurrencyCode(), $invoice->getTransactionId(),
             $order->getState(), $order->getStatus(), (int) $payment->getId(), $payment->getMethod(),
-            $payment->getLastTransId(), $payment->getAdditionalInformation(Payflowpro::PNREF),
+            $payment->getLastTransId(), $payment->getAdditionalInformation('pnref'),
             (float) $payment->getBaseAmountAuthorized(), (float) $payment->getBaseAmountPaid(),
             (float) $payment->getBaseAmountCanceled(), (float) $payment->getBaseAmountRefunded(),
             $authorization ? [(int) $authorization->getId(), $authorization->getTxnId(),
@@ -112,7 +110,7 @@ class InvoiceActions
         if ($action === 'capture' && $payment->getMethodInstance() instanceof Transparent) {
             $data[] = $payment->getExtensionAttributes()?->getVaultPaymentToken()?->getGatewayToken();
         }
-        if ($authorization && $payment->getMethod() === PaypalConfig::METHOD_WPP_PE_EXPRESS) {
+        if ($authorization && $payment->getMethod() === 'payflow_express') {
             $data[] = OrderPaymentDetails::payflowExpressReference($authorization);
         }
 

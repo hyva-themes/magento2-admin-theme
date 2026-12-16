@@ -10,8 +10,6 @@ declare(strict_types=1);
 namespace Hyva\AdminCompatibility\Model\Product;
 
 use Magento\Catalog\Model\Product;
-use Magento\Downloadable\Model\Product\Type;
-use Magento\Downloadable\Ui\DataProvider\Product\Form\Modifier\Composite;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Escaper;
@@ -22,11 +20,12 @@ use Magento\Store\Model\Store;
 
 class ScopedDownloadable
 {
+    public const TYPE = 'downloadable';
     public const TOKEN = 'hyva_admin_scoped_downloads';
     public const TITLES = 'hyva_admin_download_titles';
     public const TITLE_TOKEN = 'hyva_admin_download_title_draft';
     private const MAX_LENGTH = 255;
-    private const COMPONENTS = ['link' => Composite::CONTAINER_LINKS, 'sample' => Composite::CONTAINER_SAMPLES];
+    private const COMPONENTS = ['link' => 'container_links', 'sample' => 'container_samples'];
 
     private ?array $pending = null;
 
@@ -41,7 +40,7 @@ class ScopedDownloadable
     public function appliesTo(Product $product): bool
     {
         return $product->getId() && (int) $product->getStoreId() !== Store::DEFAULT_STORE_ID
-            && $product->getTypeId() === Type::TYPE_DOWNLOADABLE;
+            && $product->getTypeId() === self::TYPE;
     }
 
     public function prepare(Product $product, array $source): ?string

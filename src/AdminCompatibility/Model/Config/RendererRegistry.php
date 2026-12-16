@@ -25,7 +25,7 @@ class RendererRegistry
         'showInStore', 'canRestore', 'advanced', 'extends', 'label', 'comment', 'tooltip', 'hint',
         'frontend_class', 'frontend_model', 'backend_model', 'source_model', 'config_path', 'validate',
         'can_be_empty', 'if_module_enabled', 'hide_in_single_store_mode', 'options', 'depends', 'path_hint',
-        'hyva_admin_steps',
+        'hyva_admin_steps', 'hyva_admin_sortable',
     ];
 
     private const VALIDATORS = [
@@ -35,7 +35,7 @@ class RendererRegistry
         'validate-emails', 'validate-emailSender', 'validate-url', 'validate-no-html-tags', 'validate-alphanum',
         'positive-numeric', 'validate-hex-colors', 'single-hex-color-validator',
         'validate-per-page-value-list', 'validate-per-page-value',
-        'validate-google-map-style', 'validate-default-grid-size',
+        'validate-google-map-style', 'validate-default-grid-size', 'validate-select', 'validate-identifier', 'ipv4',
     ];
 
     /** Output hooks a subclass must inherit unchanged before its parent's adapter can stand in for it. */
@@ -110,6 +110,35 @@ class RendererRegistry
 
     public function resolve(array $configuration): ?FieldRendererInterface
     {
+        $renderer = $this->find($configuration);
+        if ($renderer !== null && self::isSortable($configuration) && !$renderer instanceof Renderer\Rows) {
+            // Only the rows control can be reordered; on any other field the flag would promise what it cannot do.
+            $this->diagnostics->record('config-unsupported-field-metadata', [
+                'path' => $this->getPath($configuration), 'metadata' => 'hyva_admin_sortable',
+            ]);
+            return null;
+        }
+
+        return $renderer;
+    }
+
+    /**
+     * Whether a field array opts in to reorderable rows: `<attribute type="hyva_admin_sortable">1</attribute>`.
+     */
+    // phpcs:ignore Magento2.Functions.StaticFunction -- Shared stateless helper.
+    public static function isSortable(array $configuration): bool
+    {
+        return filter_var($configuration['hyva_admin_sortable'] ?? false, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /**
+     * The renderer the field's frontend model, renderer attribute, class, path or type selects.
+     *
+     * @param array $configuration
+     * @return FieldRendererInterface|null
+     */
+    private function find(array $configuration): ?FieldRendererInterface
+    {
         $model = ltrim($configuration['frontend_model'] ?? '', '\\');
         $type = $configuration['type'] ?? 'text';
         $path = $this->getPath($configuration);
@@ -148,7 +177,10 @@ class RendererRegistry
             $this->diagnostics->record('config-unsupported-frontend-model', ['path' => $path, 'frontendModel' => $model]);
             return null;
         }
-        $keys = $type === 'image' ? [...self::FIELD_KEYS, 'base_url', 'upload_dir'] : self::FIELD_KEYS;
+        // Where Magento's file backend saves an upload (upload_dir) and, for an image, where it is shown (base_url).
+        // Only the backend model reads them; a file field may declare base_url too, which Magento does not link.
+        $keys = in_array($type, ['image', 'file'], true)
+            ? [...self::FIELD_KEYS, 'base_url', 'upload_dir'] : self::FIELD_KEYS;
         $credential = PaymentSection::supportsSharedCredentialField($configuration);
         if ($credential || PayflowCredentials::supports($configuration)
             || PaymentSection::supportsSharedExpressField($configuration) || PaymentSection::supportsSharedGatewayField($configuration)
